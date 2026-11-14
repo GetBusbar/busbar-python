@@ -22,6 +22,106 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="ConfigInputGroup")
 
 
+def _parse_parent(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_limits_item(
+    data: object,
+) -> (
+    ConfigInputLimitType0
+    | ConfigInputLimitType1
+    | ConfigInputLimitType2
+    | ConfigInputLimitType3
+    | ConfigInputLimitType4
+    | ConfigInputLimitType5
+    | ConfigInputLimitType6
+    | ConfigInputLimitType7
+):
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        componentsschemas_config_input_limit_type_0 = ConfigInputLimitType0.from_dict(data)
+
+        return componentsschemas_config_input_limit_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        componentsschemas_config_input_limit_type_1 = ConfigInputLimitType1.from_dict(data)
+
+        return componentsschemas_config_input_limit_type_1
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        componentsschemas_config_input_limit_type_2 = ConfigInputLimitType2.from_dict(data)
+
+        return componentsschemas_config_input_limit_type_2
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        componentsschemas_config_input_limit_type_3 = ConfigInputLimitType3.from_dict(data)
+
+        return componentsschemas_config_input_limit_type_3
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        componentsschemas_config_input_limit_type_4 = ConfigInputLimitType4.from_dict(data)
+
+        return componentsschemas_config_input_limit_type_4
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        componentsschemas_config_input_limit_type_5 = ConfigInputLimitType5.from_dict(data)
+
+        return componentsschemas_config_input_limit_type_5
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        componentsschemas_config_input_limit_type_6 = ConfigInputLimitType6.from_dict(data)
+
+        return componentsschemas_config_input_limit_type_6
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    if not isinstance(data, dict):
+        raise TypeError()
+    componentsschemas_config_input_limit_type_7 = ConfigInputLimitType7.from_dict(data)
+
+    return componentsschemas_config_input_limit_type_7
+    raise ValueError("Invalid value for limits_item")
+
+
+def _parse_child_default(data: object) -> ConfigInputChildDefault | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        child_default_type_0 = ConfigInputChildDefault.from_dict(data)
+
+        return child_default_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for child_default")
+
+
 @_attrs_define(repr=False)
 class ConfigInputGroup:
     """Complete authored GroupCfg. Null/absent parent and child_default mean absent on full replacement. An empty
@@ -54,15 +154,6 @@ class ConfigInputGroup:
     child_default: ConfigInputChildDefault | None | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.config_input_child_default import ConfigInputChildDefault  # noqa: PLC0415
-        from ..models.config_input_limit_type_0 import ConfigInputLimitType0  # noqa: PLC0415
-        from ..models.config_input_limit_type_1 import ConfigInputLimitType1  # noqa: PLC0415
-        from ..models.config_input_limit_type_2 import ConfigInputLimitType2  # noqa: PLC0415
-        from ..models.config_input_limit_type_3 import ConfigInputLimitType3  # noqa: PLC0415
-        from ..models.config_input_limit_type_4 import ConfigInputLimitType4  # noqa: PLC0415
-        from ..models.config_input_limit_type_5 import ConfigInputLimitType5  # noqa: PLC0415
-        from ..models.config_input_limit_type_6 import ConfigInputLimitType6  # noqa: PLC0415
-
         parent: None | str | Unset
         if isinstance(self.parent, Unset):
             parent = UNSET
@@ -119,24 +210,7 @@ class ConfigInputGroup:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.config_input_child_default import ConfigInputChildDefault  # noqa: PLC0415
-        from ..models.config_input_limit_type_0 import ConfigInputLimitType0  # noqa: PLC0415
-        from ..models.config_input_limit_type_1 import ConfigInputLimitType1  # noqa: PLC0415
-        from ..models.config_input_limit_type_2 import ConfigInputLimitType2  # noqa: PLC0415
-        from ..models.config_input_limit_type_3 import ConfigInputLimitType3  # noqa: PLC0415
-        from ..models.config_input_limit_type_4 import ConfigInputLimitType4  # noqa: PLC0415
-        from ..models.config_input_limit_type_5 import ConfigInputLimitType5  # noqa: PLC0415
-        from ..models.config_input_limit_type_6 import ConfigInputLimitType6  # noqa: PLC0415
-        from ..models.config_input_limit_type_7 import ConfigInputLimitType7  # noqa: PLC0415
-
         d = dict(src_dict)
-
-        def _parse_parent(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
 
         parent = _parse_parent(d.pop("parent", UNSET))
 
@@ -159,110 +233,43 @@ class ConfigInputGroup:
         if _limits is not UNSET:
             limits = []
             for limits_item_data in _limits:
-
-                def _parse_limits_item(
-                    data: object,
-                ) -> (
-                    ConfigInputLimitType0
-                    | ConfigInputLimitType1
-                    | ConfigInputLimitType2
-                    | ConfigInputLimitType3
-                    | ConfigInputLimitType4
-                    | ConfigInputLimitType5
-                    | ConfigInputLimitType6
-                    | ConfigInputLimitType7
-                ):
-                    try:
-                        if not isinstance(data, dict):
-                            raise TypeError()
-                        componentsschemas_config_input_limit_type_0 = ConfigInputLimitType0.from_dict(data)
-
-                        return componentsschemas_config_input_limit_type_0
-                    except (TypeError, ValueError, AttributeError, KeyError):
-                        pass
-                    try:
-                        if not isinstance(data, dict):
-                            raise TypeError()
-                        componentsschemas_config_input_limit_type_1 = ConfigInputLimitType1.from_dict(data)
-
-                        return componentsschemas_config_input_limit_type_1
-                    except (TypeError, ValueError, AttributeError, KeyError):
-                        pass
-                    try:
-                        if not isinstance(data, dict):
-                            raise TypeError()
-                        componentsschemas_config_input_limit_type_2 = ConfigInputLimitType2.from_dict(data)
-
-                        return componentsschemas_config_input_limit_type_2
-                    except (TypeError, ValueError, AttributeError, KeyError):
-                        pass
-                    try:
-                        if not isinstance(data, dict):
-                            raise TypeError()
-                        componentsschemas_config_input_limit_type_3 = ConfigInputLimitType3.from_dict(data)
-
-                        return componentsschemas_config_input_limit_type_3
-                    except (TypeError, ValueError, AttributeError, KeyError):
-                        pass
-                    try:
-                        if not isinstance(data, dict):
-                            raise TypeError()
-                        componentsschemas_config_input_limit_type_4 = ConfigInputLimitType4.from_dict(data)
-
-                        return componentsschemas_config_input_limit_type_4
-                    except (TypeError, ValueError, AttributeError, KeyError):
-                        pass
-                    try:
-                        if not isinstance(data, dict):
-                            raise TypeError()
-                        componentsschemas_config_input_limit_type_5 = ConfigInputLimitType5.from_dict(data)
-
-                        return componentsschemas_config_input_limit_type_5
-                    except (TypeError, ValueError, AttributeError, KeyError):
-                        pass
-                    try:
-                        if not isinstance(data, dict):
-                            raise TypeError()
-                        componentsschemas_config_input_limit_type_6 = ConfigInputLimitType6.from_dict(data)
-
-                        return componentsschemas_config_input_limit_type_6
-                    except (TypeError, ValueError, AttributeError, KeyError):
-                        pass
-                    if not isinstance(data, dict):
-                        raise TypeError()
-                    componentsschemas_config_input_limit_type_7 = ConfigInputLimitType7.from_dict(data)
-
-                    return componentsschemas_config_input_limit_type_7
-                    raise ValueError("Invalid value for limits_item")
-
                 limits_item = _parse_limits_item(limits_item_data)
 
                 limits.append(limits_item)
-
-        def _parse_child_default(data: object) -> ConfigInputChildDefault | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                child_default_type_0 = ConfigInputChildDefault.from_dict(data)
-
-                return child_default_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for child_default")
 
         child_default = _parse_child_default(d.pop("child_default", UNSET))
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputGroup")
-        config_input_group = cls(
-            parent=parent,
-            enabled=enabled,
-            limits=limits,
-            child_default=child_default,
-        )
+        if cls is ConfigInputGroup:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_input_group = cls(
+                parent,
+                enabled,
+                limits,
+                child_default,
+            )
+        else:
+            config_input_group = cls(
+                parent=parent,
+                enabled=enabled,
+                limits=limits,
+                child_default=child_default,
+            )
 
         return config_input_group
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.config_input_child_default import ConfigInputChildDefault
+from ..models.config_input_limit_type_0 import ConfigInputLimitType0
+from ..models.config_input_limit_type_1 import ConfigInputLimitType1
+from ..models.config_input_limit_type_2 import ConfigInputLimitType2
+from ..models.config_input_limit_type_3 import ConfigInputLimitType3
+from ..models.config_input_limit_type_4 import ConfigInputLimitType4
+from ..models.config_input_limit_type_5 import ConfigInputLimitType5
+from ..models.config_input_limit_type_6 import ConfigInputLimitType6
+from ..models.config_input_limit_type_7 import ConfigInputLimitType7

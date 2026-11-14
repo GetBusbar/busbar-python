@@ -46,10 +46,19 @@ class ConfigRollbackView:
 
         config_version = d.pop("config_version")
 
-        config_rollback_view = cls(
-            restored_version=restored_version,
-            config_version=config_version,
-        )
+        if cls is ConfigRollbackView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_rollback_view = cls(
+                restored_version,
+                config_version,
+            )
+        else:
+            config_rollback_view = cls(
+                restored_version=restored_version,
+                config_version=config_version,
+            )
 
         config_rollback_view.additional_properties = d
         return config_rollback_view

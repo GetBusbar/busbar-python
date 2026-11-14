@@ -13,6 +13,20 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="LedgerMigration")
 
 
+def _parse_marker(data: object) -> LedgerMigrationMarker | None:
+    if data is None:
+        return data
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        marker_type_0 = LedgerMigrationMarker.from_dict(data)
+
+        return marker_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for marker")
+
+
 @_attrs_define(repr=False)
 class LedgerMigration:
     """`GET /ledger/migration`: whether this deployment has migrated, and the marker if it has.
@@ -28,8 +42,6 @@ class LedgerMigration:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.ledger_migration_marker import LedgerMigrationMarker  # noqa: PLC0415
-
         migrated = self.migrated
 
         marker: dict[str, Any] | None
@@ -51,30 +63,24 @@ class LedgerMigration:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.ledger_migration_marker import LedgerMigrationMarker  # noqa: PLC0415
-
         d = dict(src_dict)
         migrated = d.pop("migrated")
 
-        def _parse_marker(data: object) -> LedgerMigrationMarker | None:
-            if data is None:
-                return data
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                marker_type_0 = LedgerMigrationMarker.from_dict(data)
-
-                return marker_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for marker")
-
         marker = _parse_marker(d.pop("marker"))
 
-        ledger_migration = cls(
-            migrated=migrated,
-            marker=marker,
-        )
+        if cls is LedgerMigration:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            ledger_migration = cls(
+                migrated,
+                marker,
+            )
+        else:
+            ledger_migration = cls(
+                migrated=migrated,
+                marker=marker,
+            )
 
         ledger_migration.additional_properties = d
         return ledger_migration
@@ -94,3 +100,8 @@ class LedgerMigration:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.ledger_migration_marker import LedgerMigrationMarker

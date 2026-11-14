@@ -52,11 +52,21 @@ class LedgerChainHead:
 
         hash_ = d.pop("hash")
 
-        ledger_chain_head = cls(
-            node=node,
-            node_seq=node_seq,
-            hash_=hash_,
-        )
+        if cls is LedgerChainHead:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            ledger_chain_head = cls(
+                node,
+                node_seq,
+                hash_,
+            )
+        else:
+            ledger_chain_head = cls(
+                node=node,
+                node_seq=node_seq,
+                hash_=hash_,
+            )
 
         ledger_chain_head.additional_properties = d
         return ledger_chain_head

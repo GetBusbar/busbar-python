@@ -39,57 +39,107 @@ def _get_kwargs(
     return _kwargs
 
 
+def _parse_response_200(data: object) -> AdjustmentActionView | AdjustView:
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        componentsschemas_adjustment_response_type_0 = AdjustView.from_dict(data)
+
+        return componentsschemas_adjustment_response_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    if not isinstance(data, dict):
+        raise TypeError()
+    componentsschemas_adjustment_response_type_1 = AdjustmentActionView.from_dict(data)
+
+    return componentsschemas_adjustment_response_type_1
+    raise ValueError("Invalid value for response_200")
+
+
+def _parse_response_400(data: object) -> AdjustmentActionInFlightError | AdjustmentActionView | Error:
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        response_400_type_0 = Error.from_dict(data)
+
+        return response_400_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        response_400_type_1 = AdjustmentActionView.from_dict(data)
+
+        return response_400_type_1
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    if not isinstance(data, dict):
+        raise TypeError()
+    response_400_type_2 = AdjustmentActionInFlightError.from_dict(data)
+
+    return response_400_type_2
+    raise ValueError("Invalid value for response_400")
+
+
+def _parse_response_409(data: object) -> AdjustmentActionInFlightError | AdjustmentActionView | Error:
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        response_409_type_0 = Error.from_dict(data)
+
+        return response_409_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        response_409_type_1 = AdjustmentActionView.from_dict(data)
+
+        return response_409_type_1
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    if not isinstance(data, dict):
+        raise TypeError()
+    response_409_type_2 = AdjustmentActionInFlightError.from_dict(data)
+
+    return response_409_type_2
+    raise ValueError("Invalid value for response_409")
+
+
+def _parse_response_503(data: object) -> AdjustmentActionInFlightError | AdjustmentActionView | Error:
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        response_503_type_0 = Error.from_dict(data)
+
+        return response_503_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        response_503_type_1 = AdjustmentActionView.from_dict(data)
+
+        return response_503_type_1
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    if not isinstance(data, dict):
+        raise TypeError()
+    response_503_type_2 = AdjustmentActionInFlightError.from_dict(data)
+
+    return response_503_type_2
+    raise ValueError("Invalid value for response_503")
+
+
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> AdjustmentActionInFlightError | AdjustmentActionView | Error | AdjustmentActionView | AdjustView | Error | None:
     if response.status_code == 200:
-
-        def _parse_response_200(data: object) -> AdjustmentActionView | AdjustView:
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                componentsschemas_adjustment_response_type_0 = AdjustView.from_dict(data)
-
-                return componentsschemas_adjustment_response_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            if not isinstance(data, dict):
-                raise TypeError()
-            componentsschemas_adjustment_response_type_1 = AdjustmentActionView.from_dict(data)
-
-            return componentsschemas_adjustment_response_type_1
-            raise ValueError("Invalid value for response_200")
-
         response_200 = _parse_response_200(response.json())
 
         return response_200
 
     if response.status_code == 400:
-
-        def _parse_response_400(data: object) -> AdjustmentActionInFlightError | AdjustmentActionView | Error:
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                response_400_type_0 = Error.from_dict(data)
-
-                return response_400_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                response_400_type_1 = AdjustmentActionView.from_dict(data)
-
-                return response_400_type_1
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            if not isinstance(data, dict):
-                raise TypeError()
-            response_400_type_2 = AdjustmentActionInFlightError.from_dict(data)
-
-            return response_400_type_2
-            raise ValueError("Invalid value for response_400")
-
         response_400 = _parse_response_400(response.json())
 
         return response_400
@@ -110,31 +160,6 @@ def _parse_response(
         return response_404
 
     if response.status_code == 409:
-
-        def _parse_response_409(data: object) -> AdjustmentActionInFlightError | AdjustmentActionView | Error:
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                response_409_type_0 = Error.from_dict(data)
-
-                return response_409_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                response_409_type_1 = AdjustmentActionView.from_dict(data)
-
-                return response_409_type_1
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            if not isinstance(data, dict):
-                raise TypeError()
-            response_409_type_2 = AdjustmentActionInFlightError.from_dict(data)
-
-            return response_409_type_2
-            raise ValueError("Invalid value for response_409")
-
         response_409 = _parse_response_409(response.json())
 
         return response_409
@@ -150,31 +175,6 @@ def _parse_response(
         return response_429
 
     if response.status_code == 503:
-
-        def _parse_response_503(data: object) -> AdjustmentActionInFlightError | AdjustmentActionView | Error:
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                response_503_type_0 = Error.from_dict(data)
-
-                return response_503_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                response_503_type_1 = AdjustmentActionView.from_dict(data)
-
-                return response_503_type_1
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            if not isinstance(data, dict):
-                raise TypeError()
-            response_503_type_2 = AdjustmentActionInFlightError.from_dict(data)
-
-            return response_503_type_2
-            raise ValueError("Invalid value for response_503")
-
         response_503 = _parse_response_503(response.json())
 
         return response_503
@@ -196,9 +196,7 @@ def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> Response[AdjustmentActionInFlightError | AdjustmentActionView | Error | AdjustmentActionView | AdjustView | Error]:
     return Response(
-        status_code=HTTPStatus(response.status_code)
-        if response.status_code in HTTPStatus._value2member_map_
-        else response.status_code,
+        status_code=HTTPStatus._value2member_map_.get(response.status_code, response.status_code),
         content=response.content,
         headers=response.headers,
         parsed=_parse_response(client=client, response=response),

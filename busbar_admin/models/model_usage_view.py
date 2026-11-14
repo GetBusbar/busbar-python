@@ -91,8 +91,6 @@ class ModelUsageView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.model_usage_view_classes import ModelUsageViewClasses  # noqa: PLC0415
-
         d = dict(src_dict)
         model = d.pop("model")
 
@@ -117,17 +115,33 @@ class ModelUsageView:
         else:
             classes = ModelUsageViewClasses.from_dict(_classes)
 
-        model_usage_view = cls(
-            model=model,
-            provider=provider,
-            tokens_input=tokens_input,
-            tokens_output=tokens_output,
-            tokens_cache_read=tokens_cache_read,
-            tokens_cache_creation=tokens_cache_creation,
-            requests=requests,
-            spend_micros=spend_micros,
-            classes=classes,
-        )
+        if cls is ModelUsageView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            model_usage_view = cls(
+                model,
+                provider,
+                tokens_input,
+                tokens_output,
+                tokens_cache_read,
+                tokens_cache_creation,
+                requests,
+                spend_micros,
+                classes,
+            )
+        else:
+            model_usage_view = cls(
+                model=model,
+                provider=provider,
+                tokens_input=tokens_input,
+                tokens_output=tokens_output,
+                tokens_cache_read=tokens_cache_read,
+                tokens_cache_creation=tokens_cache_creation,
+                requests=requests,
+                spend_micros=spend_micros,
+                classes=classes,
+            )
 
         model_usage_view.additional_properties = d
         return model_usage_view
@@ -147,3 +161,8 @@ class ModelUsageView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.model_usage_view_classes import ModelUsageViewClasses

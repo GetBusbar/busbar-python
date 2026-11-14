@@ -21,6 +21,112 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="ConfigInputHookDefinition")
 
 
+def _parse_kind(data: object) -> ConfigInputHookDefinitionKindType0 | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if not isinstance(data, str):
+            raise TypeError()
+        kind_type_0 = ConfigInputHookDefinitionKindType0(data)
+
+        return kind_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for kind")
+
+
+def _parse_timeout_ms(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("int | None | Unset", data)
+
+
+def _parse_priority(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("int | None | Unset", data)
+
+
+def _parse_on_empty(data: object) -> ConfigInputHookDefinitionOnEmptyType0 | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if not isinstance(data, str):
+            raise TypeError()
+        on_empty_type_0 = ConfigInputHookDefinitionOnEmptyType0(data)
+
+        return on_empty_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for on_empty")
+
+
+def _parse_prompt(data: object) -> ConfigInputHookDefinitionPromptType0 | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if not isinstance(data, str):
+            raise TypeError()
+        prompt_type_0 = ConfigInputHookDefinitionPromptType0(data)
+
+        return prompt_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for prompt")
+
+
+def _parse_user(data: object) -> ConfigInputHookDefinitionUserType0 | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if not isinstance(data, str):
+            raise TypeError()
+        user_type_0 = ConfigInputHookDefinitionUserType0(data)
+
+        return user_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for user")
+
+
+def _parse_on_error(
+    data: object,
+) -> ConfigInputHookDefinitionOnErrorType0Type0 | ConfigInputHookDefinitionOnErrorType0Type1 | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if not isinstance(data, str):
+            raise TypeError()
+        on_error_type_0_type_0 = ConfigInputHookDefinitionOnErrorType0Type0(data)
+
+        return on_error_type_0_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        on_error_type_0_type_1 = ConfigInputHookDefinitionOnErrorType0Type1.from_dict(data)
+
+        return on_error_type_0_type_1
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for on_error")
+
+
 @_attrs_define(repr=False)
 class ConfigInputHookDefinition:
     """Actual top-level hooks named-definition input (HookDefCfg). Admin POST/PUT consumes Hook instead. default, signals
@@ -56,10 +162,6 @@ class ConfigInputHookDefinition:
     )
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.config_input_hook_definition_on_error_type_0_type_1 import (
-            ConfigInputHookDefinitionOnErrorType0Type1,  # noqa: PLC0415
-        )
-
         module = self.module
 
         settings: dict[str, Any] | Unset = UNSET
@@ -163,11 +265,6 @@ class ConfigInputHookDefinition:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.config_input_hook_definition_on_error_type_0_type_1 import (
-            ConfigInputHookDefinitionOnErrorType0Type1,  # noqa: PLC0415
-        )
-        from ..models.config_input_hook_definition_settings import ConfigInputHookDefinitionSettings  # noqa: PLC0415
-
         d = dict(src_dict)
         module = d.pop("module")
 
@@ -178,7 +275,7 @@ class ConfigInputHookDefinition:
         else:
             settings = ConfigInputHookDefinitionSettings.from_dict(_settings)
 
-        groups = cast(list[str], d.pop("groups", UNSET))
+        groups = cast("list[str]", d.pop("groups", UNSET))
 
         _phase = d.pop("phase", UNSET)
         phase: list[ConfigInputHookDefinitionPhaseItem] | Unset = UNSET
@@ -189,133 +286,58 @@ class ConfigInputHookDefinition:
 
                 phase.append(phase_item)
 
-        def _parse_kind(data: object) -> ConfigInputHookDefinitionKindType0 | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                kind_type_0 = ConfigInputHookDefinitionKindType0(data)
-
-                return kind_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for kind")
-
         kind = _parse_kind(d.pop("kind", UNSET))
-
-        def _parse_timeout_ms(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
 
         timeout_ms = _parse_timeout_ms(d.pop("timeout_ms", UNSET))
 
-        def _parse_priority(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
-
         priority = _parse_priority(d.pop("priority", UNSET))
-
-        def _parse_on_empty(data: object) -> ConfigInputHookDefinitionOnEmptyType0 | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                on_empty_type_0 = ConfigInputHookDefinitionOnEmptyType0(data)
-
-                return on_empty_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for on_empty")
 
         on_empty = _parse_on_empty(d.pop("on_empty", UNSET))
 
-        def _parse_prompt(data: object) -> ConfigInputHookDefinitionPromptType0 | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                prompt_type_0 = ConfigInputHookDefinitionPromptType0(data)
-
-                return prompt_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for prompt")
-
         prompt = _parse_prompt(d.pop("prompt", UNSET))
 
-        def _parse_user(data: object) -> ConfigInputHookDefinitionUserType0 | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                user_type_0 = ConfigInputHookDefinitionUserType0(data)
-
-                return user_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for user")
-
         user = _parse_user(d.pop("user", UNSET))
-
-        def _parse_on_error(
-            data: object,
-        ) -> ConfigInputHookDefinitionOnErrorType0Type0 | ConfigInputHookDefinitionOnErrorType0Type1 | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                on_error_type_0_type_0 = ConfigInputHookDefinitionOnErrorType0Type0(data)
-
-                return on_error_type_0_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                on_error_type_0_type_1 = ConfigInputHookDefinitionOnErrorType0Type1.from_dict(data)
-
-                return on_error_type_0_type_1
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for on_error")
 
         on_error = _parse_on_error(d.pop("on_error", UNSET))
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputHookDefinition")
-        config_input_hook_definition = cls(
-            module=module,
-            settings=settings,
-            groups=groups,
-            phase=phase,
-            kind=kind,
-            timeout_ms=timeout_ms,
-            priority=priority,
-            on_empty=on_empty,
-            prompt=prompt,
-            user=user,
-            on_error=on_error,
-        )
+        if cls is ConfigInputHookDefinition:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_input_hook_definition = cls(
+                module,
+                settings,
+                groups,
+                phase,
+                kind,
+                timeout_ms,
+                priority,
+                on_empty,
+                prompt,
+                user,
+                on_error,
+            )
+        else:
+            config_input_hook_definition = cls(
+                module=module,
+                settings=settings,
+                groups=groups,
+                phase=phase,
+                kind=kind,
+                timeout_ms=timeout_ms,
+                priority=priority,
+                on_empty=on_empty,
+                prompt=prompt,
+                user=user,
+                on_error=on_error,
+            )
 
         return config_input_hook_definition
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.config_input_hook_definition_on_error_type_0_type_1 import ConfigInputHookDefinitionOnErrorType0Type1
+from ..models.config_input_hook_definition_settings import ConfigInputHookDefinitionSettings

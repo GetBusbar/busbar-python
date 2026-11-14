@@ -9,6 +9,12 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="PlaneRecordWriteView")
 
 
+def _parse_parent(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class PlaneRecordWriteView:
     """`POST /plane-record-write`'s answer: what was written, and when.
@@ -68,25 +74,33 @@ class PlaneRecordWriteView:
 
         id = d.pop("id")
 
-        def _parse_parent(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         parent = _parse_parent(d.pop("parent"))
 
         terminal = d.pop("terminal")
 
         written_at = d.pop("written_at")
 
-        plane_record_write_view = cls(
-            plane=plane,
-            kind=kind,
-            id=id,
-            parent=parent,
-            terminal=terminal,
-            written_at=written_at,
-        )
+        if cls is PlaneRecordWriteView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            plane_record_write_view = cls(
+                plane,
+                kind,
+                id,
+                parent,
+                terminal,
+                written_at,
+            )
+        else:
+            plane_record_write_view = cls(
+                plane=plane,
+                kind=kind,
+                id=id,
+                parent=parent,
+                terminal=terminal,
+                written_at=written_at,
+            )
 
         plane_record_write_view.additional_properties = d
         return plane_record_write_view

@@ -77,13 +77,6 @@ class PutConfigSettingsConfigDocumentModification:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.put_config_settings_config_document_modification_document_patch import (
-            PutConfigSettingsConfigDocumentModificationDocumentPatch,  # noqa: PLC0415
-        )
-        from ..models.put_config_settings_config_document_modification_providers_patch import (
-            PutConfigSettingsConfigDocumentModificationProvidersPatch,  # noqa: PLC0415
-        )
-
         d = dict(src_dict)
         document_patch = PutConfigSettingsConfigDocumentModificationDocumentPatch.from_dict(d.pop("document_patch"))
 
@@ -94,17 +87,38 @@ class PutConfigSettingsConfigDocumentModification:
         else:
             providers_patch = PutConfigSettingsConfigDocumentModificationProvidersPatch.from_dict(_providers_patch)
 
-        reset_providers_paths = cast(list[str], d.pop("reset_providers_paths", UNSET))
+        reset_providers_paths = cast("list[str]", d.pop("reset_providers_paths", UNSET))
 
-        reset_document_paths = cast(list[str], d.pop("reset_document_paths", UNSET))
+        reset_document_paths = cast("list[str]", d.pop("reset_document_paths", UNSET))
 
         if d:
             raise ValueError("Unexpected fields for PutConfigSettingsConfigDocumentModification")
-        put_config_settings_config_document_modification = cls(
-            document_patch=document_patch,
-            providers_patch=providers_patch,
-            reset_providers_paths=reset_providers_paths,
-            reset_document_paths=reset_document_paths,
-        )
+        if cls is PutConfigSettingsConfigDocumentModification:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            put_config_settings_config_document_modification = cls(
+                document_patch,
+                providers_patch,
+                reset_providers_paths,
+                reset_document_paths,
+            )
+        else:
+            put_config_settings_config_document_modification = cls(
+                document_patch=document_patch,
+                providers_patch=providers_patch,
+                reset_providers_paths=reset_providers_paths,
+                reset_document_paths=reset_document_paths,
+            )
 
         return put_config_settings_config_document_modification
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.put_config_settings_config_document_modification_document_patch import (
+    PutConfigSettingsConfigDocumentModificationDocumentPatch,
+)
+from ..models.put_config_settings_config_document_modification_providers_patch import (
+    PutConfigSettingsConfigDocumentModificationProvidersPatch,
+)

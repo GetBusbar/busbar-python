@@ -93,9 +93,6 @@ class LedgerCheckpoint:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.ledger_chain_head import LedgerChainHead  # noqa: PLC0415
-        from ..models.ledger_totals_cell import LedgerTotalsCell  # noqa: PLC0415
-
         d = dict(src_dict)
         checkpoint_seq = d.pop("checkpoint_seq")
 
@@ -127,18 +124,35 @@ class LedgerCheckpoint:
 
             totals.append(totals_item)
 
-        ledger_checkpoint = cls(
-            checkpoint_seq=checkpoint_seq,
-            node=node,
-            wall=wall,
-            backup_watermark=backup_watermark,
-            store_seq_high_water=store_seq_high_water,
-            body_hash=body_hash,
-            body_hash_verifies=body_hash_verifies,
-            signed=signed,
-            heads=heads,
-            totals=totals,
-        )
+        if cls is LedgerCheckpoint:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            ledger_checkpoint = cls(
+                checkpoint_seq,
+                node,
+                wall,
+                backup_watermark,
+                store_seq_high_water,
+                body_hash,
+                body_hash_verifies,
+                signed,
+                heads,
+                totals,
+            )
+        else:
+            ledger_checkpoint = cls(
+                checkpoint_seq=checkpoint_seq,
+                node=node,
+                wall=wall,
+                backup_watermark=backup_watermark,
+                store_seq_high_water=store_seq_high_water,
+                body_hash=body_hash,
+                body_hash_verifies=body_hash_verifies,
+                signed=signed,
+                heads=heads,
+                totals=totals,
+            )
 
         ledger_checkpoint.additional_properties = d
         return ledger_checkpoint
@@ -158,3 +172,9 @@ class LedgerCheckpoint:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.ledger_chain_head import LedgerChainHead
+from ..models.ledger_totals_cell import LedgerTotalsCell

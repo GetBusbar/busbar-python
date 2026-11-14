@@ -9,6 +9,12 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="HookTransportView")
 
 
+def _parse_target(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class HookTransportView:
     """The transport half of a `HookView`. As of 1.5.0 a hook is EITHER a compiled-in kind (no
@@ -47,17 +53,21 @@ class HookTransportView:
         d = dict(src_dict)
         kind = d.pop("kind")
 
-        def _parse_target(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         target = _parse_target(d.pop("target"))
 
-        hook_transport_view = cls(
-            kind=kind,
-            target=target,
-        )
+        if cls is HookTransportView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            hook_transport_view = cls(
+                kind,
+                target,
+            )
+        else:
+            hook_transport_view = cls(
+                kind=kind,
+                target=target,
+            )
 
         hook_transport_view.additional_properties = d
         return hook_transport_view

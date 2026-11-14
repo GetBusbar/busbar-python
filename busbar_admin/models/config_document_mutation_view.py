@@ -71,8 +71,6 @@ class ConfigDocumentMutationView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.config_document_mutation_view_configuration import ConfigDocumentMutationViewConfiguration  # noqa: PLC0415
-
         d = dict(src_dict)
         applied = d.pop("applied")
 
@@ -82,18 +80,31 @@ class ConfigDocumentMutationView:
 
         configuration = ConfigDocumentMutationViewConfiguration.from_dict(d.pop("configuration"))
 
-        reload_to_apply = cast(list[str], d.pop("reload_to_apply", UNSET))
+        reload_to_apply = cast("list[str]", d.pop("reload_to_apply", UNSET))
 
         note = d.pop("note", UNSET)
 
-        config_document_mutation_view = cls(
-            applied=applied,
-            persisted=persisted,
-            config_version=config_version,
-            configuration=configuration,
-            reload_to_apply=reload_to_apply,
-            note=note,
-        )
+        if cls is ConfigDocumentMutationView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_document_mutation_view = cls(
+                applied,
+                persisted,
+                config_version,
+                configuration,
+                reload_to_apply,
+                note,
+            )
+        else:
+            config_document_mutation_view = cls(
+                applied=applied,
+                persisted=persisted,
+                config_version=config_version,
+                configuration=configuration,
+                reload_to_apply=reload_to_apply,
+                note=note,
+            )
 
         config_document_mutation_view.additional_properties = d
         return config_document_mutation_view
@@ -113,3 +124,8 @@ class ConfigDocumentMutationView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.config_document_mutation_view_configuration import ConfigDocumentMutationViewConfiguration

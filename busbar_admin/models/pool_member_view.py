@@ -45,10 +45,19 @@ class PoolMemberView:
 
         weight = d.pop("weight")
 
-        pool_member_view = cls(
-            model=model,
-            weight=weight,
-        )
+        if cls is PoolMemberView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            pool_member_view = cls(
+                model,
+                weight,
+            )
+        else:
+            pool_member_view = cls(
+                model=model,
+                weight=weight,
+            )
 
         pool_member_view.additional_properties = d
         return pool_member_view

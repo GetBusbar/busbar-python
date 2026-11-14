@@ -107,9 +107,7 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx.Res
 
 def _build_response(*, client: AuthenticatedClient | Client, response: httpx.Response) -> Response[Error | HookView]:
     return Response(
-        status_code=HTTPStatus(response.status_code)
-        if response.status_code in HTTPStatus._value2member_map_
-        else response.status_code,
+        status_code=HTTPStatus._value2member_map_.get(response.status_code, response.status_code),
         content=response.content,
         headers=response.headers,
         parsed=_parse_response(client=client, response=response),

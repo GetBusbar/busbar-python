@@ -45,10 +45,19 @@ class UsageWindow:
 
         end = d.pop("end")
 
-        usage_window = cls(
-            start=start,
-            end=end,
-        )
+        if cls is UsageWindow:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            usage_window = cls(
+                start,
+                end,
+            )
+        else:
+            usage_window = cls(
+                start=start,
+                end=end,
+            )
 
         usage_window.additional_properties = d
         return usage_window

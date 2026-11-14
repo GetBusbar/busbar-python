@@ -38,27 +38,27 @@ def _get_kwargs(
     return _kwargs
 
 
+def _parse_response_200(data: object) -> ConfigDocumentMutationView | ConfigSettingsView:
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        componentsschemas_config_settings_mutation_view_type_0 = ConfigSettingsView.from_dict(data)
+
+        return componentsschemas_config_settings_mutation_view_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    if not isinstance(data, dict):
+        raise TypeError()
+    componentsschemas_config_settings_mutation_view_type_1 = ConfigDocumentMutationView.from_dict(data)
+
+    return componentsschemas_config_settings_mutation_view_type_1
+    raise ValueError("Invalid value for response_200")
+
+
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> ConfigDocumentMutationView | ConfigSettingsView | Error | None:
     if response.status_code == 200:
-
-        def _parse_response_200(data: object) -> ConfigDocumentMutationView | ConfigSettingsView:
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                componentsschemas_config_settings_mutation_view_type_0 = ConfigSettingsView.from_dict(data)
-
-                return componentsschemas_config_settings_mutation_view_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            if not isinstance(data, dict):
-                raise TypeError()
-            componentsschemas_config_settings_mutation_view_type_1 = ConfigDocumentMutationView.from_dict(data)
-
-            return componentsschemas_config_settings_mutation_view_type_1
-            raise ValueError("Invalid value for response_200")
-
         response_200 = _parse_response_200(response.json())
 
         return response_200
@@ -120,9 +120,7 @@ def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> Response[ConfigDocumentMutationView | ConfigSettingsView | Error]:
     return Response(
-        status_code=HTTPStatus(response.status_code)
-        if response.status_code in HTTPStatus._value2member_map_
-        else response.status_code,
+        status_code=HTTPStatus._value2member_map_.get(response.status_code, response.status_code),
         content=response.content,
         headers=response.headers,
         parsed=_parse_response(client=client, response=response),

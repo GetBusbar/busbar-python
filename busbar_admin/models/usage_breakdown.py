@@ -82,8 +82,6 @@ class UsageBreakdown:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.usage_breakdown_classes import UsageBreakdownClasses  # noqa: PLC0415
-
         d = dict(src_dict)
         tokens_input = d.pop("tokens_input")
 
@@ -104,15 +102,29 @@ class UsageBreakdown:
         else:
             classes = UsageBreakdownClasses.from_dict(_classes)
 
-        usage_breakdown = cls(
-            tokens_input=tokens_input,
-            tokens_output=tokens_output,
-            tokens_cache_read=tokens_cache_read,
-            tokens_cache_creation=tokens_cache_creation,
-            requests=requests,
-            spend_micros=spend_micros,
-            classes=classes,
-        )
+        if cls is UsageBreakdown:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            usage_breakdown = cls(
+                tokens_input,
+                tokens_output,
+                tokens_cache_read,
+                tokens_cache_creation,
+                requests,
+                spend_micros,
+                classes,
+            )
+        else:
+            usage_breakdown = cls(
+                tokens_input=tokens_input,
+                tokens_output=tokens_output,
+                tokens_cache_read=tokens_cache_read,
+                tokens_cache_creation=tokens_cache_creation,
+                requests=requests,
+                spend_micros=spend_micros,
+                classes=classes,
+            )
 
         usage_breakdown.additional_properties = d
         return usage_breakdown
@@ -132,3 +144,8 @@ class UsageBreakdown:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.usage_breakdown_classes import UsageBreakdownClasses

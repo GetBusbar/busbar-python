@@ -50,17 +50,27 @@ class AuthView:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        chain = cast(list[str], d.pop("chain"))
+        chain = cast("list[str]", d.pop("chain"))
 
         upstream_credentials = d.pop("upstream_credentials")
 
         open_ = d.pop("open")
 
-        auth_view = cls(
-            chain=chain,
-            upstream_credentials=upstream_credentials,
-            open_=open_,
-        )
+        if cls is AuthView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            auth_view = cls(
+                chain,
+                upstream_credentials,
+                open_,
+            )
+        else:
+            auth_view = cls(
+                chain=chain,
+                upstream_credentials=upstream_credentials,
+                open_=open_,
+            )
 
         auth_view.additional_properties = d
         return auth_view

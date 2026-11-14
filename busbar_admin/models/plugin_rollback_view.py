@@ -78,14 +78,27 @@ class PluginRollbackView:
 
         note = d.pop("note")
 
-        plugin_rollback_view = cls(
-            name=name,
-            file=file,
-            version=version,
-            publisher=publisher,
-            config_version=config_version,
-            note=note,
-        )
+        if cls is PluginRollbackView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            plugin_rollback_view = cls(
+                name,
+                file,
+                version,
+                publisher,
+                config_version,
+                note,
+            )
+        else:
+            plugin_rollback_view = cls(
+                name=name,
+                file=file,
+                version=version,
+                publisher=publisher,
+                config_version=config_version,
+                note=note,
+            )
 
         plugin_rollback_view.additional_properties = d
         return plugin_rollback_view

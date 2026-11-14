@@ -15,6 +15,35 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="GroupView")
 
 
+def _parse_parent(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_child_default(data: object) -> list[LimitView] | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if not isinstance(data, list):
+            raise TypeError()
+        child_default_type_0 = []
+        _child_default_type_0 = data
+        for child_default_type_0_item_data in _child_default_type_0:
+            child_default_type_0_item = LimitView.from_dict(child_default_type_0_item_data)
+
+            child_default_type_0.append(child_default_type_0_item)
+
+        return child_default_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for child_default")
+
+
 @_attrs_define(repr=False)
 class GroupView:
     """A group definition in the registry read (`GET /api/v1/admin/groups`,
@@ -88,8 +117,6 @@ class GroupView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.limit_view import LimitView  # noqa: PLC0415
-
         d = dict(src_dict)
         name = d.pop("name")
 
@@ -102,44 +129,29 @@ class GroupView:
 
             limits.append(limits_item)
 
-        def _parse_parent(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         parent = _parse_parent(d.pop("parent", UNSET))
-
-        def _parse_child_default(data: object) -> list[LimitView] | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, list):
-                    raise TypeError()
-                child_default_type_0 = []
-                _child_default_type_0 = data
-                for child_default_type_0_item_data in _child_default_type_0:
-                    child_default_type_0_item = LimitView.from_dict(child_default_type_0_item_data)
-
-                    child_default_type_0.append(child_default_type_0_item)
-
-                return child_default_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for child_default")
 
         child_default = _parse_child_default(d.pop("child_default", UNSET))
 
-        group_view = cls(
-            name=name,
-            enabled=enabled,
-            limits=limits,
-            parent=parent,
-            child_default=child_default,
-        )
+        if cls is GroupView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            group_view = cls(
+                name,
+                enabled,
+                limits,
+                parent,
+                child_default,
+            )
+        else:
+            group_view = cls(
+                name=name,
+                enabled=enabled,
+                limits=limits,
+                parent=parent,
+                child_default=child_default,
+            )
 
         group_view.additional_properties = d
         return group_view
@@ -159,3 +171,8 @@ class GroupView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.limit_view import LimitView

@@ -42,14 +42,23 @@ class HookDesiredStatus:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        settings_keys = cast(list[str], d.pop("settings_keys"))
+        settings_keys = cast("list[str]", d.pop("settings_keys"))
 
         settings_version = d.pop("settings_version")
 
-        hook_desired_status = cls(
-            settings_keys=settings_keys,
-            settings_version=settings_version,
-        )
+        if cls is HookDesiredStatus:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            hook_desired_status = cls(
+                settings_keys,
+                settings_version,
+            )
+        else:
+            hook_desired_status = cls(
+                settings_keys=settings_keys,
+                settings_version=settings_version,
+            )
 
         hook_desired_status.additional_properties = d
         return hook_desired_status

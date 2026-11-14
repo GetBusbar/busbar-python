@@ -15,6 +15,27 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="PutConfigSettingsConfigSettingsReplacementRateCardType0")
 
 
+def _parse_additional_property(
+    data: object,
+) -> list[Any] | PutConfigSettingsConfigSettingsReplacementRateCardType0AdditionalPropertyType0:
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        additional_property_type_0 = (
+            PutConfigSettingsConfigSettingsReplacementRateCardType0AdditionalPropertyType0.from_dict(data)
+        )
+
+        return additional_property_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    if not isinstance(data, list):
+        raise TypeError()
+    additional_property_type_1 = cast("list[Any]", data)
+
+    return additional_property_type_1
+    raise ValueError("Invalid value for additional_property")
+
+
 @_attrs_define(repr=False)
 class PutConfigSettingsConfigSettingsReplacementRateCardType0:
     additional_properties: dict[
@@ -22,9 +43,6 @@ class PutConfigSettingsConfigSettingsReplacementRateCardType0:
     ] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.put_config_settings_config_settings_replacement_rate_card_type_0_additional_property_type_0 import (
-            PutConfigSettingsConfigSettingsReplacementRateCardType0AdditionalPropertyType0,  # noqa: PLC0415
-        )
 
         field_dict: dict[str, Any] = {}
         for prop_name, prop in self.additional_properties.items():
@@ -37,36 +55,11 @@ class PutConfigSettingsConfigSettingsReplacementRateCardType0:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.put_config_settings_config_settings_replacement_rate_card_type_0_additional_property_type_0 import (
-            PutConfigSettingsConfigSettingsReplacementRateCardType0AdditionalPropertyType0,  # noqa: PLC0415
-        )
-
         d = dict(src_dict)
         put_config_settings_config_settings_replacement_rate_card_type_0 = cls()
 
         additional_properties = {}
         for prop_name, prop_dict in d.items():
-
-            def _parse_additional_property(
-                data: object,
-            ) -> list[Any] | PutConfigSettingsConfigSettingsReplacementRateCardType0AdditionalPropertyType0:
-                try:
-                    if not isinstance(data, dict):
-                        raise TypeError()
-                    additional_property_type_0 = (
-                        PutConfigSettingsConfigSettingsReplacementRateCardType0AdditionalPropertyType0.from_dict(data)
-                    )
-
-                    return additional_property_type_0
-                except (TypeError, ValueError, AttributeError, KeyError):
-                    pass
-                if not isinstance(data, list):
-                    raise TypeError()
-                additional_property_type_1 = cast(list[Any], data)
-
-                return additional_property_type_1
-                raise ValueError("Invalid value for additional_property")
-
             additional_property = _parse_additional_property(prop_dict)
 
             additional_properties[prop_name] = additional_property
@@ -95,3 +88,10 @@ class PutConfigSettingsConfigSettingsReplacementRateCardType0:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.put_config_settings_config_settings_replacement_rate_card_type_0_additional_property_type_0 import (
+    PutConfigSettingsConfigSettingsReplacementRateCardType0AdditionalPropertyType0,
+)

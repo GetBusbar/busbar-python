@@ -26,6 +26,7 @@ generate: check-generator
 	mv busbar-admin/README.md ./GENERATED_CLIENT.md
 	rm -rf busbar-admin
 	python scripts/generate_compatibility.py
+	python scripts/hoist_parsers.py $(PACKAGE)
 	@echo "Generated $(PACKAGE)/ from $(SPEC)."
 
 # Refuse toolchain drift before touching generated sources.

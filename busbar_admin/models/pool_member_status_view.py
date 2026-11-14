@@ -9,6 +9,18 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="PoolMemberStatusView")
 
 
+def _parse_latency_ms(data: object) -> float | None:
+    if data is None:
+        return data
+    return cast("float | None", data)
+
+
+def _parse_last_trip_at(data: object) -> int | None:
+    if data is None:
+        return data
+    return cast("int | None", data)
+
+
 @_attrs_define(repr=False)
 class PoolMemberStatusView:
     """One member's live status within a pool. The breaker signal is the release-exposed
@@ -114,11 +126,6 @@ class PoolMemberStatusView:
 
         inflight = d.pop("inflight")
 
-        def _parse_latency_ms(data: object) -> float | None:
-            if data is None:
-                return data
-            return cast(float | None, data)
-
         latency_ms = _parse_latency_ms(d.pop("latency_ms"))
 
         ok = d.pop("ok")
@@ -129,27 +136,41 @@ class PoolMemberStatusView:
 
         trip_count = d.pop("trip_count")
 
-        def _parse_last_trip_at(data: object) -> int | None:
-            if data is None:
-                return data
-            return cast(int | None, data)
-
         last_trip_at = _parse_last_trip_at(d.pop("last_trip_at"))
 
-        pool_member_status_view = cls(
-            model=model,
-            weight=weight,
-            usable=usable,
-            cooldown_remaining_seconds=cooldown_remaining_seconds,
-            available_concurrency=available_concurrency,
-            inflight=inflight,
-            latency_ms=latency_ms,
-            ok=ok,
-            err=err,
-            dead=dead,
-            trip_count=trip_count,
-            last_trip_at=last_trip_at,
-        )
+        if cls is PoolMemberStatusView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            pool_member_status_view = cls(
+                model,
+                weight,
+                usable,
+                cooldown_remaining_seconds,
+                available_concurrency,
+                inflight,
+                latency_ms,
+                ok,
+                err,
+                dead,
+                trip_count,
+                last_trip_at,
+            )
+        else:
+            pool_member_status_view = cls(
+                model=model,
+                weight=weight,
+                usable=usable,
+                cooldown_remaining_seconds=cooldown_remaining_seconds,
+                available_concurrency=available_concurrency,
+                inflight=inflight,
+                latency_ms=latency_ms,
+                ok=ok,
+                err=err,
+                dead=dead,
+                trip_count=trip_count,
+                last_trip_at=last_trip_at,
+            )
 
         pool_member_status_view.additional_properties = d
         return pool_member_status_view

@@ -13,6 +13,38 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="LimitView")
 
 
+def _parse_per(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_pool(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_on_exhaust(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_downgrade_to(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class LimitView:
     """One limit inside a `GroupView`: an explicit `{ metric, amount, per, pool }` projection of a
@@ -116,39 +148,11 @@ class LimitView:
 
         amount = d.pop("amount")
 
-        def _parse_per(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         per = _parse_per(d.pop("per", UNSET))
-
-        def _parse_pool(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
 
         pool = _parse_pool(d.pop("pool", UNSET))
 
-        def _parse_on_exhaust(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         on_exhaust = _parse_on_exhaust(d.pop("on_exhaust", UNSET))
-
-        def _parse_downgrade_to(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
 
         downgrade_to = _parse_downgrade_to(d.pop("downgrade_to", UNSET))
 
@@ -166,16 +170,31 @@ class LimitView:
         else:
             on_exhaustion = LimitViewOnExhaustion(_on_exhaustion)
 
-        limit_view = cls(
-            metric=metric,
-            amount=amount,
-            per=per,
-            pool=pool,
-            on_exhaust=on_exhaust,
-            downgrade_to=downgrade_to,
-            admission=admission,
-            on_exhaustion=on_exhaustion,
-        )
+        if cls is LimitView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            limit_view = cls(
+                metric,
+                amount,
+                per,
+                pool,
+                on_exhaust,
+                downgrade_to,
+                admission,
+                on_exhaustion,
+            )
+        else:
+            limit_view = cls(
+                metric=metric,
+                amount=amount,
+                per=per,
+                pool=pool,
+                on_exhaust=on_exhaust,
+                downgrade_to=downgrade_to,
+                admission=admission,
+                on_exhaustion=on_exhaustion,
+            )
 
         limit_view.additional_properties = d
         return limit_view

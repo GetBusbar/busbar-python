@@ -37,10 +37,6 @@ class PutConfigSettingsConfigSettingsReplacementPluginRateCardsType0:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.put_config_settings_config_settings_replacement_plugin_rate_cards_type_0_additional_property import (
-            PutConfigSettingsConfigSettingsReplacementPluginRateCardsType0AdditionalProperty,  # noqa: PLC0415
-        )
-
         d = dict(src_dict)
         put_config_settings_config_settings_replacement_plugin_rate_cards_type_0 = cls()
 
@@ -74,3 +70,10 @@ class PutConfigSettingsConfigSettingsReplacementPluginRateCardsType0:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.put_config_settings_config_settings_replacement_plugin_rate_cards_type_0_additional_property import (
+    PutConfigSettingsConfigSettingsReplacementPluginRateCardsType0AdditionalProperty,
+)

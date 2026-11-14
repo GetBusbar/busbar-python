@@ -46,8 +46,6 @@ class PatchAgentsNameSettingsBodyType0Edit:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.patch_agents_name_settings_body_type_0_edit_set import PatchAgentsNameSettingsBodyType0EditSet  # noqa: PLC0415
-
         d = dict(src_dict)
         _set_ = d.pop("set", UNSET)
         set_: PatchAgentsNameSettingsBodyType0EditSet | Unset
@@ -56,13 +54,27 @@ class PatchAgentsNameSettingsBodyType0Edit:
         else:
             set_ = PatchAgentsNameSettingsBodyType0EditSet.from_dict(_set_)
 
-        remove = cast(list[str], d.pop("remove", UNSET))
+        remove = cast("list[str]", d.pop("remove", UNSET))
 
         if d:
             raise ValueError("Unexpected fields for PatchAgentsNameSettingsBodyType0Edit")
-        patch_agents_name_settings_body_type_0_edit = cls(
-            set_=set_,
-            remove=remove,
-        )
+        if cls is PatchAgentsNameSettingsBodyType0Edit:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            patch_agents_name_settings_body_type_0_edit = cls(
+                set_,
+                remove,
+            )
+        else:
+            patch_agents_name_settings_body_type_0_edit = cls(
+                set_=set_,
+                remove=remove,
+            )
 
         return patch_agents_name_settings_body_type_0_edit
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.patch_agents_name_settings_body_type_0_edit_set import PatchAgentsNameSettingsBodyType0EditSet

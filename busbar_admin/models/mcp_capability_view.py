@@ -9,6 +9,12 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="McpCapabilityView")
 
 
+def _parse_approved_digest(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class McpCapabilityView:
     """ONE CAPABILITY'S STANDING STATUS, the three-way answer a trust view has to render.
@@ -54,22 +60,27 @@ class McpCapabilityView:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
 
-        def _parse_approved_digest(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         approved_digest = _parse_approved_digest(d.pop("approved_digest"))
 
         status = d.pop("status")
 
         tool = d.pop("tool")
 
-        mcp_capability_view = cls(
-            approved_digest=approved_digest,
-            status=status,
-            tool=tool,
-        )
+        if cls is McpCapabilityView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            mcp_capability_view = cls(
+                approved_digest,
+                status,
+                tool,
+            )
+        else:
+            mcp_capability_view = cls(
+                approved_digest=approved_digest,
+                status=status,
+                tool=tool,
+            )
 
         mcp_capability_view.additional_properties = d
         return mcp_capability_view

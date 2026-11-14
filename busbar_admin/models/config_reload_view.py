@@ -11,6 +11,14 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="ConfigReloadView")
 
 
+def _parse_note(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class ConfigReloadView:
     """`POST /config/reload`: reload-from-disk result.
@@ -68,23 +76,27 @@ class ConfigReloadView:
 
         config_version = d.pop("config_version")
 
-        reload_to_apply = cast(list[str], d.pop("reload_to_apply", UNSET))
-
-        def _parse_note(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
+        reload_to_apply = cast("list[str]", d.pop("reload_to_apply", UNSET))
 
         note = _parse_note(d.pop("note", UNSET))
 
-        config_reload_view = cls(
-            reloaded=reloaded,
-            config_version=config_version,
-            reload_to_apply=reload_to_apply,
-            note=note,
-        )
+        if cls is ConfigReloadView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_reload_view = cls(
+                reloaded,
+                config_version,
+                reload_to_apply,
+                note,
+            )
+        else:
+            config_reload_view = cls(
+                reloaded=reloaded,
+                config_version=config_version,
+                reload_to_apply=reload_to_apply,
+                note=note,
+            )
 
         config_reload_view.additional_properties = d
         return config_reload_view

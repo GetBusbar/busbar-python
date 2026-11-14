@@ -9,6 +9,12 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="McpHealthView")
 
 
+def _parse_failure(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class McpHealthView:
     """THE HEALTH VIEW — `GET /tools/{name}/health`. Deliberately smaller than the trust view: health
@@ -69,11 +75,6 @@ class McpHealthView:
         d = dict(src_dict)
         contacted = d.pop("contacted")
 
-        def _parse_failure(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         failure = _parse_failure(d.pop("failure"))
 
         name = d.pop("name")
@@ -84,14 +85,27 @@ class McpHealthView:
 
         state = d.pop("state")
 
-        mcp_health_view = cls(
-            contacted=contacted,
-            failure=failure,
-            name=name,
-            observed_tools=observed_tools,
-            serving=serving,
-            state=state,
-        )
+        if cls is McpHealthView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            mcp_health_view = cls(
+                contacted,
+                failure,
+                name,
+                observed_tools,
+                serving,
+                state,
+            )
+        else:
+            mcp_health_view = cls(
+                contacted=contacted,
+                failure=failure,
+                name=name,
+                observed_tools=observed_tools,
+                serving=serving,
+                state=state,
+            )
 
         mcp_health_view.additional_properties = d
         return mcp_health_view

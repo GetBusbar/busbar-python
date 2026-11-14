@@ -49,10 +49,19 @@ class InstallPluginReq:
 
         tarball_b64 = d.pop("tarball_b64")
 
-        install_plugin_req = cls(
-            file=file,
-            tarball_b64=tarball_b64,
-        )
+        if cls is InstallPluginReq:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            install_plugin_req = cls(
+                file,
+                tarball_b64,
+            )
+        else:
+            install_plugin_req = cls(
+                file=file,
+                tarball_b64=tarball_b64,
+            )
 
         install_plugin_req.additional_properties = d
         return install_plugin_req

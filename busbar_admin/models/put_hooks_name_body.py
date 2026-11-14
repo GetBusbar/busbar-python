@@ -40,8 +40,6 @@ class PutHooksNameBody:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.config_input_hook import ConfigInputHook  # noqa: PLC0415
-
         d = dict(src_dict)
         config = ConfigInputHook.from_dict(d.pop("config"))
 
@@ -67,3 +65,8 @@ class PutHooksNameBody:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.config_input_hook import ConfigInputHook

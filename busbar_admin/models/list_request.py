@@ -10,6 +10,22 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="ListRequest")
 
 
+def _parse_limit(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("int | None | Unset", data)
+
+
+def _parse_cursor(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class ListRequest:
     """The bounded observation request. The cursor belongs only to this surface.
@@ -49,29 +65,24 @@ class ListRequest:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
 
-        def _parse_limit(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
-
         limit = _parse_limit(d.pop("limit", UNSET))
-
-        def _parse_cursor(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
 
         cursor = _parse_cursor(d.pop("cursor", UNSET))
 
         if d:
             raise ValueError("Unexpected fields for ListRequest")
-        list_request = cls(
-            limit=limit,
-            cursor=cursor,
-        )
+        if cls is ListRequest:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            list_request = cls(
+                limit,
+                cursor,
+            )
+        else:
+            list_request = cls(
+                limit=limit,
+                cursor=cursor,
+            )
 
         return list_request

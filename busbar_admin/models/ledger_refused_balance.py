@@ -75,14 +75,27 @@ class LedgerRefusedBalance:
 
         refusal = d.pop("refusal")
 
-        ledger_refused_balance = cls(
-            bucket=bucket,
-            dimension=dimension,
-            scope=scope,
-            day=day,
-            lane=lane,
-            refusal=refusal,
-        )
+        if cls is LedgerRefusedBalance:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            ledger_refused_balance = cls(
+                bucket,
+                dimension,
+                scope,
+                day,
+                lane,
+                refusal,
+            )
+        else:
+            ledger_refused_balance = cls(
+                bucket=bucket,
+                dimension=dimension,
+                scope=scope,
+                day=day,
+                lane=lane,
+                refusal=refusal,
+            )
 
         ledger_refused_balance.additional_properties = d
         return ledger_refused_balance

@@ -55,10 +55,20 @@ class ConfigInputLimitType2:
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputLimitType2")
-        config_input_limit_type_2 = cls(
-            tokens_input=tokens_input,
-            per=per,
-            pool=pool,
-        )
+        if cls is ConfigInputLimitType2:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_input_limit_type_2 = cls(
+                tokens_input,
+                per,
+                pool,
+            )
+        else:
+            config_input_limit_type_2 = cls(
+                tokens_input=tokens_input,
+                per=per,
+                pool=pool,
+            )
 
         return config_input_limit_type_2

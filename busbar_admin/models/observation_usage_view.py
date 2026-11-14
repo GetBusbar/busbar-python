@@ -81,8 +81,6 @@ class ObservationUsageView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.observation_usage_view_counts import ObservationUsageViewCounts  # noqa: PLC0415
-
         d = dict(src_dict)
         key_id = d.pop("key_id")
 
@@ -102,17 +100,33 @@ class ObservationUsageView:
 
         spend_micros = d.pop("spend_micros")
 
-        observation_usage_view = cls(
-            key_id=key_id,
-            group=group,
-            instance=instance,
-            destination=destination,
-            serving_subject=serving_subject,
-            rated_subject=rated_subject,
-            accounting_time=accounting_time,
-            counts=counts,
-            spend_micros=spend_micros,
-        )
+        if cls is ObservationUsageView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            observation_usage_view = cls(
+                key_id,
+                group,
+                instance,
+                destination,
+                serving_subject,
+                rated_subject,
+                accounting_time,
+                counts,
+                spend_micros,
+            )
+        else:
+            observation_usage_view = cls(
+                key_id=key_id,
+                group=group,
+                instance=instance,
+                destination=destination,
+                serving_subject=serving_subject,
+                rated_subject=rated_subject,
+                accounting_time=accounting_time,
+                counts=counts,
+                spend_micros=spend_micros,
+            )
 
         observation_usage_view.additional_properties = d
         return observation_usage_view
@@ -132,3 +146,8 @@ class ObservationUsageView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.observation_usage_view_counts import ObservationUsageViewCounts

@@ -52,11 +52,21 @@ class AmendRateRow:
 
         micro_per_unit = d.pop("micro_per_unit")
 
-        amend_rate_row = cls(
-            lane=lane,
-            class_=class_,
-            micro_per_unit=micro_per_unit,
-        )
+        if cls is AmendRateRow:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            amend_rate_row = cls(
+                lane,
+                class_,
+                micro_per_unit,
+            )
+        else:
+            amend_rate_row = cls(
+                lane=lane,
+                class_=class_,
+                micro_per_unit=micro_per_unit,
+            )
 
         amend_rate_row.additional_properties = d
         return amend_rate_row

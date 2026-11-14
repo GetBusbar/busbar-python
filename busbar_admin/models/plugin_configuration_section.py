@@ -65,13 +65,25 @@ class PluginConfigurationSection:
 
         selects = d.pop("selects")
 
-        plugin_configuration_section = cls(
-            name=name,
-            declaring=declaring,
-            consumed=consumed,
-            required=required,
-            selects=selects,
-        )
+        if cls is PluginConfigurationSection:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            plugin_configuration_section = cls(
+                name,
+                declaring,
+                consumed,
+                required,
+                selects,
+            )
+        else:
+            plugin_configuration_section = cls(
+                name=name,
+                declaring=declaring,
+                consumed=consumed,
+                required=required,
+                selects=selects,
+            )
 
         plugin_configuration_section.additional_properties = d
         return plugin_configuration_section

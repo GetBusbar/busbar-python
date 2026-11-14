@@ -48,12 +48,21 @@ class ConfigValidateView:
         d = dict(src_dict)
         ok = d.pop("ok")
 
-        errors = cast(list[str], d.pop("errors"))
+        errors = cast("list[str]", d.pop("errors"))
 
-        config_validate_view = cls(
-            ok=ok,
-            errors=errors,
-        )
+        if cls is ConfigValidateView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_validate_view = cls(
+                ok,
+                errors,
+            )
+        else:
+            config_validate_view = cls(
+                ok=ok,
+                errors=errors,
+            )
 
         config_validate_view.additional_properties = d
         return config_validate_view

@@ -11,6 +11,78 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="GroupBucketUsageView")
 
 
+def _parse_pool(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_requests_cap(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("int | None | Unset", data)
+
+
+def _parse_tokens_cap(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("int | None | Unset", data)
+
+
+def _parse_tokens_input_cap(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("int | None | Unset", data)
+
+
+def _parse_tokens_output_cap(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("int | None | Unset", data)
+
+
+def _parse_tokens_cache_read_cap(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("int | None | Unset", data)
+
+
+def _parse_tokens_cache_write_cap(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("int | None | Unset", data)
+
+
+def _parse_budget_cap(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("int | None | Unset", data)
+
+
+def _parse_budget_remaining_cents(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("int | None | Unset", data)
+
+
 @_attrs_define(repr=False)
 class GroupBucketUsageView:
     """One `(window, pool?)` enforcement bucket's usage vs caps inside a [`GroupUsageView`].
@@ -155,102 +227,59 @@ class GroupBucketUsageView:
 
         spend_cents = d.pop("spend_cents")
 
-        def _parse_pool(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         pool = _parse_pool(d.pop("pool", UNSET))
-
-        def _parse_requests_cap(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
 
         requests_cap = _parse_requests_cap(d.pop("requests_cap", UNSET))
 
-        def _parse_tokens_cap(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
-
         tokens_cap = _parse_tokens_cap(d.pop("tokens_cap", UNSET))
-
-        def _parse_tokens_input_cap(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
 
         tokens_input_cap = _parse_tokens_input_cap(d.pop("tokens_input_cap", UNSET))
 
-        def _parse_tokens_output_cap(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
-
         tokens_output_cap = _parse_tokens_output_cap(d.pop("tokens_output_cap", UNSET))
-
-        def _parse_tokens_cache_read_cap(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
 
         tokens_cache_read_cap = _parse_tokens_cache_read_cap(d.pop("tokens_cache_read_cap", UNSET))
 
-        def _parse_tokens_cache_write_cap(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
-
         tokens_cache_write_cap = _parse_tokens_cache_write_cap(d.pop("tokens_cache_write_cap", UNSET))
-
-        def _parse_budget_cap(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
 
         budget_cap = _parse_budget_cap(d.pop("budget_cap", UNSET))
 
-        def _parse_budget_remaining_cents(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
-
         budget_remaining_cents = _parse_budget_remaining_cents(d.pop("budget_remaining_cents", UNSET))
 
-        group_bucket_usage_view = cls(
-            window=window,
-            requests=requests,
-            tokens=tokens,
-            spend_cents=spend_cents,
-            pool=pool,
-            requests_cap=requests_cap,
-            tokens_cap=tokens_cap,
-            tokens_input_cap=tokens_input_cap,
-            tokens_output_cap=tokens_output_cap,
-            tokens_cache_read_cap=tokens_cache_read_cap,
-            tokens_cache_write_cap=tokens_cache_write_cap,
-            budget_cap=budget_cap,
-            budget_remaining_cents=budget_remaining_cents,
-        )
+        if cls is GroupBucketUsageView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            group_bucket_usage_view = cls(
+                window,
+                requests,
+                tokens,
+                spend_cents,
+                pool,
+                requests_cap,
+                tokens_cap,
+                tokens_input_cap,
+                tokens_output_cap,
+                tokens_cache_read_cap,
+                tokens_cache_write_cap,
+                budget_cap,
+                budget_remaining_cents,
+            )
+        else:
+            group_bucket_usage_view = cls(
+                window=window,
+                requests=requests,
+                tokens=tokens,
+                spend_cents=spend_cents,
+                pool=pool,
+                requests_cap=requests_cap,
+                tokens_cap=tokens_cap,
+                tokens_input_cap=tokens_input_cap,
+                tokens_output_cap=tokens_output_cap,
+                tokens_cache_read_cap=tokens_cache_read_cap,
+                tokens_cache_write_cap=tokens_cache_write_cap,
+                budget_cap=budget_cap,
+                budget_remaining_cents=budget_remaining_cents,
+            )
 
         group_bucket_usage_view.additional_properties = d
         return group_bucket_usage_view

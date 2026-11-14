@@ -52,10 +52,19 @@ class TrustKeyReq:
 
         expected_digest = d.pop("expected_digest", UNSET)
 
-        trust_key_req = cls(
-            key=key,
-            expected_digest=expected_digest,
-        )
+        if cls is TrustKeyReq:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            trust_key_req = cls(
+                key,
+                expected_digest,
+            )
+        else:
+            trust_key_req = cls(
+                key=key,
+                expected_digest=expected_digest,
+            )
 
         trust_key_req.additional_properties = d
         return trust_key_req

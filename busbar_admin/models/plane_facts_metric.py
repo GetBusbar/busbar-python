@@ -50,13 +50,23 @@ class PlaneFactsMetric:
 
         kind = d.pop("kind")
 
-        label_keys = cast(list[str], d.pop("label_keys"))
+        label_keys = cast("list[str]", d.pop("label_keys"))
 
-        plane_facts_metric = cls(
-            name=name,
-            kind=kind,
-            label_keys=label_keys,
-        )
+        if cls is PlaneFactsMetric:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            plane_facts_metric = cls(
+                name,
+                kind,
+                label_keys,
+            )
+        else:
+            plane_facts_metric = cls(
+                name=name,
+                kind=kind,
+                label_keys=label_keys,
+            )
 
         plane_facts_metric.additional_properties = d
         return plane_facts_metric

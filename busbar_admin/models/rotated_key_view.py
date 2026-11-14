@@ -15,6 +15,50 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="RotatedKeyView")
 
 
+def _parse_allowed_pools(data: object) -> list[str] | None:
+    if data is None:
+        return data
+    try:
+        if not isinstance(data, list):
+            raise TypeError()
+        allowed_pools_type_0 = cast("list[str]", data)
+
+        return allowed_pools_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for allowed_pools")
+
+
+def _parse_group(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
+def _parse_token(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_expires_at(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("int | None | Unset", data)
+
+
+def _parse_secret(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class RotatedKeyView:
     """`POST /keys/{id}/rotate`: the key metadata plus the ONCE-shown fresh CREDENTIAL. Exactly one of
@@ -117,32 +161,12 @@ class RotatedKeyView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.rotated_key_view_labels import RotatedKeyViewLabels  # noqa: PLC0415
-
         d = dict(src_dict)
         id = d.pop("id")
 
         name = d.pop("name")
 
-        def _parse_allowed_pools(data: object) -> list[str] | None:
-            if data is None:
-                return data
-            try:
-                if not isinstance(data, list):
-                    raise TypeError()
-                allowed_pools_type_0 = cast(list[str], data)
-
-                return allowed_pools_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for allowed_pools")
-
         allowed_pools = _parse_allowed_pools(d.pop("allowed_pools"))
-
-        def _parse_group(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
 
         group = _parse_group(d.pop("group"))
 
@@ -154,46 +178,43 @@ class RotatedKeyView:
 
         state = d.pop("state")
 
-        def _parse_token(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         token = _parse_token(d.pop("token", UNSET))
-
-        def _parse_expires_at(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
 
         expires_at = _parse_expires_at(d.pop("expires_at", UNSET))
 
-        def _parse_secret(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         secret = _parse_secret(d.pop("secret", UNSET))
 
-        rotated_key_view = cls(
-            id=id,
-            name=name,
-            allowed_pools=allowed_pools,
-            group=group,
-            enabled=enabled,
-            created_at=created_at,
-            labels=labels,
-            state=state,
-            token=token,
-            expires_at=expires_at,
-            secret=secret,
-        )
+        if cls is RotatedKeyView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            rotated_key_view = cls(
+                id,
+                name,
+                allowed_pools,
+                group,
+                enabled,
+                created_at,
+                labels,
+                state,
+                token,
+                expires_at,
+                secret,
+            )
+        else:
+            rotated_key_view = cls(
+                id=id,
+                name=name,
+                allowed_pools=allowed_pools,
+                group=group,
+                enabled=enabled,
+                created_at=created_at,
+                labels=labels,
+                state=state,
+                token=token,
+                expires_at=expires_at,
+                secret=secret,
+            )
 
         rotated_key_view.additional_properties = d
         return rotated_key_view
@@ -213,3 +234,8 @@ class RotatedKeyView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.rotated_key_view_labels import RotatedKeyViewLabels

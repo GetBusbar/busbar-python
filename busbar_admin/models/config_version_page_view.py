@@ -13,6 +13,12 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="ConfigVersionPageView")
 
 
+def _parse_next_cursor(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class ConfigVersionPageView:
     """`GET /config/versions`: the cursor-paginated version-history envelope (`{items, next_cursor}`).
@@ -48,8 +54,6 @@ class ConfigVersionPageView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.config_version import ConfigVersion  # noqa: PLC0415
-
         d = dict(src_dict)
         items = []
         _items = d.pop("items")
@@ -58,17 +62,21 @@ class ConfigVersionPageView:
 
             items.append(items_item)
 
-        def _parse_next_cursor(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         next_cursor = _parse_next_cursor(d.pop("next_cursor"))
 
-        config_version_page_view = cls(
-            items=items,
-            next_cursor=next_cursor,
-        )
+        if cls is ConfigVersionPageView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_version_page_view = cls(
+                items,
+                next_cursor,
+            )
+        else:
+            config_version_page_view = cls(
+                items=items,
+                next_cursor=next_cursor,
+            )
 
         config_version_page_view.additional_properties = d
         return config_version_page_view
@@ -88,3 +96,8 @@ class ConfigVersionPageView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.config_version import ConfigVersion

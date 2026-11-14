@@ -9,6 +9,24 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="TrustKeyView")
 
 
+def _parse_item(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
+def _parse_approved(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
+def _parse_seen(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class TrustKeyView:
     """One trust key of the kernel's trust book and its state.
@@ -77,38 +95,37 @@ class TrustKeyView:
 
         counterparty = d.pop("counterparty")
 
-        def _parse_item(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         item = _parse_item(d.pop("item"))
 
         state = d.pop("state")
 
-        def _parse_approved(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         approved = _parse_approved(d.pop("approved"))
-
-        def _parse_seen(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
 
         seen = _parse_seen(d.pop("seen"))
 
-        trust_key_view = cls(
-            key=key,
-            instance=instance,
-            counterparty=counterparty,
-            item=item,
-            state=state,
-            approved=approved,
-            seen=seen,
-        )
+        if cls is TrustKeyView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            trust_key_view = cls(
+                key,
+                instance,
+                counterparty,
+                item,
+                state,
+                approved,
+                seen,
+            )
+        else:
+            trust_key_view = cls(
+                key=key,
+                instance=instance,
+                counterparty=counterparty,
+                item=item,
+                state=state,
+                approved=approved,
+                seen=seen,
+            )
 
         trust_key_view.additional_properties = d
         return trust_key_view
