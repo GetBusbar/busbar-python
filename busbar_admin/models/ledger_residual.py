@@ -59,11 +59,21 @@ class LedgerResidual:
 
         amount = d.pop("amount")
 
-        ledger_residual = cls(
-            accounted=accounted,
-            drawn=drawn,
-            amount=amount,
-        )
+        if cls is LedgerResidual:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            ledger_residual = cls(
+                accounted,
+                drawn,
+                amount,
+            )
+        else:
+            ledger_residual = cls(
+                accounted=accounted,
+                drawn=drawn,
+                amount=amount,
+            )
 
         ledger_residual.additional_properties = d
         return ledger_residual

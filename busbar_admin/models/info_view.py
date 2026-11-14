@@ -14,6 +14,24 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="InfoView")
 
 
+def _parse_uptime_seconds(data: object) -> int | None:
+    if data is None:
+        return data
+    return cast("int | None", data)
+
+
+def _parse_started_at(data: object) -> int | None:
+    if data is None:
+        return data
+    return cast("int | None", data)
+
+
+def _parse_process_boot_nonce(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class InfoView:
     """The compiled-in plugin catalog + topology + uptime returned by `GET /api/v1/admin/info`. Powers
@@ -92,32 +110,14 @@ class InfoView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.build_info import BuildInfo  # noqa: PLC0415
-        from ..models.topology_info import TopologyInfo  # noqa: PLC0415
-
         d = dict(src_dict)
         version = d.pop("version")
 
         build = BuildInfo.from_dict(d.pop("build"))
 
-        def _parse_uptime_seconds(data: object) -> int | None:
-            if data is None:
-                return data
-            return cast(int | None, data)
-
         uptime_seconds = _parse_uptime_seconds(d.pop("uptime_seconds"))
 
-        def _parse_started_at(data: object) -> int | None:
-            if data is None:
-                return data
-            return cast(int | None, data)
-
         started_at = _parse_started_at(d.pop("started_at"))
-
-        def _parse_process_boot_nonce(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
 
         process_boot_nonce = _parse_process_boot_nonce(d.pop("process_boot_nonce"))
 
@@ -127,16 +127,31 @@ class InfoView:
 
         config_version = d.pop("config_version")
 
-        info_view = cls(
-            version=version,
-            build=build,
-            uptime_seconds=uptime_seconds,
-            started_at=started_at,
-            process_boot_nonce=process_boot_nonce,
-            topology=topology,
-            config_persistence=config_persistence,
-            config_version=config_version,
-        )
+        if cls is InfoView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            info_view = cls(
+                version,
+                build,
+                uptime_seconds,
+                started_at,
+                process_boot_nonce,
+                topology,
+                config_persistence,
+                config_version,
+            )
+        else:
+            info_view = cls(
+                version=version,
+                build=build,
+                uptime_seconds=uptime_seconds,
+                started_at=started_at,
+                process_boot_nonce=process_boot_nonce,
+                topology=topology,
+                config_persistence=config_persistence,
+                config_version=config_version,
+            )
 
         info_view.additional_properties = d
         return info_view
@@ -156,3 +171,9 @@ class InfoView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.build_info import BuildInfo
+from ..models.topology_info import TopologyInfo

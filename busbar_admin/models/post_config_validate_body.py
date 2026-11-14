@@ -52,9 +52,6 @@ class PostConfigValidateBody:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.post_config_validate_body_config import PostConfigValidateBodyConfig  # noqa: PLC0415
-        from ..models.post_config_validate_body_providers import PostConfigValidateBodyProviders  # noqa: PLC0415
-
         d = dict(src_dict)
         config = PostConfigValidateBodyConfig.from_dict(d.pop("config"))
 
@@ -67,9 +64,24 @@ class PostConfigValidateBody:
 
         if d:
             raise ValueError("Unexpected fields for PostConfigValidateBody")
-        post_config_validate_body = cls(
-            config=config,
-            providers=providers,
-        )
+        if cls is PostConfigValidateBody:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            post_config_validate_body = cls(
+                config,
+                providers,
+            )
+        else:
+            post_config_validate_body = cls(
+                config=config,
+                providers=providers,
+            )
 
         return post_config_validate_body
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.post_config_validate_body_config import PostConfigValidateBodyConfig
+from ..models.post_config_validate_body_providers import PostConfigValidateBodyProviders

@@ -197,27 +197,53 @@ class LedgerTotalsCell:
 
         oldest_dispute_age_secs = d.pop("oldest_dispute_age_secs")
 
-        ledger_totals_cell = cls(
-            bucket=bucket,
-            dimension=dimension,
-            scope=scope,
-            window=window,
-            budget=budget,
-            drawn=drawn,
-            released=released,
-            settled=settled,
-            open_holds=open_holds,
-            open_slice_remainders=open_slice_remainders,
-            adjustments=adjustments,
-            unreconciled=unreconciled,
-            overdraft_carried_in=overdraft_carried_in,
-            overdraft_carried_out=overdraft_carried_out,
-            cross_window_transfers=cross_window_transfers,
-            disputed=disputed,
-            oldest_open_hold_age_secs=oldest_open_hold_age_secs,
-            open_dispute_count=open_dispute_count,
-            oldest_dispute_age_secs=oldest_dispute_age_secs,
-        )
+        if cls is LedgerTotalsCell:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            ledger_totals_cell = cls(
+                bucket,
+                dimension,
+                scope,
+                window,
+                budget,
+                drawn,
+                released,
+                settled,
+                open_holds,
+                open_slice_remainders,
+                adjustments,
+                unreconciled,
+                overdraft_carried_in,
+                overdraft_carried_out,
+                cross_window_transfers,
+                disputed,
+                oldest_open_hold_age_secs,
+                open_dispute_count,
+                oldest_dispute_age_secs,
+            )
+        else:
+            ledger_totals_cell = cls(
+                bucket=bucket,
+                dimension=dimension,
+                scope=scope,
+                window=window,
+                budget=budget,
+                drawn=drawn,
+                released=released,
+                settled=settled,
+                open_holds=open_holds,
+                open_slice_remainders=open_slice_remainders,
+                adjustments=adjustments,
+                unreconciled=unreconciled,
+                overdraft_carried_in=overdraft_carried_in,
+                overdraft_carried_out=overdraft_carried_out,
+                cross_window_transfers=cross_window_transfers,
+                disputed=disputed,
+                oldest_open_hold_age_secs=oldest_open_hold_age_secs,
+                open_dispute_count=open_dispute_count,
+                oldest_dispute_age_secs=oldest_dispute_age_secs,
+            )
 
         ledger_totals_cell.additional_properties = d
         return ledger_totals_cell

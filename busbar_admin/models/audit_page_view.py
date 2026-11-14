@@ -13,6 +13,36 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="AuditPageView")
 
 
+def _parse_returned_from(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
+def _parse_returned_to(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
+def _parse_retained_from(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
+def _parse_retained_to(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
+def _parse_next_cursor(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class AuditPageView:
     """`GET /audit`: the cursor-paginated audit-log envelope (`{items, next_cursor}`, hand-rolled in the
@@ -93,8 +123,6 @@ class AuditPageView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.audit_entry import AuditEntry  # noqa: PLC0415
-
         d = dict(src_dict)
         items = []
         _items = d.pop("items")
@@ -103,31 +131,11 @@ class AuditPageView:
 
             items.append(items_item)
 
-        def _parse_returned_from(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         returned_from = _parse_returned_from(d.pop("returned_from"))
-
-        def _parse_returned_to(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
 
         returned_to = _parse_returned_to(d.pop("returned_to"))
 
-        def _parse_retained_from(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         retained_from = _parse_retained_from(d.pop("retained_from"))
-
-        def _parse_retained_to(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
 
         retained_to = _parse_retained_to(d.pop("retained_to"))
 
@@ -139,25 +147,37 @@ class AuditPageView:
 
         truncated = d.pop("truncated")
 
-        def _parse_next_cursor(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         next_cursor = _parse_next_cursor(d.pop("next_cursor"))
 
-        audit_page_view = cls(
-            items=items,
-            returned_from=returned_from,
-            returned_to=returned_to,
-            retained_from=retained_from,
-            retained_to=retained_to,
-            retention_limit=retention_limit,
-            semantics=semantics,
-            complete=complete,
-            truncated=truncated,
-            next_cursor=next_cursor,
-        )
+        if cls is AuditPageView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            audit_page_view = cls(
+                items,
+                returned_from,
+                returned_to,
+                retained_from,
+                retained_to,
+                retention_limit,
+                semantics,
+                complete,
+                truncated,
+                next_cursor,
+            )
+        else:
+            audit_page_view = cls(
+                items=items,
+                returned_from=returned_from,
+                returned_to=returned_to,
+                retained_from=retained_from,
+                retained_to=retained_to,
+                retention_limit=retention_limit,
+                semantics=semantics,
+                complete=complete,
+                truncated=truncated,
+                next_cursor=next_cursor,
+            )
 
         audit_page_view.additional_properties = d
         return audit_page_view
@@ -177,3 +197,8 @@ class AuditPageView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.audit_entry import AuditEntry

@@ -53,27 +53,36 @@ class AdjustmentActionInFlightError:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.adjustment_action_in_flight_error_error import AdjustmentActionInFlightErrorError  # noqa: PLC0415
-
         d = dict(src_dict)
         error = AdjustmentActionInFlightErrorError.from_dict(d.pop("error"))
 
         operation_id = d.pop("operation_id")
 
-        effect = cast(Literal["unknown"], d.pop("effect"))
+        effect = cast("Literal['unknown']", d.pop("effect"))
         if effect != "unknown":
             raise ValueError(f"effect must match const 'unknown', got '{effect}'")
 
-        recovery = cast(Literal["reconcile_ledger_recovery"], d.pop("recovery"))
+        recovery = cast("Literal['reconcile_ledger_recovery']", d.pop("recovery"))
         if recovery != "reconcile_ledger_recovery":
             raise ValueError(f"recovery must match const 'reconcile_ledger_recovery', got '{recovery}'")
 
-        adjustment_action_in_flight_error = cls(
-            error=error,
-            operation_id=operation_id,
-            effect=effect,
-            recovery=recovery,
-        )
+        if cls is AdjustmentActionInFlightError:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            adjustment_action_in_flight_error = cls(
+                error,
+                operation_id,
+                effect,
+                recovery,
+            )
+        else:
+            adjustment_action_in_flight_error = cls(
+                error=error,
+                operation_id=operation_id,
+                effect=effect,
+                recovery=recovery,
+            )
 
         adjustment_action_in_flight_error.additional_properties = d
         return adjustment_action_in_flight_error
@@ -93,3 +102,8 @@ class AdjustmentActionInFlightError:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.adjustment_action_in_flight_error_error import AdjustmentActionInFlightErrorError

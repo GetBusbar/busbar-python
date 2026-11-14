@@ -94,19 +94,35 @@ class Identity:
 
         sum_us = d.pop("sum_us")
 
-        bins = cast(list[str], d.pop("bins"))
+        bins = cast("list[str]", d.pop("bins"))
 
-        identity = cls(
-            plane=plane,
-            phase=phase,
-            pool=pool,
-            ingress_protocol=ingress_protocol,
-            count=count,
-            errors=errors,
-            client_errors=client_errors,
-            sum_us=sum_us,
-            bins=bins,
-        )
+        if cls is Identity:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            identity = cls(
+                plane,
+                phase,
+                pool,
+                ingress_protocol,
+                count,
+                errors,
+                client_errors,
+                sum_us,
+                bins,
+            )
+        else:
+            identity = cls(
+                plane=plane,
+                phase=phase,
+                pool=pool,
+                ingress_protocol=ingress_protocol,
+                count=count,
+                errors=errors,
+                client_errors=client_errors,
+                sum_us=sum_us,
+                bins=bins,
+            )
 
         identity.additional_properties = d
         return identity

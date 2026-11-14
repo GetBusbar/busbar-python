@@ -94,7 +94,7 @@ class AdjustmentActionView:
         d = dict(src_dict)
         operation_id = d.pop("operation_id")
 
-        operation = cast(Literal["adjust"], d.pop("operation"))
+        operation = cast("Literal['adjust']", d.pop("operation"))
         if operation != "adjust":
             raise ValueError(f"operation must match const 'adjust', got '{operation}'")
 
@@ -110,29 +110,47 @@ class AdjustmentActionView:
 
         applied = d.pop("applied")
 
-        retry = cast(Literal["same_action_only"], d.pop("retry"))
+        retry = cast("Literal['same_action_only']", d.pop("retry"))
         if retry != "same_action_only":
             raise ValueError(f"retry must match const 'same_action_only', got '{retry}'")
 
         recovery = AdjustmentActionViewRecovery(d.pop("recovery"))
 
-        count_scale = cast(Literal[6], d.pop("count_scale"))
+        count_scale = cast("Literal[6]", d.pop("count_scale"))
         if count_scale != 6:
             raise ValueError(f"count_scale must match const 6, got '{count_scale}'")
 
-        adjustment_action_view = cls(
-            operation_id=operation_id,
-            operation=operation,
-            actor=actor,
-            target=target,
-            fingerprint=fingerprint,
-            reason_hash=reason_hash,
-            effect=effect,
-            applied=applied,
-            retry=retry,
-            recovery=recovery,
-            count_scale=count_scale,
-        )
+        if cls is AdjustmentActionView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            adjustment_action_view = cls(
+                operation_id,
+                operation,
+                actor,
+                target,
+                fingerprint,
+                reason_hash,
+                effect,
+                applied,
+                retry,
+                recovery,
+                count_scale,
+            )
+        else:
+            adjustment_action_view = cls(
+                operation_id=operation_id,
+                operation=operation,
+                actor=actor,
+                target=target,
+                fingerprint=fingerprint,
+                reason_hash=reason_hash,
+                effect=effect,
+                applied=applied,
+                retry=retry,
+                recovery=recovery,
+                count_scale=count_scale,
+            )
 
         adjustment_action_view.additional_properties = d
         return adjustment_action_view

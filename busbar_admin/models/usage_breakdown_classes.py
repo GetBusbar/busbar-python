@@ -32,8 +32,6 @@ class UsageBreakdownClasses:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.class_usage import ClassUsage  # noqa: PLC0415
-
         d = dict(src_dict)
         usage_breakdown_classes = cls()
 
@@ -61,3 +59,8 @@ class UsageBreakdownClasses:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.class_usage import ClassUsage

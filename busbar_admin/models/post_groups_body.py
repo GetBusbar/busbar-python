@@ -45,17 +45,24 @@ class PostGroupsBody:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.config_input_group import ConfigInputGroup  # noqa: PLC0415
-
         d = dict(src_dict)
         name = d.pop("name")
 
         config = ConfigInputGroup.from_dict(d.pop("config"))
 
-        post_groups_body = cls(
-            name=name,
-            config=config,
-        )
+        if cls is PostGroupsBody:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            post_groups_body = cls(
+                name,
+                config,
+            )
+        else:
+            post_groups_body = cls(
+                name=name,
+                config=config,
+            )
 
         post_groups_body.additional_properties = d
         return post_groups_body
@@ -75,3 +82,8 @@ class PostGroupsBody:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.config_input_group import ConfigInputGroup

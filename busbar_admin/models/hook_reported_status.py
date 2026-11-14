@@ -9,6 +9,26 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="HookReportedStatus")
 
 
+def _parse_settings_keys(data: object) -> list[str] | None:
+    if data is None:
+        return data
+    try:
+        if not isinstance(data, list):
+            raise TypeError()
+        settings_keys_type_0 = cast("list[str]", data)
+
+        return settings_keys_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for settings_keys")
+
+
+def _parse_settings_version(data: object) -> int | None:
+    if data is None:
+        return data
+    return cast("int | None", data)
+
+
 @_attrs_define(repr=False)
 class HookReportedStatus:
     """The REPORTED settings side of `hooks/{name}/status`: what the hook says it is actually running
@@ -54,32 +74,23 @@ class HookReportedStatus:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
 
-        def _parse_settings_keys(data: object) -> list[str] | None:
-            if data is None:
-                return data
-            try:
-                if not isinstance(data, list):
-                    raise TypeError()
-                settings_keys_type_0 = cast(list[str], data)
-
-                return settings_keys_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for settings_keys")
-
         settings_keys = _parse_settings_keys(d.pop("settings_keys"))
-
-        def _parse_settings_version(data: object) -> int | None:
-            if data is None:
-                return data
-            return cast(int | None, data)
 
         settings_version = _parse_settings_version(d.pop("settings_version"))
 
-        hook_reported_status = cls(
-            settings_keys=settings_keys,
-            settings_version=settings_version,
-        )
+        if cls is HookReportedStatus:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            hook_reported_status = cls(
+                settings_keys,
+                settings_version,
+            )
+        else:
+            hook_reported_status = cls(
+                settings_keys=settings_keys,
+                settings_version=settings_version,
+            )
 
         hook_reported_status.additional_properties = d
         return hook_reported_status

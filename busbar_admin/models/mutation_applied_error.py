@@ -69,12 +69,10 @@ class MutationAppliedError:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.mutation_applied_error_error import MutationAppliedErrorError  # noqa: PLC0415
-
         d = dict(src_dict)
         error = MutationAppliedErrorError.from_dict(d.pop("error"))
 
-        effect = cast(Literal["applied"], d.pop("effect"))
+        effect = cast("Literal['applied']", d.pop("effect"))
         if effect != "applied":
             raise ValueError(f"effect must match const 'applied', got '{effect}'")
 
@@ -84,18 +82,31 @@ class MutationAppliedError:
 
         recovery = MutationAppliedErrorRecovery(d.pop("recovery"))
 
-        credential_recoverable = cast(Literal[False], d.pop("credential_recoverable"))
+        credential_recoverable = cast("Literal[False]", d.pop("credential_recoverable"))
         if credential_recoverable != False:
             raise ValueError(f"credential_recoverable must match const False, got '{credential_recoverable}'")
 
-        mutation_applied_error = cls(
-            error=error,
-            effect=effect,
-            operation=operation,
-            resource=resource,
-            recovery=recovery,
-            credential_recoverable=credential_recoverable,
-        )
+        if cls is MutationAppliedError:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            mutation_applied_error = cls(
+                error,
+                effect,
+                operation,
+                resource,
+                recovery,
+                credential_recoverable,
+            )
+        else:
+            mutation_applied_error = cls(
+                error=error,
+                effect=effect,
+                operation=operation,
+                resource=resource,
+                recovery=recovery,
+                credential_recoverable=credential_recoverable,
+            )
 
         mutation_applied_error.additional_properties = d
         return mutation_applied_error
@@ -115,3 +126,8 @@ class MutationAppliedError:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.mutation_applied_error_error import MutationAppliedErrorError

@@ -15,6 +15,42 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="CreatedKeyView")
 
 
+def _parse_allowed_pools(data: object) -> list[str] | None:
+    if data is None:
+        return data
+    try:
+        if not isinstance(data, list):
+            raise TypeError()
+        allowed_pools_type_0 = cast("list[str]", data)
+
+        return allowed_pools_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for allowed_pools")
+
+
+def _parse_group(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
+def _parse_aws_access_key_id(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_aws_secret_access_key(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class CreatedKeyView:
     """`POST /keys` (mint): the key metadata plus the ONCE-shown signed token, and (when an AWS SigV4
@@ -124,32 +160,12 @@ class CreatedKeyView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.created_key_view_labels import CreatedKeyViewLabels  # noqa: PLC0415
-
         d = dict(src_dict)
         id = d.pop("id")
 
         name = d.pop("name")
 
-        def _parse_allowed_pools(data: object) -> list[str] | None:
-            if data is None:
-                return data
-            try:
-                if not isinstance(data, list):
-                    raise TypeError()
-                allowed_pools_type_0 = cast(list[str], data)
-
-                return allowed_pools_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for allowed_pools")
-
         allowed_pools = _parse_allowed_pools(d.pop("allowed_pools"))
-
-        def _parse_group(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
 
         group = _parse_group(d.pop("group"))
 
@@ -167,39 +183,45 @@ class CreatedKeyView:
 
         group_provisioned = d.pop("group_provisioned")
 
-        def _parse_aws_access_key_id(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         aws_access_key_id = _parse_aws_access_key_id(d.pop("aws_access_key_id", UNSET))
-
-        def _parse_aws_secret_access_key(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
 
         aws_secret_access_key = _parse_aws_secret_access_key(d.pop("aws_secret_access_key", UNSET))
 
-        created_key_view = cls(
-            id=id,
-            name=name,
-            allowed_pools=allowed_pools,
-            group=group,
-            enabled=enabled,
-            created_at=created_at,
-            labels=labels,
-            state=state,
-            token=token,
-            expires_at=expires_at,
-            group_provisioned=group_provisioned,
-            aws_access_key_id=aws_access_key_id,
-            aws_secret_access_key=aws_secret_access_key,
-        )
+        if cls is CreatedKeyView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            created_key_view = cls(
+                id,
+                name,
+                allowed_pools,
+                group,
+                enabled,
+                created_at,
+                labels,
+                state,
+                token,
+                expires_at,
+                group_provisioned,
+                aws_access_key_id,
+                aws_secret_access_key,
+            )
+        else:
+            created_key_view = cls(
+                id=id,
+                name=name,
+                allowed_pools=allowed_pools,
+                group=group,
+                enabled=enabled,
+                created_at=created_at,
+                labels=labels,
+                state=state,
+                token=token,
+                expires_at=expires_at,
+                group_provisioned=group_provisioned,
+                aws_access_key_id=aws_access_key_id,
+                aws_secret_access_key=aws_secret_access_key,
+            )
 
         created_key_view.additional_properties = d
         return created_key_view
@@ -219,3 +241,8 @@ class CreatedKeyView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.created_key_view_labels import CreatedKeyViewLabels

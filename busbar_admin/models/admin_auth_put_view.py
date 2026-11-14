@@ -59,7 +59,7 @@ class AdminAuthPutView:
         d = dict(src_dict)
         configured = d.pop("configured")
 
-        modules = cast(list[str], d.pop("modules"))
+        modules = cast("list[str]", d.pop("modules"))
 
         applied = d.pop("applied")
 
@@ -67,13 +67,25 @@ class AdminAuthPutView:
 
         note = d.pop("note")
 
-        admin_auth_put_view = cls(
-            configured=configured,
-            modules=modules,
-            applied=applied,
-            config_version=config_version,
-            note=note,
-        )
+        if cls is AdminAuthPutView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            admin_auth_put_view = cls(
+                configured,
+                modules,
+                applied,
+                config_version,
+                note,
+            )
+        else:
+            admin_auth_put_view = cls(
+                configured=configured,
+                modules=modules,
+                applied=applied,
+                config_version=config_version,
+                note=note,
+            )
 
         admin_auth_put_view.additional_properties = d
         return admin_auth_put_view

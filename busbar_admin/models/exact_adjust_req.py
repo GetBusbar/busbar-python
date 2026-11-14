@@ -75,8 +75,6 @@ class ExactAdjustReq:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.exact_adjust_req_delta import ExactAdjustReqDelta  # noqa: PLC0415
-
         d = dict(src_dict)
         key = d.pop("key")
 
@@ -92,15 +90,29 @@ class ExactAdjustReq:
 
         pool = d.pop("pool")
 
-        exact_adjust_req = cls(
-            key=key,
-            lane=lane,
-            entry=entry,
-            card_epoch_ms=card_epoch_ms,
-            delta=delta,
-            reason=reason,
-            pool=pool,
-        )
+        if cls is ExactAdjustReq:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            exact_adjust_req = cls(
+                key,
+                lane,
+                entry,
+                card_epoch_ms,
+                delta,
+                reason,
+                pool,
+            )
+        else:
+            exact_adjust_req = cls(
+                key=key,
+                lane=lane,
+                entry=entry,
+                card_epoch_ms=card_epoch_ms,
+                delta=delta,
+                reason=reason,
+                pool=pool,
+            )
 
         exact_adjust_req.additional_properties = d
         return exact_adjust_req
@@ -120,3 +132,8 @@ class ExactAdjustReq:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.exact_adjust_req_delta import ExactAdjustReqDelta

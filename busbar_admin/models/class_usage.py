@@ -50,10 +50,19 @@ class ClassUsage:
 
         cost = d.pop("cost")
 
-        class_usage = cls(
-            count=count,
-            cost=cost,
-        )
+        if cls is ClassUsage:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            class_usage = cls(
+                count,
+                cost,
+            )
+        else:
+            class_usage = cls(
+                count=count,
+                cost=cost,
+            )
 
         class_usage.additional_properties = d
         return class_usage

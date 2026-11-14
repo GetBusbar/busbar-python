@@ -14,6 +14,12 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="TelemetryView")
 
 
+def _parse_upper_bounds_ms_item(data: object) -> int | None:
+    if data is None:
+        return data
+    return cast("int | None", data)
+
+
 @_attrs_define(repr=False)
 class TelemetryView:
     """Cumulative metrics for one process generation, bounded to 32 identities and 64 KiB.
@@ -84,9 +90,6 @@ class TelemetryView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.dropped import Dropped  # noqa: PLC0415
-        from ..models.identity import Identity  # noqa: PLC0415
-
         d = dict(src_dict)
         process_boot_nonce = d.pop("process_boot_nonce")
 
@@ -97,12 +100,6 @@ class TelemetryView:
         upper_bounds_ms = []
         _upper_bounds_ms = d.pop("upper_bounds_ms")
         for upper_bounds_ms_item_data in _upper_bounds_ms:
-
-            def _parse_upper_bounds_ms_item(data: object) -> int | None:
-                if data is None:
-                    return data
-                return cast(int | None, data)
-
             upper_bounds_ms_item = _parse_upper_bounds_ms_item(upper_bounds_ms_item_data)
 
             upper_bounds_ms.append(upper_bounds_ms_item)
@@ -120,16 +117,31 @@ class TelemetryView:
 
         dropped = Dropped.from_dict(d.pop("dropped"))
 
-        telemetry_view = cls(
-            process_boot_nonce=process_boot_nonce,
-            uptime_since_start_ms=uptime_since_start_ms,
-            captured_at_unix_ms=captured_at_unix_ms,
-            upper_bounds_ms=upper_bounds_ms,
-            identities=identities,
-            omitted_identities=omitted_identities,
-            truncated=truncated,
-            dropped=dropped,
-        )
+        if cls is TelemetryView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            telemetry_view = cls(
+                process_boot_nonce,
+                uptime_since_start_ms,
+                captured_at_unix_ms,
+                upper_bounds_ms,
+                identities,
+                omitted_identities,
+                truncated,
+                dropped,
+            )
+        else:
+            telemetry_view = cls(
+                process_boot_nonce=process_boot_nonce,
+                uptime_since_start_ms=uptime_since_start_ms,
+                captured_at_unix_ms=captured_at_unix_ms,
+                upper_bounds_ms=upper_bounds_ms,
+                identities=identities,
+                omitted_identities=omitted_identities,
+                truncated=truncated,
+                dropped=dropped,
+            )
 
         telemetry_view.additional_properties = d
         return telemetry_view
@@ -149,3 +161,9 @@ class TelemetryView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.dropped import Dropped
+from ..models.identity import Identity

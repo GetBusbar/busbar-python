@@ -82,14 +82,28 @@ class ResolveRequest:
 
         if d:
             raise ValueError("Unexpected fields for ResolveRequest")
-        resolve_request = cls(
-            operation_id=operation_id,
-            body_fingerprint=body_fingerprint,
-            recovery_version=recovery_version,
-            verdict=verdict,
-            reason=reason,
-            sender_quiesced=sender_quiesced,
-            backend_quiesced=backend_quiesced,
-        )
+        if cls is ResolveRequest:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            resolve_request = cls(
+                operation_id,
+                body_fingerprint,
+                recovery_version,
+                verdict,
+                reason,
+                sender_quiesced,
+                backend_quiesced,
+            )
+        else:
+            resolve_request = cls(
+                operation_id=operation_id,
+                body_fingerprint=body_fingerprint,
+                recovery_version=recovery_version,
+                verdict=verdict,
+                reason=reason,
+                sender_quiesced=sender_quiesced,
+                backend_quiesced=backend_quiesced,
+            )
 
         return resolve_request

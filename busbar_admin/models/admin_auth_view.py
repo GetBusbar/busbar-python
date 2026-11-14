@@ -48,12 +48,21 @@ class AdminAuthView:
         d = dict(src_dict)
         configured = d.pop("configured")
 
-        modules = cast(list[str], d.pop("modules"))
+        modules = cast("list[str]", d.pop("modules"))
 
-        admin_auth_view = cls(
-            configured=configured,
-            modules=modules,
-        )
+        if cls is AdminAuthView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            admin_auth_view = cls(
+                configured,
+                modules,
+            )
+        else:
+            admin_auth_view = cls(
+                configured=configured,
+                modules=modules,
+            )
 
         admin_auth_view.additional_properties = d
         return admin_auth_view

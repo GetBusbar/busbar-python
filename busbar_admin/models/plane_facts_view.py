@@ -110,10 +110,6 @@ class PlaneFactsView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.plane_facts_class import PlaneFactsClass  # noqa: PLC0415
-        from ..models.plane_facts_metric import PlaneFactsMetric  # noqa: PLC0415
-        from ..models.plane_facts_served import PlaneFactsServed  # noqa: PLC0415
-
         d = dict(src_dict)
         plane = d.pop("plane")
 
@@ -121,9 +117,9 @@ class PlaneFactsView:
 
         config_section = d.pop("config_section")
 
-        owned_config_sections = cast(list[str], d.pop("owned_config_sections"))
+        owned_config_sections = cast("list[str]", d.pop("owned_config_sections"))
 
-        scope_kinds = cast(list[str], d.pop("scope_kinds"))
+        scope_kinds = cast("list[str]", d.pop("scope_kinds"))
 
         subject_noun = d.pop("subject_noun")
 
@@ -138,7 +134,7 @@ class PlaneFactsView:
 
             billable_classes.append(billable_classes_item)
 
-        fee_units = cast(list[str], d.pop("fee_units"))
+        fee_units = cast("list[str]", d.pop("fee_units"))
 
         metric_families = []
         _metric_families = d.pop("metric_families")
@@ -154,23 +150,43 @@ class PlaneFactsView:
 
             served_op_classes.append(served_op_classes_item)
 
-        record_kinds = cast(list[str], d.pop("record_kinds"))
+        record_kinds = cast("list[str]", d.pop("record_kinds"))
 
-        plane_facts_view = cls(
-            plane=plane,
-            fallback=fallback,
-            config_section=config_section,
-            owned_config_sections=owned_config_sections,
-            scope_kinds=scope_kinds,
-            subject_noun=subject_noun,
-            admin_noun=admin_noun,
-            audit_kind=audit_kind,
-            billable_classes=billable_classes,
-            fee_units=fee_units,
-            metric_families=metric_families,
-            served_op_classes=served_op_classes,
-            record_kinds=record_kinds,
-        )
+        if cls is PlaneFactsView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            plane_facts_view = cls(
+                plane,
+                fallback,
+                config_section,
+                owned_config_sections,
+                scope_kinds,
+                subject_noun,
+                admin_noun,
+                audit_kind,
+                billable_classes,
+                fee_units,
+                metric_families,
+                served_op_classes,
+                record_kinds,
+            )
+        else:
+            plane_facts_view = cls(
+                plane=plane,
+                fallback=fallback,
+                config_section=config_section,
+                owned_config_sections=owned_config_sections,
+                scope_kinds=scope_kinds,
+                subject_noun=subject_noun,
+                admin_noun=admin_noun,
+                audit_kind=audit_kind,
+                billable_classes=billable_classes,
+                fee_units=fee_units,
+                metric_families=metric_families,
+                served_op_classes=served_op_classes,
+                record_kinds=record_kinds,
+            )
 
         plane_facts_view.additional_properties = d
         return plane_facts_view
@@ -190,3 +206,10 @@ class PlaneFactsView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.plane_facts_class import PlaneFactsClass
+from ..models.plane_facts_metric import PlaneFactsMetric
+from ..models.plane_facts_served import PlaneFactsServed

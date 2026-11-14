@@ -49,10 +49,19 @@ class PluginRollbackReq:
 
         expected_archive_sha256 = d.pop("expected_archive_sha256", UNSET)
 
-        plugin_rollback_req = cls(
-            file=file,
-            expected_archive_sha256=expected_archive_sha256,
-        )
+        if cls is PluginRollbackReq:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            plugin_rollback_req = cls(
+                file,
+                expected_archive_sha256,
+            )
+        else:
+            plugin_rollback_req = cls(
+                file=file,
+                expected_archive_sha256=expected_archive_sha256,
+            )
 
         plugin_rollback_req.additional_properties = d
         return plugin_rollback_req

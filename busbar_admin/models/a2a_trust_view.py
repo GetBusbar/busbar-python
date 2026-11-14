@@ -9,6 +9,18 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="A2ATrustView")
 
 
+def _parse_failure(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
+def _parse_fingerprint(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class A2ATrustView:
     """THE TRUST VIEW of one registered agent — what both verbs answer with.
@@ -95,21 +107,11 @@ class A2ATrustView:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        added = cast(list[str], d.pop("added"))
+        added = cast("list[str]", d.pop("added"))
 
-        changed = cast(list[str], d.pop("changed"))
-
-        def _parse_failure(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
+        changed = cast("list[str]", d.pop("changed"))
 
         failure = _parse_failure(d.pop("failure"))
-
-        def _parse_fingerprint(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
 
         fingerprint = _parse_fingerprint(d.pop("fingerprint"))
 
@@ -121,22 +123,39 @@ class A2ATrustView:
 
         pin_mechanism = d.pop("pin_mechanism")
 
-        removed = cast(list[str], d.pop("removed"))
+        removed = cast("list[str]", d.pop("removed"))
 
         state = d.pop("state")
 
-        a2a_trust_view = cls(
-            added=added,
-            changed=changed,
-            failure=failure,
-            fingerprint=fingerprint,
-            name=name,
-            observed_skills=observed_skills,
-            pin_changed=pin_changed,
-            pin_mechanism=pin_mechanism,
-            removed=removed,
-            state=state,
-        )
+        if cls is A2ATrustView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            a2a_trust_view = cls(
+                added,
+                changed,
+                failure,
+                fingerprint,
+                name,
+                observed_skills,
+                pin_changed,
+                pin_mechanism,
+                removed,
+                state,
+            )
+        else:
+            a2a_trust_view = cls(
+                added=added,
+                changed=changed,
+                failure=failure,
+                fingerprint=fingerprint,
+                name=name,
+                observed_skills=observed_skills,
+                pin_changed=pin_changed,
+                pin_mechanism=pin_mechanism,
+                removed=removed,
+                state=state,
+            )
 
         a2a_trust_view.additional_properties = d
         return a2a_trust_view

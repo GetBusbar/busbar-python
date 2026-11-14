@@ -49,9 +49,6 @@ class SettingsReplacement:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.settings_replacement_edit import SettingsReplacementEdit  # noqa: PLC0415
-        from ..models.settings_replacement_settings import SettingsReplacementSettings  # noqa: PLC0415
-
         d = dict(src_dict)
         settings = SettingsReplacementSettings.from_dict(d.pop("settings"))
 
@@ -62,10 +59,19 @@ class SettingsReplacement:
         else:
             edit = SettingsReplacementEdit.from_dict(_edit)
 
-        settings_replacement = cls(
-            settings=settings,
-            edit=edit,
-        )
+        if cls is SettingsReplacement:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            settings_replacement = cls(
+                settings,
+                edit,
+            )
+        else:
+            settings_replacement = cls(
+                settings=settings,
+                edit=edit,
+            )
 
         settings_replacement.additional_properties = d
         return settings_replacement
@@ -85,3 +91,9 @@ class SettingsReplacement:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.settings_replacement_edit import SettingsReplacementEdit
+from ..models.settings_replacement_settings import SettingsReplacementSettings

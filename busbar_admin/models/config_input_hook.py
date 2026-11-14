@@ -20,6 +20,22 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="ConfigInputHook")
 
 
+def _parse_on_empty(data: object) -> ConfigInputHookOnEmptyType0 | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if not isinstance(data, str):
+            raise TypeError()
+        on_empty_type_0 = ConfigInputHookOnEmptyType0(data)
+
+        return on_empty_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for on_empty")
+
+
 @_attrs_define(repr=False)
 class ConfigInputHook:
     """Admin hook POST/PUT input. module and phase are the canonical names; use phase:[stage] for a single stage. This
@@ -148,8 +164,6 @@ class ConfigInputHook:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.config_input_hook_settings import ConfigInputHookSettings  # noqa: PLC0415
-
         d = dict(src_dict)
         kind = ConfigInputHookKind(d.pop("kind"))
 
@@ -175,21 +189,6 @@ class ConfigInputHook:
 
         priority = d.pop("priority", UNSET)
 
-        def _parse_on_empty(data: object) -> ConfigInputHookOnEmptyType0 | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                on_empty_type_0 = ConfigInputHookOnEmptyType0(data)
-
-                return on_empty_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for on_empty")
-
         on_empty = _parse_on_empty(d.pop("on_empty", UNSET))
 
         _settings = d.pop("settings", UNSET)
@@ -212,7 +211,7 @@ class ConfigInputHook:
 
         default = d.pop("default", UNSET)
 
-        groups = cast(list[str], d.pop("groups", UNSET))
+        groups = cast("list[str]", d.pop("groups", UNSET))
 
         _phase = d.pop("phase", UNSET)
         phase: list[ConfigInputHookPhaseItem] | Unset = UNSET
@@ -225,21 +224,47 @@ class ConfigInputHook:
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputHook")
-        config_input_hook = cls(
-            kind=kind,
-            module=module,
-            timeout_ms=timeout_ms,
-            on_error=on_error,
-            prompt=prompt,
-            user=user,
-            priority=priority,
-            on_empty=on_empty,
-            settings=settings,
-            signals=signals,
-            global_=global_,
-            default=default,
-            groups=groups,
-            phase=phase,
-        )
+        if cls is ConfigInputHook:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_input_hook = cls(
+                kind,
+                module,
+                timeout_ms,
+                on_error,
+                prompt,
+                user,
+                priority,
+                on_empty,
+                settings,
+                signals,
+                global_,
+                default,
+                groups,
+                phase,
+            )
+        else:
+            config_input_hook = cls(
+                kind=kind,
+                module=module,
+                timeout_ms=timeout_ms,
+                on_error=on_error,
+                prompt=prompt,
+                user=user,
+                priority=priority,
+                on_empty=on_empty,
+                settings=settings,
+                signals=signals,
+                global_=global_,
+                default=default,
+                groups=groups,
+                phase=phase,
+            )
 
         return config_input_hook
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.config_input_hook_settings import ConfigInputHookSettings

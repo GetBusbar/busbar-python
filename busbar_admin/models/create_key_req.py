@@ -14,6 +14,62 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="CreateKeyReq")
 
 
+def _parse_group(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_parent(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_allowed_pools(data: object) -> list[str] | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if not isinstance(data, list):
+            raise TypeError()
+        allowed_pools_type_0 = cast("list[str]", data)
+
+        return allowed_pools_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for allowed_pools")
+
+
+def _parse_expires_in(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_expires_at(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("int | None | Unset", data)
+
+
+def _parse_audience(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class CreateKeyReq:
     """`POST /keys` body (1.5.0 signed-token keys): PURE AUTH + a signed expiring token. A minted
@@ -139,43 +195,12 @@ class CreateKeyReq:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.create_key_req_labels import CreateKeyReqLabels  # noqa: PLC0415
-
         d = dict(src_dict)
         name = d.pop("name")
 
-        def _parse_group(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         group = _parse_group(d.pop("group", UNSET))
 
-        def _parse_parent(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         parent = _parse_parent(d.pop("parent", UNSET))
-
-        def _parse_allowed_pools(data: object) -> list[str] | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, list):
-                    raise TypeError()
-                allowed_pools_type_0 = cast(list[str], data)
-
-                return allowed_pools_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for allowed_pools")
 
         allowed_pools = _parse_allowed_pools(d.pop("allowed_pools", UNSET))
 
@@ -186,30 +211,9 @@ class CreateKeyReq:
         else:
             labels = CreateKeyReqLabels.from_dict(_labels)
 
-        def _parse_expires_in(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         expires_in = _parse_expires_in(d.pop("expires_in", UNSET))
 
-        def _parse_expires_at(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
-
         expires_at = _parse_expires_at(d.pop("expires_at", UNSET))
-
-        def _parse_audience(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
 
         audience = _parse_audience(d.pop("audience", UNSET))
 
@@ -217,16 +221,37 @@ class CreateKeyReq:
 
         if d:
             raise ValueError("Unexpected fields for CreateKeyReq")
-        create_key_req = cls(
-            name=name,
-            group=group,
-            parent=parent,
-            allowed_pools=allowed_pools,
-            labels=labels,
-            expires_in=expires_in,
-            expires_at=expires_at,
-            audience=audience,
-            issue_aws_credential=issue_aws_credential,
-        )
+        if cls is CreateKeyReq:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            create_key_req = cls(
+                name,
+                group,
+                parent,
+                allowed_pools,
+                labels,
+                expires_in,
+                expires_at,
+                audience,
+                issue_aws_credential,
+            )
+        else:
+            create_key_req = cls(
+                name=name,
+                group=group,
+                parent=parent,
+                allowed_pools=allowed_pools,
+                labels=labels,
+                expires_in=expires_in,
+                expires_at=expires_at,
+                audience=audience,
+                issue_aws_credential=issue_aws_credential,
+            )
 
         return create_key_req
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.create_key_req_labels import CreateKeyReqLabels

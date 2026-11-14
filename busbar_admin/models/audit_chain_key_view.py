@@ -52,11 +52,21 @@ class AuditChainKeyView:
 
         public_key = d.pop("public_key")
 
-        audit_chain_key_view = cls(
-            key_id=key_id,
-            algorithm=algorithm,
-            public_key=public_key,
-        )
+        if cls is AuditChainKeyView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            audit_chain_key_view = cls(
+                key_id,
+                algorithm,
+                public_key,
+            )
+        else:
+            audit_chain_key_view = cls(
+                key_id=key_id,
+                algorithm=algorithm,
+                public_key=public_key,
+            )
 
         audit_chain_key_view.additional_properties = d
         return audit_chain_key_view

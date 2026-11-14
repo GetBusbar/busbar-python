@@ -44,10 +44,19 @@ class AuditRangeGapView:
 
         to = d.pop("to")
 
-        audit_range_gap_view = cls(
-            from_=from_,
-            to=to,
-        )
+        if cls is AuditRangeGapView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            audit_range_gap_view = cls(
+                from_,
+                to,
+            )
+        else:
+            audit_range_gap_view = cls(
+                from_=from_,
+                to=to,
+            )
 
         audit_range_gap_view.additional_properties = d
         return audit_range_gap_view

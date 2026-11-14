@@ -15,6 +15,12 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="KeyUsageView")
 
 
+def _parse_name(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class KeyUsageView:
     """One key's row of the per-key aggregation: the key id/name (never the secret) + its counts.
@@ -93,15 +99,8 @@ class KeyUsageView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.key_usage_view_classes import KeyUsageViewClasses  # noqa: PLC0415
-
         d = dict(src_dict)
         id = d.pop("id")
-
-        def _parse_name(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
 
         name = _parse_name(d.pop("name"))
 
@@ -124,17 +123,33 @@ class KeyUsageView:
         else:
             classes = KeyUsageViewClasses.from_dict(_classes)
 
-        key_usage_view = cls(
-            id=id,
-            name=name,
-            tokens_input=tokens_input,
-            tokens_output=tokens_output,
-            tokens_cache_read=tokens_cache_read,
-            tokens_cache_creation=tokens_cache_creation,
-            requests=requests,
-            spend_micros=spend_micros,
-            classes=classes,
-        )
+        if cls is KeyUsageView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            key_usage_view = cls(
+                id,
+                name,
+                tokens_input,
+                tokens_output,
+                tokens_cache_read,
+                tokens_cache_creation,
+                requests,
+                spend_micros,
+                classes,
+            )
+        else:
+            key_usage_view = cls(
+                id=id,
+                name=name,
+                tokens_input=tokens_input,
+                tokens_output=tokens_output,
+                tokens_cache_read=tokens_cache_read,
+                tokens_cache_creation=tokens_cache_creation,
+                requests=requests,
+                spend_micros=spend_micros,
+                classes=classes,
+            )
 
         key_usage_view.additional_properties = d
         return key_usage_view
@@ -154,3 +169,8 @@ class KeyUsageView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.key_usage_view_classes import KeyUsageViewClasses

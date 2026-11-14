@@ -80,15 +80,29 @@ class LedgerMigrationMarker:
 
         rate_card_version = d.pop("rate_card_version")
 
-        ledger_migration_marker = cls(
-            checkpoint_seq=checkpoint_seq,
-            node=node,
-            sealed_at=sealed_at,
-            body_hash=body_hash,
-            balances=balances,
-            cells_read=cells_read,
-            rate_card_version=rate_card_version,
-        )
+        if cls is LedgerMigrationMarker:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            ledger_migration_marker = cls(
+                checkpoint_seq,
+                node,
+                sealed_at,
+                body_hash,
+                balances,
+                cells_read,
+                rate_card_version,
+            )
+        else:
+            ledger_migration_marker = cls(
+                checkpoint_seq=checkpoint_seq,
+                node=node,
+                sealed_at=sealed_at,
+                body_hash=body_hash,
+                balances=balances,
+                cells_read=cells_read,
+                rate_card_version=rate_card_version,
+            )
 
         ledger_migration_marker.additional_properties = d
         return ledger_migration_marker

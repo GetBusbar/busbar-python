@@ -13,6 +13,20 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="VerifyView")
 
 
+def _parse_since(data: object) -> None | VerifySince:
+    if data is None:
+        return data
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        since_type_0 = VerifySince.from_dict(data)
+
+        return since_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for since")
+
+
 @_attrs_define(repr=False)
 class VerifyView:
     """`GET /verify`: everything that has to be true of this node's ledger, checked. A failed
@@ -42,8 +56,6 @@ class VerifyView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.verify_since import VerifySince  # noqa: PLC0415
-
         checkpoints = self.checkpoints
 
         since: dict[str, Any] | None
@@ -80,29 +92,14 @@ class VerifyView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.verify_since import VerifySince  # noqa: PLC0415
-
         d = dict(src_dict)
         checkpoints = d.pop("checkpoints")
-
-        def _parse_since(data: object) -> None | VerifySince:
-            if data is None:
-                return data
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                since_type_0 = VerifySince.from_dict(data)
-
-                return since_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for since")
 
         since = _parse_since(d.pop("since"))
 
         book_verified = d.pop("book_verified")
 
-        findings = cast(list[str], d.pop("findings"))
+        findings = cast("list[str]", d.pop("findings"))
 
         identity_holds = d.pop("identity_holds")
 
@@ -110,15 +107,29 @@ class VerifyView:
 
         ok = d.pop("ok")
 
-        verify_view = cls(
-            checkpoints=checkpoints,
-            since=since,
-            book_verified=book_verified,
-            findings=findings,
-            identity_holds=identity_holds,
-            discrepancies=discrepancies,
-            ok=ok,
-        )
+        if cls is VerifyView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            verify_view = cls(
+                checkpoints,
+                since,
+                book_verified,
+                findings,
+                identity_holds,
+                discrepancies,
+                ok,
+            )
+        else:
+            verify_view = cls(
+                checkpoints=checkpoints,
+                since=since,
+                book_verified=book_verified,
+                findings=findings,
+                identity_holds=identity_holds,
+                discrepancies=discrepancies,
+                ok=ok,
+            )
 
         verify_view.additional_properties = d
         return verify_view
@@ -138,3 +149,8 @@ class VerifyView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.verify_since import VerifySince

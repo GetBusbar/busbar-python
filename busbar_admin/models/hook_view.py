@@ -13,6 +13,12 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="HookView")
 
 
+def _parse_on_empty(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class HookView:
     """A hook definition in the registry read (`GET /api/v1/admin/hooks`, `GET /api/v1/admin/hooks/{name}`): the
@@ -151,8 +157,6 @@ class HookView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.hook_transport_view import HookTransportView  # noqa: PLC0415
-
         d = dict(src_dict)
         name = d.pop("name")
 
@@ -168,47 +172,65 @@ class HookView:
 
         on_error = d.pop("on_error")
 
-        def _parse_on_empty(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         on_empty = _parse_on_empty(d.pop("on_empty"))
 
-        signals = cast(list[str], d.pop("signals"))
+        signals = cast("list[str]", d.pop("signals"))
 
         timeout_ms = d.pop("timeout_ms")
 
-        settings_keys = cast(list[str], d.pop("settings_keys"))
+        settings_keys = cast("list[str]", d.pop("settings_keys"))
 
         global_ = d.pop("global")
 
         default = d.pop("default")
 
-        phase = cast(list[str], d.pop("phase"))
+        phase = cast("list[str]", d.pop("phase"))
 
-        fires_at = cast(list[str], d.pop("fires_at"))
+        fires_at = cast("list[str]", d.pop("fires_at"))
 
-        groups = cast(list[str], d.pop("groups"))
+        groups = cast("list[str]", d.pop("groups"))
 
-        hook_view = cls(
-            name=name,
-            kind=kind,
-            transport=transport,
-            prompt=prompt,
-            user=user,
-            priority=priority,
-            on_error=on_error,
-            on_empty=on_empty,
-            signals=signals,
-            timeout_ms=timeout_ms,
-            settings_keys=settings_keys,
-            global_=global_,
-            default=default,
-            phase=phase,
-            fires_at=fires_at,
-            groups=groups,
-        )
+        if cls is HookView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            hook_view = cls(
+                name,
+                kind,
+                transport,
+                prompt,
+                user,
+                priority,
+                on_error,
+                on_empty,
+                signals,
+                timeout_ms,
+                settings_keys,
+                global_,
+                default,
+                phase,
+                fires_at,
+                groups,
+            )
+        else:
+            hook_view = cls(
+                name=name,
+                kind=kind,
+                transport=transport,
+                prompt=prompt,
+                user=user,
+                priority=priority,
+                on_error=on_error,
+                on_empty=on_empty,
+                signals=signals,
+                timeout_ms=timeout_ms,
+                settings_keys=settings_keys,
+                global_=global_,
+                default=default,
+                phase=phase,
+                fires_at=fires_at,
+                groups=groups,
+            )
 
         hook_view.additional_properties = d
         return hook_view
@@ -228,3 +250,8 @@ class HookView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.hook_transport_view import HookTransportView
