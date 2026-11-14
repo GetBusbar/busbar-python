@@ -53,13 +53,6 @@ class PatchIdentityProvidersNameSettingsBodyType0:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.patch_identity_providers_name_settings_body_type_0_edit import (
-            PatchIdentityProvidersNameSettingsBodyType0Edit,  # noqa: PLC0415
-        )
-        from ..models.patch_identity_providers_name_settings_body_type_0_settings import (
-            PatchIdentityProvidersNameSettingsBodyType0Settings,  # noqa: PLC0415
-        )
-
         d = dict(src_dict)
         settings = PatchIdentityProvidersNameSettingsBodyType0Settings.from_dict(d.pop("settings"))
 
@@ -70,10 +63,19 @@ class PatchIdentityProvidersNameSettingsBodyType0:
         else:
             edit = PatchIdentityProvidersNameSettingsBodyType0Edit.from_dict(_edit)
 
-        patch_identity_providers_name_settings_body_type_0 = cls(
-            settings=settings,
-            edit=edit,
-        )
+        if cls is PatchIdentityProvidersNameSettingsBodyType0:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            patch_identity_providers_name_settings_body_type_0 = cls(
+                settings,
+                edit,
+            )
+        else:
+            patch_identity_providers_name_settings_body_type_0 = cls(
+                settings=settings,
+                edit=edit,
+            )
 
         patch_identity_providers_name_settings_body_type_0.additional_properties = d
         return patch_identity_providers_name_settings_body_type_0
@@ -93,3 +95,13 @@ class PatchIdentityProvidersNameSettingsBodyType0:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.patch_identity_providers_name_settings_body_type_0_edit import (
+    PatchIdentityProvidersNameSettingsBodyType0Edit,
+)
+from ..models.patch_identity_providers_name_settings_body_type_0_settings import (
+    PatchIdentityProvidersNameSettingsBodyType0Settings,
+)

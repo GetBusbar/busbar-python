@@ -61,12 +61,23 @@ class ConfigVersion:
 
         summary = d.pop("summary")
 
-        config_version = cls(
-            version=version,
-            ts=ts,
-            principal=principal,
-            summary=summary,
-        )
+        if cls is ConfigVersion:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_version = cls(
+                version,
+                ts,
+                principal,
+                summary,
+            )
+        else:
+            config_version = cls(
+                version=version,
+                ts=ts,
+                principal=principal,
+                summary=summary,
+            )
 
         config_version.additional_properties = d
         return config_version

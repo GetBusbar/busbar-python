@@ -13,6 +13,12 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="KeyPageView")
 
 
+def _parse_next_cursor(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class KeyPageView:
     """`GET /keys`: the cursor-paginated key list envelope (`{items, next_cursor}`, hand-rolled in the
@@ -49,8 +55,6 @@ class KeyPageView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.key_view import KeyView  # noqa: PLC0415
-
         d = dict(src_dict)
         items = []
         _items = d.pop("items")
@@ -59,17 +63,21 @@ class KeyPageView:
 
             items.append(items_item)
 
-        def _parse_next_cursor(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         next_cursor = _parse_next_cursor(d.pop("next_cursor"))
 
-        key_page_view = cls(
-            items=items,
-            next_cursor=next_cursor,
-        )
+        if cls is KeyPageView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            key_page_view = cls(
+                items,
+                next_cursor,
+            )
+        else:
+            key_page_view = cls(
+                items=items,
+                next_cursor=next_cursor,
+            )
 
         key_page_view.additional_properties = d
         return key_page_view
@@ -89,3 +97,8 @@ class KeyPageView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.key_view import KeyView

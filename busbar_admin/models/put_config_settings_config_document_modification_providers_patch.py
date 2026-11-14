@@ -50,10 +50,6 @@ class PutConfigSettingsConfigDocumentModificationProvidersPatch:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.put_config_settings_config_document_modification_providers_patch_set import (
-            PutConfigSettingsConfigDocumentModificationProvidersPatchSet,  # noqa: PLC0415
-        )
-
         d = dict(src_dict)
         _set_ = d.pop("set", UNSET)
         set_: PutConfigSettingsConfigDocumentModificationProvidersPatchSet | Unset
@@ -62,13 +58,29 @@ class PutConfigSettingsConfigDocumentModificationProvidersPatch:
         else:
             set_ = PutConfigSettingsConfigDocumentModificationProvidersPatchSet.from_dict(_set_)
 
-        remove = cast(list[str], d.pop("remove", UNSET))
+        remove = cast("list[str]", d.pop("remove", UNSET))
 
         if d:
             raise ValueError("Unexpected fields for PutConfigSettingsConfigDocumentModificationProvidersPatch")
-        put_config_settings_config_document_modification_providers_patch = cls(
-            set_=set_,
-            remove=remove,
-        )
+        if cls is PutConfigSettingsConfigDocumentModificationProvidersPatch:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            put_config_settings_config_document_modification_providers_patch = cls(
+                set_,
+                remove,
+            )
+        else:
+            put_config_settings_config_document_modification_providers_patch = cls(
+                set_=set_,
+                remove=remove,
+            )
 
         return put_config_settings_config_document_modification_providers_patch
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.put_config_settings_config_document_modification_providers_patch_set import (
+    PutConfigSettingsConfigDocumentModificationProvidersPatchSet,
+)

@@ -13,6 +13,51 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="AuditChainRecordView")
 
 
+def _parse_signature(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
+def _parse_key_id(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
+def _parse_componentsschemas_audit_recipe_value_type_1_item(
+    data: object,
+) -> AuditRecipeElementType1 | str:
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        componentsschemas_audit_recipe_element_type_1 = AuditRecipeElementType1.from_dict(data)
+
+        return componentsschemas_audit_recipe_element_type_1
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    return cast("AuditRecipeElementType1 | str", data)
+
+
+def _parse_additional_property(data: object) -> list[AuditRecipeElementType1 | str] | str:
+    try:
+        if not isinstance(data, list):
+            raise TypeError()
+        componentsschemas_audit_recipe_value_type_1 = []
+        _componentsschemas_audit_recipe_value_type_1 = data
+        for componentsschemas_audit_recipe_value_type_1_item_data in _componentsschemas_audit_recipe_value_type_1:
+            componentsschemas_audit_recipe_value_type_1_item = _parse_componentsschemas_audit_recipe_value_type_1_item(
+                componentsschemas_audit_recipe_value_type_1_item_data
+            )
+
+            componentsschemas_audit_recipe_value_type_1.append(componentsschemas_audit_recipe_value_type_1_item)
+
+        return componentsschemas_audit_recipe_value_type_1
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    return cast("list[AuditRecipeElementType1 | str] | str", data)
+
+
 @_attrs_define(repr=False)
 class AuditChainRecordView:
     """One sealed record: the digest recipe's fields, in the recipe's order (every value a string: a
@@ -31,8 +76,6 @@ class AuditChainRecordView:
     additional_properties: dict[str, list[AuditRecipeElementType1 | str] | str] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.audit_recipe_element_type_1 import AuditRecipeElementType1  # noqa: PLC0415
-
         hash_ = self.hash_
 
         signature: None | str
@@ -72,72 +115,31 @@ class AuditChainRecordView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.audit_recipe_element_type_1 import AuditRecipeElementType1  # noqa: PLC0415
-
         d = dict(src_dict)
         hash_ = d.pop("hash")
 
-        def _parse_signature(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         signature = _parse_signature(d.pop("signature"))
-
-        def _parse_key_id(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
 
         key_id = _parse_key_id(d.pop("key_id"))
 
-        audit_chain_record_view = cls(
-            hash_=hash_,
-            signature=signature,
-            key_id=key_id,
-        )
+        if cls is AuditChainRecordView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            audit_chain_record_view = cls(
+                hash_,
+                signature,
+                key_id,
+            )
+        else:
+            audit_chain_record_view = cls(
+                hash_=hash_,
+                signature=signature,
+                key_id=key_id,
+            )
 
         additional_properties = {}
         for prop_name, prop_dict in d.items():
-
-            def _parse_additional_property(data: object) -> list[AuditRecipeElementType1 | str] | str:
-                try:
-                    if not isinstance(data, list):
-                        raise TypeError()
-                    componentsschemas_audit_recipe_value_type_1 = []
-                    _componentsschemas_audit_recipe_value_type_1 = data
-                    for (
-                        componentsschemas_audit_recipe_value_type_1_item_data
-                    ) in _componentsschemas_audit_recipe_value_type_1:
-
-                        def _parse_componentsschemas_audit_recipe_value_type_1_item(
-                            data: object,
-                        ) -> AuditRecipeElementType1 | str:
-                            try:
-                                if not isinstance(data, dict):
-                                    raise TypeError()
-                                componentsschemas_audit_recipe_element_type_1 = AuditRecipeElementType1.from_dict(data)
-
-                                return componentsschemas_audit_recipe_element_type_1
-                            except (TypeError, ValueError, AttributeError, KeyError):
-                                pass
-                            return cast(AuditRecipeElementType1 | str, data)
-
-                        componentsschemas_audit_recipe_value_type_1_item = (
-                            _parse_componentsschemas_audit_recipe_value_type_1_item(
-                                componentsschemas_audit_recipe_value_type_1_item_data
-                            )
-                        )
-
-                        componentsschemas_audit_recipe_value_type_1.append(
-                            componentsschemas_audit_recipe_value_type_1_item
-                        )
-
-                    return componentsschemas_audit_recipe_value_type_1
-                except (TypeError, ValueError, AttributeError, KeyError):
-                    pass
-                return cast(list[AuditRecipeElementType1 | str] | str, data)
-
             additional_property = _parse_additional_property(prop_dict)
 
             additional_properties[prop_name] = additional_property
@@ -160,3 +162,8 @@ class AuditChainRecordView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.audit_recipe_element_type_1 import AuditRecipeElementType1

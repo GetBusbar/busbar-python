@@ -40,16 +40,25 @@ class MutationAppliedErrorError:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        code = cast(Literal["mutation_applied"], d.pop("code"))
+        code = cast("Literal['mutation_applied']", d.pop("code"))
         if code != "mutation_applied":
             raise ValueError(f"code must match const 'mutation_applied', got '{code}'")
 
         message = d.pop("message")
 
-        mutation_applied_error_error = cls(
-            code=code,
-            message=message,
-        )
+        if cls is MutationAppliedErrorError:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            mutation_applied_error_error = cls(
+                code,
+                message,
+            )
+        else:
+            mutation_applied_error_error = cls(
+                code=code,
+                message=message,
+            )
 
         mutation_applied_error_error.additional_properties = d
         return mutation_applied_error_error

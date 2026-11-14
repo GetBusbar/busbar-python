@@ -11,6 +11,14 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="FlushCacheReq")
 
 
+def _parse_module(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class FlushCacheReq:
     """The `POST /api/v1/admin/auth/cache/flush` body. An absent body (or an absent `module`) flushes
@@ -42,13 +50,6 @@ class FlushCacheReq:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-
-        def _parse_module(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
 
         module = _parse_module(d.pop("module", UNSET))
 

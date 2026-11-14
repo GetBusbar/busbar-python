@@ -47,17 +47,27 @@ class ConfigDiffHooks:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        added = cast(list[str], d.pop("added"))
+        added = cast("list[str]", d.pop("added"))
 
-        removed = cast(list[str], d.pop("removed"))
+        removed = cast("list[str]", d.pop("removed"))
 
-        changed = cast(list[str], d.pop("changed"))
+        changed = cast("list[str]", d.pop("changed"))
 
-        config_diff_hooks = cls(
-            added=added,
-            removed=removed,
-            changed=changed,
-        )
+        if cls is ConfigDiffHooks:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_diff_hooks = cls(
+                added,
+                removed,
+                changed,
+            )
+        else:
+            config_diff_hooks = cls(
+                added=added,
+                removed=removed,
+                changed=changed,
+            )
 
         config_diff_hooks.additional_properties = d
         return config_diff_hooks

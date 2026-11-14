@@ -13,6 +13,20 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="AuditChainHeadView")
 
 
+def _parse_head(data: object) -> AuditChainSignedHead | None:
+    if data is None:
+        return data
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        head_type_0 = AuditChainSignedHead.from_dict(data)
+
+        return head_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for head")
+
+
 @_attrs_define(repr=False)
 class AuditChainHeadView:
     """`GET /audit/head`: where the audit record chain is now, and the recipe a verifier applies.
@@ -34,8 +48,6 @@ class AuditChainHeadView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.audit_chain_signed_head import AuditChainSignedHead  # noqa: PLC0415
-
         recipe = self.recipe
 
         signature_domain = self.signature_domain
@@ -66,8 +78,6 @@ class AuditChainHeadView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.audit_chain_signed_head import AuditChainSignedHead  # noqa: PLC0415
-
         d = dict(src_dict)
         recipe = d.pop("recipe")
 
@@ -77,28 +87,27 @@ class AuditChainHeadView:
 
         next_seq = d.pop("next_seq")
 
-        def _parse_head(data: object) -> AuditChainSignedHead | None:
-            if data is None:
-                return data
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                head_type_0 = AuditChainSignedHead.from_dict(data)
-
-                return head_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for head")
-
         head = _parse_head(d.pop("head"))
 
-        audit_chain_head_view = cls(
-            recipe=recipe,
-            signature_domain=signature_domain,
-            algorithm=algorithm,
-            next_seq=next_seq,
-            head=head,
-        )
+        if cls is AuditChainHeadView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            audit_chain_head_view = cls(
+                recipe,
+                signature_domain,
+                algorithm,
+                next_seq,
+                head,
+            )
+        else:
+            audit_chain_head_view = cls(
+                recipe=recipe,
+                signature_domain=signature_domain,
+                algorithm=algorithm,
+                next_seq=next_seq,
+                head=head,
+            )
 
         audit_chain_head_view.additional_properties = d
         return audit_chain_head_view
@@ -118,3 +127,8 @@ class AuditChainHeadView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.audit_chain_signed_head import AuditChainSignedHead

@@ -11,6 +11,22 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="PlaneRecordWriteReq")
 
 
+def _parse_parent(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_terminal(data: object) -> bool | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("bool | None | Unset", data)
+
+
 @_attrs_define(repr=False)
 class PlaneRecordWriteReq:
     """`POST /plane-record-write`: one plane record, upserted by `(kind, id)`.
@@ -81,32 +97,31 @@ class PlaneRecordWriteReq:
 
         body = d.pop("body")
 
-        def _parse_parent(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         parent = _parse_parent(d.pop("parent", UNSET))
-
-        def _parse_terminal(data: object) -> bool | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(bool | None | Unset, data)
 
         terminal = _parse_terminal(d.pop("terminal", UNSET))
 
-        plane_record_write_req = cls(
-            plane=plane,
-            kind=kind,
-            id=id,
-            body=body,
-            parent=parent,
-            terminal=terminal,
-        )
+        if cls is PlaneRecordWriteReq:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            plane_record_write_req = cls(
+                plane,
+                kind,
+                id,
+                body,
+                parent,
+                terminal,
+            )
+        else:
+            plane_record_write_req = cls(
+                plane=plane,
+                kind=kind,
+                id=id,
+                body=body,
+                parent=parent,
+                terminal=terminal,
+            )
 
         plane_record_write_req.additional_properties = d
         return plane_record_write_req

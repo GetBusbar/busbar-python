@@ -11,6 +11,62 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="NamedDefView")
 
 
+def _parse_max_admin_scope(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_token_configured(data: object) -> bool | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("bool | None | Unset", data)
+
+
+def _parse_browser_login_configured(data: object) -> bool | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("bool | None | Unset", data)
+
+
+def _parse_pin_mechanism(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_fingerprint_pinned(data: object) -> bool | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("bool | None | Unset", data)
+
+
+def _parse_reverify_ttl(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_unparseable(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class NamedDefView:
     """One definition in a named-definition map: the read shape of the generic named-map CRUD
@@ -169,85 +225,53 @@ class NamedDefView:
         d = dict(src_dict)
         name = d.pop("name")
 
-        settings_keys = cast(list[str], d.pop("settings_keys"))
+        settings_keys = cast("list[str]", d.pop("settings_keys"))
 
         module = d.pop("module", UNSET)
 
-        def _parse_max_admin_scope(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         max_admin_scope = _parse_max_admin_scope(d.pop("max_admin_scope", UNSET))
-
-        def _parse_token_configured(data: object) -> bool | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(bool | None | Unset, data)
 
         token_configured = _parse_token_configured(d.pop("token_configured", UNSET))
 
-        def _parse_browser_login_configured(data: object) -> bool | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(bool | None | Unset, data)
-
         browser_login_configured = _parse_browser_login_configured(d.pop("browser_login_configured", UNSET))
-
-        def _parse_pin_mechanism(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
 
         pin_mechanism = _parse_pin_mechanism(d.pop("pin_mechanism", UNSET))
 
-        def _parse_fingerprint_pinned(data: object) -> bool | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(bool | None | Unset, data)
-
         fingerprint_pinned = _parse_fingerprint_pinned(d.pop("fingerprint_pinned", UNSET))
-
-        def _parse_reverify_ttl(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
 
         reverify_ttl = _parse_reverify_ttl(d.pop("reverify_ttl", UNSET))
 
-        def _parse_unparseable(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         unparseable = _parse_unparseable(d.pop("unparseable", UNSET))
 
-        named_def_view = cls(
-            name=name,
-            settings_keys=settings_keys,
-            module=module,
-            max_admin_scope=max_admin_scope,
-            token_configured=token_configured,
-            browser_login_configured=browser_login_configured,
-            pin_mechanism=pin_mechanism,
-            fingerprint_pinned=fingerprint_pinned,
-            reverify_ttl=reverify_ttl,
-            unparseable=unparseable,
-        )
+        if cls is NamedDefView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            named_def_view = cls(
+                name,
+                settings_keys,
+                module,
+                max_admin_scope,
+                token_configured,
+                browser_login_configured,
+                pin_mechanism,
+                fingerprint_pinned,
+                reverify_ttl,
+                unparseable,
+            )
+        else:
+            named_def_view = cls(
+                name=name,
+                settings_keys=settings_keys,
+                module=module,
+                max_admin_scope=max_admin_scope,
+                token_configured=token_configured,
+                browser_login_configured=browser_login_configured,
+                pin_mechanism=pin_mechanism,
+                fingerprint_pinned=fingerprint_pinned,
+                reverify_ttl=reverify_ttl,
+                unparseable=unparseable,
+            )
 
         named_def_view.additional_properties = d
         return named_def_view

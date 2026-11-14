@@ -13,6 +13,20 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="ItemView")
 
 
+def _parse_first_sent_at_ms(data: object) -> int | None:
+    if data is None:
+        return data
+    return cast("int | None", data)
+
+
+def _parse_owner_node(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class ItemView:
     """A safe observation of custody. The raw payload and operator evidence stay in the Store.
@@ -92,34 +106,37 @@ class ItemView:
 
         state = StateView(d.pop("state"))
 
-        def _parse_first_sent_at_ms(data: object) -> int | None:
-            if data is None:
-                return data
-            return cast(int | None, data)
-
         first_sent_at_ms = _parse_first_sent_at_ms(d.pop("first_sent_at_ms"))
 
         can_resolve = d.pop("can_resolve")
 
-        def _parse_owner_node(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         owner_node = _parse_owner_node(d.pop("owner_node", UNSET))
 
-        item_view = cls(
-            operation_id=operation_id,
-            body_fingerprint=body_fingerprint,
-            recovery_version=recovery_version,
-            kind=kind,
-            state=state,
-            first_sent_at_ms=first_sent_at_ms,
-            can_resolve=can_resolve,
-            owner_node=owner_node,
-        )
+        if cls is ItemView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            item_view = cls(
+                operation_id,
+                body_fingerprint,
+                recovery_version,
+                kind,
+                state,
+                first_sent_at_ms,
+                can_resolve,
+                owner_node,
+            )
+        else:
+            item_view = cls(
+                operation_id=operation_id,
+                body_fingerprint=body_fingerprint,
+                recovery_version=recovery_version,
+                kind=kind,
+                state=state,
+                first_sent_at_ms=first_sent_at_ms,
+                can_resolve=can_resolve,
+                owner_node=owner_node,
+            )
 
         item_view.additional_properties = d
         return item_view

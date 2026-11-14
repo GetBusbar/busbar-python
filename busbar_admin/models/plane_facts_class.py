@@ -45,10 +45,19 @@ class PlaneFactsClass:
 
         family = d.pop("family")
 
-        plane_facts_class = cls(
-            class_=class_,
-            family=family,
-        )
+        if cls is PlaneFactsClass:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            plane_facts_class = cls(
+                class_,
+                family,
+            )
+        else:
+            plane_facts_class = cls(
+                class_=class_,
+                family=family,
+            )
 
         plane_facts_class.additional_properties = d
         return plane_facts_class

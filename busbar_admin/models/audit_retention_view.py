@@ -9,6 +9,24 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="AuditRetentionView")
 
 
+def _parse_ring_from(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
+def _parse_ring_to(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
+def _parse_durable_from(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class AuditRetentionView:
     """
@@ -54,35 +72,31 @@ class AuditRetentionView:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
 
-        def _parse_ring_from(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         ring_from = _parse_ring_from(d.pop("ring_from"))
 
-        def _parse_ring_to(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         ring_to = _parse_ring_to(d.pop("ring_to"))
-
-        def _parse_durable_from(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
 
         durable_from = _parse_durable_from(d.pop("durable_from"))
 
         durable_from_known = d.pop("durable_from_known")
 
-        audit_retention_view = cls(
-            ring_from=ring_from,
-            ring_to=ring_to,
-            durable_from=durable_from,
-            durable_from_known=durable_from_known,
-        )
+        if cls is AuditRetentionView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            audit_retention_view = cls(
+                ring_from,
+                ring_to,
+                durable_from,
+                durable_from_known,
+            )
+        else:
+            audit_retention_view = cls(
+                ring_from=ring_from,
+                ring_to=ring_to,
+                durable_from=durable_from,
+                durable_from_known=durable_from_known,
+            )
 
         audit_retention_view.additional_properties = d
         return audit_retention_view

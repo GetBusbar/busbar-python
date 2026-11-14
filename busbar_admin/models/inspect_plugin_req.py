@@ -48,10 +48,19 @@ class InspectPluginReq:
 
         tarball_b64 = d.pop("tarball_b64")
 
-        inspect_plugin_req = cls(
-            file=file,
-            tarball_b64=tarball_b64,
-        )
+        if cls is InspectPluginReq:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            inspect_plugin_req = cls(
+                file,
+                tarball_b64,
+            )
+        else:
+            inspect_plugin_req = cls(
+                file=file,
+                tarball_b64=tarball_b64,
+            )
 
         inspect_plugin_req.additional_properties = d
         return inspect_plugin_req

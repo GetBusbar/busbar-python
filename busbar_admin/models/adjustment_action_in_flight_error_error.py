@@ -40,16 +40,25 @@ class AdjustmentActionInFlightErrorError:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        code = cast(Literal["action_in_flight"], d.pop("code"))
+        code = cast("Literal['action_in_flight']", d.pop("code"))
         if code != "action_in_flight":
             raise ValueError(f"code must match const 'action_in_flight', got '{code}'")
 
         message = d.pop("message")
 
-        adjustment_action_in_flight_error_error = cls(
-            code=code,
-            message=message,
-        )
+        if cls is AdjustmentActionInFlightErrorError:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            adjustment_action_in_flight_error_error = cls(
+                code,
+                message,
+            )
+        else:
+            adjustment_action_in_flight_error_error = cls(
+                code=code,
+                message=message,
+            )
 
         adjustment_action_in_flight_error_error.additional_properties = d
         return adjustment_action_in_flight_error_error

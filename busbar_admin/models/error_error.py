@@ -47,10 +47,19 @@ class ErrorError:
 
         message = d.pop("message")
 
-        error_error = cls(
-            code=code,
-            message=message,
-        )
+        if cls is ErrorError:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            error_error = cls(
+                code,
+                message,
+            )
+        else:
+            error_error = cls(
+                code=code,
+                message=message,
+            )
 
         error_error.additional_properties = d
         return error_error

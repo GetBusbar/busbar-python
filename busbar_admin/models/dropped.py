@@ -72,14 +72,27 @@ class Dropped:
 
         unregistered_labels = d.pop("unregistered_labels")
 
-        dropped = cls(
-            invalid_duration=invalid_duration,
-            integer_overflow=integer_overflow,
-            series_capacity=series_capacity,
-            boot_nonce_unavailable=boot_nonce_unavailable,
-            histogram_capacity=histogram_capacity,
-            unregistered_labels=unregistered_labels,
-        )
+        if cls is Dropped:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            dropped = cls(
+                invalid_duration,
+                integer_overflow,
+                series_capacity,
+                boot_nonce_unavailable,
+                histogram_capacity,
+                unregistered_labels,
+            )
+        else:
+            dropped = cls(
+                invalid_duration=invalid_duration,
+                integer_overflow=integer_overflow,
+                series_capacity=series_capacity,
+                boot_nonce_unavailable=boot_nonce_unavailable,
+                histogram_capacity=histogram_capacity,
+                unregistered_labels=unregistered_labels,
+            )
 
         dropped.additional_properties = d
         return dropped

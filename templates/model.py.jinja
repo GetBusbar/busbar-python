@@ -144,16 +144,10 @@ return field_dict
 {% endmacro %}
 
     def to_dict(self) -> dict[str, Any]:
-    {% for lazy_import in model.lazy_imports | sort %}
-        {{ lazy_import }} # noqa: PLC0415
-    {% endfor %}
         {{ _to_dict() | indent(8) }}
 
 {% if model.is_multipart_body %}
     def to_multipart(self) -> types.RequestFiles:
-    {% for lazy_import in model.lazy_imports | sort %}
-        {{ lazy_import }} # noqa: PLC0415
-    {% endfor %}
         files: types.RequestFiles = []
 
         {% for property in model.required_properties + model.optional_properties %}
@@ -173,9 +167,6 @@ return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-    {% for lazy_import in model.lazy_imports | sort %}
-        {{ lazy_import }} # noqa: PLC0415
-    {% endfor %}
 {% if (model.required_properties or model.optional_properties or model.additional_properties or model.data.additionalProperties == False) %}
         d = dict(src_dict)
 {% for property in model.required_properties + model.optional_properties %}
@@ -197,21 +188,42 @@ return field_dict
         if d:
             raise ValueError("Unexpected fields for {{ class_name }}")
 {% endif %}
+{% set all_properties = model.required_properties + model.optional_properties %}
+{% if all_properties | length > 1 %}
+        if cls is {{ class_name }}:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            {{ module_name }} = cls(
+{% for property in all_properties %}
+{% if property.default is none and property.required %}
+                {{ property.python_name }},
+{% endif %}
+{% endfor %}
+{% for property in all_properties %}
+{% if property.default is not none or not property.required %}
+                {{ property.python_name }},
+{% endif %}
+{% endfor %}
+            )
+        else:
+            {{ module_name }} = cls(
+{% for property in all_properties %}
+                {{ property.python_name }}={{ property.python_name }},
+{% endfor %}
+            )
+{% else %}
         {{ module_name }} = cls(
-{% for property in model.required_properties + model.optional_properties %}
+{% for property in all_properties %}
             {{ property.python_name }}={{ property.python_name }},
 {% endfor %}
         )
+{% endif %}
 
 {% if model.additional_properties %}
     {% if model.additional_properties.template %}{# Can be a bool instead of an object #}
         {% import "property_templates/" + model.additional_properties.template as prop_template %}
 
-{% if model.additional_properties.lazy_imports %}
-    {% for lazy_import in model.additional_properties.lazy_imports | sort %}
-        {{ lazy_import }} # noqa: PLC0415
-    {% endfor %}
-{% endif %}
     {% else %}
         {% set prop_template = None %}
     {% endif %}
@@ -245,3 +257,16 @@ return field_dict
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
     {% endif %}
+{% set deferred = model.lazy_imports | list %}
+{% if model.additional_properties and model.additional_properties.lazy_imports %}
+{% set deferred = deferred + (model.additional_properties.lazy_imports | list) %}
+{% endif %}
+{% if deferred %}
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+{% for lazy_import in deferred | unique | sort %}
+{{ lazy_import }}
+{% endfor %}
+{% endif %}

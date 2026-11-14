@@ -15,6 +15,114 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="PluginView")
 
 
+def _parse_active(data: object) -> bool | None:
+    if data is None:
+        return data
+    return cast("bool | None", data)
+
+
+def _parse_target(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
+def _parse_file(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_archive_sha256(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_version(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_publisher(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_interface_version(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("int | None | Unset", data)
+
+
+def _parse_trust(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_valid(data: object) -> bool | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("bool | None | Unset", data)
+
+
+def _parse_error(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_schema_url(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_configuration(data: object) -> None | PluginConfiguration | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        configuration_type_0 = PluginConfiguration.from_dict(data)
+
+        return configuration_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for configuration")
+
+
+def _parse_schema_error(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class PluginView:
     """One plugin in the plugin catalog (`GET /api/v1/admin/plugins?type=`). A plugin is either
@@ -99,8 +207,6 @@ class PluginView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.plugin_configuration import PluginConfiguration  # noqa: PLC0415
-
         name = self.name
 
         type_ = self.type_
@@ -222,8 +328,6 @@ class PluginView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.plugin_configuration import PluginConfiguration  # noqa: PLC0415
-
         d = dict(src_dict)
         name = d.pop("name")
 
@@ -231,148 +335,77 @@ class PluginView:
 
         loader = d.pop("loader")
 
-        def _parse_active(data: object) -> bool | None:
-            if data is None:
-                return data
-            return cast(bool | None, data)
-
         active = _parse_active(d.pop("active"))
-
-        def _parse_target(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
 
         target = _parse_target(d.pop("target"))
 
         has_schema = d.pop("has_schema")
 
-        def _parse_file(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         file = _parse_file(d.pop("file", UNSET))
-
-        def _parse_archive_sha256(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
 
         archive_sha256 = _parse_archive_sha256(d.pop("archive_sha256", UNSET))
 
-        def _parse_version(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         version = _parse_version(d.pop("version", UNSET))
-
-        def _parse_publisher(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
 
         publisher = _parse_publisher(d.pop("publisher", UNSET))
 
-        def _parse_interface_version(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
-
         interface_version = _parse_interface_version(d.pop("interface_version", UNSET))
-
-        def _parse_trust(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
 
         trust = _parse_trust(d.pop("trust", UNSET))
 
-        def _parse_valid(data: object) -> bool | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(bool | None | Unset, data)
-
         valid = _parse_valid(d.pop("valid", UNSET))
-
-        def _parse_error(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
 
         error = _parse_error(d.pop("error", UNSET))
 
-        def _parse_schema_url(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         schema_url = _parse_schema_url(d.pop("schema_url", UNSET))
-
-        def _parse_configuration(data: object) -> None | PluginConfiguration | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                configuration_type_0 = PluginConfiguration.from_dict(data)
-
-                return configuration_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for configuration")
 
         configuration = _parse_configuration(d.pop("configuration", UNSET))
 
-        def _parse_schema_error(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         schema_error = _parse_schema_error(d.pop("schema_error", UNSET))
 
-        plugin_view = cls(
-            name=name,
-            type_=type_,
-            loader=loader,
-            active=active,
-            target=target,
-            has_schema=has_schema,
-            file=file,
-            archive_sha256=archive_sha256,
-            version=version,
-            publisher=publisher,
-            interface_version=interface_version,
-            trust=trust,
-            valid=valid,
-            error=error,
-            schema_url=schema_url,
-            configuration=configuration,
-            schema_error=schema_error,
-        )
+        if cls is PluginView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            plugin_view = cls(
+                name,
+                type_,
+                loader,
+                active,
+                target,
+                has_schema,
+                file,
+                archive_sha256,
+                version,
+                publisher,
+                interface_version,
+                trust,
+                valid,
+                error,
+                schema_url,
+                configuration,
+                schema_error,
+            )
+        else:
+            plugin_view = cls(
+                name=name,
+                type_=type_,
+                loader=loader,
+                active=active,
+                target=target,
+                has_schema=has_schema,
+                file=file,
+                archive_sha256=archive_sha256,
+                version=version,
+                publisher=publisher,
+                interface_version=interface_version,
+                trust=trust,
+                valid=valid,
+                error=error,
+                schema_url=schema_url,
+                configuration=configuration,
+                schema_error=schema_error,
+            )
 
         plugin_view.additional_properties = d
         return plugin_view
@@ -392,3 +425,8 @@ class PluginView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.plugin_configuration import PluginConfiguration

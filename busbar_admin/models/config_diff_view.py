@@ -16,6 +16,22 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="ConfigDiffView")
 
 
+def _parse_global_hooks(data: object) -> ConfigDiffGlobalHooks | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        global_hooks_type_0 = ConfigDiffGlobalHooks.from_dict(data)
+
+        return global_hooks_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for global_hooks")
+
+
 @_attrs_define(repr=False)
 class ConfigDiffView:
     """`GET /config/diff`: structured hook-surface diff between two retained versions. `global_hooks` is
@@ -37,8 +53,6 @@ class ConfigDiffView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.config_diff_global_hooks import ConfigDiffGlobalHooks  # noqa: PLC0415
-
         from_ = self.from_
 
         to = self.to
@@ -69,9 +83,6 @@ class ConfigDiffView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.config_diff_global_hooks import ConfigDiffGlobalHooks  # noqa: PLC0415
-        from ..models.config_diff_hooks import ConfigDiffHooks  # noqa: PLC0415
-
         d = dict(src_dict)
         from_ = d.pop("from")
 
@@ -79,29 +90,25 @@ class ConfigDiffView:
 
         hooks = ConfigDiffHooks.from_dict(d.pop("hooks"))
 
-        def _parse_global_hooks(data: object) -> ConfigDiffGlobalHooks | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                global_hooks_type_0 = ConfigDiffGlobalHooks.from_dict(data)
-
-                return global_hooks_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for global_hooks")
-
         global_hooks = _parse_global_hooks(d.pop("global_hooks", UNSET))
 
-        config_diff_view = cls(
-            from_=from_,
-            to=to,
-            hooks=hooks,
-            global_hooks=global_hooks,
-        )
+        if cls is ConfigDiffView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_diff_view = cls(
+                from_,
+                to,
+                hooks,
+                global_hooks,
+            )
+        else:
+            config_diff_view = cls(
+                from_=from_,
+                to=to,
+                hooks=hooks,
+                global_hooks=global_hooks,
+            )
 
         config_diff_view.additional_properties = d
         return config_diff_view
@@ -121,3 +128,9 @@ class ConfigDiffView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.config_diff_global_hooks import ConfigDiffGlobalHooks
+from ..models.config_diff_hooks import ConfigDiffHooks

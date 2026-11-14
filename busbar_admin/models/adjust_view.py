@@ -77,8 +77,6 @@ class AdjustView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.adjust_view_delta import AdjustViewDelta  # noqa: PLC0415
-
         d = dict(src_dict)
         applied = d.pop("applied")
 
@@ -94,20 +92,35 @@ class AdjustView:
 
         delta = AdjustViewDelta.from_dict(d.pop("delta"))
 
-        retry = cast(Literal["nonretryable_without_idempotency_key"] | Unset, d.pop("retry", UNSET))
+        retry = cast("Literal['nonretryable_without_idempotency_key'] | Unset", d.pop("retry", UNSET))
         if retry != "nonretryable_without_idempotency_key" and not isinstance(retry, Unset):
             raise ValueError(f"retry must match const 'nonretryable_without_idempotency_key', got '{retry}'")
 
-        adjust_view = cls(
-            applied=applied,
-            key=key,
-            lane=lane,
-            entry=entry,
-            card_epoch_ms=card_epoch_ms,
-            pool=pool,
-            delta=delta,
-            retry=retry,
-        )
+        if cls is AdjustView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            adjust_view = cls(
+                applied,
+                key,
+                lane,
+                entry,
+                card_epoch_ms,
+                pool,
+                delta,
+                retry,
+            )
+        else:
+            adjust_view = cls(
+                applied=applied,
+                key=key,
+                lane=lane,
+                entry=entry,
+                card_epoch_ms=card_epoch_ms,
+                pool=pool,
+                delta=delta,
+                retry=retry,
+            )
 
         adjust_view.additional_properties = d
         return adjust_view
@@ -127,3 +140,8 @@ class AdjustView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.adjust_view_delta import AdjustViewDelta

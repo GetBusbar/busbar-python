@@ -54,10 +54,6 @@ class PutConfigSettingsConfigDocumentModificationDocumentPatch:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.put_config_settings_config_document_modification_document_patch_set import (
-            PutConfigSettingsConfigDocumentModificationDocumentPatchSet,  # noqa: PLC0415
-        )
-
         d = dict(src_dict)
         _set_ = d.pop("set", UNSET)
         set_: PutConfigSettingsConfigDocumentModificationDocumentPatchSet | Unset
@@ -66,13 +62,29 @@ class PutConfigSettingsConfigDocumentModificationDocumentPatch:
         else:
             set_ = PutConfigSettingsConfigDocumentModificationDocumentPatchSet.from_dict(_set_)
 
-        remove = cast(list[str], d.pop("remove", UNSET))
+        remove = cast("list[str]", d.pop("remove", UNSET))
 
         if d:
             raise ValueError("Unexpected fields for PutConfigSettingsConfigDocumentModificationDocumentPatch")
-        put_config_settings_config_document_modification_document_patch = cls(
-            set_=set_,
-            remove=remove,
-        )
+        if cls is PutConfigSettingsConfigDocumentModificationDocumentPatch:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            put_config_settings_config_document_modification_document_patch = cls(
+                set_,
+                remove,
+            )
+        else:
+            put_config_settings_config_document_modification_document_patch = cls(
+                set_=set_,
+                remove=remove,
+            )
 
         return put_config_settings_config_document_modification_document_patch
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.put_config_settings_config_document_modification_document_patch_set import (
+    PutConfigSettingsConfigDocumentModificationDocumentPatchSet,
+)

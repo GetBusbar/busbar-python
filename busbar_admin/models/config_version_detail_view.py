@@ -65,8 +65,6 @@ class ConfigVersionDetailView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.config_version_detail_view_hooks import ConfigVersionDetailViewHooks  # noqa: PLC0415
-
         d = dict(src_dict)
         version = d.pop("version")
 
@@ -78,16 +76,29 @@ class ConfigVersionDetailView:
 
         hooks = ConfigVersionDetailViewHooks.from_dict(d.pop("hooks"))
 
-        global_hooks = cast(list[str], d.pop("global_hooks"))
+        global_hooks = cast("list[str]", d.pop("global_hooks"))
 
-        config_version_detail_view = cls(
-            version=version,
-            ts=ts,
-            principal=principal,
-            summary=summary,
-            hooks=hooks,
-            global_hooks=global_hooks,
-        )
+        if cls is ConfigVersionDetailView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_version_detail_view = cls(
+                version,
+                ts,
+                principal,
+                summary,
+                hooks,
+                global_hooks,
+            )
+        else:
+            config_version_detail_view = cls(
+                version=version,
+                ts=ts,
+                principal=principal,
+                summary=summary,
+                hooks=hooks,
+                global_hooks=global_hooks,
+            )
 
         config_version_detail_view.additional_properties = d
         return config_version_detail_view
@@ -107,3 +118,8 @@ class ConfigVersionDetailView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.config_version_detail_view_hooks import ConfigVersionDetailViewHooks

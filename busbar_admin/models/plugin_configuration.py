@@ -93,10 +93,8 @@ class PluginConfiguration:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.plugin_configuration_section import PluginConfigurationSection  # noqa: PLC0415
-
         d = dict(src_dict)
-        root_keys = cast(list[str], d.pop("root_keys"))
+        root_keys = cast("list[str]", d.pop("root_keys"))
 
         root_source = d.pop("root_source")
 
@@ -111,7 +109,7 @@ class PluginConfiguration:
 
             sections.append(sections_item)
 
-        claims = cast(list[str], d.pop("claims"))
+        claims = cast("list[str]", d.pop("claims"))
 
         settings_schema_scope = d.pop("settings_schema_scope")
 
@@ -119,20 +117,37 @@ class PluginConfiguration:
 
         configuration_shape = d.pop("configuration_shape")
 
-        host_policy_paths = cast(list[str], d.pop("host_policy_paths"))
+        host_policy_paths = cast("list[str]", d.pop("host_policy_paths"))
 
-        plugin_configuration = cls(
-            root_keys=root_keys,
-            root_source=root_source,
-            declaration_source=declaration_source,
-            declaration_availability=declaration_availability,
-            sections=sections,
-            claims=claims,
-            settings_schema_scope=settings_schema_scope,
-            input_schema_complete=input_schema_complete,
-            configuration_shape=configuration_shape,
-            host_policy_paths=host_policy_paths,
-        )
+        if cls is PluginConfiguration:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            plugin_configuration = cls(
+                root_keys,
+                root_source,
+                declaration_source,
+                declaration_availability,
+                sections,
+                claims,
+                settings_schema_scope,
+                input_schema_complete,
+                configuration_shape,
+                host_policy_paths,
+            )
+        else:
+            plugin_configuration = cls(
+                root_keys=root_keys,
+                root_source=root_source,
+                declaration_source=declaration_source,
+                declaration_availability=declaration_availability,
+                sections=sections,
+                claims=claims,
+                settings_schema_scope=settings_schema_scope,
+                input_schema_complete=input_schema_complete,
+                configuration_shape=configuration_shape,
+                host_policy_paths=host_policy_paths,
+            )
 
         plugin_configuration.additional_properties = d
         return plugin_configuration
@@ -152,3 +167,8 @@ class PluginConfiguration:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.plugin_configuration_section import PluginConfigurationSection

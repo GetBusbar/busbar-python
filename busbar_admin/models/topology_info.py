@@ -52,11 +52,21 @@ class TopologyInfo:
 
         providers = d.pop("providers")
 
-        topology_info = cls(
-            pools=pools,
-            models=models,
-            providers=providers,
-        )
+        if cls is TopologyInfo:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            topology_info = cls(
+                pools,
+                models,
+                providers,
+            )
+        else:
+            topology_info = cls(
+                pools=pools,
+                models=models,
+                providers=providers,
+            )
 
         topology_info.additional_properties = d
         return topology_info

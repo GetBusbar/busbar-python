@@ -47,17 +47,27 @@ class BuildInfo:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        auth_modules = cast(list[str], d.pop("auth_modules"))
+        auth_modules = cast("list[str]", d.pop("auth_modules"))
 
-        hook_plugins = cast(list[str], d.pop("hook_plugins"))
+        hook_plugins = cast("list[str]", d.pop("hook_plugins"))
 
         weighted_floor = d.pop("weighted_floor")
 
-        build_info = cls(
-            auth_modules=auth_modules,
-            hook_plugins=hook_plugins,
-            weighted_floor=weighted_floor,
-        )
+        if cls is BuildInfo:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            build_info = cls(
+                auth_modules,
+                hook_plugins,
+                weighted_floor,
+            )
+        else:
+            build_info = cls(
+                auth_modules=auth_modules,
+                hook_plugins=hook_plugins,
+                weighted_floor=weighted_floor,
+            )
 
         build_info.additional_properties = d
         return build_info

@@ -32,6 +32,23 @@ def _get_kwargs(
     return _kwargs
 
 
+def _parse_response_409(data: object) -> Error | MutationAppliedError:
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        response_409_type_0 = Error.from_dict(data)
+
+        return response_409_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    if not isinstance(data, dict):
+        raise TypeError()
+    response_409_type_1 = MutationAppliedError.from_dict(data)
+
+    return response_409_type_1
+    raise ValueError("Invalid value for response_409")
+
+
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> Error | Error | MutationAppliedError | RotatedKeyView | None:
@@ -61,23 +78,6 @@ def _parse_response(
         return response_404
 
     if response.status_code == 409:
-
-        def _parse_response_409(data: object) -> Error | MutationAppliedError:
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                response_409_type_0 = Error.from_dict(data)
-
-                return response_409_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            if not isinstance(data, dict):
-                raise TypeError()
-            response_409_type_1 = MutationAppliedError.from_dict(data)
-
-            return response_409_type_1
-            raise ValueError("Invalid value for response_409")
-
         response_409 = _parse_response_409(response.json())
 
         return response_409
@@ -119,9 +119,7 @@ def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> Response[Error | Error | MutationAppliedError | RotatedKeyView]:
     return Response(
-        status_code=HTTPStatus(response.status_code)
-        if response.status_code in HTTPStatus._value2member_map_
-        else response.status_code,
+        status_code=HTTPStatus._value2member_map_.get(response.status_code, response.status_code),
         content=response.content,
         headers=response.headers,
         parsed=_parse_response(client=client, response=response),

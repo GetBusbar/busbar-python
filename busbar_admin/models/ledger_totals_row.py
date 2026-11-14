@@ -87,15 +87,29 @@ class LedgerTotalsRow:
 
         fee_count = d.pop("fee_count")
 
-        ledger_totals_row = cls(
-            bucket=bucket,
-            day=day,
-            lane=lane,
-            provider=provider,
-            priced_nanos=priced_nanos,
-            priced_micros=priced_micros,
-            fee_count=fee_count,
-        )
+        if cls is LedgerTotalsRow:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            ledger_totals_row = cls(
+                bucket,
+                day,
+                lane,
+                provider,
+                priced_nanos,
+                priced_micros,
+                fee_count,
+            )
+        else:
+            ledger_totals_row = cls(
+                bucket=bucket,
+                day=day,
+                lane=lane,
+                provider=provider,
+                priced_nanos=priced_nanos,
+                priced_micros=priced_micros,
+                fee_count=fee_count,
+            )
 
         ledger_totals_row.additional_properties = d
         return ledger_totals_row

@@ -46,10 +46,19 @@ class ProviderView:
 
         model_count = d.pop("model_count")
 
-        provider_view = cls(
-            provider=provider,
-            model_count=model_count,
-        )
+        if cls is ProviderView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            provider_view = cls(
+                provider,
+                model_count,
+            )
+        else:
+            provider_view = cls(
+                provider=provider,
+                model_count=model_count,
+            )
 
         provider_view.additional_properties = d
         return provider_view

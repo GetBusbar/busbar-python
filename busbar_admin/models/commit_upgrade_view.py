@@ -59,12 +59,23 @@ class CommitUpgradeView:
 
         hash_ = d.pop("hash")
 
-        commit_upgrade_view = cls(
-            committed=committed,
-            committed_at=committed_at,
-            seq=seq,
-            hash_=hash_,
-        )
+        if cls is CommitUpgradeView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            commit_upgrade_view = cls(
+                committed,
+                committed_at,
+                seq,
+                hash_,
+            )
+        else:
+            commit_upgrade_view = cls(
+                committed=committed,
+                committed_at=committed_at,
+                seq=seq,
+                hash_=hash_,
+            )
 
         commit_upgrade_view.additional_properties = d
         return commit_upgrade_view

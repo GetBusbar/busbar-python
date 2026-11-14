@@ -13,6 +13,18 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="HookHealthView")
 
 
+def _parse_reachable(data: object) -> bool | None:
+    if data is None:
+        return data
+    return cast("bool | None", data)
+
+
+def _parse_detail(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class HookHealthView:
     """The live health of one hook's transport (`GET /api/v1/admin/hooks/{name}/health`). Checks
@@ -67,33 +79,32 @@ class HookHealthView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.hook_transport_view import HookTransportView  # noqa: PLC0415
-
         d = dict(src_dict)
         name = d.pop("name")
 
         transport = HookTransportView.from_dict(d.pop("transport"))
 
-        def _parse_reachable(data: object) -> bool | None:
-            if data is None:
-                return data
-            return cast(bool | None, data)
-
         reachable = _parse_reachable(d.pop("reachable"))
-
-        def _parse_detail(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
 
         detail = _parse_detail(d.pop("detail"))
 
-        hook_health_view = cls(
-            name=name,
-            transport=transport,
-            reachable=reachable,
-            detail=detail,
-        )
+        if cls is HookHealthView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            hook_health_view = cls(
+                name,
+                transport,
+                reachable,
+                detail,
+            )
+        else:
+            hook_health_view = cls(
+                name=name,
+                transport=transport,
+                reachable=reachable,
+                detail=detail,
+            )
 
         hook_health_view.additional_properties = d
         return hook_health_view
@@ -113,3 +124,8 @@ class HookHealthView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.hook_transport_view import HookTransportView

@@ -11,6 +11,22 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="PluginInstallView")
 
 
+def _parse_version(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_publisher(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class PluginInstallView:
     """The result of installing a dynamic-library store plugin (`POST /api/v1/admin/plugins`). The
@@ -94,33 +110,33 @@ class PluginInstallView:
 
         note = d.pop("note")
 
-        def _parse_version(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         version = _parse_version(d.pop("version", UNSET))
-
-        def _parse_publisher(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
 
         publisher = _parse_publisher(d.pop("publisher", UNSET))
 
-        plugin_install_view = cls(
-            file=file,
-            name=name,
-            interface_version=interface_version,
-            trust=trust,
-            note=note,
-            version=version,
-            publisher=publisher,
-        )
+        if cls is PluginInstallView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            plugin_install_view = cls(
+                file,
+                name,
+                interface_version,
+                trust,
+                note,
+                version,
+                publisher,
+            )
+        else:
+            plugin_install_view = cls(
+                file=file,
+                name=name,
+                interface_version=interface_version,
+                trust=trust,
+                note=note,
+                version=version,
+                publisher=publisher,
+            )
 
         plugin_install_view.additional_properties = d
         return plugin_install_view

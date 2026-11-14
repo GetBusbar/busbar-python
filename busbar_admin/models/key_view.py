@@ -13,6 +13,26 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="KeyView")
 
 
+def _parse_allowed_pools(data: object) -> list[str] | None:
+    if data is None:
+        return data
+    try:
+        if not isinstance(data, list):
+            raise TypeError()
+        allowed_pools_type_0 = cast("list[str]", data)
+
+        return allowed_pools_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for allowed_pools")
+
+
+def _parse_group(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class KeyView:
     """Virtual-key metadata: the `key_meta()` shape returned by `GET /keys/{id}`, `PATCH /keys/{id}`,
@@ -93,32 +113,12 @@ class KeyView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.key_view_labels import KeyViewLabels  # noqa: PLC0415
-
         d = dict(src_dict)
         id = d.pop("id")
 
         name = d.pop("name")
 
-        def _parse_allowed_pools(data: object) -> list[str] | None:
-            if data is None:
-                return data
-            try:
-                if not isinstance(data, list):
-                    raise TypeError()
-                allowed_pools_type_0 = cast(list[str], data)
-
-                return allowed_pools_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for allowed_pools")
-
         allowed_pools = _parse_allowed_pools(d.pop("allowed_pools"))
-
-        def _parse_group(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
 
         group = _parse_group(d.pop("group"))
 
@@ -130,16 +130,31 @@ class KeyView:
 
         state = d.pop("state")
 
-        key_view = cls(
-            id=id,
-            name=name,
-            allowed_pools=allowed_pools,
-            group=group,
-            enabled=enabled,
-            created_at=created_at,
-            labels=labels,
-            state=state,
-        )
+        if cls is KeyView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            key_view = cls(
+                id,
+                name,
+                allowed_pools,
+                group,
+                enabled,
+                created_at,
+                labels,
+                state,
+            )
+        else:
+            key_view = cls(
+                id=id,
+                name=name,
+                allowed_pools=allowed_pools,
+                group=group,
+                enabled=enabled,
+                created_at=created_at,
+                labels=labels,
+                state=state,
+            )
 
         key_view.additional_properties = d
         return key_view
@@ -159,3 +174,8 @@ class KeyView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.key_view_labels import KeyViewLabels

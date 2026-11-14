@@ -16,6 +16,34 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="HookStatusView")
 
 
+def _parse_reported(data: object) -> HookReportedStatus | None:
+    if data is None:
+        return data
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        reported_type_0 = HookReportedStatus.from_dict(data)
+
+        return reported_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for reported")
+
+
+def _parse_drift(data: object) -> bool | None:
+    if data is None:
+        return data
+    return cast("bool | None", data)
+
+
+def _parse_note(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class HookStatusView:
     """`GET /hooks/{name}/status`, the hook's OBSERVED state: desired vs reported settings with a
@@ -65,8 +93,6 @@ class HookStatusView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.hook_reported_status import HookReportedStatus  # noqa: PLC0415
-
         name = self.name
 
         desired = self.desired.to_dict()
@@ -115,64 +141,52 @@ class HookStatusView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.hook_desired_status import HookDesiredStatus  # noqa: PLC0415
-        from ..models.hook_reported_status import HookReportedStatus  # noqa: PLC0415
-
         d = dict(src_dict)
         name = d.pop("name")
 
         desired = HookDesiredStatus.from_dict(d.pop("desired"))
 
-        def _parse_reported(data: object) -> HookReportedStatus | None:
-            if data is None:
-                return data
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                reported_type_0 = HookReportedStatus.from_dict(data)
-
-                return reported_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for reported")
-
         reported = _parse_reported(d.pop("reported"))
-
-        def _parse_drift(data: object) -> bool | None:
-            if data is None:
-                return data
-            return cast(bool | None, data)
 
         drift = _parse_drift(d.pop("drift"))
 
-        drift_keys = cast(list[str], d.pop("drift_keys"))
+        drift_keys = cast("list[str]", d.pop("drift_keys"))
 
-        metrics = cast(list[Any], d.pop("metrics"))
+        metrics = cast("list[Any]", d.pop("metrics"))
 
         as_of = d.pop("as_of")
 
         source = d.pop("source")
 
-        def _parse_note(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         note = _parse_note(d.pop("note", UNSET))
 
-        hook_status_view = cls(
-            name=name,
-            desired=desired,
-            reported=reported,
-            drift=drift,
-            drift_keys=drift_keys,
-            metrics=metrics,
-            as_of=as_of,
-            source=source,
-            note=note,
-        )
+        if cls is HookStatusView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            hook_status_view = cls(
+                name,
+                desired,
+                reported,
+                drift,
+                drift_keys,
+                metrics,
+                as_of,
+                source,
+                note,
+            )
+        else:
+            hook_status_view = cls(
+                name=name,
+                desired=desired,
+                reported=reported,
+                drift=drift,
+                drift_keys=drift_keys,
+                metrics=metrics,
+                as_of=as_of,
+                source=source,
+                note=note,
+            )
 
         hook_status_view.additional_properties = d
         return hook_status_view
@@ -192,3 +206,9 @@ class HookStatusView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.hook_desired_status import HookDesiredStatus
+from ..models.hook_reported_status import HookReportedStatus

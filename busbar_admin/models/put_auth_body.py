@@ -34,7 +34,7 @@ class PutAuthBody:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        admin_auth = cast(list[str], d.pop("admin_auth"))
+        admin_auth = cast("list[str]", d.pop("admin_auth"))
 
         if d:
             raise ValueError("Unexpected fields for PutAuthBody")

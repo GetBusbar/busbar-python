@@ -16,6 +16,38 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="AuditChainRangeView")
 
 
+def _parse_anchor(data: object) -> AuditChainSignedHead | None:
+    if data is None:
+        return data
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        anchor_type_0 = AuditChainSignedHead.from_dict(data)
+
+        return anchor_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for anchor")
+
+
+def _parse_returned_from(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
+def _parse_returned_to(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
+def _parse_next_cursor(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class AuditChainRangeView:
     """`GET /audit/range`: records by position, `from` through `to` inclusive, each carrying every
@@ -65,8 +97,6 @@ class AuditChainRangeView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.audit_chain_signed_head import AuditChainSignedHead  # noqa: PLC0415
-
         recipe = self.recipe
 
         signature_domain = self.signature_domain
@@ -148,11 +178,6 @@ class AuditChainRangeView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.audit_chain_record_view import AuditChainRecordView  # noqa: PLC0415
-        from ..models.audit_chain_signed_head import AuditChainSignedHead  # noqa: PLC0415
-        from ..models.audit_range_gap_view import AuditRangeGapView  # noqa: PLC0415
-        from ..models.audit_retention_view import AuditRetentionView  # noqa: PLC0415
-
         d = dict(src_dict)
         recipe = d.pop("recipe")
 
@@ -163,19 +188,6 @@ class AuditChainRangeView:
         from_ = d.pop("from")
 
         to = d.pop("to")
-
-        def _parse_anchor(data: object) -> AuditChainSignedHead | None:
-            if data is None:
-                return data
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                anchor_type_0 = AuditChainSignedHead.from_dict(data)
-
-                return anchor_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for anchor")
 
         anchor = _parse_anchor(d.pop("anchor"))
 
@@ -190,24 +202,9 @@ class AuditChainRangeView:
 
         semantics = d.pop("semantics")
 
-        def _parse_returned_from(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         returned_from = _parse_returned_from(d.pop("returned_from"))
 
-        def _parse_returned_to(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         returned_to = _parse_returned_to(d.pop("returned_to"))
-
-        def _parse_next_cursor(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
 
         next_cursor = _parse_next_cursor(d.pop("next_cursor"))
 
@@ -230,27 +227,53 @@ class AuditChainRangeView:
 
         scan_limit = d.pop("scan_limit")
 
-        audit_chain_range_view = cls(
-            recipe=recipe,
-            signature_domain=signature_domain,
-            algorithm=algorithm,
-            from_=from_,
-            to=to,
-            anchor=anchor,
-            records=records,
-            snapshot_to=snapshot_to,
-            semantics=semantics,
-            returned_from=returned_from,
-            returned_to=returned_to,
-            next_cursor=next_cursor,
-            truncated=truncated,
-            complete=complete,
-            incomplete=incomplete,
-            gaps=gaps,
-            retention=retention,
-            scanned_positions=scanned_positions,
-            scan_limit=scan_limit,
-        )
+        if cls is AuditChainRangeView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            audit_chain_range_view = cls(
+                recipe,
+                signature_domain,
+                algorithm,
+                from_,
+                to,
+                anchor,
+                records,
+                snapshot_to,
+                semantics,
+                returned_from,
+                returned_to,
+                next_cursor,
+                truncated,
+                complete,
+                incomplete,
+                gaps,
+                retention,
+                scanned_positions,
+                scan_limit,
+            )
+        else:
+            audit_chain_range_view = cls(
+                recipe=recipe,
+                signature_domain=signature_domain,
+                algorithm=algorithm,
+                from_=from_,
+                to=to,
+                anchor=anchor,
+                records=records,
+                snapshot_to=snapshot_to,
+                semantics=semantics,
+                returned_from=returned_from,
+                returned_to=returned_to,
+                next_cursor=next_cursor,
+                truncated=truncated,
+                complete=complete,
+                incomplete=incomplete,
+                gaps=gaps,
+                retention=retention,
+                scanned_positions=scanned_positions,
+                scan_limit=scan_limit,
+            )
 
         audit_chain_range_view.additional_properties = d
         return audit_chain_range_view
@@ -270,3 +293,11 @@ class AuditChainRangeView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.audit_chain_record_view import AuditChainRecordView
+from ..models.audit_chain_signed_head import AuditChainSignedHead
+from ..models.audit_range_gap_view import AuditRangeGapView
+from ..models.audit_retention_view import AuditRetentionView

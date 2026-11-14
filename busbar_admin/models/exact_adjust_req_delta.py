@@ -9,6 +9,10 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="ExactAdjustReqDelta")
 
 
+def _parse_additional_property(data: object) -> float | str:
+    return cast("float | str", data)
+
+
 @_attrs_define(repr=False)
 class ExactAdjustReqDelta:
     additional_properties: dict[str, float | str] = _attrs_field(init=False, factory=dict)
@@ -28,10 +32,6 @@ class ExactAdjustReqDelta:
 
         additional_properties = {}
         for prop_name, prop_dict in d.items():
-
-            def _parse_additional_property(data: object) -> float | str:
-                return cast(float | str, data)
-
             additional_property = _parse_additional_property(prop_dict)
 
             additional_properties[prop_name] = additional_property
