@@ -54,11 +54,21 @@ class SigningKeyRotateView:
 
         message = d.pop("message")
 
-        signing_key_rotate_view = cls(
-            current_kid=current_kid,
-            revoke_all=revoke_all,
-            message=message,
-        )
+        if cls is SigningKeyRotateView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            signing_key_rotate_view = cls(
+                current_kid,
+                revoke_all,
+                message,
+            )
+        else:
+            signing_key_rotate_view = cls(
+                current_kid=current_kid,
+                revoke_all=revoke_all,
+                message=message,
+            )
 
         signing_key_rotate_view.additional_properties = d
         return signing_key_rotate_view

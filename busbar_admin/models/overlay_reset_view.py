@@ -56,11 +56,21 @@ class OverlayResetView:
 
         changed = d.pop("changed")
 
-        overlay_reset_view = cls(
-            reset=reset,
-            config_version=config_version,
-            changed=changed,
-        )
+        if cls is OverlayResetView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            overlay_reset_view = cls(
+                reset,
+                config_version,
+                changed,
+            )
+        else:
+            overlay_reset_view = cls(
+                reset=reset,
+                config_version=config_version,
+                changed=changed,
+            )
 
         overlay_reset_view.additional_properties = d
         return overlay_reset_view

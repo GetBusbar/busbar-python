@@ -36,6 +36,11 @@ class _BudgetAuth(httpx.Auth):
         return httpx.Auth()
 
     def sync_auth_flow(self, request: httpx.Request) -> Generator[httpx.Request, httpx.Response, None]:
+        if self.delegate is None and not (request.url.username or request.url.password):
+            # No auth to run: the base `httpx.Auth` flow sends the request once and ends.
+            request.extensions[_RESPONSE_BUDGET] = self.budget
+            yield request
+            return
         flow = self._auth(request).sync_auth_flow(request)
         try:
             request = next(flow)
@@ -50,6 +55,10 @@ class _BudgetAuth(httpx.Auth):
             flow.close()
 
     async def async_auth_flow(self, request: httpx.Request) -> AsyncGenerator[httpx.Request, httpx.Response]:
+        if self.delegate is None and not (request.url.username or request.url.password):
+            request.extensions[_RESPONSE_BUDGET] = self.budget
+            yield request
+            return
         flow = self._auth(request).async_auth_flow(request)
         try:
             request = await anext(flow)
@@ -84,12 +93,14 @@ def _limit_response(response: httpx.Response) -> None:
     if response.is_stream_consumed:
         _consume_response_bytes(budget, len(response.content))
     else:
-        content = bytearray()
-        for chunk in response.iter_bytes(chunk_size=min(64 * 1024, budget.remaining + 1)):
+        # Decoded chunks are kept as-is and joined once: a single-chunk body is cached without a
+        # copy (bytes.join returns its only item), larger ones are copied exactly once.
+        chunks: list[bytes] = []
+        for chunk in response.iter_bytes():
             _consume_response_bytes(budget, len(chunk))
-            content.extend(chunk)
+            chunks.append(chunk)
         # Populate HTTPX's read cache after bounded decoding, before its redirect/auth readers run.
-        response._content = bytes(content)
+        response._content = b"".join(chunks)
     response.extensions[_RESPONSE_COUNTED] = budget
 
 
@@ -100,12 +111,12 @@ async def _limit_async_response(response: httpx.Response) -> None:
     if response.is_stream_consumed:
         _consume_response_bytes(budget, len(response.content))
     else:
-        content = bytearray()
-        async for chunk in response.aiter_bytes(chunk_size=min(64 * 1024, budget.remaining + 1)):
+        chunks: list[bytes] = []
+        async for chunk in response.aiter_bytes():
             _consume_response_bytes(budget, len(chunk))
-            content.extend(chunk)
+            chunks.append(chunk)
         # Match the sync reader without decoding compressed content a second time.
-        response._content = bytes(content)
+        response._content = b"".join(chunks)
     response.extensions[_RESPONSE_COUNTED] = budget
 
 

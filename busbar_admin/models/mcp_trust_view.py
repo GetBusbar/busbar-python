@@ -13,6 +13,12 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="McpTrustView")
 
 
+def _parse_failure(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class McpTrustView:
     """THE TRUST VIEW of one registered MCP server — `POST /tools/{name}/connect` and
@@ -91,10 +97,8 @@ class McpTrustView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.mcp_capability_view import McpCapabilityView  # noqa: PLC0415
-
         d = dict(src_dict)
-        added = cast(list[str], d.pop("added"))
+        added = cast("list[str]", d.pop("added"))
 
         capabilities = []
         _capabilities = d.pop("capabilities")
@@ -103,12 +107,7 @@ class McpTrustView:
 
             capabilities.append(capabilities_item)
 
-        changed = cast(list[str], d.pop("changed"))
-
-        def _parse_failure(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
+        changed = cast("list[str]", d.pop("changed"))
 
         failure = _parse_failure(d.pop("failure"))
 
@@ -120,22 +119,39 @@ class McpTrustView:
 
         pin_mechanism = d.pop("pin_mechanism")
 
-        removed = cast(list[str], d.pop("removed"))
+        removed = cast("list[str]", d.pop("removed"))
 
         state = d.pop("state")
 
-        mcp_trust_view = cls(
-            added=added,
-            capabilities=capabilities,
-            changed=changed,
-            failure=failure,
-            name=name,
-            observed_tools=observed_tools,
-            pin_changed=pin_changed,
-            pin_mechanism=pin_mechanism,
-            removed=removed,
-            state=state,
-        )
+        if cls is McpTrustView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            mcp_trust_view = cls(
+                added,
+                capabilities,
+                changed,
+                failure,
+                name,
+                observed_tools,
+                pin_changed,
+                pin_mechanism,
+                removed,
+                state,
+            )
+        else:
+            mcp_trust_view = cls(
+                added=added,
+                capabilities=capabilities,
+                changed=changed,
+                failure=failure,
+                name=name,
+                observed_tools=observed_tools,
+                pin_changed=pin_changed,
+                pin_mechanism=pin_mechanism,
+                removed=removed,
+                state=state,
+            )
 
         mcp_trust_view.additional_properties = d
         return mcp_trust_view
@@ -155,3 +171,8 @@ class McpTrustView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.mcp_capability_view import McpCapabilityView

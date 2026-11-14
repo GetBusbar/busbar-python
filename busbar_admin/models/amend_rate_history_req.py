@@ -15,6 +15,22 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="AmendRateHistoryReq")
 
 
+def _parse_effective_until(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("int | None | Unset", data)
+
+
+def _parse_per_request_fee(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("int | None | Unset", data)
+
+
 @_attrs_define(repr=False)
 class AmendRateHistoryReq:
     """`POST /ledger/amend-rate-history`: a back-dated correction to the dated rate-card
@@ -80,28 +96,12 @@ class AmendRateHistoryReq:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.amend_rate_row import AmendRateRow  # noqa: PLC0415
-
         d = dict(src_dict)
         effective_from = d.pop("effective_from")
 
         reason = d.pop("reason")
 
-        def _parse_effective_until(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
-
         effective_until = _parse_effective_until(d.pop("effective_until", UNSET))
-
-        def _parse_per_request_fee(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
 
         per_request_fee = _parse_per_request_fee(d.pop("per_request_fee", UNSET))
 
@@ -114,13 +114,25 @@ class AmendRateHistoryReq:
 
                 rates.append(rates_item)
 
-        amend_rate_history_req = cls(
-            effective_from=effective_from,
-            reason=reason,
-            effective_until=effective_until,
-            per_request_fee=per_request_fee,
-            rates=rates,
-        )
+        if cls is AmendRateHistoryReq:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            amend_rate_history_req = cls(
+                effective_from,
+                reason,
+                effective_until,
+                per_request_fee,
+                rates,
+            )
+        else:
+            amend_rate_history_req = cls(
+                effective_from=effective_from,
+                reason=reason,
+                effective_until=effective_until,
+                per_request_fee=per_request_fee,
+                rates=rates,
+            )
 
         amend_rate_history_req.additional_properties = d
         return amend_rate_history_req
@@ -140,3 +152,8 @@ class AmendRateHistoryReq:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.amend_rate_row import AmendRateRow

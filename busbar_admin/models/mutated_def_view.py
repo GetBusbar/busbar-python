@@ -15,6 +15,86 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="MutatedDefView")
 
 
+def _parse_max_admin_scope(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_token_configured(data: object) -> bool | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("bool | None | Unset", data)
+
+
+def _parse_browser_login_configured(data: object) -> bool | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("bool | None | Unset", data)
+
+
+def _parse_pin_mechanism(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_fingerprint_pinned(data: object) -> bool | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("bool | None | Unset", data)
+
+
+def _parse_reverify_ttl(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_unparseable(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_note(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_configuration(data: object) -> ConfiguredSettingsView | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        configuration_type_0 = ConfiguredSettingsView.from_dict(data)
+
+        return configuration_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for configuration")
+
+
 @_attrs_define(repr=False)
 class MutatedDefView:
     """THE MUTATION RESPONSE for an upsert/settings write: the stored definition, PLUS the
@@ -98,8 +178,6 @@ class MutatedDefView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.configured_settings_view import ConfiguredSettingsView  # noqa: PLC0415
-
         name = self.name
 
         settings_keys = self.settings_keys
@@ -201,121 +279,68 @@ class MutatedDefView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.configured_settings_view import ConfiguredSettingsView  # noqa: PLC0415
-
         d = dict(src_dict)
         name = d.pop("name")
 
-        settings_keys = cast(list[str], d.pop("settings_keys"))
+        settings_keys = cast("list[str]", d.pop("settings_keys"))
 
         module = d.pop("module", UNSET)
 
-        def _parse_max_admin_scope(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         max_admin_scope = _parse_max_admin_scope(d.pop("max_admin_scope", UNSET))
-
-        def _parse_token_configured(data: object) -> bool | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(bool | None | Unset, data)
 
         token_configured = _parse_token_configured(d.pop("token_configured", UNSET))
 
-        def _parse_browser_login_configured(data: object) -> bool | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(bool | None | Unset, data)
-
         browser_login_configured = _parse_browser_login_configured(d.pop("browser_login_configured", UNSET))
-
-        def _parse_pin_mechanism(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
 
         pin_mechanism = _parse_pin_mechanism(d.pop("pin_mechanism", UNSET))
 
-        def _parse_fingerprint_pinned(data: object) -> bool | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(bool | None | Unset, data)
-
         fingerprint_pinned = _parse_fingerprint_pinned(d.pop("fingerprint_pinned", UNSET))
-
-        def _parse_reverify_ttl(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
 
         reverify_ttl = _parse_reverify_ttl(d.pop("reverify_ttl", UNSET))
 
-        def _parse_unparseable(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         unparseable = _parse_unparseable(d.pop("unparseable", UNSET))
 
-        reload_to_apply = cast(list[str], d.pop("reload_to_apply", UNSET))
-
-        def _parse_note(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
+        reload_to_apply = cast("list[str]", d.pop("reload_to_apply", UNSET))
 
         note = _parse_note(d.pop("note", UNSET))
 
-        def _parse_configuration(data: object) -> ConfiguredSettingsView | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                configuration_type_0 = ConfiguredSettingsView.from_dict(data)
-
-                return configuration_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for configuration")
-
         configuration = _parse_configuration(d.pop("configuration", UNSET))
 
-        mutated_def_view = cls(
-            name=name,
-            settings_keys=settings_keys,
-            module=module,
-            max_admin_scope=max_admin_scope,
-            token_configured=token_configured,
-            browser_login_configured=browser_login_configured,
-            pin_mechanism=pin_mechanism,
-            fingerprint_pinned=fingerprint_pinned,
-            reverify_ttl=reverify_ttl,
-            unparseable=unparseable,
-            reload_to_apply=reload_to_apply,
-            note=note,
-            configuration=configuration,
-        )
+        if cls is MutatedDefView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            mutated_def_view = cls(
+                name,
+                settings_keys,
+                module,
+                max_admin_scope,
+                token_configured,
+                browser_login_configured,
+                pin_mechanism,
+                fingerprint_pinned,
+                reverify_ttl,
+                unparseable,
+                reload_to_apply,
+                note,
+                configuration,
+            )
+        else:
+            mutated_def_view = cls(
+                name=name,
+                settings_keys=settings_keys,
+                module=module,
+                max_admin_scope=max_admin_scope,
+                token_configured=token_configured,
+                browser_login_configured=browser_login_configured,
+                pin_mechanism=pin_mechanism,
+                fingerprint_pinned=fingerprint_pinned,
+                reverify_ttl=reverify_ttl,
+                unparseable=unparseable,
+                reload_to_apply=reload_to_apply,
+                note=note,
+                configuration=configuration,
+            )
 
         mutated_def_view.additional_properties = d
         return mutated_def_view
@@ -335,3 +360,8 @@ class MutatedDefView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.configured_settings_view import ConfiguredSettingsView

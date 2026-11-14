@@ -42,8 +42,6 @@ class TrustListView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.trust_key_view import TrustKeyView  # noqa: PLC0415
-
         d = dict(src_dict)
         keys = []
         _keys = d.pop("keys")
@@ -74,3 +72,8 @@ class TrustListView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.trust_key_view import TrustKeyView

@@ -50,8 +50,6 @@ class PluginReloadView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.plugin_view import PluginView  # noqa: PLC0415
-
         d = dict(src_dict)
         plugins = []
         _plugins = d.pop("plugins")
@@ -62,10 +60,19 @@ class PluginReloadView:
 
         note = d.pop("note")
 
-        plugin_reload_view = cls(
-            plugins=plugins,
-            note=note,
-        )
+        if cls is PluginReloadView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            plugin_reload_view = cls(
+                plugins,
+                note,
+            )
+        else:
+            plugin_reload_view = cls(
+                plugins=plugins,
+                note=note,
+            )
 
         plugin_reload_view.additional_properties = d
         return plugin_reload_view
@@ -85,3 +92,8 @@ class PluginReloadView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.plugin_view import PluginView

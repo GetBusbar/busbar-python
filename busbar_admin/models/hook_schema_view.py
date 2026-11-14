@@ -46,10 +46,19 @@ class HookSchemaView:
 
         schema = d.pop("schema")
 
-        hook_schema_view = cls(
-            name=name,
-            schema=schema,
-        )
+        if cls is HookSchemaView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            hook_schema_view = cls(
+                name,
+                schema,
+            )
+        else:
+            hook_schema_view = cls(
+                name=name,
+                schema=schema,
+            )
 
         hook_schema_view.additional_properties = d
         return hook_schema_view

@@ -50,8 +50,6 @@ class PoolDetailView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.pool_member_status_view import PoolMemberStatusView  # noqa: PLC0415
-
         d = dict(src_dict)
         name = d.pop("name")
 
@@ -62,10 +60,19 @@ class PoolDetailView:
 
             members.append(members_item)
 
-        pool_detail_view = cls(
-            name=name,
-            members=members,
-        )
+        if cls is PoolDetailView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            pool_detail_view = cls(
+                name,
+                members,
+            )
+        else:
+            pool_detail_view = cls(
+                name=name,
+                members=members,
+            )
 
         pool_detail_view.additional_properties = d
         return pool_detail_view
@@ -85,3 +92,8 @@ class PoolDetailView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.pool_member_status_view import PoolMemberStatusView

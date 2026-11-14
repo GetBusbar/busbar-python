@@ -16,6 +16,22 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="ConfigSettingsView")
 
 
+def _parse_note(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
+def _parse_desired_revision(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class ConfigSettingsView:
     """`GET`/`PUT /config/settings` (1.5.0 full-config coverage): the API-settable single-value config
@@ -153,8 +169,6 @@ class ConfigSettingsView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.config_settings_view_configuration import ConfigSettingsViewConfiguration  # noqa: PLC0415
-
         d = dict(src_dict)
         applied = d.pop("applied")
 
@@ -162,14 +176,7 @@ class ConfigSettingsView:
 
         settings = d.pop("settings")
 
-        reload_to_apply = cast(list[str], d.pop("reload_to_apply", UNSET))
-
-        def _parse_note(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
+        reload_to_apply = cast("list[str]", d.pop("reload_to_apply", UNSET))
 
         note = _parse_note(d.pop("note", UNSET))
 
@@ -182,13 +189,6 @@ class ConfigSettingsView:
 
         settings_source = d.pop("settings_source", UNSET)
 
-        def _parse_desired_revision(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
         desired_revision = _parse_desired_revision(d.pop("desired_revision", UNSET))
 
         _desired_status = d.pop("desired_status", UNSET)
@@ -198,17 +198,33 @@ class ConfigSettingsView:
         else:
             desired_status = ConfigSettingsViewDesiredStatus(_desired_status)
 
-        config_settings_view = cls(
-            applied=applied,
-            config_version=config_version,
-            settings=settings,
-            reload_to_apply=reload_to_apply,
-            note=note,
-            configuration=configuration,
-            settings_source=settings_source,
-            desired_revision=desired_revision,
-            desired_status=desired_status,
-        )
+        if cls is ConfigSettingsView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_settings_view = cls(
+                applied,
+                config_version,
+                settings,
+                reload_to_apply,
+                note,
+                configuration,
+                settings_source,
+                desired_revision,
+                desired_status,
+            )
+        else:
+            config_settings_view = cls(
+                applied=applied,
+                config_version=config_version,
+                settings=settings,
+                reload_to_apply=reload_to_apply,
+                note=note,
+                configuration=configuration,
+                settings_source=settings_source,
+                desired_revision=desired_revision,
+                desired_status=desired_status,
+            )
 
         config_settings_view.additional_properties = d
         return config_settings_view
@@ -228,3 +244,8 @@ class ConfigSettingsView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.config_settings_view_configuration import ConfigSettingsViewConfiguration

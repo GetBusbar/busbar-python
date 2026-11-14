@@ -113,17 +113,33 @@ class AuditEntry:
 
         scheme = d.pop("scheme")
 
-        audit_entry = cls(
-            seq=seq,
-            ts=ts,
-            action=action,
-            resource=resource,
-            outcome=outcome,
-            principal=principal,
-            prev_hash=prev_hash,
-            hash_=hash_,
-            scheme=scheme,
-        )
+        if cls is AuditEntry:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            audit_entry = cls(
+                seq,
+                ts,
+                action,
+                resource,
+                outcome,
+                principal,
+                prev_hash,
+                hash_,
+                scheme,
+            )
+        else:
+            audit_entry = cls(
+                seq=seq,
+                ts=ts,
+                action=action,
+                resource=resource,
+                outcome=outcome,
+                principal=principal,
+                prev_hash=prev_hash,
+                hash_=hash_,
+                scheme=scheme,
+            )
 
         audit_entry.additional_properties = d
         return audit_entry

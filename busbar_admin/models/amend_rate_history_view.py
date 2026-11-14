@@ -9,6 +9,12 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="AmendRateHistoryView")
 
 
+def _parse_effective_until(data: object) -> int | None:
+    if data is None:
+        return data
+    return cast("int | None", data)
+
+
 @_attrs_define(repr=False)
 class AmendRateHistoryView:
     """`POST /ledger/amend-rate-history`'s answer: the history entry an invoice will cite. It names no
@@ -62,24 +68,31 @@ class AmendRateHistoryView:
 
         effective_from = d.pop("effective_from")
 
-        def _parse_effective_until(data: object) -> int | None:
-            if data is None:
-                return data
-            return cast(int | None, data)
-
         effective_until = _parse_effective_until(d.pop("effective_until"))
 
         amended_at = d.pop("amended_at")
 
         reason_sha256 = d.pop("reason_sha256")
 
-        amend_rate_history_view = cls(
-            history_seq=history_seq,
-            effective_from=effective_from,
-            effective_until=effective_until,
-            amended_at=amended_at,
-            reason_sha256=reason_sha256,
-        )
+        if cls is AmendRateHistoryView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            amend_rate_history_view = cls(
+                history_seq,
+                effective_from,
+                effective_until,
+                amended_at,
+                reason_sha256,
+            )
+        else:
+            amend_rate_history_view = cls(
+                history_seq=history_seq,
+                effective_from=effective_from,
+                effective_until=effective_until,
+                amended_at=amended_at,
+                reason_sha256=reason_sha256,
+            )
 
         amend_rate_history_view.additional_properties = d
         return amend_rate_history_view

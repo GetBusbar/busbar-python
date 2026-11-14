@@ -46,8 +46,6 @@ class SettingsReplacementEdit:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.settings_replacement_edit_set import SettingsReplacementEditSet  # noqa: PLC0415
-
         d = dict(src_dict)
         _set_ = d.pop("set", UNSET)
         set_: SettingsReplacementEditSet | Unset
@@ -56,13 +54,27 @@ class SettingsReplacementEdit:
         else:
             set_ = SettingsReplacementEditSet.from_dict(_set_)
 
-        remove = cast(list[str], d.pop("remove", UNSET))
+        remove = cast("list[str]", d.pop("remove", UNSET))
 
         if d:
             raise ValueError("Unexpected fields for SettingsReplacementEdit")
-        settings_replacement_edit = cls(
-            set_=set_,
-            remove=remove,
-        )
+        if cls is SettingsReplacementEdit:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            settings_replacement_edit = cls(
+                set_,
+                remove,
+            )
+        else:
+            settings_replacement_edit = cls(
+                set_=set_,
+                remove=remove,
+            )
 
         return settings_replacement_edit
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.settings_replacement_edit_set import SettingsReplacementEditSet

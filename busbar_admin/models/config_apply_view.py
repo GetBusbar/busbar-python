@@ -65,14 +65,25 @@ class ConfigApplyView:
 
         note = d.pop("note")
 
-        reload_to_apply = cast(list[str], d.pop("reload_to_apply", UNSET))
+        reload_to_apply = cast("list[str]", d.pop("reload_to_apply", UNSET))
 
-        config_apply_view = cls(
-            applied=applied,
-            config_version=config_version,
-            note=note,
-            reload_to_apply=reload_to_apply,
-        )
+        if cls is ConfigApplyView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_apply_view = cls(
+                applied,
+                config_version,
+                note,
+                reload_to_apply,
+            )
+        else:
+            config_apply_view = cls(
+                applied=applied,
+                config_version=config_version,
+                note=note,
+                reload_to_apply=reload_to_apply,
+            )
 
         config_apply_view.additional_properties = d
         return config_apply_view

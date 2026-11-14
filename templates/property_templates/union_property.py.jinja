@@ -35,7 +35,7 @@ def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_stri
     {% endif %}
     {% endfor %}
     {% if ns.contains_unmodified_properties %}
-    return cast({{ property.get_type_string() | as_unembedded_code }}, data)
+    return cast("{{ property.get_type_string() | as_unembedded_code | in_double_quote_literal }}", data)
     {% else %}
     raise ValueError("Invalid value for {{ property.python_name }}")
     {% endif %}

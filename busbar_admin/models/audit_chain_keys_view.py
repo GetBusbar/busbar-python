@@ -57,8 +57,6 @@ class AuditChainKeysView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.audit_chain_key_view import AuditChainKeyView  # noqa: PLC0415
-
         d = dict(src_dict)
         recipe = d.pop("recipe")
 
@@ -73,12 +71,23 @@ class AuditChainKeysView:
 
             keys.append(keys_item)
 
-        audit_chain_keys_view = cls(
-            recipe=recipe,
-            signature_domain=signature_domain,
-            algorithm=algorithm,
-            keys=keys,
-        )
+        if cls is AuditChainKeysView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            audit_chain_keys_view = cls(
+                recipe,
+                signature_domain,
+                algorithm,
+                keys,
+            )
+        else:
+            audit_chain_keys_view = cls(
+                recipe=recipe,
+                signature_domain=signature_domain,
+                algorithm=algorithm,
+                keys=keys,
+            )
 
         audit_chain_keys_view.additional_properties = d
         return audit_chain_keys_view
@@ -98,3 +107,8 @@ class AuditChainKeysView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.audit_chain_key_view import AuditChainKeyView

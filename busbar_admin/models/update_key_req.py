@@ -10,6 +10,22 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="UpdateKeyReq")
 
 
+def _parse_enabled(data: object) -> bool | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("bool | None | Unset", data)
+
+
+def _parse_group(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class UpdateKeyReq:
     """Partial update to an existing key. Keys are PURE AUTH (1.5.0), so the mutable surface is
@@ -61,29 +77,24 @@ class UpdateKeyReq:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
 
-        def _parse_enabled(data: object) -> bool | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(bool | None | Unset, data)
-
         enabled = _parse_enabled(d.pop("enabled", UNSET))
-
-        def _parse_group(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
 
         group = _parse_group(d.pop("group", UNSET))
 
         if d:
             raise ValueError("Unexpected fields for UpdateKeyReq")
-        update_key_req = cls(
-            enabled=enabled,
-            group=group,
-        )
+        if cls is UpdateKeyReq:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            update_key_req = cls(
+                enabled,
+                group,
+            )
+        else:
+            update_key_req = cls(
+                enabled=enabled,
+                group=group,
+            )
 
         return update_key_req

@@ -113,14 +113,28 @@ class ConfigInputLimitType6:
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputLimitType6")
-        config_input_limit_type_6 = cls(
-            budget=budget,
-            per=per,
-            pool=pool,
-            on_exhaust=on_exhaust,
-            downgrade_to=downgrade_to,
-            admission=admission,
-            on_exhaustion=on_exhaustion,
-        )
+        if cls is ConfigInputLimitType6:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_input_limit_type_6 = cls(
+                budget,
+                per,
+                pool,
+                on_exhaust,
+                downgrade_to,
+                admission,
+                on_exhaustion,
+            )
+        else:
+            config_input_limit_type_6 = cls(
+                budget=budget,
+                per=per,
+                pool=pool,
+                on_exhaust=on_exhaust,
+                downgrade_to=downgrade_to,
+                admission=admission,
+                on_exhaustion=on_exhaustion,
+            )
 
         return config_input_limit_type_6

@@ -9,6 +9,18 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="KeyMeteringView")
 
 
+def _parse_group(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
+def _parse_rate_headroom(data: object) -> float | None:
+    if data is None:
+        return data
+    return cast("float | None", data)
+
+
 @_attrs_define(repr=False)
 class KeyMeteringView:
     """`GET /keys/{id}/usage`: the key's all-time attribution counters (a 1.5.0 key bucket accrues in
@@ -88,11 +100,6 @@ class KeyMeteringView:
 
         as_of = d.pop("as_of")
 
-        def _parse_group(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         group = _parse_group(d.pop("group"))
 
         spend_cents = d.pop("spend_cents")
@@ -101,24 +108,35 @@ class KeyMeteringView:
 
         requests = d.pop("requests")
 
-        def _parse_rate_headroom(data: object) -> float | None:
-            if data is None:
-                return data
-            return cast(float | None, data)
-
         rate_headroom = _parse_rate_headroom(d.pop("rate_headroom"))
 
-        key_metering_view = cls(
-            id=id,
-            budget_period=budget_period,
-            window_start=window_start,
-            as_of=as_of,
-            group=group,
-            spend_cents=spend_cents,
-            tokens=tokens,
-            requests=requests,
-            rate_headroom=rate_headroom,
-        )
+        if cls is KeyMeteringView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            key_metering_view = cls(
+                id,
+                budget_period,
+                window_start,
+                as_of,
+                group,
+                spend_cents,
+                tokens,
+                requests,
+                rate_headroom,
+            )
+        else:
+            key_metering_view = cls(
+                id=id,
+                budget_period=budget_period,
+                window_start=window_start,
+                as_of=as_of,
+                group=group,
+                spend_cents=spend_cents,
+                tokens=tokens,
+                requests=requests,
+                rate_headroom=rate_headroom,
+            )
 
         key_metering_view.additional_properties = d
         return key_metering_view

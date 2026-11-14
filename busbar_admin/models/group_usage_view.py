@@ -63,8 +63,6 @@ class GroupUsageView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.group_bucket_usage_view import GroupBucketUsageView  # noqa: PLC0415
-
         d = dict(src_dict)
         group = d.pop("group")
 
@@ -79,12 +77,23 @@ class GroupUsageView:
 
         as_of = d.pop("as_of")
 
-        group_usage_view = cls(
-            group=group,
-            enabled=enabled,
-            buckets=buckets,
-            as_of=as_of,
-        )
+        if cls is GroupUsageView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            group_usage_view = cls(
+                group,
+                enabled,
+                buckets,
+                as_of,
+            )
+        else:
+            group_usage_view = cls(
+                group=group,
+                enabled=enabled,
+                buckets=buckets,
+                as_of=as_of,
+            )
 
         group_usage_view.additional_properties = d
         return group_usage_view
@@ -104,3 +113,8 @@ class GroupUsageView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.group_bucket_usage_view import GroupBucketUsageView

@@ -52,11 +52,21 @@ class VerifySince:
 
         wall = d.pop("wall")
 
-        verify_since = cls(
-            checkpoint_seq=checkpoint_seq,
-            node=node,
-            wall=wall,
-        )
+        if cls is VerifySince:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            verify_since = cls(
+                checkpoint_seq,
+                node,
+                wall,
+            )
+        else:
+            verify_since = cls(
+                checkpoint_seq=checkpoint_seq,
+                node=node,
+                wall=wall,
+            )
 
         verify_since.additional_properties = d
         return verify_since

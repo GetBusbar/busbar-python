@@ -19,6 +19,28 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="UsageView")
 
 
+def _parse_rate_card_version(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
+def _parse_others(data: object) -> None | Unset | UsageBreakdown:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if not isinstance(data, dict):
+            raise TypeError()
+        others_type_0 = UsageBreakdown.from_dict(data)
+
+        return others_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for others")
+
+
 @_attrs_define(repr=False)
 class UsageView:
     """
@@ -64,8 +86,6 @@ class UsageView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.usage_breakdown import UsageBreakdown  # noqa: PLC0415
-
         window = self.window.to_dict()
 
         as_of = self.as_of
@@ -127,23 +147,12 @@ class UsageView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.key_usage_view import KeyUsageView  # noqa: PLC0415
-        from ..models.model_usage_view import ModelUsageView  # noqa: PLC0415
-        from ..models.observation_usage_view import ObservationUsageView  # noqa: PLC0415
-        from ..models.usage_breakdown import UsageBreakdown  # noqa: PLC0415
-        from ..models.usage_window import UsageWindow  # noqa: PLC0415
-
         d = dict(src_dict)
         window = UsageWindow.from_dict(d.pop("window"))
 
         as_of = d.pop("as_of")
 
         currency = d.pop("currency")
-
-        def _parse_rate_card_version(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
 
         rate_card_version = _parse_rate_card_version(d.pop("rate_card_version"))
 
@@ -165,21 +174,6 @@ class UsageView:
 
         by_key_truncated = d.pop("by_key_truncated")
 
-        def _parse_others(data: object) -> None | Unset | UsageBreakdown:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                others_type_0 = UsageBreakdown.from_dict(data)
-
-                return others_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            raise ValueError("Invalid value for others")
-
         others = _parse_others(d.pop("others", UNSET))
 
         _observations = d.pop("observations", UNSET)
@@ -191,18 +185,35 @@ class UsageView:
 
                 observations.append(observations_item)
 
-        usage_view = cls(
-            window=window,
-            as_of=as_of,
-            currency=currency,
-            rate_card_version=rate_card_version,
-            total=total,
-            by_model=by_model,
-            by_key=by_key,
-            by_key_truncated=by_key_truncated,
-            others=others,
-            observations=observations,
-        )
+        if cls is UsageView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            usage_view = cls(
+                window,
+                as_of,
+                currency,
+                rate_card_version,
+                total,
+                by_model,
+                by_key,
+                by_key_truncated,
+                others,
+                observations,
+            )
+        else:
+            usage_view = cls(
+                window=window,
+                as_of=as_of,
+                currency=currency,
+                rate_card_version=rate_card_version,
+                total=total,
+                by_model=by_model,
+                by_key=by_key,
+                by_key_truncated=by_key_truncated,
+                others=others,
+                observations=observations,
+            )
 
         usage_view.additional_properties = d
         return usage_view
@@ -222,3 +233,12 @@ class UsageView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.key_usage_view import KeyUsageView
+from ..models.model_usage_view import ModelUsageView
+from ..models.observation_usage_view import ObservationUsageView
+from ..models.usage_breakdown import UsageBreakdown
+from ..models.usage_window import UsageWindow

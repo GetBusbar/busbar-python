@@ -111,12 +111,6 @@ class EffectiveConfigView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.auth_view import AuthView  # noqa: PLC0415
-        from ..models.hook_view import HookView  # noqa: PLC0415
-        from ..models.model_view import ModelView  # noqa: PLC0415
-        from ..models.pool_view import PoolView  # noqa: PLC0415
-        from ..models.provider_view import ProviderView  # noqa: PLC0415
-
         d = dict(src_dict)
         version = d.pop("version")
 
@@ -150,20 +144,35 @@ class EffectiveConfigView:
 
             hooks.append(hooks_item)
 
-        global_hooks = cast(list[str], d.pop("global_hooks"))
+        global_hooks = cast("list[str]", d.pop("global_hooks"))
 
-        reload_to_apply = cast(list[str], d.pop("reload_to_apply", UNSET))
+        reload_to_apply = cast("list[str]", d.pop("reload_to_apply", UNSET))
 
-        effective_config_view = cls(
-            version=version,
-            auth=auth,
-            pools=pools,
-            models=models,
-            providers=providers,
-            hooks=hooks,
-            global_hooks=global_hooks,
-            reload_to_apply=reload_to_apply,
-        )
+        if cls is EffectiveConfigView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            effective_config_view = cls(
+                version,
+                auth,
+                pools,
+                models,
+                providers,
+                hooks,
+                global_hooks,
+                reload_to_apply,
+            )
+        else:
+            effective_config_view = cls(
+                version=version,
+                auth=auth,
+                pools=pools,
+                models=models,
+                providers=providers,
+                hooks=hooks,
+                global_hooks=global_hooks,
+                reload_to_apply=reload_to_apply,
+            )
 
         effective_config_view.additional_properties = d
         return effective_config_view
@@ -183,3 +192,12 @@ class EffectiveConfigView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.auth_view import AuthView
+from ..models.hook_view import HookView
+from ..models.model_view import ModelView
+from ..models.pool_view import PoolView
+from ..models.provider_view import ProviderView

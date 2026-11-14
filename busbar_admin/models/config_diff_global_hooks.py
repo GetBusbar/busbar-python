@@ -41,14 +41,23 @@ class ConfigDiffGlobalHooks:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        from_ = cast(list[str], d.pop("from"))
+        from_ = cast("list[str]", d.pop("from"))
 
-        to = cast(list[str], d.pop("to"))
+        to = cast("list[str]", d.pop("to"))
 
-        config_diff_global_hooks = cls(
-            from_=from_,
-            to=to,
-        )
+        if cls is ConfigDiffGlobalHooks:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_diff_global_hooks = cls(
+                from_,
+                to,
+            )
+        else:
+            config_diff_global_hooks = cls(
+                from_=from_,
+                to=to,
+            )
 
         config_diff_global_hooks.additional_properties = d
         return config_diff_global_hooks

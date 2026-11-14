@@ -70,8 +70,6 @@ class LedgerDiscrepancy:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.ledger_residual import LedgerResidual  # noqa: PLC0415
-
         d = dict(src_dict)
         bucket = d.pop("bucket")
 
@@ -87,15 +85,29 @@ class LedgerDiscrepancy:
 
         legacy_billable_requests = d.pop("legacy_billable_requests")
 
-        ledger_discrepancy = cls(
-            bucket=bucket,
-            day=day,
-            lane=lane,
-            provider=provider,
-            residual=residual,
-            ledger_fee_count=ledger_fee_count,
-            legacy_billable_requests=legacy_billable_requests,
-        )
+        if cls is LedgerDiscrepancy:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            ledger_discrepancy = cls(
+                bucket,
+                day,
+                lane,
+                provider,
+                residual,
+                ledger_fee_count,
+                legacy_billable_requests,
+            )
+        else:
+            ledger_discrepancy = cls(
+                bucket=bucket,
+                day=day,
+                lane=lane,
+                provider=provider,
+                residual=residual,
+                ledger_fee_count=ledger_fee_count,
+                legacy_billable_requests=legacy_billable_requests,
+            )
 
         ledger_discrepancy.additional_properties = d
         return ledger_discrepancy
@@ -115,3 +127,8 @@ class LedgerDiscrepancy:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.ledger_residual import LedgerResidual

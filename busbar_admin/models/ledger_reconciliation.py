@@ -59,9 +59,6 @@ class LedgerReconciliation:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.ledger_discrepancy import LedgerDiscrepancy  # noqa: PLC0415
-        from ..models.ledger_refused_balance import LedgerRefusedBalance  # noqa: PLC0415
-
         d = dict(src_dict)
         holds = d.pop("holds")
 
@@ -79,11 +76,21 @@ class LedgerReconciliation:
 
             refused.append(refused_item)
 
-        ledger_reconciliation = cls(
-            holds=holds,
-            discrepancies=discrepancies,
-            refused=refused,
-        )
+        if cls is LedgerReconciliation:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            ledger_reconciliation = cls(
+                holds,
+                discrepancies,
+                refused,
+            )
+        else:
+            ledger_reconciliation = cls(
+                holds=holds,
+                discrepancies=discrepancies,
+                refused=refused,
+            )
 
         ledger_reconciliation.additional_properties = d
         return ledger_reconciliation
@@ -103,3 +110,9 @@ class LedgerReconciliation:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.ledger_discrepancy import LedgerDiscrepancy
+from ..models.ledger_refused_balance import LedgerRefusedBalance

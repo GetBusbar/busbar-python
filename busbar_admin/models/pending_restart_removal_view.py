@@ -9,6 +9,12 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="PendingRestartRemovalView")
 
 
+def _parse_note(data: object) -> None | str:
+    if data is None:
+        return data
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class PendingRestartRemovalView:
     """Restart metadata returned when a stored removal cannot take full effect in this process.
@@ -43,19 +49,23 @@ class PendingRestartRemovalView:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
 
-        def _parse_note(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
         note = _parse_note(d.pop("note"))
 
-        reload_to_apply = cast(list[str], d.pop("reload_to_apply"))
+        reload_to_apply = cast("list[str]", d.pop("reload_to_apply"))
 
-        pending_restart_removal_view = cls(
-            note=note,
-            reload_to_apply=reload_to_apply,
-        )
+        if cls is PendingRestartRemovalView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            pending_restart_removal_view = cls(
+                note,
+                reload_to_apply,
+            )
+        else:
+            pending_restart_removal_view = cls(
+                note=note,
+                reload_to_apply=reload_to_apply,
+            )
 
         pending_restart_removal_view.additional_properties = d
         return pending_restart_removal_view
