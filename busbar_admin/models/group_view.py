@@ -22,12 +22,9 @@ def _parse_child_default(data: object) -> list[LimitView] | None | Unset:
         return data
     try:
         if isinstance(data, list):
-            child_default_type_0 = []
-            _child_default_type_0 = data
-            for child_default_type_0_item_data in _child_default_type_0:
-                child_default_type_0_item = LimitView.from_dict(child_default_type_0_item_data)
-
-                child_default_type_0.append(child_default_type_0_item)
+            child_default_type_0 = [
+                LimitView.from_dict(child_default_type_0_item_data) for child_default_type_0_item_data in data
+            ]
 
             return child_default_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
@@ -67,10 +64,7 @@ class GroupView:
 
         enabled = self.enabled
 
-        limits = []
-        for limits_item_data in self.limits:
-            limits_item = limits_item_data.to_dict()
-            limits.append(limits_item)
+        limits = [limits_item_data.to_dict() for limits_item_data in self.limits]
 
         parent: None | str | Unset
         if isinstance(self.parent, Unset):
@@ -82,10 +76,9 @@ class GroupView:
         if isinstance(self.child_default, Unset):
             child_default = UNSET
         elif isinstance(self.child_default, list):
-            child_default = []
-            for child_default_type_0_item_data in self.child_default:
-                child_default_type_0_item = child_default_type_0_item_data.to_dict()
-                child_default.append(child_default_type_0_item)
+            child_default = [
+                child_default_type_0_item_data.to_dict() for child_default_type_0_item_data in self.child_default
+            ]
 
         else:
             child_default = self.child_default
@@ -108,12 +101,7 @@ class GroupView:
 
         enabled = d.pop("enabled")
 
-        limits = []
-        _limits = d.pop("limits")
-        for limits_item_data in _limits:
-            limits_item = LimitView.from_dict(limits_item_data)
-
-            limits.append(limits_item)
+        limits = [LimitView.from_dict(limits_item_data) for limits_item_data in d.pop("limits")]
 
         parent = cast("None | str | Unset", d.pop("parent", UNSET))
 

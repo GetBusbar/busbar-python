@@ -67,7 +67,7 @@ if isinstance({{ source }}, Unset):
 {% endif %}
 {% for inner_property in property.inner_properties %}
     {% import "property_templates/" + inner_property.template as inner_template %}
-    {% if not inner_template.transform %}
+    {% if not inner_template.transform or (inner_template.identity_transform and inner_template.identity_transform(inner_property)) %}
         {% set ns.contains_properties_without_transform = true %}
         {% continue %}
     {% else %}

@@ -32,15 +32,9 @@ class LedgerTotals:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        rows = []
-        for rows_item_data in self.rows:
-            rows_item = rows_item_data.to_dict()
-            rows.append(rows_item)
+        rows = [rows_item_data.to_dict() for rows_item_data in self.rows]
 
-        refused = []
-        for refused_item_data in self.refused:
-            refused_item = refused_item_data.to_dict()
-            refused.append(refused_item)
+        refused = [refused_item_data.to_dict() for refused_item_data in self.refused]
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["rows"] = rows
@@ -51,19 +45,9 @@ class LedgerTotals:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        rows = []
-        _rows = d.pop("rows")
-        for rows_item_data in _rows:
-            rows_item = LedgerTotalsRow.from_dict(rows_item_data)
+        rows = [LedgerTotalsRow.from_dict(rows_item_data) for rows_item_data in d.pop("rows")]
 
-            rows.append(rows_item)
-
-        refused = []
-        _refused = d.pop("refused")
-        for refused_item_data in _refused:
-            refused_item = LedgerRefusedBalance.from_dict(refused_item_data)
-
-            refused.append(refused_item)
+        refused = [LedgerRefusedBalance.from_dict(refused_item_data) for refused_item_data in d.pop("refused")]
 
         if cls is LedgerTotals:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -90,15 +90,9 @@ class UsageView:
 
         total = self.total.to_dict()
 
-        by_model = []
-        for by_model_item_data in self.by_model:
-            by_model_item = by_model_item_data.to_dict()
-            by_model.append(by_model_item)
+        by_model = [by_model_item_data.to_dict() for by_model_item_data in self.by_model]
 
-        by_key = []
-        for by_key_item_data in self.by_key:
-            by_key_item = by_key_item_data.to_dict()
-            by_key.append(by_key_item)
+        by_key = [by_key_item_data.to_dict() for by_key_item_data in self.by_key]
 
         by_key_truncated = self.by_key_truncated
 
@@ -112,10 +106,7 @@ class UsageView:
 
         observations: list[dict[str, Any]] | Unset = UNSET
         if not isinstance(self.observations, Unset):
-            observations = []
-            for observations_item_data in self.observations:
-                observations_item = observations_item_data.to_dict()
-                observations.append(observations_item)
+            observations = [observations_item_data.to_dict() for observations_item_data in self.observations]
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["window"] = window
@@ -146,19 +137,9 @@ class UsageView:
 
         total = UsageBreakdown.from_dict(d.pop("total"))
 
-        by_model = []
-        _by_model = d.pop("by_model")
-        for by_model_item_data in _by_model:
-            by_model_item = ModelUsageView.from_dict(by_model_item_data)
+        by_model = [ModelUsageView.from_dict(by_model_item_data) for by_model_item_data in d.pop("by_model")]
 
-            by_model.append(by_model_item)
-
-        by_key = []
-        _by_key = d.pop("by_key")
-        for by_key_item_data in _by_key:
-            by_key_item = KeyUsageView.from_dict(by_key_item_data)
-
-            by_key.append(by_key_item)
+        by_key = [KeyUsageView.from_dict(by_key_item_data) for by_key_item_data in d.pop("by_key")]
 
         by_key_truncated = d.pop("by_key_truncated")
 
@@ -167,11 +148,9 @@ class UsageView:
         _observations = d.pop("observations", UNSET)
         observations: list[ObservationUsageView] | Unset = UNSET
         if _observations is not UNSET:
-            observations = []
-            for observations_item_data in _observations:
-                observations_item = ObservationUsageView.from_dict(observations_item_data)
-
-                observations.append(observations_item)
+            observations = [
+                ObservationUsageView.from_dict(observations_item_data) for observations_item_data in _observations
+            ]
 
         if cls is UsageView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

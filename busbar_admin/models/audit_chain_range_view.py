@@ -94,10 +94,7 @@ class AuditChainRangeView:
         else:
             anchor = self.anchor
 
-        records = []
-        for records_item_data in self.records:
-            records_item = records_item_data.to_dict()
-            records.append(records_item)
+        records = [records_item_data.to_dict() for records_item_data in self.records]
 
         snapshot_to = self.snapshot_to
 
@@ -118,10 +115,7 @@ class AuditChainRangeView:
 
         incomplete = self.incomplete
 
-        gaps = []
-        for gaps_item_data in self.gaps:
-            gaps_item = gaps_item_data.to_dict()
-            gaps.append(gaps_item)
+        gaps = [gaps_item_data.to_dict() for gaps_item_data in self.gaps]
 
         retention = self.retention.to_dict()
 
@@ -167,12 +161,7 @@ class AuditChainRangeView:
 
         anchor = _parse_anchor(d.pop("anchor"))
 
-        records = []
-        _records = d.pop("records")
-        for records_item_data in _records:
-            records_item = AuditChainRecordView.from_dict(records_item_data)
-
-            records.append(records_item)
+        records = [AuditChainRecordView.from_dict(records_item_data) for records_item_data in d.pop("records")]
 
         snapshot_to = d.pop("snapshot_to")
 
@@ -190,12 +179,7 @@ class AuditChainRangeView:
 
         incomplete = d.pop("incomplete")
 
-        gaps = []
-        _gaps = d.pop("gaps")
-        for gaps_item_data in _gaps:
-            gaps_item = AuditRangeGapView.from_dict(gaps_item_data)
-
-            gaps.append(gaps_item)
+        gaps = [AuditRangeGapView.from_dict(gaps_item_data) for gaps_item_data in d.pop("gaps")]
 
         retention = AuditRetentionView.from_dict(d.pop("retention"))
 

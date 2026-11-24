@@ -96,9 +96,6 @@ class CreateKeyReq:
         allowed_pools: list[str] | None | Unset
         if isinstance(self.allowed_pools, Unset):
             allowed_pools = UNSET
-        elif isinstance(self.allowed_pools, list):
-            allowed_pools = self.allowed_pools
-
         else:
             allowed_pools = self.allowed_pools
 

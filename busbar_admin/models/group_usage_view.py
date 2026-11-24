@@ -41,10 +41,7 @@ class GroupUsageView:
 
         enabled = self.enabled
 
-        buckets = []
-        for buckets_item_data in self.buckets:
-            buckets_item = buckets_item_data.to_dict()
-            buckets.append(buckets_item)
+        buckets = [buckets_item_data.to_dict() for buckets_item_data in self.buckets]
 
         as_of = self.as_of
 
@@ -63,12 +60,7 @@ class GroupUsageView:
 
         enabled = d.pop("enabled")
 
-        buckets = []
-        _buckets = d.pop("buckets")
-        for buckets_item_data in _buckets:
-            buckets_item = GroupBucketUsageView.from_dict(buckets_item_data)
-
-            buckets.append(buckets_item)
+        buckets = [GroupBucketUsageView.from_dict(buckets_item_data) for buckets_item_data in d.pop("buckets")]
 
         as_of = d.pop("as_of")
 

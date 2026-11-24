@@ -54,10 +54,7 @@ class TelemetryView:
             upper_bounds_ms_item = upper_bounds_ms_item_data
             upper_bounds_ms.append(upper_bounds_ms_item)
 
-        identities = []
-        for identities_item_data in self.identities:
-            identities_item = identities_item_data.to_dict()
-            identities.append(identities_item)
+        identities = [identities_item_data.to_dict() for identities_item_data in self.identities]
 
         omitted_identities = self.omitted_identities
 
@@ -87,18 +84,12 @@ class TelemetryView:
         captured_at_unix_ms = d.pop("captured_at_unix_ms")
 
         upper_bounds_ms = []
-        _upper_bounds_ms = d.pop("upper_bounds_ms")
-        for upper_bounds_ms_item_data in _upper_bounds_ms:
+        for upper_bounds_ms_item_data in d.pop("upper_bounds_ms"):
             upper_bounds_ms_item = cast("int | None", upper_bounds_ms_item_data)
 
             upper_bounds_ms.append(upper_bounds_ms_item)
 
-        identities = []
-        _identities = d.pop("identities")
-        for identities_item_data in _identities:
-            identities_item = Identity.from_dict(identities_item_data)
-
-            identities.append(identities_item)
+        identities = [Identity.from_dict(identities_item_data) for identities_item_data in d.pop("identities")]
 
         omitted_identities = d.pop("omitted_identities")
 

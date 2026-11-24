@@ -7,6 +7,8 @@ from typing import Any, Self
 import httpx
 from attrs import define, evolve, field
 
+_DEFAULT_MAX_RESPONSE_BYTES = 32 * 1024 * 1024
+
 
 def _validate_response_limit(instance: Any, attribute: Any, value: int) -> None:
     if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
@@ -31,9 +33,8 @@ class _BudgetAuth(httpx.Auth):
     def _auth(self, request: httpx.Request) -> httpx.Auth:
         if self.delegate is not None:
             return self.delegate
-        if request.url.username or request.url.password:
-            return httpx.BasicAuth(request.url.username, request.url.password)
-        return httpx.Auth()
+        url = request.url
+        return httpx.BasicAuth(url.username, url.password)
 
     def sync_auth_flow(self, request: httpx.Request) -> Generator[httpx.Request, httpx.Response, None]:
         if self.delegate is None and not (request.url.username or request.url.password):
@@ -123,8 +124,7 @@ async def _limit_async_response(response: httpx.Response) -> None:
 def _response_hooks(hooks: dict[str, Any], *, asynchronous: bool) -> dict[str, Any]:
     result = dict(hooks)
     guard = _limit_async_response if asynchronous else _limit_response
-    existing = list(result.get("response", []))
-    result["response"] = [guard, *(hook for hook in existing if hook is not guard)]
+    result["response"] = [guard, *(hook for hook in result.get("response", ()) if hook is not guard)]
     return result
 
 
@@ -159,7 +159,9 @@ class Client:
     """
 
     raise_on_unexpected_status: bool = field(default=False, kw_only=True)
-    max_response_bytes: int = field(default=32 * 1024 * 1024, kw_only=True, validator=_validate_response_limit)
+    max_response_bytes: int = field(
+        default=_DEFAULT_MAX_RESPONSE_BYTES, kw_only=True, validator=_validate_response_limit
+    )
     _base_url: str = field(alias="base_url", repr=False)
     _cookies: dict[str, str] = field(factory=dict, kw_only=True, alias="cookies", repr=False, converter=dict)
     _headers: dict[str, str] = field(factory=dict, kw_only=True, alias="headers", repr=False, converter=dict)
@@ -324,7 +326,9 @@ class AuthenticatedClient:
     """
 
     raise_on_unexpected_status: bool = field(default=False, kw_only=True)
-    max_response_bytes: int = field(default=32 * 1024 * 1024, kw_only=True, validator=_validate_response_limit)
+    max_response_bytes: int = field(
+        default=_DEFAULT_MAX_RESPONSE_BYTES, kw_only=True, validator=_validate_response_limit
+    )
     _base_url: str = field(alias="base_url", repr=False)
     _cookies: dict[str, str] = field(factory=dict, kw_only=True, alias="cookies", repr=False, converter=dict)
     _headers: dict[str, str] = field(factory=dict, kw_only=True, alias="headers", repr=False, converter=dict)
@@ -363,9 +367,10 @@ class AuthenticatedClient:
 
     def _get_headers(self) -> dict[str, str]:
         for value in (self.token, self.prefix, self.auth_header_name):
-            if not isinstance(value, str) or any(ord(char) < 32 or ord(char) > 126 for char in value):
+            if not isinstance(value, str) or any(not 0x20 <= ord(char) <= 0x7E for char in value):
                 raise ValueError("Authentication fields must contain printable ASCII characters")
-        headers = {key: value for key, value in self._headers.items() if key.lower() != self.auth_header_name.lower()}
+        header_name = self.auth_header_name.lower()
+        headers = {key: value for key, value in self._headers.items() if key.lower() != header_name}
         value = f"{self.prefix} {self.token}" if self.prefix else self.token
         if value != value.strip(" "):
             raise ValueError("Authentication header must not have surrounding whitespace")

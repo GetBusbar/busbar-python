@@ -30,10 +30,7 @@ class PluginReloadView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        plugins = []
-        for plugins_item_data in self.plugins:
-            plugins_item = plugins_item_data.to_dict()
-            plugins.append(plugins_item)
+        plugins = [plugins_item_data.to_dict() for plugins_item_data in self.plugins]
 
         note = self.note
 
@@ -46,12 +43,7 @@ class PluginReloadView:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        plugins = []
-        _plugins = d.pop("plugins")
-        for plugins_item_data in _plugins:
-            plugins_item = PluginView.from_dict(plugins_item_data)
-
-            plugins.append(plugins_item)
+        plugins = [PluginView.from_dict(plugins_item_data) for plugins_item_data in d.pop("plugins")]
 
         note = d.pop("note")
 

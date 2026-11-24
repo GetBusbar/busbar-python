@@ -67,22 +67,17 @@ class PlaneFactsView:
 
         audit_kind = self.audit_kind
 
-        billable_classes = []
-        for billable_classes_item_data in self.billable_classes:
-            billable_classes_item = billable_classes_item_data.to_dict()
-            billable_classes.append(billable_classes_item)
+        billable_classes = [
+            billable_classes_item_data.to_dict() for billable_classes_item_data in self.billable_classes
+        ]
 
         fee_units = self.fee_units
 
-        metric_families = []
-        for metric_families_item_data in self.metric_families:
-            metric_families_item = metric_families_item_data.to_dict()
-            metric_families.append(metric_families_item)
+        metric_families = [metric_families_item_data.to_dict() for metric_families_item_data in self.metric_families]
 
-        served_op_classes = []
-        for served_op_classes_item_data in self.served_op_classes:
-            served_op_classes_item = served_op_classes_item_data.to_dict()
-            served_op_classes.append(served_op_classes_item)
+        served_op_classes = [
+            served_op_classes_item_data.to_dict() for served_op_classes_item_data in self.served_op_classes
+        ]
 
         record_kinds = self.record_kinds
 
@@ -122,28 +117,22 @@ class PlaneFactsView:
 
         audit_kind = d.pop("audit_kind")
 
-        billable_classes = []
-        _billable_classes = d.pop("billable_classes")
-        for billable_classes_item_data in _billable_classes:
-            billable_classes_item = PlaneFactsClass.from_dict(billable_classes_item_data)
-
-            billable_classes.append(billable_classes_item)
+        billable_classes = [
+            PlaneFactsClass.from_dict(billable_classes_item_data)
+            for billable_classes_item_data in d.pop("billable_classes")
+        ]
 
         fee_units = cast("list[str]", d.pop("fee_units"))
 
-        metric_families = []
-        _metric_families = d.pop("metric_families")
-        for metric_families_item_data in _metric_families:
-            metric_families_item = PlaneFactsMetric.from_dict(metric_families_item_data)
+        metric_families = [
+            PlaneFactsMetric.from_dict(metric_families_item_data)
+            for metric_families_item_data in d.pop("metric_families")
+        ]
 
-            metric_families.append(metric_families_item)
-
-        served_op_classes = []
-        _served_op_classes = d.pop("served_op_classes")
-        for served_op_classes_item_data in _served_op_classes:
-            served_op_classes_item = PlaneFactsServed.from_dict(served_op_classes_item_data)
-
-            served_op_classes.append(served_op_classes_item)
+        served_op_classes = [
+            PlaneFactsServed.from_dict(served_op_classes_item_data)
+            for served_op_classes_item_data in d.pop("served_op_classes")
+        ]
 
         record_kinds = cast("list[str]", d.pop("record_kinds"))
 

@@ -65,25 +65,13 @@ class EffectiveConfigView:
 
         auth = self.auth.to_dict()
 
-        pools = []
-        for pools_item_data in self.pools:
-            pools_item = pools_item_data.to_dict()
-            pools.append(pools_item)
+        pools = [pools_item_data.to_dict() for pools_item_data in self.pools]
 
-        models = []
-        for models_item_data in self.models:
-            models_item = models_item_data.to_dict()
-            models.append(models_item)
+        models = [models_item_data.to_dict() for models_item_data in self.models]
 
-        providers = []
-        for providers_item_data in self.providers:
-            providers_item = providers_item_data.to_dict()
-            providers.append(providers_item)
+        providers = [providers_item_data.to_dict() for providers_item_data in self.providers]
 
-        hooks = []
-        for hooks_item_data in self.hooks:
-            hooks_item = hooks_item_data.to_dict()
-            hooks.append(hooks_item)
+        hooks = [hooks_item_data.to_dict() for hooks_item_data in self.hooks]
 
         global_hooks = self.global_hooks
 
@@ -111,33 +99,13 @@ class EffectiveConfigView:
 
         auth = AuthView.from_dict(d.pop("auth"))
 
-        pools = []
-        _pools = d.pop("pools")
-        for pools_item_data in _pools:
-            pools_item = PoolView.from_dict(pools_item_data)
+        pools = [PoolView.from_dict(pools_item_data) for pools_item_data in d.pop("pools")]
 
-            pools.append(pools_item)
+        models = [ModelView.from_dict(models_item_data) for models_item_data in d.pop("models")]
 
-        models = []
-        _models = d.pop("models")
-        for models_item_data in _models:
-            models_item = ModelView.from_dict(models_item_data)
+        providers = [ProviderView.from_dict(providers_item_data) for providers_item_data in d.pop("providers")]
 
-            models.append(models_item)
-
-        providers = []
-        _providers = d.pop("providers")
-        for providers_item_data in _providers:
-            providers_item = ProviderView.from_dict(providers_item_data)
-
-            providers.append(providers_item)
-
-        hooks = []
-        _hooks = d.pop("hooks")
-        for hooks_item_data in _hooks:
-            hooks_item = HookView.from_dict(hooks_item_data)
-
-            hooks.append(hooks_item)
+        hooks = [HookView.from_dict(hooks_item_data) for hooks_item_data in d.pop("hooks")]
 
         global_hooks = cast("list[str]", d.pop("global_hooks"))
 

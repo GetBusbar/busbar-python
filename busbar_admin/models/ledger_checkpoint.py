@@ -62,15 +62,9 @@ class LedgerCheckpoint:
 
         signed = self.signed
 
-        heads = []
-        for heads_item_data in self.heads:
-            heads_item = heads_item_data.to_dict()
-            heads.append(heads_item)
+        heads = [heads_item_data.to_dict() for heads_item_data in self.heads]
 
-        totals = []
-        for totals_item_data in self.totals:
-            totals_item = totals_item_data.to_dict()
-            totals.append(totals_item)
+        totals = [totals_item_data.to_dict() for totals_item_data in self.totals]
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["checkpoint_seq"] = checkpoint_seq
@@ -105,19 +99,9 @@ class LedgerCheckpoint:
 
         signed = d.pop("signed")
 
-        heads = []
-        _heads = d.pop("heads")
-        for heads_item_data in _heads:
-            heads_item = LedgerChainHead.from_dict(heads_item_data)
+        heads = [LedgerChainHead.from_dict(heads_item_data) for heads_item_data in d.pop("heads")]
 
-            heads.append(heads_item)
-
-        totals = []
-        _totals = d.pop("totals")
-        for totals_item_data in _totals:
-            totals_item = LedgerTotalsCell.from_dict(totals_item_data)
-
-            totals.append(totals_item)
+        totals = [LedgerTotalsCell.from_dict(totals_item_data) for totals_item_data in d.pop("totals")]
 
         if cls is LedgerCheckpoint:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

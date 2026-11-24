@@ -115,8 +115,7 @@ def _parse_limits(
     try:
         if isinstance(data, list):
             limits_type_0 = []
-            _limits_type_0 = data
-            for limits_type_0_item_data in _limits_type_0:
+            for limits_type_0_item_data in data:
                 limits_type_0_item = _parse_limits_type_0_item(limits_type_0_item_data)
 
                 limits_type_0.append(limits_type_0_item)
@@ -261,11 +260,7 @@ class PatchGroupsNameBody:
         _clear = d.pop("clear", UNSET)
         clear: list[PatchGroupsNameBodyClearItem] | Unset = UNSET
         if _clear is not UNSET:
-            clear = []
-            for clear_item_data in _clear:
-                clear_item = PatchGroupsNameBodyClearItem(clear_item_data)
-
-                clear.append(clear_item)
+            clear = [PatchGroupsNameBodyClearItem(clear_item_data) for clear_item_data in _clear]
 
         if d:
             raise ValueError("Unexpected fields for PatchGroupsNameBody")

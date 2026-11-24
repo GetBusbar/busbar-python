@@ -32,10 +32,7 @@ class PoolDetailView:
     def to_dict(self) -> dict[str, Any]:
         name = self.name
 
-        members = []
-        for members_item_data in self.members:
-            members_item = members_item_data.to_dict()
-            members.append(members_item)
+        members = [members_item_data.to_dict() for members_item_data in self.members]
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["name"] = name
@@ -48,12 +45,7 @@ class PoolDetailView:
         d = dict(src_dict)
         name = d.pop("name")
 
-        members = []
-        _members = d.pop("members")
-        for members_item_data in _members:
-            members_item = PoolMemberStatusView.from_dict(members_item_data)
-
-            members.append(members_item)
+        members = [PoolMemberStatusView.from_dict(members_item_data) for members_item_data in d.pop("members")]
 
         if cls is PoolDetailView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

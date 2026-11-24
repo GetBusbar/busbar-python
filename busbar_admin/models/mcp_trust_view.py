@@ -48,10 +48,7 @@ class McpTrustView:
     def to_dict(self) -> dict[str, Any]:
         added = self.added
 
-        capabilities = []
-        for capabilities_item_data in self.capabilities:
-            capabilities_item = capabilities_item_data.to_dict()
-            capabilities.append(capabilities_item)
+        capabilities = [capabilities_item_data.to_dict() for capabilities_item_data in self.capabilities]
 
         changed = self.changed
 
@@ -89,12 +86,9 @@ class McpTrustView:
         d = dict(src_dict)
         added = cast("list[str]", d.pop("added"))
 
-        capabilities = []
-        _capabilities = d.pop("capabilities")
-        for capabilities_item_data in _capabilities:
-            capabilities_item = McpCapabilityView.from_dict(capabilities_item_data)
-
-            capabilities.append(capabilities_item)
+        capabilities = [
+            McpCapabilityView.from_dict(capabilities_item_data) for capabilities_item_data in d.pop("capabilities")
+        ]
 
         changed = cast("list[str]", d.pop("changed"))
 

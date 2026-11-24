@@ -196,11 +196,7 @@ class ConfigInputHook:
         _signals = d.pop("signals", UNSET)
         signals: list[ConfigInputHookSignalsItem] | Unset = UNSET
         if _signals is not UNSET:
-            signals = []
-            for signals_item_data in _signals:
-                signals_item = ConfigInputHookSignalsItem(signals_item_data)
-
-                signals.append(signals_item)
+            signals = [ConfigInputHookSignalsItem(signals_item_data) for signals_item_data in _signals]
 
         global_ = d.pop("global", UNSET)
 
@@ -211,11 +207,7 @@ class ConfigInputHook:
         _phase = d.pop("phase", UNSET)
         phase: list[ConfigInputHookPhaseItem] | Unset = UNSET
         if _phase is not UNSET:
-            phase = []
-            for phase_item_data in _phase:
-                phase_item = ConfigInputHookPhaseItem(phase_item_data)
-
-                phase.append(phase_item)
+            phase = [ConfigInputHookPhaseItem(phase_item_data) for phase_item_data in _phase]
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputHook")

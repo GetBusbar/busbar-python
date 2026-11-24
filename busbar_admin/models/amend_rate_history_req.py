@@ -56,10 +56,7 @@ class AmendRateHistoryReq:
 
         rates: list[dict[str, Any]] | Unset = UNSET
         if not isinstance(self.rates, Unset):
-            rates = []
-            for rates_item_data in self.rates:
-                rates_item = rates_item_data.to_dict()
-                rates.append(rates_item)
+            rates = [rates_item_data.to_dict() for rates_item_data in self.rates]
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["effective_from"] = effective_from
@@ -87,11 +84,7 @@ class AmendRateHistoryReq:
         _rates = d.pop("rates", UNSET)
         rates: list[AmendRateRow] | Unset = UNSET
         if _rates is not UNSET:
-            rates = []
-            for rates_item_data in _rates:
-                rates_item = AmendRateRow.from_dict(rates_item_data)
-
-                rates.append(rates_item)
+            rates = [AmendRateRow.from_dict(rates_item_data) for rates_item_data in _rates]
 
         if cls is AmendRateHistoryReq:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

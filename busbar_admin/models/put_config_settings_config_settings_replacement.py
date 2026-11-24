@@ -328,9 +328,6 @@ class PutConfigSettingsConfigSettingsReplacement:
             tls = UNSET
         elif isinstance(self.tls, PutConfigSettingsConfigSettingsReplacementTlsType0):
             tls = self.tls.to_dict()
-        elif isinstance(self.tls, list):
-            tls = self.tls
-
         else:
             tls = self.tls
 
@@ -345,9 +342,6 @@ class PutConfigSettingsConfigSettingsReplacement:
             admin_tls = UNSET
         elif isinstance(self.admin_tls, PutConfigSettingsConfigSettingsReplacementAdminTlsType0):
             admin_tls = self.admin_tls.to_dict()
-        elif isinstance(self.admin_tls, list):
-            admin_tls = self.admin_tls
-
         else:
             admin_tls = self.admin_tls
 
@@ -384,9 +378,6 @@ class PutConfigSettingsConfigSettingsReplacement:
             store = UNSET
         elif isinstance(self.store, PutConfigSettingsConfigSettingsReplacementStoreType0):
             store = self.store.to_dict()
-        elif isinstance(self.store, list):
-            store = self.store
-
         else:
             store = self.store
 
@@ -395,9 +386,6 @@ class PutConfigSettingsConfigSettingsReplacement:
             security = UNSET
         elif isinstance(self.security, PutConfigSettingsConfigSettingsReplacementSecurityType0):
             security = self.security.to_dict()
-        elif isinstance(self.security, list):
-            security = self.security
-
         else:
             security = self.security
 
@@ -406,9 +394,6 @@ class PutConfigSettingsConfigSettingsReplacement:
             limits = UNSET
         elif isinstance(self.limits, PutConfigSettingsConfigSettingsReplacementLimitsType0):
             limits = self.limits.to_dict()
-        elif isinstance(self.limits, list):
-            limits = self.limits
-
         else:
             limits = self.limits
 
@@ -417,9 +402,6 @@ class PutConfigSettingsConfigSettingsReplacement:
             advanced = UNSET
         elif isinstance(self.advanced, PutConfigSettingsConfigSettingsReplacementAdvancedType0):
             advanced = self.advanced.to_dict()
-        elif isinstance(self.advanced, list):
-            advanced = self.advanced
-
         else:
             advanced = self.advanced
 
@@ -428,9 +410,6 @@ class PutConfigSettingsConfigSettingsReplacement:
             health = UNSET
         elif isinstance(self.health, PutConfigSettingsConfigSettingsReplacementHealthType0):
             health = self.health.to_dict()
-        elif isinstance(self.health, list):
-            health = self.health
-
         else:
             health = self.health
 
@@ -439,9 +418,6 @@ class PutConfigSettingsConfigSettingsReplacement:
             routing = UNSET
         elif isinstance(self.routing, PutConfigSettingsConfigSettingsReplacementRoutingType0):
             routing = self.routing.to_dict()
-        elif isinstance(self.routing, list):
-            routing = self.routing
-
         else:
             routing = self.routing
 

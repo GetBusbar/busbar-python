@@ -25,10 +25,7 @@ class LedgerCheckpoints:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        checkpoints = []
-        for checkpoints_item_data in self.checkpoints:
-            checkpoints_item = checkpoints_item_data.to_dict()
-            checkpoints.append(checkpoints_item)
+        checkpoints = [checkpoints_item_data.to_dict() for checkpoints_item_data in self.checkpoints]
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["checkpoints"] = checkpoints
@@ -38,12 +35,9 @@ class LedgerCheckpoints:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        checkpoints = []
-        _checkpoints = d.pop("checkpoints")
-        for checkpoints_item_data in _checkpoints:
-            checkpoints_item = LedgerCheckpoint.from_dict(checkpoints_item_data)
-
-            checkpoints.append(checkpoints_item)
+        checkpoints = [
+            LedgerCheckpoint.from_dict(checkpoints_item_data) for checkpoints_item_data in d.pop("checkpoints")
+        ]
 
         ledger_checkpoints = cls(
             checkpoints=checkpoints,

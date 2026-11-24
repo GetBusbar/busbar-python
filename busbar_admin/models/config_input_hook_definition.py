@@ -254,11 +254,7 @@ class ConfigInputHookDefinition:
         _phase = d.pop("phase", UNSET)
         phase: list[ConfigInputHookDefinitionPhaseItem] | Unset = UNSET
         if _phase is not UNSET:
-            phase = []
-            for phase_item_data in _phase:
-                phase_item = ConfigInputHookDefinitionPhaseItem(phase_item_data)
-
-                phase.append(phase_item)
+            phase = [ConfigInputHookDefinitionPhaseItem(phase_item_data) for phase_item_data in _phase]
 
         kind = _parse_kind(d.pop("kind", UNSET))
 

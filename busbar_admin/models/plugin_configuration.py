@@ -57,10 +57,7 @@ class PluginConfiguration:
 
         declaration_availability = self.declaration_availability
 
-        sections = []
-        for sections_item_data in self.sections:
-            sections_item = sections_item_data.to_dict()
-            sections.append(sections_item)
+        sections = [sections_item_data.to_dict() for sections_item_data in self.sections]
 
         claims = self.claims
 
@@ -97,12 +94,9 @@ class PluginConfiguration:
 
         declaration_availability = d.pop("declaration_availability")
 
-        sections = []
-        _sections = d.pop("sections")
-        for sections_item_data in _sections:
-            sections_item = PluginConfigurationSection.from_dict(sections_item_data)
-
-            sections.append(sections_item)
+        sections = [
+            PluginConfigurationSection.from_dict(sections_item_data) for sections_item_data in d.pop("sections")
+        ]
 
         claims = cast("list[str]", d.pop("claims"))
 

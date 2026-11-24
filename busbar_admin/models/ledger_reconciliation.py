@@ -35,15 +35,9 @@ class LedgerReconciliation:
     def to_dict(self) -> dict[str, Any]:
         holds = self.holds
 
-        discrepancies = []
-        for discrepancies_item_data in self.discrepancies:
-            discrepancies_item = discrepancies_item_data.to_dict()
-            discrepancies.append(discrepancies_item)
+        discrepancies = [discrepancies_item_data.to_dict() for discrepancies_item_data in self.discrepancies]
 
-        refused = []
-        for refused_item_data in self.refused:
-            refused_item = refused_item_data.to_dict()
-            refused.append(refused_item)
+        refused = [refused_item_data.to_dict() for refused_item_data in self.refused]
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["holds"] = holds
@@ -57,19 +51,11 @@ class LedgerReconciliation:
         d = dict(src_dict)
         holds = d.pop("holds")
 
-        discrepancies = []
-        _discrepancies = d.pop("discrepancies")
-        for discrepancies_item_data in _discrepancies:
-            discrepancies_item = LedgerDiscrepancy.from_dict(discrepancies_item_data)
+        discrepancies = [
+            LedgerDiscrepancy.from_dict(discrepancies_item_data) for discrepancies_item_data in d.pop("discrepancies")
+        ]
 
-            discrepancies.append(discrepancies_item)
-
-        refused = []
-        _refused = d.pop("refused")
-        for refused_item_data in _refused:
-            refused_item = LedgerRefusedBalance.from_dict(refused_item_data)
-
-            refused.append(refused_item)
+        refused = [LedgerRefusedBalance.from_dict(refused_item_data) for refused_item_data in d.pop("refused")]
 
         if cls is LedgerReconciliation:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

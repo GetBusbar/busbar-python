@@ -70,11 +70,7 @@ class RotatedKeyView:
         name = self.name
 
         allowed_pools: list[str] | None
-        if isinstance(self.allowed_pools, list):
-            allowed_pools = self.allowed_pools
-
-        else:
-            allowed_pools = self.allowed_pools
+        allowed_pools = self.allowed_pools
 
         group: None | str
         group = self.group

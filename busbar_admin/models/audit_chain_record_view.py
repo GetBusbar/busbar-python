@@ -30,8 +30,7 @@ def _parse_additional_property(data: object) -> list[AuditRecipeElementType1 | s
     try:
         if isinstance(data, list):
             componentsschemas_audit_recipe_value_type_1 = []
-            _componentsschemas_audit_recipe_value_type_1 = data
-            for componentsschemas_audit_recipe_value_type_1_item_data in _componentsschemas_audit_recipe_value_type_1:
+            for componentsschemas_audit_recipe_value_type_1_item_data in data:
                 componentsschemas_audit_recipe_value_type_1_item = (
                     _parse_componentsschemas_audit_recipe_value_type_1_item(
                         componentsschemas_audit_recipe_value_type_1_item_data

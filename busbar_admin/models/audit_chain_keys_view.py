@@ -37,10 +37,7 @@ class AuditChainKeysView:
 
         algorithm = self.algorithm
 
-        keys = []
-        for keys_item_data in self.keys:
-            keys_item = keys_item_data.to_dict()
-            keys.append(keys_item)
+        keys = [keys_item_data.to_dict() for keys_item_data in self.keys]
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["recipe"] = recipe
@@ -59,12 +56,7 @@ class AuditChainKeysView:
 
         algorithm = d.pop("algorithm")
 
-        keys = []
-        _keys = d.pop("keys")
-        for keys_item_data in _keys:
-            keys_item = AuditChainKeyView.from_dict(keys_item_data)
-
-            keys.append(keys_item)
+        keys = [AuditChainKeyView.from_dict(keys_item_data) for keys_item_data in d.pop("keys")]
 
         if cls is AuditChainKeysView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

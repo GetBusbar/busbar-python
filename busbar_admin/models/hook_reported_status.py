@@ -43,11 +43,7 @@ class HookReportedStatus:
 
     def to_dict(self) -> dict[str, Any]:
         settings_keys: list[str] | None
-        if isinstance(self.settings_keys, list):
-            settings_keys = self.settings_keys
-
-        else:
-            settings_keys = self.settings_keys
+        settings_keys = self.settings_keys
 
         settings_version: int | None
         settings_version = self.settings_version

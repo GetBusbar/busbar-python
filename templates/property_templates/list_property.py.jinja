@@ -1,36 +1,48 @@
+{% macro _construct_items(property, source, inner_property, inner_template) %}
+{% set inner_source = inner_property.python_name + "_data" %}
+{% if inner_property.required and inner_template.construct_function %}
+{{ property.python_name }} = [{{ inner_template.construct_function(inner_property, inner_source) | trim }} for {{ inner_source }} in {{ source }}]
+{% else %}
+{{ property.python_name }} = []
+for {{ inner_source }} in {{ source }}:
+    {{ inner_template.construct(inner_property, inner_source) | indent(4) }}
+    {{ property.python_name }}.append({{ inner_property.python_name }})
+{% endif %}
+{% endmacro %}
+
 {% macro construct(property, source) %}
 {% set inner_property = property.inner_property %}
 {% import "property_templates/" + inner_property.template as inner_template %}
 {% if inner_template.construct %}
-{% set inner_source = inner_property.python_name + "_data" %}
 {% if property.required %}
-{{ property.python_name }} = []
-_{{ property.python_name }} = {{ source }}
-for {{ inner_source }} in (_{{ property.python_name }}):
-    {{ inner_template.construct(inner_property, inner_source) | indent(4) }}
-    {{ property.python_name }}.append({{ inner_property.python_name }})
+{{ _construct_items(property, source, inner_property, inner_template) }}
 {% else %}
 _{{ property.python_name }} = {{ source }}
 {{ property.python_name }}: {{ property.get_type_string() | as_unembedded_code }} = UNSET
 if _{{ property.python_name }} is not UNSET:
-    {{ property.python_name }} = []
-    for {{ inner_source }} in _{{ property.python_name }}:
-        {{ inner_template.construct(inner_property, inner_source) | indent(8) }}
-        {{ property.python_name }}.append({{ inner_property.python_name }})
+    {{ _construct_items(property, "_" + property.python_name, inner_property, inner_template) | indent(4) }}
 {% endif %}
 {% else %}
 {{ property.python_name }} = cast("{{ property.get_type_string(no_optional=True) | as_unembedded_code | in_double_quote_literal }}", {{ source }})
 {% endif %}
 {% endmacro %}
 
-{% macro _transform(property, source, destination, transform_method) %}
+{# Required lists of unchanged items can be passed through by a containing union. #}
+{% macro identity_transform(property) -%}
+{%- import "property_templates/" + property.inner_property.template as inner_template -%}
+{%- if property.required and not inner_template.transform -%}true{%- endif -%}
+{%- endmacro %}
+
+{% macro _transform(property, source, destination) %}
 {% set inner_property = property.inner_property %}
 {% import "property_templates/" + inner_property.template as inner_template %}
-{% if inner_template.transform %}
 {% set inner_source = inner_property.python_name + "_data" %}
+{% if inner_property.required and inner_property.template == "model_property.py.jinja" %}
+{{ destination }} = [{{ inner_source }}.to_dict() for {{ inner_source }} in {{ source }}]
+{% elif inner_template.transform %}
 {{ destination }} = []
 for {{ inner_source }} in {{ source }}:
-    {{ inner_template.transform(inner_property, inner_source, inner_property.python_name, transform_method) | indent(4) }}
+    {{ inner_template.transform(inner_property, inner_source, inner_property.python_name) | indent(4) }}
     {{ destination }}.append({{ inner_property.python_name }})
 {% else %}
 {{ destination }} = {{ source }}
@@ -40,14 +52,13 @@ for {{ inner_source }} in {{ source }}:
 {% macro check_type_for_construct(property, source) %}isinstance({{ source }}, list){% endmacro %}
 
 {% macro transform(property, source, destination, declare_type=True, skip_unset=False) %}
-{% set inner_property = property.inner_property %}
 {% set type_string = property.get_type_string(json=True) | as_unembedded_code %}
 {% if property.required %}
-{{ _transform(property, source, destination, "to_dict") }}
+{{ _transform(property, source, destination) }}
 {% else %}
 {% if not skip_unset %}{{ destination }}{% if declare_type %}: {{ type_string }}{% endif %} = UNSET{% endif +%}
 if not isinstance({{ source }}, Unset):
-    {{ _transform(property, source, destination, "to_dict") | indent(4)}}
+    {{ _transform(property, source, destination) | indent(4)}}
 {% endif %}
 {% endmacro %}
 

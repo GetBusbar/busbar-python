@@ -25,10 +25,7 @@ class TrustListView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        keys = []
-        for keys_item_data in self.keys:
-            keys_item = keys_item_data.to_dict()
-            keys.append(keys_item)
+        keys = [keys_item_data.to_dict() for keys_item_data in self.keys]
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["keys"] = keys
@@ -38,12 +35,7 @@ class TrustListView:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        keys = []
-        _keys = d.pop("keys")
-        for keys_item_data in _keys:
-            keys_item = TrustKeyView.from_dict(keys_item_data)
-
-            keys.append(keys_item)
+        keys = [TrustKeyView.from_dict(keys_item_data) for keys_item_data in d.pop("keys")]
 
         trust_list_view = cls(
             keys=keys,
