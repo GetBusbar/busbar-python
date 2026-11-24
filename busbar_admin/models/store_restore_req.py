@@ -23,13 +23,8 @@ class StoreRestoreReq:
     def to_dict(self) -> dict[str, Any]:
         backup_ref = self.backup_ref
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "backup_ref": backup_ref,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["backup_ref"] = backup_ref
 
         return field_dict
 
@@ -42,7 +37,8 @@ class StoreRestoreReq:
             backup_ref=backup_ref,
         )
 
-        store_restore_req.additional_properties = d
+        if d or cls is not StoreRestoreReq:
+            store_restore_req.additional_properties = d
         return store_restore_req
 
     @property

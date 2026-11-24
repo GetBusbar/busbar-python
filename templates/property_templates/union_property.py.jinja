@@ -1,4 +1,17 @@
 {% macro construct(property, source) %}
+{% set variants = namespace(parses=false, passthrough=false) %}
+{% for inner_property in property.inner_properties %}
+{% import "property_templates/" + inner_property.template as inner_template %}
+{% if inner_template.construct %}
+{% set variants.parses = true %}
+{% elif inner_property.get_type_string() != PythonCode("None") %}
+{% set variants.passthrough = true %}
+{% endif %}
+{% endfor %}
+{# The helper would return the original value for every arm of these unions. #}
+{% if variants.passthrough and not variants.parses %}
+{{ property.python_name }} = cast("{{ property.get_type_string() | as_unembedded_code | in_double_quote_literal }}", {{ source }})
+{% else %}
 def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_string() | as_unembedded_code }}:
     {% if PythonCode("None") in property.get_type_strings_in_union(json=True) %}
     if data is None:
@@ -19,10 +32,9 @@ def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_stri
         {% endif %}
     {% if inner_template.check_type_for_construct and (not loop.last or ns.contains_unmodified_properties) %}
     try:
-        if not {{ inner_template.check_type_for_construct(inner_property, "data") }}:
-            raise TypeError()
-        {{ inner_template.construct(inner_property, "data") | indent(8) }}
-        return {{ inner_property.python_name }}
+        if {{ inner_template.check_type_for_construct(inner_property, "data") }}:
+            {{ inner_template.construct(inner_property, "data") | indent(12) }}
+            return {{ inner_property.python_name }}
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     {% else  %}{# Don't do try/except for the last one nor any properties with no type checking #}
@@ -41,6 +53,7 @@ def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_stri
     {% endif %}
 
 {{ property.python_name }} = _parse_{{ property.python_name }}({{ source }})
+{% endif %}
 {% endmacro %}
 
 {% macro transform(property, source, destination, declare_type=True, skip_unset=False) %}

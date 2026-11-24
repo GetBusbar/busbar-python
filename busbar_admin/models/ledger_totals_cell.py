@@ -128,31 +128,26 @@ class LedgerTotalsCell:
 
         oldest_dispute_age_secs = self.oldest_dispute_age_secs
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "bucket": bucket,
-                "dimension": dimension,
-                "scope": scope,
-                "window": window,
-                "budget": budget,
-                "drawn": drawn,
-                "released": released,
-                "settled": settled,
-                "open_holds": open_holds,
-                "open_slice_remainders": open_slice_remainders,
-                "adjustments": adjustments,
-                "unreconciled": unreconciled,
-                "overdraft_carried_in": overdraft_carried_in,
-                "overdraft_carried_out": overdraft_carried_out,
-                "cross_window_transfers": cross_window_transfers,
-                "disputed": disputed,
-                "oldest_open_hold_age_secs": oldest_open_hold_age_secs,
-                "open_dispute_count": open_dispute_count,
-                "oldest_dispute_age_secs": oldest_dispute_age_secs,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["bucket"] = bucket
+        field_dict["dimension"] = dimension
+        field_dict["scope"] = scope
+        field_dict["window"] = window
+        field_dict["budget"] = budget
+        field_dict["drawn"] = drawn
+        field_dict["released"] = released
+        field_dict["settled"] = settled
+        field_dict["open_holds"] = open_holds
+        field_dict["open_slice_remainders"] = open_slice_remainders
+        field_dict["adjustments"] = adjustments
+        field_dict["unreconciled"] = unreconciled
+        field_dict["overdraft_carried_in"] = overdraft_carried_in
+        field_dict["overdraft_carried_out"] = overdraft_carried_out
+        field_dict["cross_window_transfers"] = cross_window_transfers
+        field_dict["disputed"] = disputed
+        field_dict["oldest_open_hold_age_secs"] = oldest_open_hold_age_secs
+        field_dict["open_dispute_count"] = open_dispute_count
+        field_dict["oldest_dispute_age_secs"] = oldest_dispute_age_secs
 
         return field_dict
 
@@ -245,7 +240,8 @@ class LedgerTotalsCell:
                 oldest_dispute_age_secs=oldest_dispute_age_secs,
             )
 
-        ledger_totals_cell.additional_properties = d
+        if d or cls is not LedgerTotalsCell:
+            ledger_totals_cell.additional_properties = d
         return ledger_totals_cell
 
     @property

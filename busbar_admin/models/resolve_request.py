@@ -47,19 +47,15 @@ class ResolveRequest:
 
         backend_quiesced = self.backend_quiesced
 
-        field_dict: dict[str, Any] = {}
-
-        field_dict.update(
-            {
-                "operation_id": operation_id,
-                "body_fingerprint": body_fingerprint,
-                "recovery_version": recovery_version,
-                "verdict": verdict,
-                "reason": reason,
-                "sender_quiesced": sender_quiesced,
-                "backend_quiesced": backend_quiesced,
-            }
-        )
+        field_dict: dict[str, Any] = {
+            "operation_id": operation_id,
+            "body_fingerprint": body_fingerprint,
+            "recovery_version": recovery_version,
+            "verdict": verdict,
+            "reason": reason,
+            "sender_quiesced": sender_quiesced,
+            "backend_quiesced": backend_quiesced,
+        }
 
         return field_dict
 

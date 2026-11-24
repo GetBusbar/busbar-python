@@ -31,15 +31,10 @@ class PlaneFactsMetric:
 
         label_keys = self.label_keys
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "name": name,
-                "kind": kind,
-                "label_keys": label_keys,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["name"] = name
+        field_dict["kind"] = kind
+        field_dict["label_keys"] = label_keys
 
         return field_dict
 
@@ -68,7 +63,8 @@ class PlaneFactsMetric:
                 label_keys=label_keys,
             )
 
-        plane_facts_metric.additional_properties = d
+        if d or cls is not PlaneFactsMetric:
+            plane_facts_metric.additional_properties = d
         return plane_facts_metric
 
     @property

@@ -35,15 +35,10 @@ class AuthView:
 
         open_ = self.open_
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "chain": chain,
-                "upstream_credentials": upstream_credentials,
-                "open": open_,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["chain"] = chain
+        field_dict["upstream_credentials"] = upstream_credentials
+        field_dict["open"] = open_
 
         return field_dict
 
@@ -72,7 +67,8 @@ class AuthView:
                 open_=open_,
             )
 
-        auth_view.additional_properties = d
+        if d or cls is not AuthView:
+            auth_view.additional_properties = d
         return auth_view
 
     @property

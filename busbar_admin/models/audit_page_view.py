@@ -13,36 +13,6 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="AuditPageView")
 
 
-def _parse_returned_from(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
-def _parse_returned_to(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
-def _parse_retained_from(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
-def _parse_retained_to(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
-def _parse_next_cursor(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 @_attrs_define(repr=False)
 class AuditPageView:
     """`GET /audit`: the cursor-paginated audit-log envelope (`{items, next_cursor}`, hand-rolled in the
@@ -102,22 +72,17 @@ class AuditPageView:
         next_cursor: None | str
         next_cursor = self.next_cursor
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "items": items,
-                "returned_from": returned_from,
-                "returned_to": returned_to,
-                "retained_from": retained_from,
-                "retained_to": retained_to,
-                "retention_limit": retention_limit,
-                "semantics": semantics,
-                "complete": complete,
-                "truncated": truncated,
-                "next_cursor": next_cursor,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["items"] = items
+        field_dict["returned_from"] = returned_from
+        field_dict["returned_to"] = returned_to
+        field_dict["retained_from"] = retained_from
+        field_dict["retained_to"] = retained_to
+        field_dict["retention_limit"] = retention_limit
+        field_dict["semantics"] = semantics
+        field_dict["complete"] = complete
+        field_dict["truncated"] = truncated
+        field_dict["next_cursor"] = next_cursor
 
         return field_dict
 
@@ -131,13 +96,13 @@ class AuditPageView:
 
             items.append(items_item)
 
-        returned_from = _parse_returned_from(d.pop("returned_from"))
+        returned_from = cast("None | str", d.pop("returned_from"))
 
-        returned_to = _parse_returned_to(d.pop("returned_to"))
+        returned_to = cast("None | str", d.pop("returned_to"))
 
-        retained_from = _parse_retained_from(d.pop("retained_from"))
+        retained_from = cast("None | str", d.pop("retained_from"))
 
-        retained_to = _parse_retained_to(d.pop("retained_to"))
+        retained_to = cast("None | str", d.pop("retained_to"))
 
         retention_limit = d.pop("retention_limit")
 
@@ -147,7 +112,7 @@ class AuditPageView:
 
         truncated = d.pop("truncated")
 
-        next_cursor = _parse_next_cursor(d.pop("next_cursor"))
+        next_cursor = cast("None | str", d.pop("next_cursor"))
 
         if cls is AuditPageView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -179,7 +144,8 @@ class AuditPageView:
                 next_cursor=next_cursor,
             )
 
-        audit_page_view.additional_properties = d
+        if d or cls is not AuditPageView:
+            audit_page_view.additional_properties = d
         return audit_page_view
 
     @property

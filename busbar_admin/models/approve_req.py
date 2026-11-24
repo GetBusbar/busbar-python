@@ -22,13 +22,9 @@ class ApproveReq:
     def to_dict(self) -> dict[str, Any]:
         fingerprint = self.fingerprint
 
-        field_dict: dict[str, Any] = {}
-
-        field_dict.update(
-            {
-                "fingerprint": fingerprint,
-            }
-        )
+        field_dict: dict[str, Any] = {
+            "fingerprint": fingerprint,
+        }
 
         return field_dict
 

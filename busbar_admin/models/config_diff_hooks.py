@@ -32,15 +32,10 @@ class ConfigDiffHooks:
 
         changed = self.changed
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "added": added,
-                "removed": removed,
-                "changed": changed,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["added"] = added
+        field_dict["removed"] = removed
+        field_dict["changed"] = changed
 
         return field_dict
 
@@ -69,7 +64,8 @@ class ConfigDiffHooks:
                 changed=changed,
             )
 
-        config_diff_hooks.additional_properties = d
+        if d or cls is not ConfigDiffHooks:
+            config_diff_hooks.additional_properties = d
         return config_diff_hooks
 
     @property

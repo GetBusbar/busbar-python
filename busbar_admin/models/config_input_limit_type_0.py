@@ -31,14 +31,10 @@ class ConfigInputLimitType0:
 
         pool = self.pool
 
-        field_dict: dict[str, Any] = {}
-
-        field_dict.update(
-            {
-                "requests": requests,
-                "per": per,
-            }
-        )
+        field_dict: dict[str, Any] = {
+            "requests": requests,
+            "per": per,
+        }
         if pool is not UNSET:
             field_dict["pool"] = pool
 

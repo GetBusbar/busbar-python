@@ -31,15 +31,10 @@ class VerifySince:
 
         wall = self.wall
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "checkpoint_seq": checkpoint_seq,
-                "node": node,
-                "wall": wall,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["checkpoint_seq"] = checkpoint_seq
+        field_dict["node"] = node
+        field_dict["wall"] = wall
 
         return field_dict
 
@@ -68,7 +63,8 @@ class VerifySince:
                 wall=wall,
             )
 
-        verify_since.additional_properties = d
+        if d or cls is not VerifySince:
+            verify_since.additional_properties = d
         return verify_since
 
     @property

@@ -30,13 +30,8 @@ class TrustListView:
             keys_item = keys_item_data.to_dict()
             keys.append(keys_item)
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "keys": keys,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["keys"] = keys
 
         return field_dict
 
@@ -54,7 +49,8 @@ class TrustListView:
             keys=keys,
         )
 
-        trust_list_view.additional_properties = d
+        if d or cls is not TrustListView:
+            trust_list_view.additional_properties = d
         return trust_list_view
 
     @property

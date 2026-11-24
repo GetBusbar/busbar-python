@@ -19,23 +19,16 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="UsageView")
 
 
-def _parse_rate_card_version(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 def _parse_others(data: object) -> None | Unset | UsageBreakdown:
     if data is None:
         return data
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        others_type_0 = UsageBreakdown.from_dict(data)
+        if isinstance(data, dict):
+            others_type_0 = UsageBreakdown.from_dict(data)
 
-        return others_type_0
+            return others_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for others")
@@ -124,20 +117,15 @@ class UsageView:
                 observations_item = observations_item_data.to_dict()
                 observations.append(observations_item)
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "window": window,
-                "as_of": as_of,
-                "currency": currency,
-                "rate_card_version": rate_card_version,
-                "total": total,
-                "by_model": by_model,
-                "by_key": by_key,
-                "by_key_truncated": by_key_truncated,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["window"] = window
+        field_dict["as_of"] = as_of
+        field_dict["currency"] = currency
+        field_dict["rate_card_version"] = rate_card_version
+        field_dict["total"] = total
+        field_dict["by_model"] = by_model
+        field_dict["by_key"] = by_key
+        field_dict["by_key_truncated"] = by_key_truncated
         if others is not UNSET:
             field_dict["others"] = others
         if observations is not UNSET:
@@ -154,7 +142,7 @@ class UsageView:
 
         currency = d.pop("currency")
 
-        rate_card_version = _parse_rate_card_version(d.pop("rate_card_version"))
+        rate_card_version = cast("None | str", d.pop("rate_card_version"))
 
         total = UsageBreakdown.from_dict(d.pop("total"))
 
@@ -215,7 +203,8 @@ class UsageView:
                 observations=observations,
             )
 
-        usage_view.additional_properties = d
+        if d or cls is not UsageView:
+            usage_view.additional_properties = d
         return usage_view
 
     @property

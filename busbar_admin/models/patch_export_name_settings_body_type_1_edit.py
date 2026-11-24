@@ -35,8 +35,6 @@ class PatchExportNameSettingsBodyType1Edit:
             remove = self.remove
 
         field_dict: dict[str, Any] = {}
-
-        field_dict.update({})
         if set_ is not UNSET:
             field_dict["set"] = set_
         if remove is not UNSET:

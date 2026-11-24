@@ -20,13 +20,9 @@ class ConfigInputHookDefinitionOnErrorType0Type1:
     def to_dict(self) -> dict[str, Any]:
         hook = self.hook
 
-        field_dict: dict[str, Any] = {}
-
-        field_dict.update(
-            {
-                "hook": hook,
-            }
-        )
+        field_dict: dict[str, Any] = {
+            "hook": hook,
+        }
 
         return field_dict
 

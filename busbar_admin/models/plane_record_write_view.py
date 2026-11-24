@@ -9,12 +9,6 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="PlaneRecordWriteView")
 
 
-def _parse_parent(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 @_attrs_define(repr=False)
 class PlaneRecordWriteView:
     """`POST /plane-record-write`'s answer: what was written, and when.
@@ -50,18 +44,13 @@ class PlaneRecordWriteView:
 
         written_at = self.written_at
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "plane": plane,
-                "kind": kind,
-                "id": id,
-                "parent": parent,
-                "terminal": terminal,
-                "written_at": written_at,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["plane"] = plane
+        field_dict["kind"] = kind
+        field_dict["id"] = id
+        field_dict["parent"] = parent
+        field_dict["terminal"] = terminal
+        field_dict["written_at"] = written_at
 
         return field_dict
 
@@ -74,7 +63,7 @@ class PlaneRecordWriteView:
 
         id = d.pop("id")
 
-        parent = _parse_parent(d.pop("parent"))
+        parent = cast("None | str", d.pop("parent"))
 
         terminal = d.pop("terminal")
 
@@ -102,7 +91,8 @@ class PlaneRecordWriteView:
                 written_at=written_at,
             )
 
-        plane_record_write_view.additional_properties = d
+        if d or cls is not PlaneRecordWriteView:
+            plane_record_write_view.additional_properties = d
         return plane_record_write_view
 
     @property

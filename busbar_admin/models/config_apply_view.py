@@ -42,15 +42,10 @@ class ConfigApplyView:
         if not isinstance(self.reload_to_apply, Unset):
             reload_to_apply = self.reload_to_apply
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "applied": applied,
-                "config_version": config_version,
-                "note": note,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["applied"] = applied
+        field_dict["config_version"] = config_version
+        field_dict["note"] = note
         if reload_to_apply is not UNSET:
             field_dict["reload_to_apply"] = reload_to_apply
 
@@ -85,7 +80,8 @@ class ConfigApplyView:
                 reload_to_apply=reload_to_apply,
             )
 
-        config_apply_view.additional_properties = d
+        if d or cls is not ConfigApplyView:
+            config_apply_view.additional_properties = d
         return config_apply_view
 
     @property

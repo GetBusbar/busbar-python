@@ -11,14 +11,6 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="ConfigReloadView")
 
 
-def _parse_note(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
 @_attrs_define(repr=False)
 class ConfigReloadView:
     """`POST /config/reload`: reload-from-disk result.
@@ -54,14 +46,9 @@ class ConfigReloadView:
         else:
             note = self.note
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "reloaded": reloaded,
-                "config_version": config_version,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["reloaded"] = reloaded
+        field_dict["config_version"] = config_version
         if reload_to_apply is not UNSET:
             field_dict["reload_to_apply"] = reload_to_apply
         if note is not UNSET:
@@ -78,7 +65,7 @@ class ConfigReloadView:
 
         reload_to_apply = cast("list[str]", d.pop("reload_to_apply", UNSET))
 
-        note = _parse_note(d.pop("note", UNSET))
+        note = cast("None | str | Unset", d.pop("note", UNSET))
 
         if cls is ConfigReloadView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -98,7 +85,8 @@ class ConfigReloadView:
                 note=note,
             )
 
-        config_reload_view.additional_properties = d
+        if d or cls is not ConfigReloadView:
+            config_reload_view.additional_properties = d
         return config_reload_view
 
     @property

@@ -42,16 +42,11 @@ class AuditChainKeysView:
             keys_item = keys_item_data.to_dict()
             keys.append(keys_item)
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "recipe": recipe,
-                "signature_domain": signature_domain,
-                "algorithm": algorithm,
-                "keys": keys,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["recipe"] = recipe
+        field_dict["signature_domain"] = signature_domain
+        field_dict["algorithm"] = algorithm
+        field_dict["keys"] = keys
 
         return field_dict
 
@@ -89,7 +84,8 @@ class AuditChainKeysView:
                 keys=keys,
             )
 
-        audit_chain_keys_view.additional_properties = d
+        if d or cls is not AuditChainKeysView:
+            audit_chain_keys_view.additional_properties = d
         return audit_chain_keys_view
 
     @property

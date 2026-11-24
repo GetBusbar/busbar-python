@@ -37,16 +37,11 @@ class ConfigVersion:
 
         summary = self.summary
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "version": version,
-                "ts": ts,
-                "principal": principal,
-                "summary": summary,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["version"] = version
+        field_dict["ts"] = ts
+        field_dict["principal"] = principal
+        field_dict["summary"] = summary
 
         return field_dict
 
@@ -79,7 +74,8 @@ class ConfigVersion:
                 summary=summary,
             )
 
-        config_version.additional_properties = d
+        if d or cls is not ConfigVersion:
+            config_version.additional_properties = d
         return config_version
 
     @property

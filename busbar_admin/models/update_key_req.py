@@ -10,22 +10,6 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="UpdateKeyReq")
 
 
-def _parse_enabled(data: object) -> bool | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("bool | None | Unset", data)
-
-
-def _parse_group(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
 @_attrs_define(repr=False)
 class UpdateKeyReq:
     """Partial update to an existing key. Keys are PURE AUTH (1.5.0), so the mutable surface is
@@ -64,8 +48,6 @@ class UpdateKeyReq:
             group = self.group
 
         field_dict: dict[str, Any] = {}
-
-        field_dict.update({})
         if enabled is not UNSET:
             field_dict["enabled"] = enabled
         if group is not UNSET:
@@ -76,10 +58,9 @@ class UpdateKeyReq:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
+        enabled = cast("bool | None | Unset", d.pop("enabled", UNSET))
 
-        enabled = _parse_enabled(d.pop("enabled", UNSET))
-
-        group = _parse_group(d.pop("group", UNSET))
+        group = cast("None | str | Unset", d.pop("group", UNSET))
 
         if d:
             raise ValueError("Unexpected fields for UpdateKeyReq")

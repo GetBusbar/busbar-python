@@ -58,19 +58,14 @@ class AdjustReq:
 
         pool = self.pool
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "key": key,
-                "lane": lane,
-                "entry": entry,
-                "card_epoch_ms": card_epoch_ms,
-                "delta": delta,
-                "reason": reason,
-                "pool": pool,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["key"] = key
+        field_dict["lane"] = lane
+        field_dict["entry"] = entry
+        field_dict["card_epoch_ms"] = card_epoch_ms
+        field_dict["delta"] = delta
+        field_dict["reason"] = reason
+        field_dict["pool"] = pool
 
         return field_dict
 
@@ -115,7 +110,8 @@ class AdjustReq:
                 pool=pool,
             )
 
-        adjust_req.additional_properties = d
+        if d or cls is not AdjustReq:
+            adjust_req.additional_properties = d
         return adjust_req
 
     @property

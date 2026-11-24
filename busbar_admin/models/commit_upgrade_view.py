@@ -35,16 +35,11 @@ class CommitUpgradeView:
 
         hash_ = self.hash_
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "committed": committed,
-                "committed_at": committed_at,
-                "seq": seq,
-                "hash": hash_,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["committed"] = committed
+        field_dict["committed_at"] = committed_at
+        field_dict["seq"] = seq
+        field_dict["hash"] = hash_
 
         return field_dict
 
@@ -77,7 +72,8 @@ class CommitUpgradeView:
                 hash_=hash_,
             )
 
-        commit_upgrade_view.additional_properties = d
+        if d or cls is not CommitUpgradeView:
+            commit_upgrade_view.additional_properties = d
         return commit_upgrade_view
 
     @property

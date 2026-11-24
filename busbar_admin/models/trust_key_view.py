@@ -9,24 +9,6 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="TrustKeyView")
 
 
-def _parse_item(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
-def _parse_approved(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
-def _parse_seen(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 @_attrs_define(repr=False)
 class TrustKeyView:
     """One trust key of the kernel's trust book and its state.
@@ -70,19 +52,14 @@ class TrustKeyView:
         seen: None | str
         seen = self.seen
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "key": key,
-                "instance": instance,
-                "counterparty": counterparty,
-                "item": item,
-                "state": state,
-                "approved": approved,
-                "seen": seen,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["key"] = key
+        field_dict["instance"] = instance
+        field_dict["counterparty"] = counterparty
+        field_dict["item"] = item
+        field_dict["state"] = state
+        field_dict["approved"] = approved
+        field_dict["seen"] = seen
 
         return field_dict
 
@@ -95,13 +72,13 @@ class TrustKeyView:
 
         counterparty = d.pop("counterparty")
 
-        item = _parse_item(d.pop("item"))
+        item = cast("None | str", d.pop("item"))
 
         state = d.pop("state")
 
-        approved = _parse_approved(d.pop("approved"))
+        approved = cast("None | str", d.pop("approved"))
 
-        seen = _parse_seen(d.pop("seen"))
+        seen = cast("None | str", d.pop("seen"))
 
         if cls is TrustKeyView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -127,7 +104,8 @@ class TrustKeyView:
                 seen=seen,
             )
 
-        trust_key_view.additional_properties = d
+        if d or cls is not TrustKeyView:
+            trust_key_view.additional_properties = d
         return trust_key_view
 
     @property

@@ -17,10 +17,8 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-
-    params["detail"] = detail
-
-    params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
+    if detail is not UNSET and detail is not None:
+        params["detail"] = detail
 
     _kwargs: dict[str, Any] = {
         "method": "get",
@@ -33,11 +31,10 @@ def _get_kwargs(
 
 def _parse_response_200(data: object) -> PagePoolDetailView | PagePoolView:
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        componentsschemas_pool_list_view_type_0 = PagePoolView.from_dict(data)
+        if isinstance(data, dict):
+            componentsschemas_pool_list_view_type_0 = PagePoolView.from_dict(data)
 
-        return componentsschemas_pool_list_view_type_0
+            return componentsschemas_pool_list_view_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     if not isinstance(data, dict):

@@ -9,18 +9,6 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="KeyMeteringView")
 
 
-def _parse_group(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
-def _parse_rate_headroom(data: object) -> float | None:
-    if data is None:
-        return data
-    return cast("float | None", data)
-
-
 @_attrs_define(repr=False)
 class KeyMeteringView:
     """`GET /keys/{id}/usage`: the key's all-time attribution counters (a 1.5.0 key bucket accrues in
@@ -71,21 +59,16 @@ class KeyMeteringView:
         rate_headroom: float | None
         rate_headroom = self.rate_headroom
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "id": id,
-                "budget_period": budget_period,
-                "window_start": window_start,
-                "as_of": as_of,
-                "group": group,
-                "spend_cents": spend_cents,
-                "tokens": tokens,
-                "requests": requests,
-                "rate_headroom": rate_headroom,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["id"] = id
+        field_dict["budget_period"] = budget_period
+        field_dict["window_start"] = window_start
+        field_dict["as_of"] = as_of
+        field_dict["group"] = group
+        field_dict["spend_cents"] = spend_cents
+        field_dict["tokens"] = tokens
+        field_dict["requests"] = requests
+        field_dict["rate_headroom"] = rate_headroom
 
         return field_dict
 
@@ -100,7 +83,7 @@ class KeyMeteringView:
 
         as_of = d.pop("as_of")
 
-        group = _parse_group(d.pop("group"))
+        group = cast("None | str", d.pop("group"))
 
         spend_cents = d.pop("spend_cents")
 
@@ -108,7 +91,7 @@ class KeyMeteringView:
 
         requests = d.pop("requests")
 
-        rate_headroom = _parse_rate_headroom(d.pop("rate_headroom"))
+        rate_headroom = cast("float | None", d.pop("rate_headroom"))
 
         if cls is KeyMeteringView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -138,7 +121,8 @@ class KeyMeteringView:
                 rate_headroom=rate_headroom,
             )
 
-        key_metering_view.additional_properties = d
+        if d or cls is not KeyMeteringView:
+            key_metering_view.additional_properties = d
         return key_metering_view
 
     @property

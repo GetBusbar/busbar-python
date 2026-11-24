@@ -35,13 +35,8 @@ class SettingsReplacement:
         if not isinstance(self.edit, Unset):
             edit = self.edit.to_dict()
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "settings": settings,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["settings"] = settings
         if edit is not UNSET:
             field_dict["edit"] = edit
 
@@ -73,7 +68,8 @@ class SettingsReplacement:
                 edit=edit,
             )
 
-        settings_replacement.additional_properties = d
+        if d or cls is not SettingsReplacement:
+            settings_replacement.additional_properties = d
         return settings_replacement
 
     @property

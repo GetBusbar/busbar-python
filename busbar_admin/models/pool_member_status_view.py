@@ -9,18 +9,6 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="PoolMemberStatusView")
 
 
-def _parse_latency_ms(data: object) -> float | None:
-    if data is None:
-        return data
-    return cast("float | None", data)
-
-
-def _parse_last_trip_at(data: object) -> int | None:
-    if data is None:
-        return data
-    return cast("int | None", data)
-
-
 @_attrs_define(repr=False)
 class PoolMemberStatusView:
     """One member's live status within a pool. The breaker signal is the release-exposed
@@ -90,24 +78,19 @@ class PoolMemberStatusView:
         last_trip_at: int | None
         last_trip_at = self.last_trip_at
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "model": model,
-                "weight": weight,
-                "usable": usable,
-                "cooldown_remaining_seconds": cooldown_remaining_seconds,
-                "available_concurrency": available_concurrency,
-                "inflight": inflight,
-                "latency_ms": latency_ms,
-                "ok": ok,
-                "err": err,
-                "dead": dead,
-                "trip_count": trip_count,
-                "last_trip_at": last_trip_at,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["model"] = model
+        field_dict["weight"] = weight
+        field_dict["usable"] = usable
+        field_dict["cooldown_remaining_seconds"] = cooldown_remaining_seconds
+        field_dict["available_concurrency"] = available_concurrency
+        field_dict["inflight"] = inflight
+        field_dict["latency_ms"] = latency_ms
+        field_dict["ok"] = ok
+        field_dict["err"] = err
+        field_dict["dead"] = dead
+        field_dict["trip_count"] = trip_count
+        field_dict["last_trip_at"] = last_trip_at
 
         return field_dict
 
@@ -126,7 +109,7 @@ class PoolMemberStatusView:
 
         inflight = d.pop("inflight")
 
-        latency_ms = _parse_latency_ms(d.pop("latency_ms"))
+        latency_ms = cast("float | None", d.pop("latency_ms"))
 
         ok = d.pop("ok")
 
@@ -136,7 +119,7 @@ class PoolMemberStatusView:
 
         trip_count = d.pop("trip_count")
 
-        last_trip_at = _parse_last_trip_at(d.pop("last_trip_at"))
+        last_trip_at = cast("int | None", d.pop("last_trip_at"))
 
         if cls is PoolMemberStatusView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -172,7 +155,8 @@ class PoolMemberStatusView:
                 last_trip_at=last_trip_at,
             )
 
-        pool_member_status_view.additional_properties = d
+        if d or cls is not PoolMemberStatusView:
+            pool_member_status_view.additional_properties = d
         return pool_member_status_view
 
     @property

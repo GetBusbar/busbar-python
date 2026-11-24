@@ -15,8 +15,7 @@ class PutConfigSettingsConfigSettingsReplacementAdvancedType0:
 
     def to_dict(self) -> dict[str, Any]:
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
+        field_dict: dict[str, Any] = dict(self.additional_properties)
 
         return field_dict
 

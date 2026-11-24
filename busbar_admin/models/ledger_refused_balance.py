@@ -45,18 +45,13 @@ class LedgerRefusedBalance:
 
         refusal = self.refusal
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "bucket": bucket,
-                "dimension": dimension,
-                "scope": scope,
-                "day": day,
-                "lane": lane,
-                "refusal": refusal,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["bucket"] = bucket
+        field_dict["dimension"] = dimension
+        field_dict["scope"] = scope
+        field_dict["day"] = day
+        field_dict["lane"] = lane
+        field_dict["refusal"] = refusal
 
         return field_dict
 
@@ -97,7 +92,8 @@ class LedgerRefusedBalance:
                 refusal=refusal,
             )
 
-        ledger_refused_balance.additional_properties = d
+        if d or cls is not LedgerRefusedBalance:
+            ledger_refused_balance.additional_properties = d
         return ledger_refused_balance
 
     @property

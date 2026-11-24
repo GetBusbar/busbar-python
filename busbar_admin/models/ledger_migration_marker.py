@@ -47,19 +47,14 @@ class LedgerMigrationMarker:
 
         rate_card_version = self.rate_card_version
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "checkpoint_seq": checkpoint_seq,
-                "node": node,
-                "sealed_at": sealed_at,
-                "body_hash": body_hash,
-                "balances": balances,
-                "cells_read": cells_read,
-                "rate_card_version": rate_card_version,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["checkpoint_seq"] = checkpoint_seq
+        field_dict["node"] = node
+        field_dict["sealed_at"] = sealed_at
+        field_dict["body_hash"] = body_hash
+        field_dict["balances"] = balances
+        field_dict["cells_read"] = cells_read
+        field_dict["rate_card_version"] = rate_card_version
 
         return field_dict
 
@@ -104,7 +99,8 @@ class LedgerMigrationMarker:
                 rate_card_version=rate_card_version,
             )
 
-        ledger_migration_marker.additional_properties = d
+        if d or cls is not LedgerMigrationMarker:
+            ledger_migration_marker.additional_properties = d
         return ledger_migration_marker
 
     @property

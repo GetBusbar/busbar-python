@@ -9,18 +9,6 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="A2ATrustView")
 
 
-def _parse_failure(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
-def _parse_fingerprint(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 @_attrs_define(repr=False)
 class A2ATrustView:
     """THE TRUST VIEW of one registered agent — what both verbs answer with.
@@ -85,22 +73,17 @@ class A2ATrustView:
 
         state = self.state
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "added": added,
-                "changed": changed,
-                "failure": failure,
-                "fingerprint": fingerprint,
-                "name": name,
-                "observed_skills": observed_skills,
-                "pin_changed": pin_changed,
-                "pin_mechanism": pin_mechanism,
-                "removed": removed,
-                "state": state,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["added"] = added
+        field_dict["changed"] = changed
+        field_dict["failure"] = failure
+        field_dict["fingerprint"] = fingerprint
+        field_dict["name"] = name
+        field_dict["observed_skills"] = observed_skills
+        field_dict["pin_changed"] = pin_changed
+        field_dict["pin_mechanism"] = pin_mechanism
+        field_dict["removed"] = removed
+        field_dict["state"] = state
 
         return field_dict
 
@@ -111,9 +94,9 @@ class A2ATrustView:
 
         changed = cast("list[str]", d.pop("changed"))
 
-        failure = _parse_failure(d.pop("failure"))
+        failure = cast("None | str", d.pop("failure"))
 
-        fingerprint = _parse_fingerprint(d.pop("fingerprint"))
+        fingerprint = cast("None | str", d.pop("fingerprint"))
 
         name = d.pop("name")
 
@@ -157,7 +140,8 @@ class A2ATrustView:
                 state=state,
             )
 
-        a2a_trust_view.additional_properties = d
+        if d or cls is not A2ATrustView:
+            a2a_trust_view.additional_properties = d
         return a2a_trust_view
 
     @property

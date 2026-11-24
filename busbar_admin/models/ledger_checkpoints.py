@@ -30,13 +30,8 @@ class LedgerCheckpoints:
             checkpoints_item = checkpoints_item_data.to_dict()
             checkpoints.append(checkpoints_item)
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "checkpoints": checkpoints,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["checkpoints"] = checkpoints
 
         return field_dict
 
@@ -54,7 +49,8 @@ class LedgerCheckpoints:
             checkpoints=checkpoints,
         )
 
-        ledger_checkpoints.additional_properties = d
+        if d or cls is not LedgerCheckpoints:
+            ledger_checkpoints.additional_properties = d
         return ledger_checkpoints
 
     @property

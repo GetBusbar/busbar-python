@@ -23,13 +23,8 @@ class RevokeView:
     def to_dict(self) -> dict[str, Any]:
         revoked = self.revoked
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "revoked": revoked,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["revoked"] = revoked
 
         return field_dict
 
@@ -42,7 +37,8 @@ class RevokeView:
             revoked=revoked,
         )
 
-        revoke_view.additional_properties = d
+        if d or cls is not RevokeView:
+            revoke_view.additional_properties = d
         return revoke_view
 
     @property

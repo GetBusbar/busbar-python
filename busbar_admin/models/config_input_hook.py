@@ -26,11 +26,10 @@ def _parse_on_empty(data: object) -> ConfigInputHookOnEmptyType0 | None | Unset:
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, str):
-            raise TypeError()
-        on_empty_type_0 = ConfigInputHookOnEmptyType0(data)
+        if isinstance(data, str):
+            on_empty_type_0 = ConfigInputHookOnEmptyType0(data)
 
-        return on_empty_type_0
+            return on_empty_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for on_empty")
@@ -127,14 +126,10 @@ class ConfigInputHook:
                 phase_item = phase_item_data.value
                 phase.append(phase_item)
 
-        field_dict: dict[str, Any] = {}
-
-        field_dict.update(
-            {
-                "kind": kind,
-                "module": module,
-            }
-        )
+        field_dict: dict[str, Any] = {
+            "kind": kind,
+            "module": module,
+        }
         if timeout_ms is not UNSET:
             field_dict["timeout_ms"] = timeout_ms
         if on_error is not UNSET:

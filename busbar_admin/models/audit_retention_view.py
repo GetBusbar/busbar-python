@@ -9,24 +9,6 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="AuditRetentionView")
 
 
-def _parse_ring_from(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
-def _parse_ring_to(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
-def _parse_durable_from(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 @_attrs_define(repr=False)
 class AuditRetentionView:
     """
@@ -55,28 +37,22 @@ class AuditRetentionView:
 
         durable_from_known = self.durable_from_known
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "ring_from": ring_from,
-                "ring_to": ring_to,
-                "durable_from": durable_from,
-                "durable_from_known": durable_from_known,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["ring_from"] = ring_from
+        field_dict["ring_to"] = ring_to
+        field_dict["durable_from"] = durable_from
+        field_dict["durable_from_known"] = durable_from_known
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
+        ring_from = cast("None | str", d.pop("ring_from"))
 
-        ring_from = _parse_ring_from(d.pop("ring_from"))
+        ring_to = cast("None | str", d.pop("ring_to"))
 
-        ring_to = _parse_ring_to(d.pop("ring_to"))
-
-        durable_from = _parse_durable_from(d.pop("durable_from"))
+        durable_from = cast("None | str", d.pop("durable_from"))
 
         durable_from_known = d.pop("durable_from_known")
 
@@ -98,7 +74,8 @@ class AuditRetentionView:
                 durable_from_known=durable_from_known,
             )
 
-        audit_retention_view.additional_properties = d
+        if d or cls is not AuditRetentionView:
+            audit_retention_view.additional_properties = d
         return audit_retention_view
 
     @property

@@ -91,19 +91,14 @@ class EffectiveConfigView:
         if not isinstance(self.reload_to_apply, Unset):
             reload_to_apply = self.reload_to_apply
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "version": version,
-                "auth": auth,
-                "pools": pools,
-                "models": models,
-                "providers": providers,
-                "hooks": hooks,
-                "global_hooks": global_hooks,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["version"] = version
+        field_dict["auth"] = auth
+        field_dict["pools"] = pools
+        field_dict["models"] = models
+        field_dict["providers"] = providers
+        field_dict["hooks"] = hooks
+        field_dict["global_hooks"] = global_hooks
         if reload_to_apply is not UNSET:
             field_dict["reload_to_apply"] = reload_to_apply
 
@@ -174,7 +169,8 @@ class EffectiveConfigView:
                 reload_to_apply=reload_to_apply,
             )
 
-        effective_config_view.additional_properties = d
+        if d or cls is not EffectiveConfigView:
+            effective_config_view.additional_properties = d
         return effective_config_view
 
     @property

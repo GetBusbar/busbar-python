@@ -48,18 +48,13 @@ class PluginRollbackView:
 
         note = self.note
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "name": name,
-                "file": file,
-                "version": version,
-                "publisher": publisher,
-                "config_version": config_version,
-                "note": note,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["name"] = name
+        field_dict["file"] = file
+        field_dict["version"] = version
+        field_dict["publisher"] = publisher
+        field_dict["config_version"] = config_version
+        field_dict["note"] = note
 
         return field_dict
 
@@ -100,7 +95,8 @@ class PluginRollbackView:
                 note=note,
             )
 
-        plugin_rollback_view.additional_properties = d
+        if d or cls is not PluginRollbackView:
+            plugin_rollback_view.additional_properties = d
         return plugin_rollback_view
 
     @property

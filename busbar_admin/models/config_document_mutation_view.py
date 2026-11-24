@@ -52,16 +52,11 @@ class ConfigDocumentMutationView:
 
         note = self.note
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "applied": applied,
-                "persisted": persisted,
-                "config_version": config_version,
-                "configuration": configuration,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["applied"] = applied
+        field_dict["persisted"] = persisted
+        field_dict["config_version"] = config_version
+        field_dict["configuration"] = configuration
         if reload_to_apply is not UNSET:
             field_dict["reload_to_apply"] = reload_to_apply
         if note is not UNSET:
@@ -106,7 +101,8 @@ class ConfigDocumentMutationView:
                 note=note,
             )
 
-        config_document_mutation_view.additional_properties = d
+        if d or cls is not ConfigDocumentMutationView:
+            config_document_mutation_view.additional_properties = d
         return config_document_mutation_view
 
     @property

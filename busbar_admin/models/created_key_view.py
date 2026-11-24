@@ -19,36 +19,13 @@ def _parse_allowed_pools(data: object) -> list[str] | None:
     if data is None:
         return data
     try:
-        if not isinstance(data, list):
-            raise TypeError()
-        allowed_pools_type_0 = cast("list[str]", data)
+        if isinstance(data, list):
+            allowed_pools_type_0 = cast("list[str]", data)
 
-        return allowed_pools_type_0
+            return allowed_pools_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for allowed_pools")
-
-
-def _parse_group(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
-def _parse_aws_access_key_id(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_aws_secret_access_key(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
 
 
 @_attrs_define(repr=False)
@@ -134,23 +111,18 @@ class CreatedKeyView:
         else:
             aws_secret_access_key = self.aws_secret_access_key
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "id": id,
-                "name": name,
-                "allowed_pools": allowed_pools,
-                "group": group,
-                "enabled": enabled,
-                "created_at": created_at,
-                "labels": labels,
-                "state": state,
-                "token": token,
-                "expires_at": expires_at,
-                "group_provisioned": group_provisioned,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["id"] = id
+        field_dict["name"] = name
+        field_dict["allowed_pools"] = allowed_pools
+        field_dict["group"] = group
+        field_dict["enabled"] = enabled
+        field_dict["created_at"] = created_at
+        field_dict["labels"] = labels
+        field_dict["state"] = state
+        field_dict["token"] = token
+        field_dict["expires_at"] = expires_at
+        field_dict["group_provisioned"] = group_provisioned
         if aws_access_key_id is not UNSET:
             field_dict["aws_access_key_id"] = aws_access_key_id
         if aws_secret_access_key is not UNSET:
@@ -167,7 +139,7 @@ class CreatedKeyView:
 
         allowed_pools = _parse_allowed_pools(d.pop("allowed_pools"))
 
-        group = _parse_group(d.pop("group"))
+        group = cast("None | str", d.pop("group"))
 
         enabled = d.pop("enabled")
 
@@ -183,9 +155,9 @@ class CreatedKeyView:
 
         group_provisioned = d.pop("group_provisioned")
 
-        aws_access_key_id = _parse_aws_access_key_id(d.pop("aws_access_key_id", UNSET))
+        aws_access_key_id = cast("None | str | Unset", d.pop("aws_access_key_id", UNSET))
 
-        aws_secret_access_key = _parse_aws_secret_access_key(d.pop("aws_secret_access_key", UNSET))
+        aws_secret_access_key = cast("None | str | Unset", d.pop("aws_secret_access_key", UNSET))
 
         if cls is CreatedKeyView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -223,7 +195,8 @@ class CreatedKeyView:
                 aws_secret_access_key=aws_secret_access_key,
             )
 
-        created_key_view.additional_properties = d
+        if d or cls is not CreatedKeyView:
+            created_key_view.additional_properties = d
         return created_key_view
 
     @property

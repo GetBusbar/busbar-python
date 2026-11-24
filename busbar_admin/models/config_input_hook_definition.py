@@ -27,30 +27,13 @@ def _parse_kind(data: object) -> ConfigInputHookDefinitionKindType0 | None | Uns
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, str):
-            raise TypeError()
-        kind_type_0 = ConfigInputHookDefinitionKindType0(data)
+        if isinstance(data, str):
+            kind_type_0 = ConfigInputHookDefinitionKindType0(data)
 
-        return kind_type_0
+            return kind_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for kind")
-
-
-def _parse_timeout_ms(data: object) -> int | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("int | None | Unset", data)
-
-
-def _parse_priority(data: object) -> int | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("int | None | Unset", data)
 
 
 def _parse_on_empty(data: object) -> ConfigInputHookDefinitionOnEmptyType0 | None | Unset:
@@ -59,11 +42,10 @@ def _parse_on_empty(data: object) -> ConfigInputHookDefinitionOnEmptyType0 | Non
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, str):
-            raise TypeError()
-        on_empty_type_0 = ConfigInputHookDefinitionOnEmptyType0(data)
+        if isinstance(data, str):
+            on_empty_type_0 = ConfigInputHookDefinitionOnEmptyType0(data)
 
-        return on_empty_type_0
+            return on_empty_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for on_empty")
@@ -75,11 +57,10 @@ def _parse_prompt(data: object) -> ConfigInputHookDefinitionPromptType0 | None |
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, str):
-            raise TypeError()
-        prompt_type_0 = ConfigInputHookDefinitionPromptType0(data)
+        if isinstance(data, str):
+            prompt_type_0 = ConfigInputHookDefinitionPromptType0(data)
 
-        return prompt_type_0
+            return prompt_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for prompt")
@@ -91,11 +72,10 @@ def _parse_user(data: object) -> ConfigInputHookDefinitionUserType0 | None | Uns
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, str):
-            raise TypeError()
-        user_type_0 = ConfigInputHookDefinitionUserType0(data)
+        if isinstance(data, str):
+            user_type_0 = ConfigInputHookDefinitionUserType0(data)
 
-        return user_type_0
+            return user_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for user")
@@ -109,19 +89,17 @@ def _parse_on_error(
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, str):
-            raise TypeError()
-        on_error_type_0_type_0 = ConfigInputHookDefinitionOnErrorType0Type0(data)
+        if isinstance(data, str):
+            on_error_type_0_type_0 = ConfigInputHookDefinitionOnErrorType0Type0(data)
 
-        return on_error_type_0_type_0
+            return on_error_type_0_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        on_error_type_0_type_1 = ConfigInputHookDefinitionOnErrorType0Type1.from_dict(data)
+        if isinstance(data, dict):
+            on_error_type_0_type_1 = ConfigInputHookDefinitionOnErrorType0Type1.from_dict(data)
 
-        return on_error_type_0_type_1
+            return on_error_type_0_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for on_error")
@@ -233,13 +211,9 @@ class ConfigInputHookDefinition:
         else:
             on_error = self.on_error
 
-        field_dict: dict[str, Any] = {}
-
-        field_dict.update(
-            {
-                "module": module,
-            }
-        )
+        field_dict: dict[str, Any] = {
+            "module": module,
+        }
         if settings is not UNSET:
             field_dict["settings"] = settings
         if groups is not UNSET:
@@ -288,9 +262,9 @@ class ConfigInputHookDefinition:
 
         kind = _parse_kind(d.pop("kind", UNSET))
 
-        timeout_ms = _parse_timeout_ms(d.pop("timeout_ms", UNSET))
+        timeout_ms = cast("int | None | Unset", d.pop("timeout_ms", UNSET))
 
-        priority = _parse_priority(d.pop("priority", UNSET))
+        priority = cast("int | None | Unset", d.pop("priority", UNSET))
 
         on_empty = _parse_on_empty(d.pop("on_empty", UNSET))
 

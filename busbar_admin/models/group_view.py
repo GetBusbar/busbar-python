@@ -15,30 +15,21 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="GroupView")
 
 
-def _parse_parent(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
 def _parse_child_default(data: object) -> list[LimitView] | None | Unset:
     if data is None:
         return data
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, list):
-            raise TypeError()
-        child_default_type_0 = []
-        _child_default_type_0 = data
-        for child_default_type_0_item_data in _child_default_type_0:
-            child_default_type_0_item = LimitView.from_dict(child_default_type_0_item_data)
+        if isinstance(data, list):
+            child_default_type_0 = []
+            _child_default_type_0 = data
+            for child_default_type_0_item_data in _child_default_type_0:
+                child_default_type_0_item = LimitView.from_dict(child_default_type_0_item_data)
 
-            child_default_type_0.append(child_default_type_0_item)
+                child_default_type_0.append(child_default_type_0_item)
 
-        return child_default_type_0
+            return child_default_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for child_default")
@@ -99,15 +90,10 @@ class GroupView:
         else:
             child_default = self.child_default
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "name": name,
-                "enabled": enabled,
-                "limits": limits,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["name"] = name
+        field_dict["enabled"] = enabled
+        field_dict["limits"] = limits
         if parent is not UNSET:
             field_dict["parent"] = parent
         if child_default is not UNSET:
@@ -129,7 +115,7 @@ class GroupView:
 
             limits.append(limits_item)
 
-        parent = _parse_parent(d.pop("parent", UNSET))
+        parent = cast("None | str | Unset", d.pop("parent", UNSET))
 
         child_default = _parse_child_default(d.pop("child_default", UNSET))
 
@@ -153,7 +139,8 @@ class GroupView:
                 child_default=child_default,
             )
 
-        group_view.additional_properties = d
+        if d or cls is not GroupView:
+            group_view.additional_properties = d
         return group_view
 
     @property

@@ -63,18 +63,13 @@ class UsageBreakdown:
         if not isinstance(self.classes, Unset):
             classes = self.classes.to_dict()
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "tokens_input": tokens_input,
-                "tokens_output": tokens_output,
-                "tokens_cache_read": tokens_cache_read,
-                "tokens_cache_creation": tokens_cache_creation,
-                "requests": requests,
-                "spend_micros": spend_micros,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["tokens_input"] = tokens_input
+        field_dict["tokens_output"] = tokens_output
+        field_dict["tokens_cache_read"] = tokens_cache_read
+        field_dict["tokens_cache_creation"] = tokens_cache_creation
+        field_dict["requests"] = requests
+        field_dict["spend_micros"] = spend_micros
         if classes is not UNSET:
             field_dict["classes"] = classes
 
@@ -126,7 +121,8 @@ class UsageBreakdown:
                 classes=classes,
             )
 
-        usage_breakdown.additional_properties = d
+        if d or cls is not UsageBreakdown:
+            usage_breakdown.additional_properties = d
         return usage_breakdown
 
     @property

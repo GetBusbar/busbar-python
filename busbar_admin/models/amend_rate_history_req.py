@@ -15,22 +15,6 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="AmendRateHistoryReq")
 
 
-def _parse_effective_until(data: object) -> int | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("int | None | Unset", data)
-
-
-def _parse_per_request_fee(data: object) -> int | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("int | None | Unset", data)
-
-
 @_attrs_define(repr=False)
 class AmendRateHistoryReq:
     """`POST /ledger/amend-rate-history`: a back-dated correction to the dated rate-card
@@ -77,14 +61,9 @@ class AmendRateHistoryReq:
                 rates_item = rates_item_data.to_dict()
                 rates.append(rates_item)
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "effective_from": effective_from,
-                "reason": reason,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["effective_from"] = effective_from
+        field_dict["reason"] = reason
         if effective_until is not UNSET:
             field_dict["effective_until"] = effective_until
         if per_request_fee is not UNSET:
@@ -101,9 +80,9 @@ class AmendRateHistoryReq:
 
         reason = d.pop("reason")
 
-        effective_until = _parse_effective_until(d.pop("effective_until", UNSET))
+        effective_until = cast("int | None | Unset", d.pop("effective_until", UNSET))
 
-        per_request_fee = _parse_per_request_fee(d.pop("per_request_fee", UNSET))
+        per_request_fee = cast("int | None | Unset", d.pop("per_request_fee", UNSET))
 
         _rates = d.pop("rates", UNSET)
         rates: list[AmendRateRow] | Unset = UNSET
@@ -134,7 +113,8 @@ class AmendRateHistoryReq:
                 rates=rates,
             )
 
-        amend_rate_history_req.additional_properties = d
+        if d or cls is not AmendRateHistoryReq:
+            amend_rate_history_req.additional_properties = d
         return amend_rate_history_req
 
     @property

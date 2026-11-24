@@ -16,10 +16,8 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-
-    params["type"] = type_
-
-    params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
+    if type_ is not UNSET and type_ is not None:
+        params["type"] = type_
 
     _kwargs: dict[str, Any] = {
         "method": "get",

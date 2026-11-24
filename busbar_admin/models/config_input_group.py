@@ -22,14 +22,6 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="ConfigInputGroup")
 
 
-def _parse_parent(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
 def _parse_limits_item(
     data: object,
 ) -> (
@@ -43,59 +35,52 @@ def _parse_limits_item(
     | ConfigInputLimitType7
 ):
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        componentsschemas_config_input_limit_type_0 = ConfigInputLimitType0.from_dict(data)
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_0 = ConfigInputLimitType0.from_dict(data)
 
-        return componentsschemas_config_input_limit_type_0
+            return componentsschemas_config_input_limit_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        componentsschemas_config_input_limit_type_1 = ConfigInputLimitType1.from_dict(data)
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_1 = ConfigInputLimitType1.from_dict(data)
 
-        return componentsschemas_config_input_limit_type_1
+            return componentsschemas_config_input_limit_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        componentsschemas_config_input_limit_type_2 = ConfigInputLimitType2.from_dict(data)
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_2 = ConfigInputLimitType2.from_dict(data)
 
-        return componentsschemas_config_input_limit_type_2
+            return componentsschemas_config_input_limit_type_2
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        componentsschemas_config_input_limit_type_3 = ConfigInputLimitType3.from_dict(data)
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_3 = ConfigInputLimitType3.from_dict(data)
 
-        return componentsschemas_config_input_limit_type_3
+            return componentsschemas_config_input_limit_type_3
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        componentsschemas_config_input_limit_type_4 = ConfigInputLimitType4.from_dict(data)
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_4 = ConfigInputLimitType4.from_dict(data)
 
-        return componentsschemas_config_input_limit_type_4
+            return componentsschemas_config_input_limit_type_4
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        componentsschemas_config_input_limit_type_5 = ConfigInputLimitType5.from_dict(data)
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_5 = ConfigInputLimitType5.from_dict(data)
 
-        return componentsschemas_config_input_limit_type_5
+            return componentsschemas_config_input_limit_type_5
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        componentsschemas_config_input_limit_type_6 = ConfigInputLimitType6.from_dict(data)
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_6 = ConfigInputLimitType6.from_dict(data)
 
-        return componentsschemas_config_input_limit_type_6
+            return componentsschemas_config_input_limit_type_6
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     if not isinstance(data, dict):
@@ -112,11 +97,10 @@ def _parse_child_default(data: object) -> ConfigInputChildDefault | None | Unset
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        child_default_type_0 = ConfigInputChildDefault.from_dict(data)
+        if isinstance(data, dict):
+            child_default_type_0 = ConfigInputChildDefault.from_dict(data)
 
-        return child_default_type_0
+            return child_default_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for child_default")
@@ -195,8 +179,6 @@ class ConfigInputGroup:
             child_default = self.child_default
 
         field_dict: dict[str, Any] = {}
-
-        field_dict.update({})
         if parent is not UNSET:
             field_dict["parent"] = parent
         if enabled is not UNSET:
@@ -211,8 +193,7 @@ class ConfigInputGroup:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-
-        parent = _parse_parent(d.pop("parent", UNSET))
+        parent = cast("None | str | Unset", d.pop("parent", UNSET))
 
         enabled = d.pop("enabled", UNSET)
 

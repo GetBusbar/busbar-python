@@ -9,12 +9,6 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="McpHealthView")
 
 
-def _parse_failure(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 @_attrs_define(repr=False)
 class McpHealthView:
     """THE HEALTH VIEW — `GET /tools/{name}/health`. Deliberately smaller than the trust view: health
@@ -55,18 +49,13 @@ class McpHealthView:
 
         state = self.state
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "contacted": contacted,
-                "failure": failure,
-                "name": name,
-                "observed_tools": observed_tools,
-                "serving": serving,
-                "state": state,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["contacted"] = contacted
+        field_dict["failure"] = failure
+        field_dict["name"] = name
+        field_dict["observed_tools"] = observed_tools
+        field_dict["serving"] = serving
+        field_dict["state"] = state
 
         return field_dict
 
@@ -75,7 +64,7 @@ class McpHealthView:
         d = dict(src_dict)
         contacted = d.pop("contacted")
 
-        failure = _parse_failure(d.pop("failure"))
+        failure = cast("None | str", d.pop("failure"))
 
         name = d.pop("name")
 
@@ -107,7 +96,8 @@ class McpHealthView:
                 state=state,
             )
 
-        mcp_health_view.additional_properties = d
+        if d or cls is not McpHealthView:
+            mcp_health_view.additional_properties = d
         return mcp_health_view
 
     @property

@@ -31,15 +31,10 @@ class LedgerChainHead:
 
         hash_ = self.hash_
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "node": node,
-                "node_seq": node_seq,
-                "hash": hash_,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["node"] = node
+        field_dict["node_seq"] = node_seq
+        field_dict["hash"] = hash_
 
         return field_dict
 
@@ -68,7 +63,8 @@ class LedgerChainHead:
                 hash_=hash_,
             )
 
-        ledger_chain_head.additional_properties = d
+        if d or cls is not LedgerChainHead:
+            ledger_chain_head.additional_properties = d
         return ledger_chain_head
 
     @property

@@ -38,16 +38,11 @@ class AdjustmentActionInFlightError:
 
         recovery = self.recovery
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "error": error,
-                "operation_id": operation_id,
-                "effect": effect,
-                "recovery": recovery,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["error"] = error
+        field_dict["operation_id"] = operation_id
+        field_dict["effect"] = effect
+        field_dict["recovery"] = recovery
 
         return field_dict
 
@@ -84,7 +79,8 @@ class AdjustmentActionInFlightError:
                 recovery=recovery,
             )
 
-        adjustment_action_in_flight_error.additional_properties = d
+        if d or cls is not AdjustmentActionInFlightError:
+            adjustment_action_in_flight_error.additional_properties = d
         return adjustment_action_in_flight_error
 
     @property

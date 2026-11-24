@@ -27,14 +27,9 @@ class ConfigDiffGlobalHooks:
 
         to = self.to
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "from": from_,
-                "to": to,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["from"] = from_
+        field_dict["to"] = to
 
         return field_dict
 
@@ -59,7 +54,8 @@ class ConfigDiffGlobalHooks:
                 to=to,
             )
 
-        config_diff_global_hooks.additional_properties = d
+        if d or cls is not ConfigDiffGlobalHooks:
+            config_diff_global_hooks.additional_properties = d
         return config_diff_global_hooks
 
     @property

@@ -15,74 +15,19 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="PluginSchemaView")
 
 
-def _parse_schema_error(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 def _parse_configuration(data: object) -> None | PluginConfiguration | Unset:
     if data is None:
         return data
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        configuration_type_0 = PluginConfiguration.from_dict(data)
+        if isinstance(data, dict):
+            configuration_type_0 = PluginConfiguration.from_dict(data)
 
-        return configuration_type_0
+            return configuration_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for configuration")
-
-
-def _parse_version(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_file(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_archive_sha256(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_schema_state(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_kind(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_restart_required_default(data: object) -> bool | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("bool | None | Unset", data)
 
 
 @_attrs_define(repr=False)
@@ -201,17 +146,12 @@ class PluginSchemaView:
         else:
             restart_required_default = self.restart_required_default
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "name": name,
-                "schema": schema,
-                "schema_error": schema_error,
-                "trust": trust,
-                "source": source,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["name"] = name
+        field_dict["schema"] = schema
+        field_dict["schema_error"] = schema_error
+        field_dict["trust"] = trust
+        field_dict["source"] = source
         if configuration is not UNSET:
             field_dict["configuration"] = configuration
         if version is not UNSET:
@@ -236,7 +176,7 @@ class PluginSchemaView:
 
         schema = d.pop("schema")
 
-        schema_error = _parse_schema_error(d.pop("schema_error"))
+        schema_error = cast("None | str", d.pop("schema_error"))
 
         trust = d.pop("trust")
 
@@ -244,17 +184,17 @@ class PluginSchemaView:
 
         configuration = _parse_configuration(d.pop("configuration", UNSET))
 
-        version = _parse_version(d.pop("version", UNSET))
+        version = cast("None | str | Unset", d.pop("version", UNSET))
 
-        file = _parse_file(d.pop("file", UNSET))
+        file = cast("None | str | Unset", d.pop("file", UNSET))
 
-        archive_sha256 = _parse_archive_sha256(d.pop("archive_sha256", UNSET))
+        archive_sha256 = cast("None | str | Unset", d.pop("archive_sha256", UNSET))
 
-        schema_state = _parse_schema_state(d.pop("schema_state", UNSET))
+        schema_state = cast("None | str | Unset", d.pop("schema_state", UNSET))
 
-        kind = _parse_kind(d.pop("kind", UNSET))
+        kind = cast("None | str | Unset", d.pop("kind", UNSET))
 
-        restart_required_default = _parse_restart_required_default(d.pop("restart_required_default", UNSET))
+        restart_required_default = cast("bool | None | Unset", d.pop("restart_required_default", UNSET))
 
         if cls is PluginSchemaView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -290,7 +230,8 @@ class PluginSchemaView:
                 restart_required_default=restart_required_default,
             )
 
-        plugin_schema_view.additional_properties = d
+        if d or cls is not PluginSchemaView:
+            plugin_schema_view.additional_properties = d
         return plugin_schema_view
 
     @property

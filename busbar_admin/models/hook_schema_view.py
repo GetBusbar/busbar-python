@@ -28,14 +28,9 @@ class HookSchemaView:
 
         schema = self.schema
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "name": name,
-                "schema": schema,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["name"] = name
+        field_dict["schema"] = schema
 
         return field_dict
 
@@ -60,7 +55,8 @@ class HookSchemaView:
                 schema=schema,
             )
 
-        hook_schema_view.additional_properties = d
+        if d or cls is not HookSchemaView:
+            hook_schema_view.additional_properties = d
         return hook_schema_view
 
     @property

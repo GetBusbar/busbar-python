@@ -9,12 +9,6 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="McpCapabilityView")
 
 
-def _parse_approved_digest(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 @_attrs_define(repr=False)
 class McpCapabilityView:
     """ONE CAPABILITY'S STANDING STATUS, the three-way answer a trust view has to render.
@@ -44,23 +38,17 @@ class McpCapabilityView:
 
         tool = self.tool
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "approved_digest": approved_digest,
-                "status": status,
-                "tool": tool,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["approved_digest"] = approved_digest
+        field_dict["status"] = status
+        field_dict["tool"] = tool
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-
-        approved_digest = _parse_approved_digest(d.pop("approved_digest"))
+        approved_digest = cast("None | str", d.pop("approved_digest"))
 
         status = d.pop("status")
 
@@ -82,7 +70,8 @@ class McpCapabilityView:
                 tool=tool,
             )
 
-        mcp_capability_view.additional_properties = d
+        if d or cls is not McpCapabilityView:
+            mcp_capability_view.additional_properties = d
         return mcp_capability_view
 
     @property

@@ -13,12 +13,6 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="ConfigVersionPageView")
 
 
-def _parse_next_cursor(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 @_attrs_define(repr=False)
 class ConfigVersionPageView:
     """`GET /config/versions`: the cursor-paginated version-history envelope (`{items, next_cursor}`).
@@ -41,14 +35,9 @@ class ConfigVersionPageView:
         next_cursor: None | str
         next_cursor = self.next_cursor
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "items": items,
-                "next_cursor": next_cursor,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["items"] = items
+        field_dict["next_cursor"] = next_cursor
 
         return field_dict
 
@@ -62,7 +51,7 @@ class ConfigVersionPageView:
 
             items.append(items_item)
 
-        next_cursor = _parse_next_cursor(d.pop("next_cursor"))
+        next_cursor = cast("None | str", d.pop("next_cursor"))
 
         if cls is ConfigVersionPageView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -78,7 +67,8 @@ class ConfigVersionPageView:
                 next_cursor=next_cursor,
             )
 
-        config_version_page_view.additional_properties = d
+        if d or cls is not ConfigVersionPageView:
+            config_version_page_view.additional_properties = d
         return config_version_page_view
 
     @property

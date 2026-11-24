@@ -41,11 +41,10 @@ def _get_kwargs(
 
 def _parse_response_200(data: object) -> AdjustmentActionView | AdjustView:
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        componentsschemas_adjustment_response_type_0 = AdjustView.from_dict(data)
+        if isinstance(data, dict):
+            componentsschemas_adjustment_response_type_0 = AdjustView.from_dict(data)
 
-        return componentsschemas_adjustment_response_type_0
+            return componentsschemas_adjustment_response_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     if not isinstance(data, dict):
@@ -58,19 +57,17 @@ def _parse_response_200(data: object) -> AdjustmentActionView | AdjustView:
 
 def _parse_response_400(data: object) -> AdjustmentActionInFlightError | AdjustmentActionView | Error:
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        response_400_type_0 = Error.from_dict(data)
+        if isinstance(data, dict):
+            response_400_type_0 = Error.from_dict(data)
 
-        return response_400_type_0
+            return response_400_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        response_400_type_1 = AdjustmentActionView.from_dict(data)
+        if isinstance(data, dict):
+            response_400_type_1 = AdjustmentActionView.from_dict(data)
 
-        return response_400_type_1
+            return response_400_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     if not isinstance(data, dict):
@@ -83,19 +80,17 @@ def _parse_response_400(data: object) -> AdjustmentActionInFlightError | Adjustm
 
 def _parse_response_409(data: object) -> AdjustmentActionInFlightError | AdjustmentActionView | Error:
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        response_409_type_0 = Error.from_dict(data)
+        if isinstance(data, dict):
+            response_409_type_0 = Error.from_dict(data)
 
-        return response_409_type_0
+            return response_409_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        response_409_type_1 = AdjustmentActionView.from_dict(data)
+        if isinstance(data, dict):
+            response_409_type_1 = AdjustmentActionView.from_dict(data)
 
-        return response_409_type_1
+            return response_409_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     if not isinstance(data, dict):
@@ -108,19 +103,17 @@ def _parse_response_409(data: object) -> AdjustmentActionInFlightError | Adjustm
 
 def _parse_response_503(data: object) -> AdjustmentActionInFlightError | AdjustmentActionView | Error:
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        response_503_type_0 = Error.from_dict(data)
+        if isinstance(data, dict):
+            response_503_type_0 = Error.from_dict(data)
 
-        return response_503_type_0
+            return response_503_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        response_503_type_1 = AdjustmentActionView.from_dict(data)
+        if isinstance(data, dict):
+            response_503_type_1 = AdjustmentActionView.from_dict(data)
 
-        return response_503_type_1
+            return response_503_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     if not isinstance(data, dict):

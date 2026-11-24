@@ -38,15 +38,10 @@ class LedgerResidual:
 
         amount = self.amount
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "accounted": accounted,
-                "drawn": drawn,
-                "amount": amount,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["accounted"] = accounted
+        field_dict["drawn"] = drawn
+        field_dict["amount"] = amount
 
         return field_dict
 
@@ -75,7 +70,8 @@ class LedgerResidual:
                 amount=amount,
             )
 
-        ledger_residual.additional_properties = d
+        if d or cls is not LedgerResidual:
+            ledger_residual.additional_properties = d
         return ledger_residual
 
     @property

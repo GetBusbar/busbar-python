@@ -42,14 +42,9 @@ class LedgerTotals:
             refused_item = refused_item_data.to_dict()
             refused.append(refused_item)
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "rows": rows,
-                "refused": refused,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["rows"] = rows
+        field_dict["refused"] = refused
 
         return field_dict
 
@@ -84,7 +79,8 @@ class LedgerTotals:
                 refused=refused,
             )
 
-        ledger_totals.additional_properties = d
+        if d or cls is not LedgerTotals:
+            ledger_totals.additional_properties = d
         return ledger_totals
 
     @property

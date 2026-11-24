@@ -29,14 +29,9 @@ class ErrorError:
 
         message = self.message
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "code": code,
-                "message": message,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["code"] = code
+        field_dict["message"] = message
 
         return field_dict
 
@@ -61,7 +56,8 @@ class ErrorError:
                 message=message,
             )
 
-        error_error.additional_properties = d
+        if d or cls is not ErrorError:
+            error_error.additional_properties = d
         return error_error
 
     @property

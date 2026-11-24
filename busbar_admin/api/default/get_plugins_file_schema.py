@@ -20,16 +20,14 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-
     json_source: str | Unset = UNSET
     if not isinstance(source, Unset):
         json_source = source.value
 
-    params["source"] = json_source
-
-    params["expected_archive_sha256"] = expected_archive_sha256
-
-    params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
+    if json_source is not UNSET and json_source is not None:
+        params["source"] = json_source
+    if expected_archive_sha256 is not UNSET and expected_archive_sha256 is not None:
+        params["expected_archive_sha256"] = expected_archive_sha256
 
     _kwargs: dict[str, Any] = {
         "method": "get",

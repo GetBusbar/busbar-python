@@ -27,14 +27,9 @@ class UsageWindow:
 
         end = self.end
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "start": start,
-                "end": end,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["start"] = start
+        field_dict["end"] = end
 
         return field_dict
 
@@ -59,7 +54,8 @@ class UsageWindow:
                 end=end,
             )
 
-        usage_window.additional_properties = d
+        if d or cls is not UsageWindow:
+            usage_window.additional_properties = d
         return usage_window
 
     @property

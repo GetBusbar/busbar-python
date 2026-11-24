@@ -13,38 +13,6 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="LimitView")
 
 
-def _parse_per(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_pool(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_on_exhaust(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_downgrade_to(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
 @_attrs_define(repr=False)
 class LimitView:
     """One limit inside a `GroupView`: an explicit `{ metric, amount, per, pool }` projection of a
@@ -118,14 +86,9 @@ class LimitView:
         if not isinstance(self.on_exhaustion, Unset):
             on_exhaustion = self.on_exhaustion.value
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "metric": metric,
-                "amount": amount,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["metric"] = metric
+        field_dict["amount"] = amount
         if per is not UNSET:
             field_dict["per"] = per
         if pool is not UNSET:
@@ -148,13 +111,13 @@ class LimitView:
 
         amount = d.pop("amount")
 
-        per = _parse_per(d.pop("per", UNSET))
+        per = cast("None | str | Unset", d.pop("per", UNSET))
 
-        pool = _parse_pool(d.pop("pool", UNSET))
+        pool = cast("None | str | Unset", d.pop("pool", UNSET))
 
-        on_exhaust = _parse_on_exhaust(d.pop("on_exhaust", UNSET))
+        on_exhaust = cast("None | str | Unset", d.pop("on_exhaust", UNSET))
 
-        downgrade_to = _parse_downgrade_to(d.pop("downgrade_to", UNSET))
+        downgrade_to = cast("None | str | Unset", d.pop("downgrade_to", UNSET))
 
         _admission = d.pop("admission", UNSET)
         admission: LimitViewAdmission | Unset
@@ -196,7 +159,8 @@ class LimitView:
                 on_exhaustion=on_exhaustion,
             )
 
-        limit_view.additional_properties = d
+        if d or cls is not LimitView:
+            limit_view.additional_properties = d
         return limit_view
 
     @property

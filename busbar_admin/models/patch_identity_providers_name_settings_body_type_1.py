@@ -39,13 +39,8 @@ class PatchIdentityProvidersNameSettingsBodyType1:
         if not isinstance(self.settings, Unset):
             settings = self.settings.to_dict()
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "edit": edit,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["edit"] = edit
         if settings is not UNSET:
             field_dict["settings"] = settings
 
@@ -77,7 +72,8 @@ class PatchIdentityProvidersNameSettingsBodyType1:
                 settings=settings,
             )
 
-        patch_identity_providers_name_settings_body_type_1.additional_properties = d
+        if d or cls is not PatchIdentityProvidersNameSettingsBodyType1:
+            patch_identity_providers_name_settings_body_type_1.additional_properties = d
         return patch_identity_providers_name_settings_body_type_1
 
     @property

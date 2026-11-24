@@ -15,112 +15,19 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="PluginView")
 
 
-def _parse_active(data: object) -> bool | None:
-    if data is None:
-        return data
-    return cast("bool | None", data)
-
-
-def _parse_target(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
-def _parse_file(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_archive_sha256(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_version(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_publisher(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_interface_version(data: object) -> int | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("int | None | Unset", data)
-
-
-def _parse_trust(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_valid(data: object) -> bool | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("bool | None | Unset", data)
-
-
-def _parse_error(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_schema_url(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
 def _parse_configuration(data: object) -> None | PluginConfiguration | Unset:
     if data is None:
         return data
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        configuration_type_0 = PluginConfiguration.from_dict(data)
+        if isinstance(data, dict):
+            configuration_type_0 = PluginConfiguration.from_dict(data)
 
-        return configuration_type_0
+            return configuration_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for configuration")
-
-
-def _parse_schema_error(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
 
 
 @_attrs_define(repr=False)
@@ -289,18 +196,13 @@ class PluginView:
         else:
             schema_error = self.schema_error
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "name": name,
-                "type": type_,
-                "loader": loader,
-                "active": active,
-                "target": target,
-                "has_schema": has_schema,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["name"] = name
+        field_dict["type"] = type_
+        field_dict["loader"] = loader
+        field_dict["active"] = active
+        field_dict["target"] = target
+        field_dict["has_schema"] = has_schema
         if file is not UNSET:
             field_dict["file"] = file
         if archive_sha256 is not UNSET:
@@ -335,33 +237,33 @@ class PluginView:
 
         loader = d.pop("loader")
 
-        active = _parse_active(d.pop("active"))
+        active = cast("bool | None", d.pop("active"))
 
-        target = _parse_target(d.pop("target"))
+        target = cast("None | str", d.pop("target"))
 
         has_schema = d.pop("has_schema")
 
-        file = _parse_file(d.pop("file", UNSET))
+        file = cast("None | str | Unset", d.pop("file", UNSET))
 
-        archive_sha256 = _parse_archive_sha256(d.pop("archive_sha256", UNSET))
+        archive_sha256 = cast("None | str | Unset", d.pop("archive_sha256", UNSET))
 
-        version = _parse_version(d.pop("version", UNSET))
+        version = cast("None | str | Unset", d.pop("version", UNSET))
 
-        publisher = _parse_publisher(d.pop("publisher", UNSET))
+        publisher = cast("None | str | Unset", d.pop("publisher", UNSET))
 
-        interface_version = _parse_interface_version(d.pop("interface_version", UNSET))
+        interface_version = cast("int | None | Unset", d.pop("interface_version", UNSET))
 
-        trust = _parse_trust(d.pop("trust", UNSET))
+        trust = cast("None | str | Unset", d.pop("trust", UNSET))
 
-        valid = _parse_valid(d.pop("valid", UNSET))
+        valid = cast("bool | None | Unset", d.pop("valid", UNSET))
 
-        error = _parse_error(d.pop("error", UNSET))
+        error = cast("None | str | Unset", d.pop("error", UNSET))
 
-        schema_url = _parse_schema_url(d.pop("schema_url", UNSET))
+        schema_url = cast("None | str | Unset", d.pop("schema_url", UNSET))
 
         configuration = _parse_configuration(d.pop("configuration", UNSET))
 
-        schema_error = _parse_schema_error(d.pop("schema_error", UNSET))
+        schema_error = cast("None | str | Unset", d.pop("schema_error", UNSET))
 
         if cls is PluginView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -407,7 +309,8 @@ class PluginView:
                 schema_error=schema_error,
             )
 
-        plugin_view.additional_properties = d
+        if d or cls is not PluginView:
+            plugin_view.additional_properties = d
         return plugin_view
 
     @property

@@ -32,14 +32,9 @@ class PostHooksBody:
 
         config = self.config.to_dict()
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "name": name,
-                "config": config,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["name"] = name
+        field_dict["config"] = config
 
         return field_dict
 
@@ -64,7 +59,8 @@ class PostHooksBody:
                 config=config,
             )
 
-        post_hooks_body.additional_properties = d
+        if d or cls is not PostHooksBody:
+            post_hooks_body.additional_properties = d
         return post_hooks_body
 
     @property

@@ -37,14 +37,9 @@ class PluginReloadView:
 
         note = self.note
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "plugins": plugins,
-                "note": note,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["plugins"] = plugins
+        field_dict["note"] = note
 
         return field_dict
 
@@ -74,7 +69,8 @@ class PluginReloadView:
                 note=note,
             )
 
-        plugin_reload_view.additional_properties = d
+        if d or cls is not PluginReloadView:
+            plugin_reload_view.additional_properties = d
         return plugin_reload_view
 
     @property

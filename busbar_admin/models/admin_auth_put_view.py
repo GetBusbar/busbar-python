@@ -40,17 +40,12 @@ class AdminAuthPutView:
 
         note = self.note
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "configured": configured,
-                "modules": modules,
-                "applied": applied,
-                "config_version": config_version,
-                "note": note,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["configured"] = configured
+        field_dict["modules"] = modules
+        field_dict["applied"] = applied
+        field_dict["config_version"] = config_version
+        field_dict["note"] = note
 
         return field_dict
 
@@ -87,7 +82,8 @@ class AdminAuthPutView:
                 note=note,
             )
 
-        admin_auth_put_view.additional_properties = d
+        if d or cls is not AdminAuthPutView:
+            admin_auth_put_view.additional_properties = d
         return admin_auth_put_view
 
     @property

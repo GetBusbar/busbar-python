@@ -34,59 +34,52 @@ def _parse_limits_item(
     | ConfigInputLimitType7
 ):
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        componentsschemas_config_input_limit_type_0 = ConfigInputLimitType0.from_dict(data)
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_0 = ConfigInputLimitType0.from_dict(data)
 
-        return componentsschemas_config_input_limit_type_0
+            return componentsschemas_config_input_limit_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        componentsschemas_config_input_limit_type_1 = ConfigInputLimitType1.from_dict(data)
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_1 = ConfigInputLimitType1.from_dict(data)
 
-        return componentsschemas_config_input_limit_type_1
+            return componentsschemas_config_input_limit_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        componentsschemas_config_input_limit_type_2 = ConfigInputLimitType2.from_dict(data)
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_2 = ConfigInputLimitType2.from_dict(data)
 
-        return componentsschemas_config_input_limit_type_2
+            return componentsschemas_config_input_limit_type_2
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        componentsschemas_config_input_limit_type_3 = ConfigInputLimitType3.from_dict(data)
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_3 = ConfigInputLimitType3.from_dict(data)
 
-        return componentsschemas_config_input_limit_type_3
+            return componentsschemas_config_input_limit_type_3
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        componentsschemas_config_input_limit_type_4 = ConfigInputLimitType4.from_dict(data)
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_4 = ConfigInputLimitType4.from_dict(data)
 
-        return componentsschemas_config_input_limit_type_4
+            return componentsschemas_config_input_limit_type_4
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        componentsschemas_config_input_limit_type_5 = ConfigInputLimitType5.from_dict(data)
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_5 = ConfigInputLimitType5.from_dict(data)
 
-        return componentsschemas_config_input_limit_type_5
+            return componentsschemas_config_input_limit_type_5
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        componentsschemas_config_input_limit_type_6 = ConfigInputLimitType6.from_dict(data)
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_6 = ConfigInputLimitType6.from_dict(data)
 
-        return componentsschemas_config_input_limit_type_6
+            return componentsschemas_config_input_limit_type_6
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     if not isinstance(data, dict):
@@ -145,8 +138,6 @@ class ConfigInputChildDefault:
                 limits.append(limits_item)
 
         field_dict: dict[str, Any] = {}
-
-        field_dict.update({})
         if limits is not UNSET:
             field_dict["limits"] = limits
 

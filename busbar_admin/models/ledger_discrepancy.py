@@ -52,19 +52,14 @@ class LedgerDiscrepancy:
 
         legacy_billable_requests = self.legacy_billable_requests
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "bucket": bucket,
-                "day": day,
-                "lane": lane,
-                "provider": provider,
-                "residual": residual,
-                "ledger_fee_count": ledger_fee_count,
-                "legacy_billable_requests": legacy_billable_requests,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["bucket"] = bucket
+        field_dict["day"] = day
+        field_dict["lane"] = lane
+        field_dict["provider"] = provider
+        field_dict["residual"] = residual
+        field_dict["ledger_fee_count"] = ledger_fee_count
+        field_dict["legacy_billable_requests"] = legacy_billable_requests
 
         return field_dict
 
@@ -109,7 +104,8 @@ class LedgerDiscrepancy:
                 legacy_billable_requests=legacy_billable_requests,
             )
 
-        ledger_discrepancy.additional_properties = d
+        if d or cls is not LedgerDiscrepancy:
+            ledger_discrepancy.additional_properties = d
         return ledger_discrepancy
 
     @property

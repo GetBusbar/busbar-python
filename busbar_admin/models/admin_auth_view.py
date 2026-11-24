@@ -32,14 +32,9 @@ class AdminAuthView:
 
         modules = self.modules
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "configured": configured,
-                "modules": modules,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["configured"] = configured
+        field_dict["modules"] = modules
 
         return field_dict
 
@@ -64,7 +59,8 @@ class AdminAuthView:
                 modules=modules,
             )
 
-        admin_auth_view.additional_properties = d
+        if d or cls is not AdminAuthView:
+            admin_auth_view.additional_properties = d
         return admin_auth_view
 
     @property

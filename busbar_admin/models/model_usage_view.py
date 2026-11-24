@@ -70,20 +70,15 @@ class ModelUsageView:
         if not isinstance(self.classes, Unset):
             classes = self.classes.to_dict()
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "model": model,
-                "provider": provider,
-                "tokens_input": tokens_input,
-                "tokens_output": tokens_output,
-                "tokens_cache_read": tokens_cache_read,
-                "tokens_cache_creation": tokens_cache_creation,
-                "requests": requests,
-                "spend_micros": spend_micros,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["model"] = model
+        field_dict["provider"] = provider
+        field_dict["tokens_input"] = tokens_input
+        field_dict["tokens_output"] = tokens_output
+        field_dict["tokens_cache_read"] = tokens_cache_read
+        field_dict["tokens_cache_creation"] = tokens_cache_creation
+        field_dict["requests"] = requests
+        field_dict["spend_micros"] = spend_micros
         if classes is not UNSET:
             field_dict["classes"] = classes
 
@@ -143,7 +138,8 @@ class ModelUsageView:
                 classes=classes,
             )
 
-        model_usage_view.additional_properties = d
+        if d or cls is not ModelUsageView:
+            model_usage_view.additional_properties = d
         return model_usage_view
 
     @property

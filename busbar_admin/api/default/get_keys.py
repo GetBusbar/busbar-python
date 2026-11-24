@@ -21,20 +21,18 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-
-    params["enabled"] = enabled
-
-    params["prefix"] = prefix
-
-    params["group"] = group
-
-    params["limit"] = limit
-
-    params["cursor"] = cursor
-
-    params["include"] = include
-
-    params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
+    if enabled is not UNSET and enabled is not None:
+        params["enabled"] = enabled
+    if prefix is not UNSET and prefix is not None:
+        params["prefix"] = prefix
+    if group is not UNSET and group is not None:
+        params["group"] = group
+    if limit is not UNSET and limit is not None:
+        params["limit"] = limit
+    if cursor is not UNSET and cursor is not None:
+        params["cursor"] = cursor
+    if include is not UNSET and include is not None:
+        params["include"] = include
 
     _kwargs: dict[str, Any] = {
         "method": "get",

@@ -27,14 +27,9 @@ class PlaneFactsServed:
 
         name = self.name
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "op": op,
-                "name": name,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["op"] = op
+        field_dict["name"] = name
 
         return field_dict
 
@@ -59,7 +54,8 @@ class PlaneFactsServed:
                 name=name,
             )
 
-        plane_facts_served.additional_properties = d
+        if d or cls is not PlaneFactsServed:
+            plane_facts_served.additional_properties = d
         return plane_facts_served
 
     @property

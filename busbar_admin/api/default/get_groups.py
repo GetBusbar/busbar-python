@@ -17,12 +17,10 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-
-    params["limit"] = limit
-
-    params["cursor"] = cursor
-
-    params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
+    if limit is not UNSET and limit is not None:
+        params["limit"] = limit
+    if cursor is not UNSET and cursor is not None:
+        params["cursor"] = cursor
 
     _kwargs: dict[str, Any] = {
         "method": "get",

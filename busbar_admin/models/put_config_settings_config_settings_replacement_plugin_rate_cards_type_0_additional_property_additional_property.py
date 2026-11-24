@@ -11,10 +11,6 @@ T = TypeVar(
 )
 
 
-def _parse_additional_property(data: object) -> int | str:
-    return cast("int | str", data)
-
-
 @_attrs_define(repr=False)
 class PutConfigSettingsConfigSettingsReplacementPluginRateCardsType0AdditionalPropertyAdditionalProperty:
     additional_properties: dict[str, int | str] = _attrs_field(init=False, factory=dict)
@@ -34,7 +30,7 @@ class PutConfigSettingsConfigSettingsReplacementPluginRateCardsType0AdditionalPr
 
         additional_properties = {}
         for prop_name, prop_dict in d.items():
-            additional_property = _parse_additional_property(prop_dict)
+            additional_property = cast("int | str", prop_dict)
 
             additional_properties[prop_name] = additional_property
 

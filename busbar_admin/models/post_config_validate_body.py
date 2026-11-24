@@ -38,13 +38,9 @@ class PostConfigValidateBody:
         if not isinstance(self.providers, Unset):
             providers = self.providers.to_dict()
 
-        field_dict: dict[str, Any] = {}
-
-        field_dict.update(
-            {
-                "config": config,
-            }
-        )
+        field_dict: dict[str, Any] = {
+            "config": config,
+        }
         if providers is not UNSET:
             field_dict["providers"] = providers
 

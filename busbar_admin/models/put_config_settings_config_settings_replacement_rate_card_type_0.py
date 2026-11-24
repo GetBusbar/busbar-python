@@ -19,13 +19,12 @@ def _parse_additional_property(
     data: object,
 ) -> list[Any] | PutConfigSettingsConfigSettingsReplacementRateCardType0AdditionalPropertyType0:
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        additional_property_type_0 = (
-            PutConfigSettingsConfigSettingsReplacementRateCardType0AdditionalPropertyType0.from_dict(data)
-        )
+        if isinstance(data, dict):
+            additional_property_type_0 = (
+                PutConfigSettingsConfigSettingsReplacementRateCardType0AdditionalPropertyType0.from_dict(data)
+            )
 
-        return additional_property_type_0
+            return additional_property_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     if not isinstance(data, list):

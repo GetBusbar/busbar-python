@@ -11,22 +11,6 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="PlaneRecordWriteReq")
 
 
-def _parse_parent(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_terminal(data: object) -> bool | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("bool | None | Unset", data)
-
-
 @_attrs_define(repr=False)
 class PlaneRecordWriteReq:
     """`POST /plane-record-write`: one plane record, upserted by `(kind, id)`.
@@ -69,16 +53,11 @@ class PlaneRecordWriteReq:
         else:
             terminal = self.terminal
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "plane": plane,
-                "kind": kind,
-                "id": id,
-                "body": body,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["plane"] = plane
+        field_dict["kind"] = kind
+        field_dict["id"] = id
+        field_dict["body"] = body
         if parent is not UNSET:
             field_dict["parent"] = parent
         if terminal is not UNSET:
@@ -97,9 +76,9 @@ class PlaneRecordWriteReq:
 
         body = d.pop("body")
 
-        parent = _parse_parent(d.pop("parent", UNSET))
+        parent = cast("None | str | Unset", d.pop("parent", UNSET))
 
-        terminal = _parse_terminal(d.pop("terminal", UNSET))
+        terminal = cast("bool | None | Unset", d.pop("terminal", UNSET))
 
         if cls is PlaneRecordWriteReq:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -123,7 +102,8 @@ class PlaneRecordWriteReq:
                 terminal=terminal,
             )
 
-        plane_record_write_req.additional_properties = d
+        if d or cls is not PlaneRecordWriteReq:
+            plane_record_write_req.additional_properties = d
         return plane_record_write_req
 
     @property

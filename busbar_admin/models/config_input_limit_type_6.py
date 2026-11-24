@@ -58,14 +58,10 @@ class ConfigInputLimitType6:
         if not isinstance(self.on_exhaustion, Unset):
             on_exhaustion = self.on_exhaustion.value
 
-        field_dict: dict[str, Any] = {}
-
-        field_dict.update(
-            {
-                "budget": budget,
-                "per": per,
-            }
-        )
+        field_dict: dict[str, Any] = {
+            "budget": budget,
+            "per": per,
+        }
         if pool is not UNSET:
             field_dict["pool"] = pool
         if on_exhaust is not UNSET:

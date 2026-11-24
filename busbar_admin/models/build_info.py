@@ -32,15 +32,10 @@ class BuildInfo:
 
         weighted_floor = self.weighted_floor
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "auth_modules": auth_modules,
-                "hook_plugins": hook_plugins,
-                "weighted_floor": weighted_floor,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["auth_modules"] = auth_modules
+        field_dict["hook_plugins"] = hook_plugins
+        field_dict["weighted_floor"] = weighted_floor
 
         return field_dict
 
@@ -69,7 +64,8 @@ class BuildInfo:
                 weighted_floor=weighted_floor,
             )
 
-        build_info.additional_properties = d
+        if d or cls is not BuildInfo:
+            build_info.additional_properties = d
         return build_info
 
     @property

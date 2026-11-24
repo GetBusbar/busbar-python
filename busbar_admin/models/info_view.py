@@ -14,24 +14,6 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="InfoView")
 
 
-def _parse_uptime_seconds(data: object) -> int | None:
-    if data is None:
-        return data
-    return cast("int | None", data)
-
-
-def _parse_started_at(data: object) -> int | None:
-    if data is None:
-        return data
-    return cast("int | None", data)
-
-
-def _parse_process_boot_nonce(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 @_attrs_define(repr=False)
 class InfoView:
     """The compiled-in plugin catalog + topology + uptime returned by `GET /api/v1/admin/info`. Powers
@@ -91,20 +73,15 @@ class InfoView:
 
         config_version = self.config_version
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "version": version,
-                "build": build,
-                "uptime_seconds": uptime_seconds,
-                "started_at": started_at,
-                "process_boot_nonce": process_boot_nonce,
-                "topology": topology,
-                "config_persistence": config_persistence,
-                "config_version": config_version,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["version"] = version
+        field_dict["build"] = build
+        field_dict["uptime_seconds"] = uptime_seconds
+        field_dict["started_at"] = started_at
+        field_dict["process_boot_nonce"] = process_boot_nonce
+        field_dict["topology"] = topology
+        field_dict["config_persistence"] = config_persistence
+        field_dict["config_version"] = config_version
 
         return field_dict
 
@@ -115,11 +92,11 @@ class InfoView:
 
         build = BuildInfo.from_dict(d.pop("build"))
 
-        uptime_seconds = _parse_uptime_seconds(d.pop("uptime_seconds"))
+        uptime_seconds = cast("int | None", d.pop("uptime_seconds"))
 
-        started_at = _parse_started_at(d.pop("started_at"))
+        started_at = cast("int | None", d.pop("started_at"))
 
-        process_boot_nonce = _parse_process_boot_nonce(d.pop("process_boot_nonce"))
+        process_boot_nonce = cast("None | str", d.pop("process_boot_nonce"))
 
         topology = TopologyInfo.from_dict(d.pop("topology"))
 
@@ -153,7 +130,8 @@ class InfoView:
                 config_version=config_version,
             )
 
-        info_view.additional_properties = d
+        if d or cls is not InfoView:
+            info_view.additional_properties = d
         return info_view
 
     @property

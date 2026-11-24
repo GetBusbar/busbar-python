@@ -45,15 +45,10 @@ class LedgerReconciliation:
             refused_item = refused_item_data.to_dict()
             refused.append(refused_item)
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "holds": holds,
-                "discrepancies": discrepancies,
-                "refused": refused,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["holds"] = holds
+        field_dict["discrepancies"] = discrepancies
+        field_dict["refused"] = refused
 
         return field_dict
 
@@ -92,7 +87,8 @@ class LedgerReconciliation:
                 refused=refused,
             )
 
-        ledger_reconciliation.additional_properties = d
+        if d or cls is not LedgerReconciliation:
+            ledger_reconciliation.additional_properties = d
         return ledger_reconciliation
 
     @property

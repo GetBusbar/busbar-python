@@ -32,14 +32,9 @@ class ClassUsage:
 
         cost = self.cost
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "count": count,
-                "cost": cost,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["count"] = count
+        field_dict["cost"] = cost
 
         return field_dict
 
@@ -64,7 +59,8 @@ class ClassUsage:
                 cost=cost,
             )
 
-        class_usage.additional_properties = d
+        if d or cls is not ClassUsage:
+            class_usage.additional_properties = d
         return class_usage
 
     @property

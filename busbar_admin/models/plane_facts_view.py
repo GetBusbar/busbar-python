@@ -86,25 +86,20 @@ class PlaneFactsView:
 
         record_kinds = self.record_kinds
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "plane": plane,
-                "fallback": fallback,
-                "config_section": config_section,
-                "owned_config_sections": owned_config_sections,
-                "scope_kinds": scope_kinds,
-                "subject_noun": subject_noun,
-                "admin_noun": admin_noun,
-                "audit_kind": audit_kind,
-                "billable_classes": billable_classes,
-                "fee_units": fee_units,
-                "metric_families": metric_families,
-                "served_op_classes": served_op_classes,
-                "record_kinds": record_kinds,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["plane"] = plane
+        field_dict["fallback"] = fallback
+        field_dict["config_section"] = config_section
+        field_dict["owned_config_sections"] = owned_config_sections
+        field_dict["scope_kinds"] = scope_kinds
+        field_dict["subject_noun"] = subject_noun
+        field_dict["admin_noun"] = admin_noun
+        field_dict["audit_kind"] = audit_kind
+        field_dict["billable_classes"] = billable_classes
+        field_dict["fee_units"] = fee_units
+        field_dict["metric_families"] = metric_families
+        field_dict["served_op_classes"] = served_op_classes
+        field_dict["record_kinds"] = record_kinds
 
         return field_dict
 
@@ -188,7 +183,8 @@ class PlaneFactsView:
                 record_kinds=record_kinds,
             )
 
-        plane_facts_view.additional_properties = d
+        if d or cls is not PlaneFactsView:
+            plane_facts_view.additional_properties = d
         return plane_facts_view
 
     @property

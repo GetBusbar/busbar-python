@@ -28,14 +28,9 @@ class HookDesiredStatus:
 
         settings_version = self.settings_version
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "settings_keys": settings_keys,
-                "settings_version": settings_version,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["settings_keys"] = settings_keys
+        field_dict["settings_version"] = settings_version
 
         return field_dict
 
@@ -60,7 +55,8 @@ class HookDesiredStatus:
                 settings_version=settings_version,
             )
 
-        hook_desired_status.additional_properties = d
+        if d or cls is not HookDesiredStatus:
+            hook_desired_status.additional_properties = d
         return hook_desired_status
 
     @property

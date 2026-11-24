@@ -13,27 +13,14 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="AuditChainRecordView")
 
 
-def _parse_signature(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
-def _parse_key_id(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 def _parse_componentsschemas_audit_recipe_value_type_1_item(
     data: object,
 ) -> AuditRecipeElementType1 | str:
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        componentsschemas_audit_recipe_element_type_1 = AuditRecipeElementType1.from_dict(data)
+        if isinstance(data, dict):
+            componentsschemas_audit_recipe_element_type_1 = AuditRecipeElementType1.from_dict(data)
 
-        return componentsschemas_audit_recipe_element_type_1
+            return componentsschemas_audit_recipe_element_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     return cast("AuditRecipeElementType1 | str", data)
@@ -41,18 +28,19 @@ def _parse_componentsschemas_audit_recipe_value_type_1_item(
 
 def _parse_additional_property(data: object) -> list[AuditRecipeElementType1 | str] | str:
     try:
-        if not isinstance(data, list):
-            raise TypeError()
-        componentsschemas_audit_recipe_value_type_1 = []
-        _componentsschemas_audit_recipe_value_type_1 = data
-        for componentsschemas_audit_recipe_value_type_1_item_data in _componentsschemas_audit_recipe_value_type_1:
-            componentsschemas_audit_recipe_value_type_1_item = _parse_componentsschemas_audit_recipe_value_type_1_item(
-                componentsschemas_audit_recipe_value_type_1_item_data
-            )
+        if isinstance(data, list):
+            componentsschemas_audit_recipe_value_type_1 = []
+            _componentsschemas_audit_recipe_value_type_1 = data
+            for componentsschemas_audit_recipe_value_type_1_item_data in _componentsschemas_audit_recipe_value_type_1:
+                componentsschemas_audit_recipe_value_type_1_item = (
+                    _parse_componentsschemas_audit_recipe_value_type_1_item(
+                        componentsschemas_audit_recipe_value_type_1_item_data
+                    )
+                )
 
-            componentsschemas_audit_recipe_value_type_1.append(componentsschemas_audit_recipe_value_type_1_item)
+                componentsschemas_audit_recipe_value_type_1.append(componentsschemas_audit_recipe_value_type_1_item)
 
-        return componentsschemas_audit_recipe_value_type_1
+            return componentsschemas_audit_recipe_value_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     return cast("list[AuditRecipeElementType1 | str] | str", data)
@@ -102,14 +90,9 @@ class AuditChainRecordView:
 
             else:
                 field_dict[prop_name] = prop
-
-        field_dict.update(
-            {
-                "hash": hash_,
-                "signature": signature,
-                "key_id": key_id,
-            }
-        )
+        field_dict["hash"] = hash_
+        field_dict["signature"] = signature
+        field_dict["key_id"] = key_id
 
         return field_dict
 
@@ -118,9 +101,9 @@ class AuditChainRecordView:
         d = dict(src_dict)
         hash_ = d.pop("hash")
 
-        signature = _parse_signature(d.pop("signature"))
+        signature = cast("None | str", d.pop("signature"))
 
-        key_id = _parse_key_id(d.pop("key_id"))
+        key_id = cast("None | str", d.pop("key_id"))
 
         if cls is AuditChainRecordView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

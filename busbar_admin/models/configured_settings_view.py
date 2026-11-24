@@ -38,16 +38,11 @@ class ConfiguredSettingsView:
 
         settings_public = self.settings_public.to_dict()
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "config_version": config_version,
-                "source": source,
-                "state": state,
-                "settings_public": settings_public,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["config_version"] = config_version
+        field_dict["source"] = source
+        field_dict["state"] = state
+        field_dict["settings_public"] = settings_public
 
         return field_dict
 
@@ -80,7 +75,8 @@ class ConfiguredSettingsView:
                 settings_public=settings_public,
             )
 
-        configured_settings_view.additional_properties = d
+        if d or cls is not ConfiguredSettingsView:
+            configured_settings_view.additional_properties = d
         return configured_settings_view
 
     @property

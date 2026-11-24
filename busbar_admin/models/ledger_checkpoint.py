@@ -72,22 +72,17 @@ class LedgerCheckpoint:
             totals_item = totals_item_data.to_dict()
             totals.append(totals_item)
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "checkpoint_seq": checkpoint_seq,
-                "node": node,
-                "wall": wall,
-                "backup_watermark": backup_watermark,
-                "store_seq_high_water": store_seq_high_water,
-                "body_hash": body_hash,
-                "body_hash_verifies": body_hash_verifies,
-                "signed": signed,
-                "heads": heads,
-                "totals": totals,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["checkpoint_seq"] = checkpoint_seq
+        field_dict["node"] = node
+        field_dict["wall"] = wall
+        field_dict["backup_watermark"] = backup_watermark
+        field_dict["store_seq_high_water"] = store_seq_high_water
+        field_dict["body_hash"] = body_hash
+        field_dict["body_hash_verifies"] = body_hash_verifies
+        field_dict["signed"] = signed
+        field_dict["heads"] = heads
+        field_dict["totals"] = totals
 
         return field_dict
 
@@ -154,7 +149,8 @@ class LedgerCheckpoint:
                 totals=totals,
             )
 
-        ledger_checkpoint.additional_properties = d
+        if d or cls is not LedgerCheckpoint:
+            ledger_checkpoint.additional_properties = d
         return ledger_checkpoint
 
     @property

@@ -26,14 +26,9 @@ class AuditRangeGapView:
 
         to = self.to
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "from": from_,
-                "to": to,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["from"] = from_
+        field_dict["to"] = to
 
         return field_dict
 
@@ -58,7 +53,8 @@ class AuditRangeGapView:
                 to=to,
             )
 
-        audit_range_gap_view.additional_properties = d
+        if d or cls is not AuditRangeGapView:
+            audit_range_gap_view.additional_properties = d
         return audit_range_gap_view
 
     @property

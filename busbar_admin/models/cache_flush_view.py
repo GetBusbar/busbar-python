@@ -23,13 +23,8 @@ class CacheFlushView:
     def to_dict(self) -> dict[str, Any]:
         flushed = self.flushed
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "flushed": flushed,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["flushed"] = flushed
 
         return field_dict
 
@@ -42,7 +37,8 @@ class CacheFlushView:
             flushed=flushed,
         )
 
-        cache_flush_view.additional_properties = d
+        if d or cls is not CacheFlushView:
+            cache_flush_view.additional_properties = d
         return cache_flush_view
 
     @property

@@ -25,7 +25,22 @@ def _get_kwargs(
 
     {{ cookie_params(endpoint) | indent(4) }}
 
+{# Flattened query objects can overwrite earlier entries. Filter those after merging. #}
+{% if endpoint.query_parameters | selectattr("json_is_dict") | list %}
     {{ query_params(endpoint) | indent(4) }}
+{% elif endpoint.query_parameters %}
+    params: dict[str, Any] = {}
+    {% for property in endpoint.query_parameters %}
+    {% set destination = property.python_name %}
+    {% import "property_templates/" + property.template as prop_template %}
+    {% if prop_template.transform %}
+    {% set destination = "json_" + property.python_name %}
+    {{ prop_template.transform(property, property.python_name, destination) | indent(4) }}
+    {% endif %}
+    if {{ destination }} is not UNSET and {{ destination }} is not None:
+        params["{{ property.name | in_double_quote_literal }}"] = {{ destination }}
+    {% endfor %}
+{% endif %}
 
     _kwargs: dict[str, Any] = {
         "method": "{{ endpoint.method }}",

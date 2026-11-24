@@ -13,12 +13,6 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="ListView")
 
 
-def _parse_next_cursor(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 @_attrs_define(repr=False)
 class ListView:
     """
@@ -40,14 +34,9 @@ class ListView:
         next_cursor: None | str
         next_cursor = self.next_cursor
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "items": items,
-                "next_cursor": next_cursor,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["items"] = items
+        field_dict["next_cursor"] = next_cursor
 
         return field_dict
 
@@ -61,7 +50,7 @@ class ListView:
 
             items.append(items_item)
 
-        next_cursor = _parse_next_cursor(d.pop("next_cursor"))
+        next_cursor = cast("None | str", d.pop("next_cursor"))
 
         if cls is ListView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -77,7 +66,8 @@ class ListView:
                 next_cursor=next_cursor,
             )
 
-        list_view.additional_properties = d
+        if d or cls is not ListView:
+            list_view.additional_properties = d
         return list_view
 
     @property

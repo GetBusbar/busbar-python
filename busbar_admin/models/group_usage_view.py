@@ -48,16 +48,11 @@ class GroupUsageView:
 
         as_of = self.as_of
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "group": group,
-                "enabled": enabled,
-                "buckets": buckets,
-                "as_of": as_of,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["group"] = group
+        field_dict["enabled"] = enabled
+        field_dict["buckets"] = buckets
+        field_dict["as_of"] = as_of
 
         return field_dict
 
@@ -95,7 +90,8 @@ class GroupUsageView:
                 as_of=as_of,
             )
 
-        group_usage_view.additional_properties = d
+        if d or cls is not GroupUsageView:
+            group_usage_view.additional_properties = d
         return group_usage_view
 
     @property

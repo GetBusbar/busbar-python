@@ -30,13 +30,8 @@ class PluginRollbackReq:
 
         expected_archive_sha256 = self.expected_archive_sha256
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "file": file,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["file"] = file
         if expected_archive_sha256 is not UNSET:
             field_dict["expected_archive_sha256"] = expected_archive_sha256
 
@@ -63,7 +58,8 @@ class PluginRollbackReq:
                 expected_archive_sha256=expected_archive_sha256,
             )
 
-        plugin_rollback_req.additional_properties = d
+        if d or cls is not PluginRollbackReq:
+            plugin_rollback_req.additional_properties = d
         return plugin_rollback_req
 
     @property

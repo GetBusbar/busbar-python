@@ -31,14 +31,10 @@ class ConfigInputLimitType4:
 
         pool = self.pool
 
-        field_dict: dict[str, Any] = {}
-
-        field_dict.update(
-            {
-                "tokens_cache_read": tokens_cache_read,
-                "per": per,
-            }
-        )
+        field_dict: dict[str, Any] = {
+            "tokens_cache_read": tokens_cache_read,
+            "per": per,
+        }
         if pool is not UNSET:
             field_dict["pool"] = pool
 

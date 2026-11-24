@@ -28,13 +28,8 @@ class PutGroupsNameBody:
     def to_dict(self) -> dict[str, Any]:
         config = self.config.to_dict()
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "config": config,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["config"] = config
 
         return field_dict
 
@@ -47,7 +42,8 @@ class PutGroupsNameBody:
             config=config,
         )
 
-        put_groups_name_body.additional_properties = d
+        if d or cls is not PutGroupsNameBody:
+            put_groups_name_body.additional_properties = d
         return put_groups_name_body
 
     @property

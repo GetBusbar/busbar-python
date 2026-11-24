@@ -13,18 +13,6 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="HookHealthView")
 
 
-def _parse_reachable(data: object) -> bool | None:
-    if data is None:
-        return data
-    return cast("bool | None", data)
-
-
-def _parse_detail(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 @_attrs_define(repr=False)
 class HookHealthView:
     """The live health of one hook's transport (`GET /api/v1/admin/hooks/{name}/health`). Checks
@@ -64,16 +52,11 @@ class HookHealthView:
         detail: None | str
         detail = self.detail
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "name": name,
-                "transport": transport,
-                "reachable": reachable,
-                "detail": detail,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["name"] = name
+        field_dict["transport"] = transport
+        field_dict["reachable"] = reachable
+        field_dict["detail"] = detail
 
         return field_dict
 
@@ -84,9 +67,9 @@ class HookHealthView:
 
         transport = HookTransportView.from_dict(d.pop("transport"))
 
-        reachable = _parse_reachable(d.pop("reachable"))
+        reachable = cast("bool | None", d.pop("reachable"))
 
-        detail = _parse_detail(d.pop("detail"))
+        detail = cast("None | str", d.pop("detail"))
 
         if cls is HookHealthView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -106,7 +89,8 @@ class HookHealthView:
                 detail=detail,
             )
 
-        hook_health_view.additional_properties = d
+        if d or cls is not HookHealthView:
+            hook_health_view.additional_properties = d
         return hook_health_view
 
     @property

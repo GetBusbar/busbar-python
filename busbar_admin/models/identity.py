@@ -57,21 +57,16 @@ class Identity:
 
         bins = self.bins
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "plane": plane,
-                "phase": phase,
-                "pool": pool,
-                "ingress_protocol": ingress_protocol,
-                "count": count,
-                "errors": errors,
-                "client_errors": client_errors,
-                "sum_us": sum_us,
-                "bins": bins,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["plane"] = plane
+        field_dict["phase"] = phase
+        field_dict["pool"] = pool
+        field_dict["ingress_protocol"] = ingress_protocol
+        field_dict["count"] = count
+        field_dict["errors"] = errors
+        field_dict["client_errors"] = client_errors
+        field_dict["sum_us"] = sum_us
+        field_dict["bins"] = bins
 
         return field_dict
 
@@ -124,7 +119,8 @@ class Identity:
                 bins=bins,
             )
 
-        identity.additional_properties = d
+        if d or cls is not Identity:
+            identity.additional_properties = d
         return identity
 
     @property

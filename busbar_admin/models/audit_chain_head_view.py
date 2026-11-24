@@ -17,11 +17,10 @@ def _parse_head(data: object) -> AuditChainSignedHead | None:
     if data is None:
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        head_type_0 = AuditChainSignedHead.from_dict(data)
+        if isinstance(data, dict):
+            head_type_0 = AuditChainSignedHead.from_dict(data)
 
-        return head_type_0
+            return head_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for head")
@@ -62,17 +61,12 @@ class AuditChainHeadView:
         else:
             head = self.head
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "recipe": recipe,
-                "signature_domain": signature_domain,
-                "algorithm": algorithm,
-                "next_seq": next_seq,
-                "head": head,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["recipe"] = recipe
+        field_dict["signature_domain"] = signature_domain
+        field_dict["algorithm"] = algorithm
+        field_dict["next_seq"] = next_seq
+        field_dict["head"] = head
 
         return field_dict
 
@@ -109,7 +103,8 @@ class AuditChainHeadView:
                 head=head,
             )
 
-        audit_chain_head_view.additional_properties = d
+        if d or cls is not AuditChainHeadView:
+            audit_chain_head_view.additional_properties = d
         return audit_chain_head_view
 
     @property

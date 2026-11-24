@@ -31,15 +31,10 @@ class TopologyInfo:
 
         providers = self.providers
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "pools": pools,
-                "models": models,
-                "providers": providers,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["pools"] = pools
+        field_dict["models"] = models
+        field_dict["providers"] = providers
 
         return field_dict
 
@@ -68,7 +63,8 @@ class TopologyInfo:
                 providers=providers,
             )
 
-        topology_info.additional_properties = d
+        if d or cls is not TopologyInfo:
+            topology_info.additional_properties = d
         return topology_info
 
     @property

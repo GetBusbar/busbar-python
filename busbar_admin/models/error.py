@@ -26,13 +26,8 @@ class Error:
     def to_dict(self) -> dict[str, Any]:
         error = self.error.to_dict()
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "error": error,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["error"] = error
 
         return field_dict
 
@@ -45,7 +40,8 @@ class Error:
             error=error,
         )
 
-        error.additional_properties = d
+        if d or cls is not Error:
+            error.additional_properties = d
         return error
 
     @property

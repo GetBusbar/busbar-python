@@ -57,19 +57,14 @@ class AdjustView:
 
         retry = self.retry
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "applied": applied,
-                "key": key,
-                "lane": lane,
-                "entry": entry,
-                "card_epoch_ms": card_epoch_ms,
-                "pool": pool,
-                "delta": delta,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["applied"] = applied
+        field_dict["key"] = key
+        field_dict["lane"] = lane
+        field_dict["entry"] = entry
+        field_dict["card_epoch_ms"] = card_epoch_ms
+        field_dict["pool"] = pool
+        field_dict["delta"] = delta
         if retry is not UNSET:
             field_dict["retry"] = retry
 
@@ -122,7 +117,8 @@ class AdjustView:
                 retry=retry,
             )
 
-        adjust_view.additional_properties = d
+        if d or cls is not AdjustView:
+            adjust_view.additional_properties = d
         return adjust_view
 
     @property

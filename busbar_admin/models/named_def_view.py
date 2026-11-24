@@ -11,62 +11,6 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="NamedDefView")
 
 
-def _parse_max_admin_scope(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_token_configured(data: object) -> bool | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("bool | None | Unset", data)
-
-
-def _parse_browser_login_configured(data: object) -> bool | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("bool | None | Unset", data)
-
-
-def _parse_pin_mechanism(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_fingerprint_pinned(data: object) -> bool | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("bool | None | Unset", data)
-
-
-def _parse_reverify_ttl(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_unparseable(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
 @_attrs_define(repr=False)
 class NamedDefView:
     """One definition in a named-definition map: the read shape of the generic named-map CRUD
@@ -193,14 +137,9 @@ class NamedDefView:
         else:
             unparseable = self.unparseable
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "name": name,
-                "settings_keys": settings_keys,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["name"] = name
+        field_dict["settings_keys"] = settings_keys
         if module is not UNSET:
             field_dict["module"] = module
         if max_admin_scope is not UNSET:
@@ -229,19 +168,19 @@ class NamedDefView:
 
         module = d.pop("module", UNSET)
 
-        max_admin_scope = _parse_max_admin_scope(d.pop("max_admin_scope", UNSET))
+        max_admin_scope = cast("None | str | Unset", d.pop("max_admin_scope", UNSET))
 
-        token_configured = _parse_token_configured(d.pop("token_configured", UNSET))
+        token_configured = cast("bool | None | Unset", d.pop("token_configured", UNSET))
 
-        browser_login_configured = _parse_browser_login_configured(d.pop("browser_login_configured", UNSET))
+        browser_login_configured = cast("bool | None | Unset", d.pop("browser_login_configured", UNSET))
 
-        pin_mechanism = _parse_pin_mechanism(d.pop("pin_mechanism", UNSET))
+        pin_mechanism = cast("None | str | Unset", d.pop("pin_mechanism", UNSET))
 
-        fingerprint_pinned = _parse_fingerprint_pinned(d.pop("fingerprint_pinned", UNSET))
+        fingerprint_pinned = cast("bool | None | Unset", d.pop("fingerprint_pinned", UNSET))
 
-        reverify_ttl = _parse_reverify_ttl(d.pop("reverify_ttl", UNSET))
+        reverify_ttl = cast("None | str | Unset", d.pop("reverify_ttl", UNSET))
 
-        unparseable = _parse_unparseable(d.pop("unparseable", UNSET))
+        unparseable = cast("None | str | Unset", d.pop("unparseable", UNSET))
 
         if cls is NamedDefView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -273,7 +212,8 @@ class NamedDefView:
                 unparseable=unparseable,
             )
 
-        named_def_view.additional_properties = d
+        if d or cls is not NamedDefView:
+            named_def_view.additional_properties = d
         return named_def_view
 
     @property

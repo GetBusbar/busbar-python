@@ -18,14 +18,12 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-
-    params["from"] = from_
-
-    params["to"] = to
-
-    params["cursor"] = cursor
-
-    params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
+    if from_ is not UNSET and from_ is not None:
+        params["from"] = from_
+    if to is not UNSET and to is not None:
+        params["to"] = to
+    if cursor is not UNSET and cursor is not None:
+        params["cursor"] = cursor
 
     _kwargs: dict[str, Any] = {
         "method": "get",

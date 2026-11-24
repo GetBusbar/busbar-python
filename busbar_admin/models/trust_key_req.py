@@ -33,13 +33,8 @@ class TrustKeyReq:
 
         expected_digest = self.expected_digest
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "key": key,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["key"] = key
         if expected_digest is not UNSET:
             field_dict["expected_digest"] = expected_digest
 
@@ -66,7 +61,8 @@ class TrustKeyReq:
                 expected_digest=expected_digest,
             )
 
-        trust_key_req.additional_properties = d
+        if d or cls is not TrustKeyReq:
+            trust_key_req.additional_properties = d
         return trust_key_req
 
     @property

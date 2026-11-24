@@ -20,28 +20,13 @@ def _parse_reported(data: object) -> HookReportedStatus | None:
     if data is None:
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        reported_type_0 = HookReportedStatus.from_dict(data)
+        if isinstance(data, dict):
+            reported_type_0 = HookReportedStatus.from_dict(data)
 
-        return reported_type_0
+            return reported_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for reported")
-
-
-def _parse_drift(data: object) -> bool | None:
-    if data is None:
-        return data
-    return cast("bool | None", data)
-
-
-def _parse_note(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
 
 
 @_attrs_define(repr=False)
@@ -120,20 +105,15 @@ class HookStatusView:
         else:
             note = self.note
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "name": name,
-                "desired": desired,
-                "reported": reported,
-                "drift": drift,
-                "drift_keys": drift_keys,
-                "metrics": metrics,
-                "as_of": as_of,
-                "source": source,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["name"] = name
+        field_dict["desired"] = desired
+        field_dict["reported"] = reported
+        field_dict["drift"] = drift
+        field_dict["drift_keys"] = drift_keys
+        field_dict["metrics"] = metrics
+        field_dict["as_of"] = as_of
+        field_dict["source"] = source
         if note is not UNSET:
             field_dict["note"] = note
 
@@ -148,7 +128,7 @@ class HookStatusView:
 
         reported = _parse_reported(d.pop("reported"))
 
-        drift = _parse_drift(d.pop("drift"))
+        drift = cast("bool | None", d.pop("drift"))
 
         drift_keys = cast("list[str]", d.pop("drift_keys"))
 
@@ -158,7 +138,7 @@ class HookStatusView:
 
         source = d.pop("source")
 
-        note = _parse_note(d.pop("note", UNSET))
+        note = cast("None | str | Unset", d.pop("note", UNSET))
 
         if cls is HookStatusView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -188,7 +168,8 @@ class HookStatusView:
                 note=note,
             )
 
-        hook_status_view.additional_properties = d
+        if d or cls is not HookStatusView:
+            hook_status_view.additional_properties = d
         return hook_status_view
 
     @property

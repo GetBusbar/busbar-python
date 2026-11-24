@@ -10,22 +10,6 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="ListRequest")
 
 
-def _parse_limit(data: object) -> int | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("int | None | Unset", data)
-
-
-def _parse_cursor(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
 @_attrs_define(repr=False)
 class ListRequest:
     """The bounded observation request. The cursor belongs only to this surface.
@@ -52,8 +36,6 @@ class ListRequest:
             cursor = self.cursor
 
         field_dict: dict[str, Any] = {}
-
-        field_dict.update({})
         if limit is not UNSET:
             field_dict["limit"] = limit
         if cursor is not UNSET:
@@ -64,10 +46,9 @@ class ListRequest:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
+        limit = cast("int | None | Unset", d.pop("limit", UNSET))
 
-        limit = _parse_limit(d.pop("limit", UNSET))
-
-        cursor = _parse_cursor(d.pop("cursor", UNSET))
+        cursor = cast("None | str | Unset", d.pop("cursor", UNSET))
 
         if d:
             raise ValueError("Unexpected fields for ListRequest")

@@ -28,14 +28,9 @@ class ProviderView:
 
         model_count = self.model_count
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "provider": provider,
-                "model_count": model_count,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["provider"] = provider
+        field_dict["model_count"] = model_count
 
         return field_dict
 
@@ -60,7 +55,8 @@ class ProviderView:
                 model_count=model_count,
             )
 
-        provider_view.additional_properties = d
+        if d or cls is not ProviderView:
+            provider_view.additional_properties = d
         return provider_view
 
     @property

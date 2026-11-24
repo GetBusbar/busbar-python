@@ -43,44 +43,26 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="PutConfigSettingsConfigSettingsReplacement")
 
 
-def _parse_listen(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
 def _parse_tls(data: object) -> list[Any] | None | PutConfigSettingsConfigSettingsReplacementTlsType0 | Unset:
     if data is None:
         return data
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        tls_type_0 = PutConfigSettingsConfigSettingsReplacementTlsType0.from_dict(data)
+        if isinstance(data, dict):
+            tls_type_0 = PutConfigSettingsConfigSettingsReplacementTlsType0.from_dict(data)
 
-        return tls_type_0
+            return tls_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, list):
-            raise TypeError()
-        tls_type_1 = cast("list[Any]", data)
+        if isinstance(data, list):
+            tls_type_1 = cast("list[Any]", data)
 
-        return tls_type_1
+            return tls_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for tls")
-
-
-def _parse_admin_listen(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
 
 
 def _parse_admin_tls(
@@ -91,30 +73,20 @@ def _parse_admin_tls(
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        admin_tls_type_0 = PutConfigSettingsConfigSettingsReplacementAdminTlsType0.from_dict(data)
+        if isinstance(data, dict):
+            admin_tls_type_0 = PutConfigSettingsConfigSettingsReplacementAdminTlsType0.from_dict(data)
 
-        return admin_tls_type_0
+            return admin_tls_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, list):
-            raise TypeError()
-        admin_tls_type_1 = cast("list[Any]", data)
+        if isinstance(data, list):
+            admin_tls_type_1 = cast("list[Any]", data)
 
-        return admin_tls_type_1
+            return admin_tls_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for admin_tls")
-
-
-def _parse_admin_require_mtls(data: object) -> bool | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("bool | None | Unset", data)
 
 
 def _parse_rate_card(data: object) -> None | PutConfigSettingsConfigSettingsReplacementRateCardType0 | Unset:
@@ -123,11 +95,10 @@ def _parse_rate_card(data: object) -> None | PutConfigSettingsConfigSettingsRepl
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        rate_card_type_0 = PutConfigSettingsConfigSettingsReplacementRateCardType0.from_dict(data)
+        if isinstance(data, dict):
+            rate_card_type_0 = PutConfigSettingsConfigSettingsReplacementRateCardType0.from_dict(data)
 
-        return rate_card_type_0
+            return rate_card_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for rate_card")
@@ -141,22 +112,13 @@ def _parse_plugin_rate_cards(
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        plugin_rate_cards_type_0 = PutConfigSettingsConfigSettingsReplacementPluginRateCardsType0.from_dict(data)
+        if isinstance(data, dict):
+            plugin_rate_cards_type_0 = PutConfigSettingsConfigSettingsReplacementPluginRateCardsType0.from_dict(data)
 
-        return plugin_rate_cards_type_0
+            return plugin_rate_cards_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for plugin_rate_cards")
-
-
-def _parse_per_request_fee(data: object) -> int | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("int | None | Unset", data)
 
 
 def _parse_store(
@@ -167,19 +129,17 @@ def _parse_store(
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        store_type_0 = PutConfigSettingsConfigSettingsReplacementStoreType0.from_dict(data)
+        if isinstance(data, dict):
+            store_type_0 = PutConfigSettingsConfigSettingsReplacementStoreType0.from_dict(data)
 
-        return store_type_0
+            return store_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, list):
-            raise TypeError()
-        store_type_1 = cast("list[Any]", data)
+        if isinstance(data, list):
+            store_type_1 = cast("list[Any]", data)
 
-        return store_type_1
+            return store_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for store")
@@ -193,19 +153,17 @@ def _parse_security(
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        security_type_0 = PutConfigSettingsConfigSettingsReplacementSecurityType0.from_dict(data)
+        if isinstance(data, dict):
+            security_type_0 = PutConfigSettingsConfigSettingsReplacementSecurityType0.from_dict(data)
 
-        return security_type_0
+            return security_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, list):
-            raise TypeError()
-        security_type_1 = cast("list[Any]", data)
+        if isinstance(data, list):
+            security_type_1 = cast("list[Any]", data)
 
-        return security_type_1
+            return security_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for security")
@@ -219,19 +177,17 @@ def _parse_limits(
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        limits_type_0 = PutConfigSettingsConfigSettingsReplacementLimitsType0.from_dict(data)
+        if isinstance(data, dict):
+            limits_type_0 = PutConfigSettingsConfigSettingsReplacementLimitsType0.from_dict(data)
 
-        return limits_type_0
+            return limits_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, list):
-            raise TypeError()
-        limits_type_1 = cast("list[Any]", data)
+        if isinstance(data, list):
+            limits_type_1 = cast("list[Any]", data)
 
-        return limits_type_1
+            return limits_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for limits")
@@ -245,19 +201,17 @@ def _parse_advanced(
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        advanced_type_0 = PutConfigSettingsConfigSettingsReplacementAdvancedType0.from_dict(data)
+        if isinstance(data, dict):
+            advanced_type_0 = PutConfigSettingsConfigSettingsReplacementAdvancedType0.from_dict(data)
 
-        return advanced_type_0
+            return advanced_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, list):
-            raise TypeError()
-        advanced_type_1 = cast("list[Any]", data)
+        if isinstance(data, list):
+            advanced_type_1 = cast("list[Any]", data)
 
-        return advanced_type_1
+            return advanced_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for advanced")
@@ -271,19 +225,17 @@ def _parse_health(
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        health_type_0 = PutConfigSettingsConfigSettingsReplacementHealthType0.from_dict(data)
+        if isinstance(data, dict):
+            health_type_0 = PutConfigSettingsConfigSettingsReplacementHealthType0.from_dict(data)
 
-        return health_type_0
+            return health_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, list):
-            raise TypeError()
-        health_type_1 = cast("list[Any]", data)
+        if isinstance(data, list):
+            health_type_1 = cast("list[Any]", data)
 
-        return health_type_1
+            return health_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for health")
@@ -297,19 +249,17 @@ def _parse_routing(
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        routing_type_0 = PutConfigSettingsConfigSettingsReplacementRoutingType0.from_dict(data)
+        if isinstance(data, dict):
+            routing_type_0 = PutConfigSettingsConfigSettingsReplacementRoutingType0.from_dict(data)
 
-        return routing_type_0
+            return routing_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     try:
-        if not isinstance(data, list):
-            raise TypeError()
-        routing_type_1 = cast("list[Any]", data)
+        if isinstance(data, list):
+            routing_type_1 = cast("list[Any]", data)
 
-        return routing_type_1
+            return routing_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for routing")
@@ -496,8 +446,6 @@ class PutConfigSettingsConfigSettingsReplacement:
             routing = self.routing
 
         field_dict: dict[str, Any] = {}
-
-        field_dict.update({})
         if listen is not UNSET:
             field_dict["listen"] = listen
         if tls is not UNSET:
@@ -532,22 +480,21 @@ class PutConfigSettingsConfigSettingsReplacement:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-
-        listen = _parse_listen(d.pop("listen", UNSET))
+        listen = cast("None | str | Unset", d.pop("listen", UNSET))
 
         tls = _parse_tls(d.pop("tls", UNSET))
 
-        admin_listen = _parse_admin_listen(d.pop("admin_listen", UNSET))
+        admin_listen = cast("None | str | Unset", d.pop("admin_listen", UNSET))
 
         admin_tls = _parse_admin_tls(d.pop("admin_tls", UNSET))
 
-        admin_require_mtls = _parse_admin_require_mtls(d.pop("admin_require_mtls", UNSET))
+        admin_require_mtls = cast("bool | None | Unset", d.pop("admin_require_mtls", UNSET))
 
         rate_card = _parse_rate_card(d.pop("rate_card", UNSET))
 
         plugin_rate_cards = _parse_plugin_rate_cards(d.pop("plugin_rate_cards", UNSET))
 
-        per_request_fee = _parse_per_request_fee(d.pop("per_request_fee", UNSET))
+        per_request_fee = cast("int | None | Unset", d.pop("per_request_fee", UNSET))
 
         store = _parse_store(d.pop("store", UNSET))
 

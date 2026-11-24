@@ -16,22 +16,6 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="ConfigSettingsView")
 
 
-def _parse_note(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_desired_revision(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
 @_attrs_define(repr=False)
 class ConfigSettingsView:
     """`GET`/`PUT /config/settings` (1.5.0 full-config coverage): the API-settable single-value config
@@ -143,15 +127,10 @@ class ConfigSettingsView:
         if not isinstance(self.desired_status, Unset):
             desired_status = self.desired_status.value
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "applied": applied,
-                "config_version": config_version,
-                "settings": settings,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["applied"] = applied
+        field_dict["config_version"] = config_version
+        field_dict["settings"] = settings
         if reload_to_apply is not UNSET:
             field_dict["reload_to_apply"] = reload_to_apply
         if note is not UNSET:
@@ -178,7 +157,7 @@ class ConfigSettingsView:
 
         reload_to_apply = cast("list[str]", d.pop("reload_to_apply", UNSET))
 
-        note = _parse_note(d.pop("note", UNSET))
+        note = cast("None | str | Unset", d.pop("note", UNSET))
 
         _configuration = d.pop("configuration", UNSET)
         configuration: ConfigSettingsViewConfiguration | Unset
@@ -189,7 +168,7 @@ class ConfigSettingsView:
 
         settings_source = d.pop("settings_source", UNSET)
 
-        desired_revision = _parse_desired_revision(d.pop("desired_revision", UNSET))
+        desired_revision = cast("None | str | Unset", d.pop("desired_revision", UNSET))
 
         _desired_status = d.pop("desired_status", UNSET)
         desired_status: ConfigSettingsViewDesiredStatus | Unset
@@ -226,7 +205,8 @@ class ConfigSettingsView:
                 desired_status=desired_status,
             )
 
-        config_settings_view.additional_properties = d
+        if d or cls is not ConfigSettingsView:
+            config_settings_view.additional_properties = d
         return config_settings_view
 
     @property

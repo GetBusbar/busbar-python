@@ -52,18 +52,13 @@ class MutationAppliedError:
 
         credential_recoverable = self.credential_recoverable
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "error": error,
-                "effect": effect,
-                "operation": operation,
-                "resource": resource,
-                "recovery": recovery,
-                "credential_recoverable": credential_recoverable,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["error"] = error
+        field_dict["effect"] = effect
+        field_dict["operation"] = operation
+        field_dict["resource"] = resource
+        field_dict["recovery"] = recovery
+        field_dict["credential_recoverable"] = credential_recoverable
 
         return field_dict
 
@@ -108,7 +103,8 @@ class MutationAppliedError:
                 credential_recoverable=credential_recoverable,
             )
 
-        mutation_applied_error.additional_properties = d
+        if d or cls is not MutationAppliedError:
+            mutation_applied_error.additional_properties = d
         return mutation_applied_error
 
     @property

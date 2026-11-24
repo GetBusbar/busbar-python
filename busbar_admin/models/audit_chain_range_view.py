@@ -20,32 +20,13 @@ def _parse_anchor(data: object) -> AuditChainSignedHead | None:
     if data is None:
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        anchor_type_0 = AuditChainSignedHead.from_dict(data)
+        if isinstance(data, dict):
+            anchor_type_0 = AuditChainSignedHead.from_dict(data)
 
-        return anchor_type_0
+            return anchor_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for anchor")
-
-
-def _parse_returned_from(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
-def _parse_returned_to(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
-def _parse_next_cursor(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
 
 
 @_attrs_define(repr=False)
@@ -148,31 +129,26 @@ class AuditChainRangeView:
 
         scan_limit = self.scan_limit
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "recipe": recipe,
-                "signature_domain": signature_domain,
-                "algorithm": algorithm,
-                "from": from_,
-                "to": to,
-                "anchor": anchor,
-                "records": records,
-                "snapshot_to": snapshot_to,
-                "semantics": semantics,
-                "returned_from": returned_from,
-                "returned_to": returned_to,
-                "next_cursor": next_cursor,
-                "truncated": truncated,
-                "complete": complete,
-                "incomplete": incomplete,
-                "gaps": gaps,
-                "retention": retention,
-                "scanned_positions": scanned_positions,
-                "scan_limit": scan_limit,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["recipe"] = recipe
+        field_dict["signature_domain"] = signature_domain
+        field_dict["algorithm"] = algorithm
+        field_dict["from"] = from_
+        field_dict["to"] = to
+        field_dict["anchor"] = anchor
+        field_dict["records"] = records
+        field_dict["snapshot_to"] = snapshot_to
+        field_dict["semantics"] = semantics
+        field_dict["returned_from"] = returned_from
+        field_dict["returned_to"] = returned_to
+        field_dict["next_cursor"] = next_cursor
+        field_dict["truncated"] = truncated
+        field_dict["complete"] = complete
+        field_dict["incomplete"] = incomplete
+        field_dict["gaps"] = gaps
+        field_dict["retention"] = retention
+        field_dict["scanned_positions"] = scanned_positions
+        field_dict["scan_limit"] = scan_limit
 
         return field_dict
 
@@ -202,11 +178,11 @@ class AuditChainRangeView:
 
         semantics = d.pop("semantics")
 
-        returned_from = _parse_returned_from(d.pop("returned_from"))
+        returned_from = cast("None | str", d.pop("returned_from"))
 
-        returned_to = _parse_returned_to(d.pop("returned_to"))
+        returned_to = cast("None | str", d.pop("returned_to"))
 
-        next_cursor = _parse_next_cursor(d.pop("next_cursor"))
+        next_cursor = cast("None | str", d.pop("next_cursor"))
 
         truncated = d.pop("truncated")
 
@@ -275,7 +251,8 @@ class AuditChainRangeView:
                 scan_limit=scan_limit,
             )
 
-        audit_chain_range_view.additional_properties = d
+        if d or cls is not AuditChainRangeView:
+            audit_chain_range_view.additional_properties = d
         return audit_chain_range_view
 
     @property

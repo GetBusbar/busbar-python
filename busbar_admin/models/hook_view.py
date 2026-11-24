@@ -13,12 +13,6 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="HookView")
 
 
-def _parse_on_empty(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 @_attrs_define(repr=False)
 class HookView:
     """A hook definition in the registry read (`GET /api/v1/admin/hooks`, `GET /api/v1/admin/hooks/{name}`): the
@@ -130,28 +124,23 @@ class HookView:
 
         groups = self.groups
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "name": name,
-                "kind": kind,
-                "transport": transport,
-                "prompt": prompt,
-                "user": user,
-                "priority": priority,
-                "on_error": on_error,
-                "on_empty": on_empty,
-                "signals": signals,
-                "timeout_ms": timeout_ms,
-                "settings_keys": settings_keys,
-                "global": global_,
-                "default": default,
-                "phase": phase,
-                "fires_at": fires_at,
-                "groups": groups,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["name"] = name
+        field_dict["kind"] = kind
+        field_dict["transport"] = transport
+        field_dict["prompt"] = prompt
+        field_dict["user"] = user
+        field_dict["priority"] = priority
+        field_dict["on_error"] = on_error
+        field_dict["on_empty"] = on_empty
+        field_dict["signals"] = signals
+        field_dict["timeout_ms"] = timeout_ms
+        field_dict["settings_keys"] = settings_keys
+        field_dict["global"] = global_
+        field_dict["default"] = default
+        field_dict["phase"] = phase
+        field_dict["fires_at"] = fires_at
+        field_dict["groups"] = groups
 
         return field_dict
 
@@ -172,7 +161,7 @@ class HookView:
 
         on_error = d.pop("on_error")
 
-        on_empty = _parse_on_empty(d.pop("on_empty"))
+        on_empty = cast("None | str", d.pop("on_empty"))
 
         signals = cast("list[str]", d.pop("signals"))
 
@@ -232,7 +221,8 @@ class HookView:
                 groups=groups,
             )
 
-        hook_view.additional_properties = d
+        if d or cls is not HookView:
+            hook_view.additional_properties = d
         return hook_view
 
     @property

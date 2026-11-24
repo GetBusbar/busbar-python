@@ -30,14 +30,9 @@ class InspectPluginReq:
 
         tarball_b64 = self.tarball_b64
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "file": file,
-                "tarball_b64": tarball_b64,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["file"] = file
+        field_dict["tarball_b64"] = tarball_b64
 
         return field_dict
 
@@ -62,7 +57,8 @@ class InspectPluginReq:
                 tarball_b64=tarball_b64,
             )
 
-        inspect_plugin_req.additional_properties = d
+        if d or cls is not InspectPluginReq:
+            inspect_plugin_req.additional_properties = d
         return inspect_plugin_req
 
     @property

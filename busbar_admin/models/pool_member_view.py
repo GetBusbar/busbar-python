@@ -27,14 +27,9 @@ class PoolMemberView:
 
         weight = self.weight
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "model": model,
-                "weight": weight,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["model"] = model
+        field_dict["weight"] = weight
 
         return field_dict
 
@@ -59,7 +54,8 @@ class PoolMemberView:
                 weight=weight,
             )
 
-        pool_member_view.additional_properties = d
+        if d or cls is not PoolMemberView:
+            pool_member_view.additional_properties = d
         return pool_member_view
 
     @property

@@ -19,44 +19,13 @@ def _parse_allowed_pools(data: object) -> list[str] | None:
     if data is None:
         return data
     try:
-        if not isinstance(data, list):
-            raise TypeError()
-        allowed_pools_type_0 = cast("list[str]", data)
+        if isinstance(data, list):
+            allowed_pools_type_0 = cast("list[str]", data)
 
-        return allowed_pools_type_0
+            return allowed_pools_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for allowed_pools")
-
-
-def _parse_group(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
-def _parse_token(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_expires_at(data: object) -> int | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("int | None | Unset", data)
-
-
-def _parse_secret(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
 
 
 @_attrs_define(repr=False)
@@ -136,20 +105,15 @@ class RotatedKeyView:
         else:
             secret = self.secret
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "id": id,
-                "name": name,
-                "allowed_pools": allowed_pools,
-                "group": group,
-                "enabled": enabled,
-                "created_at": created_at,
-                "labels": labels,
-                "state": state,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["id"] = id
+        field_dict["name"] = name
+        field_dict["allowed_pools"] = allowed_pools
+        field_dict["group"] = group
+        field_dict["enabled"] = enabled
+        field_dict["created_at"] = created_at
+        field_dict["labels"] = labels
+        field_dict["state"] = state
         if token is not UNSET:
             field_dict["token"] = token
         if expires_at is not UNSET:
@@ -168,7 +132,7 @@ class RotatedKeyView:
 
         allowed_pools = _parse_allowed_pools(d.pop("allowed_pools"))
 
-        group = _parse_group(d.pop("group"))
+        group = cast("None | str", d.pop("group"))
 
         enabled = d.pop("enabled")
 
@@ -178,11 +142,11 @@ class RotatedKeyView:
 
         state = d.pop("state")
 
-        token = _parse_token(d.pop("token", UNSET))
+        token = cast("None | str | Unset", d.pop("token", UNSET))
 
-        expires_at = _parse_expires_at(d.pop("expires_at", UNSET))
+        expires_at = cast("int | None | Unset", d.pop("expires_at", UNSET))
 
-        secret = _parse_secret(d.pop("secret", UNSET))
+        secret = cast("None | str | Unset", d.pop("secret", UNSET))
 
         if cls is RotatedKeyView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -216,7 +180,8 @@ class RotatedKeyView:
                 secret=secret,
             )
 
-        rotated_key_view.additional_properties = d
+        if d or cls is not RotatedKeyView:
+            rotated_key_view.additional_properties = d
         return rotated_key_view
 
     @property

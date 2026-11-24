@@ -17,11 +17,10 @@ def _parse_since(data: object) -> None | VerifySince:
     if data is None:
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        since_type_0 = VerifySince.from_dict(data)
+        if isinstance(data, dict):
+            since_type_0 = VerifySince.from_dict(data)
 
-        return since_type_0
+            return since_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for since")
@@ -74,19 +73,14 @@ class VerifyView:
 
         ok = self.ok
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "checkpoints": checkpoints,
-                "since": since,
-                "book_verified": book_verified,
-                "findings": findings,
-                "identity_holds": identity_holds,
-                "discrepancies": discrepancies,
-                "ok": ok,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["checkpoints"] = checkpoints
+        field_dict["since"] = since
+        field_dict["book_verified"] = book_verified
+        field_dict["findings"] = findings
+        field_dict["identity_holds"] = identity_holds
+        field_dict["discrepancies"] = discrepancies
+        field_dict["ok"] = ok
 
         return field_dict
 
@@ -131,7 +125,8 @@ class VerifyView:
                 ok=ok,
             )
 
-        verify_view.additional_properties = d
+        if d or cls is not VerifyView:
+            verify_view.additional_properties = d
         return verify_view
 
     @property

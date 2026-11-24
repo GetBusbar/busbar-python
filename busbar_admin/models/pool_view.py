@@ -37,14 +37,9 @@ class PoolView:
             members_item = members_item_data.to_dict()
             members.append(members_item)
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "name": name,
-                "members": members,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["name"] = name
+        field_dict["members"] = members
 
         return field_dict
 
@@ -74,7 +69,8 @@ class PoolView:
                 members=members,
             )
 
-        pool_view.additional_properties = d
+        if d or cls is not PoolView:
+            pool_view.additional_properties = d
         return pool_view
 
     @property

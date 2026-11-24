@@ -74,21 +74,16 @@ class AuditEntry:
 
         scheme = self.scheme
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "seq": seq,
-                "ts": ts,
-                "action": action,
-                "resource": resource,
-                "outcome": outcome,
-                "principal": principal,
-                "prev_hash": prev_hash,
-                "hash": hash_,
-                "scheme": scheme,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["seq"] = seq
+        field_dict["ts"] = ts
+        field_dict["action"] = action
+        field_dict["resource"] = resource
+        field_dict["outcome"] = outcome
+        field_dict["principal"] = principal
+        field_dict["prev_hash"] = prev_hash
+        field_dict["hash"] = hash_
+        field_dict["scheme"] = scheme
 
         return field_dict
 
@@ -141,7 +136,8 @@ class AuditEntry:
                 scheme=scheme,
             )
 
-        audit_entry.additional_properties = d
+        if d or cls is not AuditEntry:
+            audit_entry.additional_properties = d
         return audit_entry
 
     @property

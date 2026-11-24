@@ -27,14 +27,9 @@ class PlaneFactsClass:
 
         family = self.family
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "class": class_,
-                "family": family,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["class"] = class_
+        field_dict["family"] = family
 
         return field_dict
 
@@ -59,7 +54,8 @@ class PlaneFactsClass:
                 family=family,
             )
 
-        plane_facts_class.additional_properties = d
+        if d or cls is not PlaneFactsClass:
+            plane_facts_class.additional_properties = d
         return plane_facts_class
 
     @property

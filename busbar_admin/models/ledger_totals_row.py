@@ -54,19 +54,14 @@ class LedgerTotalsRow:
 
         fee_count = self.fee_count
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "bucket": bucket,
-                "day": day,
-                "lane": lane,
-                "provider": provider,
-                "priced_nanos": priced_nanos,
-                "priced_micros": priced_micros,
-                "fee_count": fee_count,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["bucket"] = bucket
+        field_dict["day"] = day
+        field_dict["lane"] = lane
+        field_dict["provider"] = provider
+        field_dict["priced_nanos"] = priced_nanos
+        field_dict["priced_micros"] = priced_micros
+        field_dict["fee_count"] = fee_count
 
         return field_dict
 
@@ -111,7 +106,8 @@ class LedgerTotalsRow:
                 fee_count=fee_count,
             )
 
-        ledger_totals_row.additional_properties = d
+        if d or cls is not LedgerTotalsRow:
+            ledger_totals_row.additional_properties = d
         return ledger_totals_row
 
     @property

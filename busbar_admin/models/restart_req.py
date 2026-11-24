@@ -27,8 +27,6 @@ class RestartReq:
         confirm = self.confirm
 
         field_dict: dict[str, Any] = {}
-
-        field_dict.update({})
         if confirm is not UNSET:
             field_dict["confirm"] = confirm
 

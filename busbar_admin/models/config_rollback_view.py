@@ -28,14 +28,9 @@ class ConfigRollbackView:
 
         config_version = self.config_version
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "restored_version": restored_version,
-                "config_version": config_version,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["restored_version"] = restored_version
+        field_dict["config_version"] = config_version
 
         return field_dict
 
@@ -60,7 +55,8 @@ class ConfigRollbackView:
                 config_version=config_version,
             )
 
-        config_rollback_view.additional_properties = d
+        if d or cls is not ConfigRollbackView:
+            config_rollback_view.additional_properties = d
         return config_rollback_view
 
     @property

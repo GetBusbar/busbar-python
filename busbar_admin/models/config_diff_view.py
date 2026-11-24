@@ -22,11 +22,10 @@ def _parse_global_hooks(data: object) -> ConfigDiffGlobalHooks | None | Unset:
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        global_hooks_type_0 = ConfigDiffGlobalHooks.from_dict(data)
+        if isinstance(data, dict):
+            global_hooks_type_0 = ConfigDiffGlobalHooks.from_dict(data)
 
-        return global_hooks_type_0
+            return global_hooks_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for global_hooks")
@@ -67,15 +66,10 @@ class ConfigDiffView:
         else:
             global_hooks = self.global_hooks
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "from": from_,
-                "to": to,
-                "hooks": hooks,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["from"] = from_
+        field_dict["to"] = to
+        field_dict["hooks"] = hooks
         if global_hooks is not UNSET:
             field_dict["global_hooks"] = global_hooks
 
@@ -110,7 +104,8 @@ class ConfigDiffView:
                 global_hooks=global_hooks,
             )
 
-        config_diff_view.additional_properties = d
+        if d or cls is not ConfigDiffView:
+            config_diff_view.additional_properties = d
         return config_diff_view
 
     @property

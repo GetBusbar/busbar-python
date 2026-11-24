@@ -11,22 +11,6 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="PluginInstallView")
 
 
-def _parse_version(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_publisher(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
 @_attrs_define(repr=False)
 class PluginInstallView:
     """The result of installing a dynamic-library store plugin (`POST /api/v1/admin/plugins`). The
@@ -79,17 +63,12 @@ class PluginInstallView:
         else:
             publisher = self.publisher
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "file": file,
-                "name": name,
-                "interface_version": interface_version,
-                "trust": trust,
-                "note": note,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["file"] = file
+        field_dict["name"] = name
+        field_dict["interface_version"] = interface_version
+        field_dict["trust"] = trust
+        field_dict["note"] = note
         if version is not UNSET:
             field_dict["version"] = version
         if publisher is not UNSET:
@@ -110,9 +89,9 @@ class PluginInstallView:
 
         note = d.pop("note")
 
-        version = _parse_version(d.pop("version", UNSET))
+        version = cast("None | str | Unset", d.pop("version", UNSET))
 
-        publisher = _parse_publisher(d.pop("publisher", UNSET))
+        publisher = cast("None | str | Unset", d.pop("publisher", UNSET))
 
         if cls is PluginInstallView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -138,7 +117,8 @@ class PluginInstallView:
                 publisher=publisher,
             )
 
-        plugin_install_view.additional_properties = d
+        if d or cls is not PluginInstallView:
+            plugin_install_view.additional_properties = d
         return plugin_install_view
 
     @property

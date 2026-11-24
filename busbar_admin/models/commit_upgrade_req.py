@@ -23,13 +23,8 @@ class CommitUpgradeReq:
     def to_dict(self) -> dict[str, Any]:
         version = self.version
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "version": version,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["version"] = version
 
         return field_dict
 
@@ -42,7 +37,8 @@ class CommitUpgradeReq:
             version=version,
         )
 
-        commit_upgrade_req.additional_properties = d
+        if d or cls is not CommitUpgradeReq:
+            commit_upgrade_req.additional_properties = d
         return commit_upgrade_req
 
     @property

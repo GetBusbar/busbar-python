@@ -33,15 +33,10 @@ class SigningKeyRotateView:
 
         message = self.message
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "current_kid": current_kid,
-                "revoke_all": revoke_all,
-                "message": message,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["current_kid"] = current_kid
+        field_dict["revoke_all"] = revoke_all
+        field_dict["message"] = message
 
         return field_dict
 
@@ -70,7 +65,8 @@ class SigningKeyRotateView:
                 message=message,
             )
 
-        signing_key_rotate_view.additional_properties = d
+        if d or cls is not SigningKeyRotateView:
+            signing_key_rotate_view.additional_properties = d
         return signing_key_rotate_view
 
     @property

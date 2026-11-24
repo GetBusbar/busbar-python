@@ -15,12 +15,6 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="KeyUsageView")
 
 
-def _parse_name(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 @_attrs_define(repr=False)
 class KeyUsageView:
     """One key's row of the per-key aggregation: the key id/name (never the secret) + its counts.
@@ -78,20 +72,15 @@ class KeyUsageView:
         if not isinstance(self.classes, Unset):
             classes = self.classes.to_dict()
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "id": id,
-                "name": name,
-                "tokens_input": tokens_input,
-                "tokens_output": tokens_output,
-                "tokens_cache_read": tokens_cache_read,
-                "tokens_cache_creation": tokens_cache_creation,
-                "requests": requests,
-                "spend_micros": spend_micros,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["id"] = id
+        field_dict["name"] = name
+        field_dict["tokens_input"] = tokens_input
+        field_dict["tokens_output"] = tokens_output
+        field_dict["tokens_cache_read"] = tokens_cache_read
+        field_dict["tokens_cache_creation"] = tokens_cache_creation
+        field_dict["requests"] = requests
+        field_dict["spend_micros"] = spend_micros
         if classes is not UNSET:
             field_dict["classes"] = classes
 
@@ -102,7 +91,7 @@ class KeyUsageView:
         d = dict(src_dict)
         id = d.pop("id")
 
-        name = _parse_name(d.pop("name"))
+        name = cast("None | str", d.pop("name"))
 
         tokens_input = d.pop("tokens_input")
 
@@ -151,7 +140,8 @@ class KeyUsageView:
                 classes=classes,
             )
 
-        key_usage_view.additional_properties = d
+        if d or cls is not KeyUsageView:
+            key_usage_view.additional_properties = d
         return key_usage_view
 
     @property

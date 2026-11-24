@@ -13,12 +13,6 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="PageHookView")
 
 
-def _parse_next_cursor(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 @_attrs_define(repr=False)
 class PageHookView:
     """A cursor-paginated list envelope. `items` is this page; `next_cursor` is `Some` when more remain.
@@ -42,14 +36,9 @@ class PageHookView:
         next_cursor: None | str
         next_cursor = self.next_cursor
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "items": items,
-                "next_cursor": next_cursor,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["items"] = items
+        field_dict["next_cursor"] = next_cursor
 
         return field_dict
 
@@ -63,7 +52,7 @@ class PageHookView:
 
             items.append(items_item)
 
-        next_cursor = _parse_next_cursor(d.pop("next_cursor"))
+        next_cursor = cast("None | str", d.pop("next_cursor"))
 
         if cls is PageHookView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -79,7 +68,8 @@ class PageHookView:
                 next_cursor=next_cursor,
             )
 
-        page_hook_view.additional_properties = d
+        if d or cls is not PageHookView:
+            page_hook_view.additional_properties = d
         return page_hook_view
 
     @property

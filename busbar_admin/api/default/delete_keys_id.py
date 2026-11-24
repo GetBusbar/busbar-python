@@ -33,11 +33,10 @@ def _get_kwargs(
 
 def _parse_response_409(data: object) -> Error | MutationAppliedError:
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        response_409_type_0 = Error.from_dict(data)
+        if isinstance(data, dict):
+            response_409_type_0 = Error.from_dict(data)
 
-        return response_409_type_0
+            return response_409_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     if not isinstance(data, dict):

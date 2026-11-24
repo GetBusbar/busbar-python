@@ -14,12 +14,6 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="TelemetryView")
 
 
-def _parse_upper_bounds_ms_item(data: object) -> int | None:
-    if data is None:
-        return data
-    return cast("int | None", data)
-
-
 @_attrs_define(repr=False)
 class TelemetryView:
     """Cumulative metrics for one process generation, bounded to 32 identities and 64 KiB.
@@ -71,20 +65,15 @@ class TelemetryView:
 
         dropped = self.dropped.to_dict()
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "process_boot_nonce": process_boot_nonce,
-                "uptime_since_start_ms": uptime_since_start_ms,
-                "captured_at_unix_ms": captured_at_unix_ms,
-                "upper_bounds_ms": upper_bounds_ms,
-                "identities": identities,
-                "omitted_identities": omitted_identities,
-                "truncated": truncated,
-                "dropped": dropped,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["process_boot_nonce"] = process_boot_nonce
+        field_dict["uptime_since_start_ms"] = uptime_since_start_ms
+        field_dict["captured_at_unix_ms"] = captured_at_unix_ms
+        field_dict["upper_bounds_ms"] = upper_bounds_ms
+        field_dict["identities"] = identities
+        field_dict["omitted_identities"] = omitted_identities
+        field_dict["truncated"] = truncated
+        field_dict["dropped"] = dropped
 
         return field_dict
 
@@ -100,7 +89,7 @@ class TelemetryView:
         upper_bounds_ms = []
         _upper_bounds_ms = d.pop("upper_bounds_ms")
         for upper_bounds_ms_item_data in _upper_bounds_ms:
-            upper_bounds_ms_item = _parse_upper_bounds_ms_item(upper_bounds_ms_item_data)
+            upper_bounds_ms_item = cast("int | None", upper_bounds_ms_item_data)
 
             upper_bounds_ms.append(upper_bounds_ms_item)
 
@@ -143,7 +132,8 @@ class TelemetryView:
                 dropped=dropped,
             )
 
-        telemetry_view.additional_properties = d
+        if d or cls is not TelemetryView:
+            telemetry_view.additional_properties = d
         return telemetry_view
 
     @property

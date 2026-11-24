@@ -48,18 +48,13 @@ class ConfigVersionDetailView:
 
         global_hooks = self.global_hooks
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "version": version,
-                "ts": ts,
-                "principal": principal,
-                "summary": summary,
-                "hooks": hooks,
-                "global_hooks": global_hooks,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["version"] = version
+        field_dict["ts"] = ts
+        field_dict["principal"] = principal
+        field_dict["summary"] = summary
+        field_dict["hooks"] = hooks
+        field_dict["global_hooks"] = global_hooks
 
         return field_dict
 
@@ -100,7 +95,8 @@ class ConfigVersionDetailView:
                 global_hooks=global_hooks,
             )
 
-        config_version_detail_view.additional_properties = d
+        if d or cls is not ConfigVersionDetailView:
+            config_version_detail_view.additional_properties = d
         return config_version_detail_view
 
     @property

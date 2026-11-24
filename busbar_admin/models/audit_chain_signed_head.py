@@ -9,18 +9,6 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="AuditChainSignedHead")
 
 
-def _parse_signature(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
-def _parse_key_id(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 @_attrs_define(repr=False)
 class AuditChainSignedHead:
     """One signed head of the audit record chain.
@@ -53,17 +41,12 @@ class AuditChainSignedHead:
 
         wall = self.wall
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "seq": seq,
-                "hash": hash_,
-                "signature": signature,
-                "key_id": key_id,
-                "wall": wall,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["seq"] = seq
+        field_dict["hash"] = hash_
+        field_dict["signature"] = signature
+        field_dict["key_id"] = key_id
+        field_dict["wall"] = wall
 
         return field_dict
 
@@ -74,9 +57,9 @@ class AuditChainSignedHead:
 
         hash_ = d.pop("hash")
 
-        signature = _parse_signature(d.pop("signature"))
+        signature = cast("None | str", d.pop("signature"))
 
-        key_id = _parse_key_id(d.pop("key_id"))
+        key_id = cast("None | str", d.pop("key_id"))
 
         wall = d.pop("wall")
 
@@ -100,7 +83,8 @@ class AuditChainSignedHead:
                 wall=wall,
             )
 
-        audit_chain_signed_head.additional_properties = d
+        if d or cls is not AuditChainSignedHead:
+            audit_chain_signed_head.additional_properties = d
         return audit_chain_signed_head
 
     @property

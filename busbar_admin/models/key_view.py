@@ -17,20 +17,13 @@ def _parse_allowed_pools(data: object) -> list[str] | None:
     if data is None:
         return data
     try:
-        if not isinstance(data, list):
-            raise TypeError()
-        allowed_pools_type_0 = cast("list[str]", data)
+        if isinstance(data, list):
+            allowed_pools_type_0 = cast("list[str]", data)
 
-        return allowed_pools_type_0
+            return allowed_pools_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for allowed_pools")
-
-
-def _parse_group(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
 
 
 @_attrs_define(repr=False)
@@ -94,20 +87,15 @@ class KeyView:
 
         state = self.state
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "id": id,
-                "name": name,
-                "allowed_pools": allowed_pools,
-                "group": group,
-                "enabled": enabled,
-                "created_at": created_at,
-                "labels": labels,
-                "state": state,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["id"] = id
+        field_dict["name"] = name
+        field_dict["allowed_pools"] = allowed_pools
+        field_dict["group"] = group
+        field_dict["enabled"] = enabled
+        field_dict["created_at"] = created_at
+        field_dict["labels"] = labels
+        field_dict["state"] = state
 
         return field_dict
 
@@ -120,7 +108,7 @@ class KeyView:
 
         allowed_pools = _parse_allowed_pools(d.pop("allowed_pools"))
 
-        group = _parse_group(d.pop("group"))
+        group = cast("None | str", d.pop("group"))
 
         enabled = d.pop("enabled")
 
@@ -156,7 +144,8 @@ class KeyView:
                 state=state,
             )
 
-        key_view.additional_properties = d
+        if d or cls is not KeyView:
+            key_view.additional_properties = d
         return key_view
 
     @property

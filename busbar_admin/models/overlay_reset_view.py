@@ -35,15 +35,10 @@ class OverlayResetView:
 
         changed = self.changed
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "reset": reset,
-                "config_version": config_version,
-                "changed": changed,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["reset"] = reset
+        field_dict["config_version"] = config_version
+        field_dict["changed"] = changed
 
         return field_dict
 
@@ -72,7 +67,8 @@ class OverlayResetView:
                 changed=changed,
             )
 
-        overlay_reset_view.additional_properties = d
+        if d or cls is not OverlayResetView:
+            overlay_reset_view.additional_properties = d
         return overlay_reset_view
 
     @property

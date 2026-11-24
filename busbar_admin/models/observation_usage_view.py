@@ -61,21 +61,16 @@ class ObservationUsageView:
 
         spend_micros = self.spend_micros
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "key_id": key_id,
-                "group": group,
-                "instance": instance,
-                "destination": destination,
-                "serving_subject": serving_subject,
-                "rated_subject": rated_subject,
-                "accounting_time": accounting_time,
-                "counts": counts,
-                "spend_micros": spend_micros,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["key_id"] = key_id
+        field_dict["group"] = group
+        field_dict["instance"] = instance
+        field_dict["destination"] = destination
+        field_dict["serving_subject"] = serving_subject
+        field_dict["rated_subject"] = rated_subject
+        field_dict["accounting_time"] = accounting_time
+        field_dict["counts"] = counts
+        field_dict["spend_micros"] = spend_micros
 
         return field_dict
 
@@ -128,7 +123,8 @@ class ObservationUsageView:
                 spend_micros=spend_micros,
             )
 
-        observation_usage_view.additional_properties = d
+        if d or cls is not ObservationUsageView:
+            observation_usage_view.additional_properties = d
         return observation_usage_view
 
     @property

@@ -16,10 +16,8 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-
-    params["plane"] = plane
-
-    params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
+    if plane is not UNSET and plane is not None:
+        params["plane"] = plane
 
     _kwargs: dict[str, Any] = {
         "method": "get",

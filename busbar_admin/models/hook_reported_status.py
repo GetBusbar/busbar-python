@@ -13,20 +13,13 @@ def _parse_settings_keys(data: object) -> list[str] | None:
     if data is None:
         return data
     try:
-        if not isinstance(data, list):
-            raise TypeError()
-        settings_keys_type_0 = cast("list[str]", data)
+        if isinstance(data, list):
+            settings_keys_type_0 = cast("list[str]", data)
 
-        return settings_keys_type_0
+            return settings_keys_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for settings_keys")
-
-
-def _parse_settings_version(data: object) -> int | None:
-    if data is None:
-        return data
-    return cast("int | None", data)
 
 
 @_attrs_define(repr=False)
@@ -59,14 +52,9 @@ class HookReportedStatus:
         settings_version: int | None
         settings_version = self.settings_version
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "settings_keys": settings_keys,
-                "settings_version": settings_version,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["settings_keys"] = settings_keys
+        field_dict["settings_version"] = settings_version
 
         return field_dict
 
@@ -76,7 +64,7 @@ class HookReportedStatus:
 
         settings_keys = _parse_settings_keys(d.pop("settings_keys"))
 
-        settings_version = _parse_settings_version(d.pop("settings_version"))
+        settings_version = cast("int | None", d.pop("settings_version"))
 
         if cls is HookReportedStatus:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -92,7 +80,8 @@ class HookReportedStatus:
                 settings_version=settings_version,
             )
 
-        hook_reported_status.additional_properties = d
+        if d or cls is not HookReportedStatus:
+            hook_reported_status.additional_properties = d
         return hook_reported_status
 
     @property

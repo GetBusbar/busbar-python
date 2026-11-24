@@ -21,13 +21,9 @@ class PutAuthBody:
     def to_dict(self) -> dict[str, Any]:
         admin_auth = self.admin_auth
 
-        field_dict: dict[str, Any] = {}
-
-        field_dict.update(
-            {
-                "admin_auth": admin_auth,
-            }
-        )
+        field_dict: dict[str, Any] = {
+            "admin_auth": admin_auth,
+        }
 
         return field_dict
 

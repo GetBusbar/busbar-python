@@ -32,15 +32,10 @@ class RestartView:
 
         note = self.note
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "restarting": restarting,
-                "supervisor_detected": supervisor_detected,
-                "note": note,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["restarting"] = restarting
+        field_dict["supervisor_detected"] = supervisor_detected
+        field_dict["note"] = note
 
         return field_dict
 
@@ -69,7 +64,8 @@ class RestartView:
                 note=note,
             )
 
-        restart_view.additional_properties = d
+        if d or cls is not RestartView:
+            restart_view.additional_properties = d
         return restart_view
 
     @property

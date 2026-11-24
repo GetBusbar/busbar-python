@@ -26,14 +26,9 @@ class MutationAppliedErrorError:
 
         message = self.message
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "code": code,
-                "message": message,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["code"] = code
+        field_dict["message"] = message
 
         return field_dict
 
@@ -60,7 +55,8 @@ class MutationAppliedErrorError:
                 message=message,
             )
 
-        mutation_applied_error_error.additional_properties = d
+        if d or cls is not MutationAppliedErrorError:
+            mutation_applied_error_error.additional_properties = d
         return mutation_applied_error_error
 
     @property

@@ -31,15 +31,10 @@ class AuditChainKeyView:
 
         public_key = self.public_key
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "key_id": key_id,
-                "algorithm": algorithm,
-                "public_key": public_key,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["key_id"] = key_id
+        field_dict["algorithm"] = algorithm
+        field_dict["public_key"] = public_key
 
         return field_dict
 
@@ -68,7 +63,8 @@ class AuditChainKeyView:
                 public_key=public_key,
             )
 
-        audit_chain_key_view.additional_properties = d
+        if d or cls is not AuditChainKeyView:
+            audit_chain_key_view.additional_properties = d
         return audit_chain_key_view
 
     @property

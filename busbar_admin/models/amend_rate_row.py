@@ -31,15 +31,10 @@ class AmendRateRow:
 
         micro_per_unit = self.micro_per_unit
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "lane": lane,
-                "class": class_,
-                "micro_per_unit": micro_per_unit,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["lane"] = lane
+        field_dict["class"] = class_
+        field_dict["micro_per_unit"] = micro_per_unit
 
         return field_dict
 
@@ -68,7 +63,8 @@ class AmendRateRow:
                 micro_per_unit=micro_per_unit,
             )
 
-        amend_rate_row.additional_properties = d
+        if d or cls is not AmendRateRow:
+            amend_rate_row.additional_properties = d
         return amend_rate_row
 
     @property

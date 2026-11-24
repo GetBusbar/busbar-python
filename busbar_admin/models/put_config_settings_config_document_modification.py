@@ -59,13 +59,9 @@ class PutConfigSettingsConfigDocumentModification:
         if not isinstance(self.reset_document_paths, Unset):
             reset_document_paths = self.reset_document_paths
 
-        field_dict: dict[str, Any] = {}
-
-        field_dict.update(
-            {
-                "document_patch": document_patch,
-            }
-        )
+        field_dict: dict[str, Any] = {
+            "document_patch": document_patch,
+        }
         if providers_patch is not UNSET:
             field_dict["providers_patch"] = providers_patch
         if reset_providers_paths is not UNSET:

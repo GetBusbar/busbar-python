@@ -26,14 +26,9 @@ class AdjustmentActionInFlightErrorError:
 
         message = self.message
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "code": code,
-                "message": message,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["code"] = code
+        field_dict["message"] = message
 
         return field_dict
 
@@ -60,7 +55,8 @@ class AdjustmentActionInFlightErrorError:
                 message=message,
             )
 
-        adjustment_action_in_flight_error_error.additional_properties = d
+        if d or cls is not AdjustmentActionInFlightErrorError:
+            adjustment_action_in_flight_error_error.additional_properties = d
         return adjustment_action_in_flight_error_error
 
     @property

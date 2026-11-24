@@ -32,14 +32,9 @@ class ConfigValidateView:
 
         errors = self.errors
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "ok": ok,
-                "errors": errors,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["ok"] = ok
+        field_dict["errors"] = errors
 
         return field_dict
 
@@ -64,7 +59,8 @@ class ConfigValidateView:
                 errors=errors,
             )
 
-        config_validate_view.additional_properties = d
+        if d or cls is not ConfigValidateView:
+            config_validate_view.additional_properties = d
         return config_validate_view
 
     @property

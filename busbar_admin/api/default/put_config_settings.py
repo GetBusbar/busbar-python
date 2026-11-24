@@ -40,11 +40,10 @@ def _get_kwargs(
 
 def _parse_response_200(data: object) -> ConfigDocumentMutationView | ConfigSettingsView:
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        componentsschemas_config_settings_mutation_view_type_0 = ConfigSettingsView.from_dict(data)
+        if isinstance(data, dict):
+            componentsschemas_config_settings_mutation_view_type_0 = ConfigSettingsView.from_dict(data)
 
-        return componentsschemas_config_settings_mutation_view_type_0
+            return componentsschemas_config_settings_mutation_view_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     if not isinstance(data, dict):

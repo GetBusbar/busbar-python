@@ -17,12 +17,10 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-
-    params["window"] = window
-
-    params["as_of"] = as_of
-
-    params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
+    if window is not UNSET and window is not None:
+        params["window"] = window
+    if as_of is not UNSET and as_of is not None:
+        params["as_of"] = as_of
 
     _kwargs: dict[str, Any] = {
         "method": "get",

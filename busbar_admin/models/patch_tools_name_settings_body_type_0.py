@@ -35,13 +35,8 @@ class PatchToolsNameSettingsBodyType0:
         if not isinstance(self.edit, Unset):
             edit = self.edit.to_dict()
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "settings": settings,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["settings"] = settings
         if edit is not UNSET:
             field_dict["edit"] = edit
 
@@ -73,7 +68,8 @@ class PatchToolsNameSettingsBodyType0:
                 edit=edit,
             )
 
-        patch_tools_name_settings_body_type_0.additional_properties = d
+        if d or cls is not PatchToolsNameSettingsBodyType0:
+            patch_tools_name_settings_body_type_0.additional_properties = d
         return patch_tools_name_settings_body_type_0
 
     @property

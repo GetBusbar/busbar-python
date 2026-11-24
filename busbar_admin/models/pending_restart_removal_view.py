@@ -9,12 +9,6 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="PendingRestartRemovalView")
 
 
-def _parse_note(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 @_attrs_define(repr=False)
 class PendingRestartRemovalView:
     """Restart metadata returned when a stored removal cannot take full effect in this process.
@@ -34,22 +28,16 @@ class PendingRestartRemovalView:
 
         reload_to_apply = self.reload_to_apply
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "note": note,
-                "reload_to_apply": reload_to_apply,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["note"] = note
+        field_dict["reload_to_apply"] = reload_to_apply
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-
-        note = _parse_note(d.pop("note"))
+        note = cast("None | str", d.pop("note"))
 
         reload_to_apply = cast("list[str]", d.pop("reload_to_apply"))
 
@@ -67,7 +55,8 @@ class PendingRestartRemovalView:
                 reload_to_apply=reload_to_apply,
             )
 
-        pending_restart_removal_view.additional_properties = d
+        if d or cls is not PendingRestartRemovalView:
+            pending_restart_removal_view.additional_properties = d
         return pending_restart_removal_view
 
     @property

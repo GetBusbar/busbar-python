@@ -17,11 +17,10 @@ def _parse_marker(data: object) -> LedgerMigrationMarker | None:
     if data is None:
         return data
     try:
-        if not isinstance(data, dict):
-            raise TypeError()
-        marker_type_0 = LedgerMigrationMarker.from_dict(data)
+        if isinstance(data, dict):
+            marker_type_0 = LedgerMigrationMarker.from_dict(data)
 
-        return marker_type_0
+            return marker_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for marker")
@@ -50,14 +49,9 @@ class LedgerMigration:
         else:
             marker = self.marker
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "migrated": migrated,
-                "marker": marker,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["migrated"] = migrated
+        field_dict["marker"] = marker
 
         return field_dict
 
@@ -82,7 +76,8 @@ class LedgerMigration:
                 marker=marker,
             )
 
-        ledger_migration.additional_properties = d
+        if d or cls is not LedgerMigration:
+            ledger_migration.additional_properties = d
         return ledger_migration
 
     @property

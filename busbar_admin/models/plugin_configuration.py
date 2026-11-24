@@ -72,22 +72,17 @@ class PluginConfiguration:
 
         host_policy_paths = self.host_policy_paths
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "root_keys": root_keys,
-                "root_source": root_source,
-                "declaration_source": declaration_source,
-                "declaration_availability": declaration_availability,
-                "sections": sections,
-                "claims": claims,
-                "settings_schema_scope": settings_schema_scope,
-                "input_schema_complete": input_schema_complete,
-                "configuration_shape": configuration_shape,
-                "host_policy_paths": host_policy_paths,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["root_keys"] = root_keys
+        field_dict["root_source"] = root_source
+        field_dict["declaration_source"] = declaration_source
+        field_dict["declaration_availability"] = declaration_availability
+        field_dict["sections"] = sections
+        field_dict["claims"] = claims
+        field_dict["settings_schema_scope"] = settings_schema_scope
+        field_dict["input_schema_complete"] = input_schema_complete
+        field_dict["configuration_shape"] = configuration_shape
+        field_dict["host_policy_paths"] = host_policy_paths
 
         return field_dict
 
@@ -149,7 +144,8 @@ class PluginConfiguration:
                 host_policy_paths=host_policy_paths,
             )
 
-        plugin_configuration.additional_properties = d
+        if d or cls is not PluginConfiguration:
+            plugin_configuration.additional_properties = d
         return plugin_configuration
 
     @property

@@ -14,60 +14,19 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="CreateKeyReq")
 
 
-def _parse_group(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_parent(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
 def _parse_allowed_pools(data: object) -> list[str] | None | Unset:
     if data is None:
         return data
     if isinstance(data, Unset):
         return data
     try:
-        if not isinstance(data, list):
-            raise TypeError()
-        allowed_pools_type_0 = cast("list[str]", data)
+        if isinstance(data, list):
+            allowed_pools_type_0 = cast("list[str]", data)
 
-        return allowed_pools_type_0
+            return allowed_pools_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for allowed_pools")
-
-
-def _parse_expires_in(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
-
-
-def _parse_expires_at(data: object) -> int | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("int | None | Unset", data)
-
-
-def _parse_audience(data: object) -> None | str | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    return cast("None | str | Unset", data)
 
 
 @_attrs_define(repr=False)
@@ -167,13 +126,9 @@ class CreateKeyReq:
 
         issue_aws_credential = self.issue_aws_credential
 
-        field_dict: dict[str, Any] = {}
-
-        field_dict.update(
-            {
-                "name": name,
-            }
-        )
+        field_dict: dict[str, Any] = {
+            "name": name,
+        }
         if group is not UNSET:
             field_dict["group"] = group
         if parent is not UNSET:
@@ -198,9 +153,9 @@ class CreateKeyReq:
         d = dict(src_dict)
         name = d.pop("name")
 
-        group = _parse_group(d.pop("group", UNSET))
+        group = cast("None | str | Unset", d.pop("group", UNSET))
 
-        parent = _parse_parent(d.pop("parent", UNSET))
+        parent = cast("None | str | Unset", d.pop("parent", UNSET))
 
         allowed_pools = _parse_allowed_pools(d.pop("allowed_pools", UNSET))
 
@@ -211,11 +166,11 @@ class CreateKeyReq:
         else:
             labels = CreateKeyReqLabels.from_dict(_labels)
 
-        expires_in = _parse_expires_in(d.pop("expires_in", UNSET))
+        expires_in = cast("None | str | Unset", d.pop("expires_in", UNSET))
 
-        expires_at = _parse_expires_at(d.pop("expires_at", UNSET))
+        expires_at = cast("int | None | Unset", d.pop("expires_at", UNSET))
 
-        audience = _parse_audience(d.pop("audience", UNSET))
+        audience = cast("None | str | Unset", d.pop("audience", UNSET))
 
         issue_aws_credential = d.pop("issue_aws_credential", UNSET)
 

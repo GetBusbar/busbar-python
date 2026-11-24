@@ -13,12 +13,6 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="McpTrustView")
 
 
-def _parse_failure(data: object) -> None | str:
-    if data is None:
-        return data
-    return cast("None | str", data)
-
-
 @_attrs_define(repr=False)
 class McpTrustView:
     """THE TRUST VIEW of one registered MCP server — `POST /tools/{name}/connect` and
@@ -76,22 +70,17 @@ class McpTrustView:
 
         state = self.state
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "added": added,
-                "capabilities": capabilities,
-                "changed": changed,
-                "failure": failure,
-                "name": name,
-                "observed_tools": observed_tools,
-                "pin_changed": pin_changed,
-                "pin_mechanism": pin_mechanism,
-                "removed": removed,
-                "state": state,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["added"] = added
+        field_dict["capabilities"] = capabilities
+        field_dict["changed"] = changed
+        field_dict["failure"] = failure
+        field_dict["name"] = name
+        field_dict["observed_tools"] = observed_tools
+        field_dict["pin_changed"] = pin_changed
+        field_dict["pin_mechanism"] = pin_mechanism
+        field_dict["removed"] = removed
+        field_dict["state"] = state
 
         return field_dict
 
@@ -109,7 +98,7 @@ class McpTrustView:
 
         changed = cast("list[str]", d.pop("changed"))
 
-        failure = _parse_failure(d.pop("failure"))
+        failure = cast("None | str", d.pop("failure"))
 
         name = d.pop("name")
 
@@ -153,7 +142,8 @@ class McpTrustView:
                 state=state,
             )
 
-        mcp_trust_view.additional_properties = d
+        if d or cls is not McpTrustView:
+            mcp_trust_view.additional_properties = d
         return mcp_trust_view
 
     @property

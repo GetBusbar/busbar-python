@@ -42,18 +42,13 @@ class Dropped:
 
         unregistered_labels = self.unregistered_labels
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "invalid_duration": invalid_duration,
-                "integer_overflow": integer_overflow,
-                "series_capacity": series_capacity,
-                "boot_nonce_unavailable": boot_nonce_unavailable,
-                "histogram_capacity": histogram_capacity,
-                "unregistered_labels": unregistered_labels,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["invalid_duration"] = invalid_duration
+        field_dict["integer_overflow"] = integer_overflow
+        field_dict["series_capacity"] = series_capacity
+        field_dict["boot_nonce_unavailable"] = boot_nonce_unavailable
+        field_dict["histogram_capacity"] = histogram_capacity
+        field_dict["unregistered_labels"] = unregistered_labels
 
         return field_dict
 
@@ -94,7 +89,8 @@ class Dropped:
                 unregistered_labels=unregistered_labels,
             )
 
-        dropped.additional_properties = d
+        if d or cls is not Dropped:
+            dropped.additional_properties = d
         return dropped
 
     @property

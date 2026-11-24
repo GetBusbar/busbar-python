@@ -38,17 +38,12 @@ class PluginConfigurationSection:
 
         selects = self.selects
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "name": name,
-                "declaring": declaring,
-                "consumed": consumed,
-                "required": required,
-                "selects": selects,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["name"] = name
+        field_dict["declaring"] = declaring
+        field_dict["consumed"] = consumed
+        field_dict["required"] = required
+        field_dict["selects"] = selects
 
         return field_dict
 
@@ -85,7 +80,8 @@ class PluginConfigurationSection:
                 selects=selects,
             )
 
-        plugin_configuration_section.additional_properties = d
+        if d or cls is not PluginConfigurationSection:
+            plugin_configuration_section.additional_properties = d
         return plugin_configuration_section
 
     @property

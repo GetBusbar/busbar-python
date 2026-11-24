@@ -69,23 +69,18 @@ class AdjustmentActionView:
 
         count_scale = self.count_scale
 
-        field_dict: dict[str, Any] = {}
-        field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "operation_id": operation_id,
-                "operation": operation,
-                "actor": actor,
-                "target": target,
-                "fingerprint": fingerprint,
-                "reason_hash": reason_hash,
-                "effect": effect,
-                "applied": applied,
-                "retry": retry,
-                "recovery": recovery,
-                "count_scale": count_scale,
-            }
-        )
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["operation_id"] = operation_id
+        field_dict["operation"] = operation
+        field_dict["actor"] = actor
+        field_dict["target"] = target
+        field_dict["fingerprint"] = fingerprint
+        field_dict["reason_hash"] = reason_hash
+        field_dict["effect"] = effect
+        field_dict["applied"] = applied
+        field_dict["retry"] = retry
+        field_dict["recovery"] = recovery
+        field_dict["count_scale"] = count_scale
 
         return field_dict
 
@@ -152,7 +147,8 @@ class AdjustmentActionView:
                 count_scale=count_scale,
             )
 
-        adjustment_action_view.additional_properties = d
+        if d or cls is not AdjustmentActionView:
+            adjustment_action_view.additional_properties = d
         return adjustment_action_view
 
     @property

@@ -20,13 +20,9 @@ class ConfigInputLimitType7:
     def to_dict(self) -> dict[str, Any]:
         concurrent = self.concurrent
 
-        field_dict: dict[str, Any] = {}
-
-        field_dict.update(
-            {
-                "concurrent": concurrent,
-            }
-        )
+        field_dict: dict[str, Any] = {
+            "concurrent": concurrent,
+        }
 
         return field_dict
 
