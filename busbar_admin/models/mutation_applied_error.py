@@ -78,7 +78,7 @@ class MutationAppliedError:
         recovery = MutationAppliedErrorRecovery(d.pop("recovery"))
 
         credential_recoverable = cast("Literal[False]", d.pop("credential_recoverable"))
-        if credential_recoverable != False:
+        if credential_recoverable is not False:
             raise ValueError(f"credential_recoverable must match const False, got '{credential_recoverable}'")
 
         if cls is MutationAppliedError:

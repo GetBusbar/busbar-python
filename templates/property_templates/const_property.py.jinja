@@ -1,6 +1,7 @@
 {% macro construct(property, source) %}
+{% set const_code = property.value.python_code | as_unembedded_code | string %}
 {{ property.python_name }} = cast("{{ property.get_type_string() | as_unembedded_code | in_double_quote_literal }}", {{ source }})
-if {{ property.python_name }} != {{ property.value.python_code | as_unembedded_code }}{% if not property.required %}and not isinstance({{ property.python_name }}, Unset){% endif %}:
+if {{ property.python_name }} {% if const_code in ["True", "False"] %}is not{% else %}!={% endif %} {{ const_code }}{% if not property.required %} and not isinstance({{ property.python_name }}, Unset){% endif %}:
     raise ValueError(f"{{ property.name | in_f_string_literal }} must match const {{ property.value.python_code | in_f_string_literal }}, got '{{'{' + property.python_name + '}' }}'")
 {%- endmacro %}
 

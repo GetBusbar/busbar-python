@@ -173,6 +173,8 @@ class Client:
     _async_client: httpx.AsyncClient | None = field(default=None, init=False)
     _has_manual_client: bool = field(default=False, init=False, repr=False)
     _client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
+    _context_client: httpx.Client | None = field(default=None, init=False, repr=False, eq=False)
+    _async_context_client: httpx.AsyncClient | None = field(default=None, init=False, repr=False, eq=False)
 
     def _request(self, request_kwargs: dict[str, Any]) -> httpx.Response:
         budget = _ResponseBudget(self.max_response_bytes)
@@ -249,12 +251,30 @@ class Client:
 
     def __enter__(self) -> Self:
         """Enter a context manager for self.client—you cannot enter twice (see httpx docs)"""
-        self.get_httpx_client().__enter__()
+        client = self.get_httpx_client()
+        with self._client_lock:
+            if self._context_client is not None:
+                raise RuntimeError("Cannot enter the client context twice")
+            self._context_client = client
+        try:
+            client.__enter__()
+        except BaseException:
+            with self._client_lock:
+                self._context_client = None
+            raise
         return self
 
     def __exit__(self, *args: Any, **kwargs: Any) -> None:
         """Exit a context manager for internal httpx.Client (see httpx docs)"""
-        self.get_httpx_client().__exit__(*args, **kwargs)
+        with self._client_lock:
+            client = self._context_client
+        if client is None:
+            raise RuntimeError("Cannot exit a client context that has not been entered")
+        try:
+            client.__exit__(*args, **kwargs)
+        finally:
+            with self._client_lock:
+                self._context_client = None
 
     def set_async_httpx_client(self, async_client: httpx.AsyncClient) -> Self:
         """Manually set the underlying httpx.AsyncClient
@@ -284,12 +304,30 @@ class Client:
 
     async def __aenter__(self) -> Self:
         """Enter a context manager for underlying httpx.AsyncClient—you cannot enter twice (see httpx docs)"""
-        await self.get_async_httpx_client().__aenter__()
+        client = self.get_async_httpx_client()
+        with self._client_lock:
+            if self._async_context_client is not None:
+                raise RuntimeError("Cannot enter the async client context twice")
+            self._async_context_client = client
+        try:
+            await client.__aenter__()
+        except BaseException:
+            with self._client_lock:
+                self._async_context_client = None
+            raise
         return self
 
     async def __aexit__(self, *args: Any, **kwargs: Any) -> None:
         """Exit a context manager for underlying httpx.AsyncClient (see httpx docs)"""
-        await self.get_async_httpx_client().__aexit__(*args, **kwargs)
+        with self._client_lock:
+            client = self._async_context_client
+        if client is None:
+            raise RuntimeError("Cannot exit an async client context that has not been entered")
+        try:
+            await client.__aexit__(*args, **kwargs)
+        finally:
+            with self._client_lock:
+                self._async_context_client = None
 
 
 @define
@@ -340,6 +378,8 @@ class AuthenticatedClient:
     _async_client: httpx.AsyncClient | None = field(default=None, init=False)
     _has_manual_client: bool = field(default=False, init=False, repr=False)
     _client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
+    _context_client: httpx.Client | None = field(default=None, init=False, repr=False, eq=False)
+    _async_context_client: httpx.AsyncClient | None = field(default=None, init=False, repr=False, eq=False)
 
     token: str = field(repr=False)
     prefix: str = "Bearer"
@@ -445,12 +485,30 @@ class AuthenticatedClient:
 
     def __enter__(self) -> Self:
         """Enter a context manager for self.client—you cannot enter twice (see httpx docs)"""
-        self.get_httpx_client().__enter__()
+        client = self.get_httpx_client()
+        with self._client_lock:
+            if self._context_client is not None:
+                raise RuntimeError("Cannot enter the client context twice")
+            self._context_client = client
+        try:
+            client.__enter__()
+        except BaseException:
+            with self._client_lock:
+                self._context_client = None
+            raise
         return self
 
     def __exit__(self, *args: Any, **kwargs: Any) -> None:
         """Exit a context manager for internal httpx.Client (see httpx docs)"""
-        self.get_httpx_client().__exit__(*args, **kwargs)
+        with self._client_lock:
+            client = self._context_client
+        if client is None:
+            raise RuntimeError("Cannot exit a client context that has not been entered")
+        try:
+            client.__exit__(*args, **kwargs)
+        finally:
+            with self._client_lock:
+                self._context_client = None
 
     def set_async_httpx_client(self, async_client: httpx.AsyncClient) -> Self:
         """Manually set the underlying httpx.AsyncClient
@@ -480,9 +538,27 @@ class AuthenticatedClient:
 
     async def __aenter__(self) -> Self:
         """Enter a context manager for underlying httpx.AsyncClient—you cannot enter twice (see httpx docs)"""
-        await self.get_async_httpx_client().__aenter__()
+        client = self.get_async_httpx_client()
+        with self._client_lock:
+            if self._async_context_client is not None:
+                raise RuntimeError("Cannot enter the async client context twice")
+            self._async_context_client = client
+        try:
+            await client.__aenter__()
+        except BaseException:
+            with self._client_lock:
+                self._async_context_client = None
+            raise
         return self
 
     async def __aexit__(self, *args: Any, **kwargs: Any) -> None:
         """Exit a context manager for underlying httpx.AsyncClient (see httpx docs)"""
-        await self.get_async_httpx_client().__aexit__(*args, **kwargs)
+        with self._client_lock:
+            client = self._async_context_client
+        if client is None:
+            raise RuntimeError("Cannot exit an async client context that has not been entered")
+        try:
+            await client.__aexit__(*args, **kwargs)
+        finally:
+            with self._client_lock:
+                self._async_context_client = None

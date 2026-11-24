@@ -1,6 +1,15 @@
 {% macro construct(property, source) %}
-{% set variants = namespace(parses=false, passthrough=false) %}
+{% set ordered = namespace(specialized=[], errors=[]) %}
 {% for inner_property in property.inner_properties %}
+{% if inner_property.get_instance_type_string() == PythonCode("Error") %}
+{% set ordered.errors = ordered.errors + [inner_property] %}
+{% else %}
+{% set ordered.specialized = ordered.specialized + [inner_property] %}
+{% endif %}
+{% endfor %}
+{% set inner_properties = ordered.specialized + ordered.errors %}
+{% set variants = namespace(parses=false, passthrough=false) %}
+{% for inner_property in inner_properties %}
 {% import "property_templates/" + inner_property.template as inner_template %}
 {% if inner_template.construct %}
 {% set variants.parses = true %}
@@ -22,7 +31,7 @@ def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_stri
         return data
     {% endif %}
     {% set ns = namespace(contains_unmodified_properties = false) %}
-    {% for inner_property in property.inner_properties %}
+    {% for inner_property in inner_properties %}
     {% import "property_templates/" + inner_property.template as inner_template %}
         {% if not inner_template.construct %}
             {% if inner_property.get_type_string() != PythonCode("None") %}
