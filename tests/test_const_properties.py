@@ -1,0 +1,24 @@
+import unittest
+
+from busbar_admin.models import MutationAppliedError
+
+
+class ConstProperties(unittest.TestCase):
+    def test_credential_recoverable_requires_boolean_false(self):
+        payload = {
+            "error": {"code": "mutation_applied", "message": "readback failed after commit"},
+            "effect": "applied",
+            "operation": "key.rotate",
+            "resource": "key:key-1",
+            "recovery": "rotate_with_new_action",
+            "credential_recoverable": False,
+        }
+
+        result = MutationAppliedError.from_dict(payload)
+        self.assertIs(result.credential_recoverable, False)
+        self.assertIs(result.to_dict()["credential_recoverable"], False)
+
+        for value in (0, 0.0):
+            with self.subTest(value=value, type=type(value).__name__):
+                with self.assertRaisesRegex(ValueError, "credential_recoverable"):
+                    MutationAppliedError.from_dict({**payload, "credential_recoverable": value})
