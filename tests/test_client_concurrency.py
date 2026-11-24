@@ -13,16 +13,33 @@ class ClientConcurrency(unittest.TestCase):
                 with self.subTest(client=cls.__name__, asynchronous=asynchronous):
                     kwargs = {"token": "token"} if cls is AuthenticatedClient else {}
                     client = cls(base_url="https://example.test", **kwargs)
-                    rendezvous = threading.Barrier(2)
+                    first_constructing = threading.Event()
+                    second_attempting = threading.Event()
+                    release_constructor = threading.Event()
                     created = []
+                    original_lock = client._client_lock
+
+                    class ObservedLock:
+                        def __enter__(self):
+                            if first_constructing.is_set():
+                                second_attempting.set()
+                            original_lock.acquire()
+                            return self
+
+                        def __exit__(self, *args):
+                            original_lock.release()
+
+                    client._client_lock = ObservedLock()
 
                     def construct(**options):
                         value = object()
                         created.append(value)
-                        try:
-                            rendezvous.wait(timeout=0.2)
-                        except threading.BrokenBarrierError:
-                            pass
+                        if len(created) == 1:
+                            first_constructing.set()
+                        else:
+                            second_attempting.set()
+                        if not release_constructor.wait(timeout=5):
+                            raise AssertionError("constructor was not released")
                         return value
 
                     getter = client.get_async_httpx_client if asynchronous else client.get_httpx_client
@@ -30,7 +47,14 @@ class ClientConcurrency(unittest.TestCase):
                         "busbar_admin.client.httpx.AsyncClient" if asynchronous else "busbar_admin.client.httpx.Client"
                     )
                     with patch(target, side_effect=construct), ThreadPoolExecutor(max_workers=2) as executor:
-                        first = executor.submit(getter)
-                        second = executor.submit(getter)
-                        self.assertIs(first.result(), second.result())
+                        try:
+                            first = executor.submit(getter)
+                            self.assertTrue(first_constructing.wait(timeout=5), "first constructor did not start")
+                            second = executor.submit(getter)
+                            self.assertTrue(
+                                second_attempting.wait(timeout=5), "second caller did not attempt initialization"
+                            )
+                        finally:
+                            release_constructor.set()
+                        self.assertIs(first.result(timeout=5), second.result(timeout=5))
                     self.assertEqual(len(created), 1)

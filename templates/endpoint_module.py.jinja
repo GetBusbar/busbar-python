@@ -17,6 +17,7 @@ from ... import errors
 
 {% set return_string = endpoint.response_type() %}
 {% set parsed_responses = (endpoint.responses | length > 0) and return_string != PythonCode("Any") %}
+{% set pool_list = endpoint.method == "get" and endpoint.path == "/api/v1/admin/pools" %}
 
 def _get_kwargs(
     {{ arguments(endpoint, include_client=False) | indent(4) }}
@@ -89,7 +90,7 @@ def _get_kwargs(
 {% set return_type = (return_string | as_unembedded_code) + " | None" %}
 
 
-def _parse_response(*, client: AuthenticatedClient | Client, response: httpx.Response) -> {{return_type}}:
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx.Response{% if pool_list %}, detail: str | Unset = UNSET{% endif %}) -> {{return_type}}:
     {% for response in endpoint.responses.patterns %}
     {% set code_range = response.status_code.range %}
     {% if code_range[0] == code_range[1] %}
@@ -97,6 +98,15 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx.Res
     {% else %}
     if {{ code_range[0] }} <= response.status_code <= {{ code_range[1] }}:
     {% endif %}
+        {% if pool_list and code_range[0] == 200 and code_range[1] == 200 %}
+        if detail == "true":
+            data = response.json()
+            try:
+                return PagePoolDetailView.from_dict(data)
+            except (TypeError, ValueError, AttributeError, KeyError):
+                # Older servers may still return the summary shape.
+                return PagePoolView.from_dict(data)
+        {% endif %}
         {{ parse_response(parsed_responses, response) | indent(8) }}
     {% endfor %}
     {% if endpoint.responses.default %}
@@ -116,12 +126,12 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx.Res
     {% endif %}
 
 
-def _build_response(*, client: AuthenticatedClient | Client, response: httpx.Response) -> Response[{{ return_string | as_unembedded_code }}]:
+def _build_response(*, client: AuthenticatedClient | Client, response: httpx.Response{% if pool_list %}, detail: str | Unset = UNSET{% endif %}) -> Response[{{ return_string | as_unembedded_code }}]:
     return Response(
         status_code=HTTPStatus._value2member_map_.get(response.status_code, response.status_code),
         content=response.content,
         headers=response.headers,
-        parsed=_parse_response(client=client, response=response),
+        parsed=_parse_response(client=client, response=response{% if pool_list %}, detail=detail{% endif %}),
     )
 
 
@@ -136,7 +146,7 @@ def sync_detailed(
 
     response = client._request(kwargs)
 
-    return _build_response(client=client, response=response)
+    return _build_response(client=client, response=response{% if pool_list %}, detail=detail{% endif %})
 
 {% if parsed_responses %}
 def sync(
@@ -160,7 +170,7 @@ async def asyncio_detailed(
 
     response = await client._async_request(kwargs)
 
-    return _build_response(client=client, response=response)
+    return _build_response(client=client, response=response{% if pool_list %}, detail=detail{% endif %})
 
 {% if parsed_responses %}
 async def asyncio(

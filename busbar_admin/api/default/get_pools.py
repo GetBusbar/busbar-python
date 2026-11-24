@@ -46,9 +46,16 @@ def _parse_response_200(data: object) -> PagePoolDetailView | PagePoolView:
 
 
 def _parse_response(
-    *, client: AuthenticatedClient | Client, response: httpx.Response
+    *, client: AuthenticatedClient | Client, response: httpx.Response, detail: str | Unset = UNSET
 ) -> Error | PagePoolDetailView | PagePoolView | None:
     if response.status_code == 200:
+        if detail == "true":
+            data = response.json()
+            try:
+                return PagePoolDetailView.from_dict(data)
+            except (TypeError, ValueError, AttributeError, KeyError):
+                # Older servers may still return the summary shape.
+                return PagePoolView.from_dict(data)
         response_200 = _parse_response_200(response.json())
 
         return response_200
@@ -97,13 +104,13 @@ def _parse_response(
 
 
 def _build_response(
-    *, client: AuthenticatedClient | Client, response: httpx.Response
+    *, client: AuthenticatedClient | Client, response: httpx.Response, detail: str | Unset = UNSET
 ) -> Response[Error | PagePoolDetailView | PagePoolView]:
     return Response(
         status_code=HTTPStatus._value2member_map_.get(response.status_code, response.status_code),
         content=response.content,
         headers=response.headers,
-        parsed=_parse_response(client=client, response=response),
+        parsed=_parse_response(client=client, response=response, detail=detail),
     )
 
 
@@ -131,7 +138,7 @@ def sync_detailed(
 
     response = client._request(kwargs)
 
-    return _build_response(client=client, response=response)
+    return _build_response(client=client, response=response, detail=detail)
 
 
 def sync(
@@ -182,7 +189,7 @@ async def asyncio_detailed(
 
     response = await client._async_request(kwargs)
 
-    return _build_response(client=client, response=response)
+    return _build_response(client=client, response=response, detail=detail)
 
 
 async def asyncio(
