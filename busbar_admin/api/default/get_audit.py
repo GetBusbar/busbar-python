@@ -129,9 +129,7 @@ def sync_detailed(
         cursor=cursor,
     )
 
-    response = client._request(
-        **kwargs,
-    )
+    response = client._request(kwargs)
 
     return _build_response(client=client, response=response)
 
@@ -202,7 +200,7 @@ async def asyncio_detailed(
         cursor=cursor,
     )
 
-    response = await client._async_request(**kwargs)
+    response = await client._async_request(kwargs)
 
     return _build_response(client=client, response=response)
 

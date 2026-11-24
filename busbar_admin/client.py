@@ -174,21 +174,21 @@ class Client:
     _has_manual_client: bool = field(default=False, init=False, repr=False)
     _client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
 
-    def _request(self, **kwargs: Any) -> httpx.Response:
+    def _request(self, request_kwargs: dict[str, Any]) -> httpx.Response:
         budget = _ResponseBudget(self.max_response_bytes)
         client = self.get_httpx_client()
         try:
-            with client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs) as response:
+            with client.stream(auth=_BudgetAuth(client.auth, budget), **request_kwargs) as response:
                 _limit_response(response)
                 return response
         finally:
             budget.active = False
 
-    async def _async_request(self, **kwargs: Any) -> httpx.Response:
+    async def _async_request(self, request_kwargs: dict[str, Any]) -> httpx.Response:
         budget = _ResponseBudget(self.max_response_bytes)
         client = self.get_async_httpx_client()
         try:
-            async with client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs) as response:
+            async with client.stream(auth=_BudgetAuth(client.auth, budget), **request_kwargs) as response:
                 await _limit_async_response(response)
                 return response
         finally:
@@ -345,21 +345,21 @@ class AuthenticatedClient:
     prefix: str = "Bearer"
     auth_header_name: str = "Authorization"
 
-    def _request(self, **kwargs: Any) -> httpx.Response:
+    def _request(self, request_kwargs: dict[str, Any]) -> httpx.Response:
         budget = _ResponseBudget(self.max_response_bytes)
         client = self.get_httpx_client()
         try:
-            with client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs) as response:
+            with client.stream(auth=_BudgetAuth(client.auth, budget), **request_kwargs) as response:
                 _limit_response(response)
                 return response
         finally:
             budget.active = False
 
-    async def _async_request(self, **kwargs: Any) -> httpx.Response:
+    async def _async_request(self, request_kwargs: dict[str, Any]) -> httpx.Response:
         budget = _ResponseBudget(self.max_response_bytes)
         client = self.get_async_httpx_client()
         try:
-            async with client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs) as response:
+            async with client.stream(auth=_BudgetAuth(client.auth, budget), **request_kwargs) as response:
                 await _limit_async_response(response)
                 return response
         finally:

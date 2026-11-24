@@ -148,9 +148,7 @@ def sync_detailed(
         expected_archive_sha256=expected_archive_sha256,
     )
 
-    response = client._request(
-        **kwargs,
-    )
+    response = client._request(kwargs)
 
     return _build_response(client=client, response=response)
 
@@ -229,7 +227,7 @@ async def asyncio_detailed(
         expected_archive_sha256=expected_archive_sha256,
     )
 
-    response = await client._async_request(**kwargs)
+    response = await client._async_request(kwargs)
 
     return _build_response(client=client, response=response)
 

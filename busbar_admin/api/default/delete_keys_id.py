@@ -148,9 +148,7 @@ def sync_detailed(
         if_match=if_match,
     )
 
-    response = client._request(
-        **kwargs,
-    )
+    response = client._request(kwargs)
 
     return _build_response(client=client, response=response)
 
@@ -207,7 +205,7 @@ async def asyncio_detailed(
         if_match=if_match,
     )
 
-    response = await client._async_request(**kwargs)
+    response = await client._async_request(kwargs)
 
     return _build_response(client=client, response=response)
 

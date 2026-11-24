@@ -151,9 +151,7 @@ def sync_detailed(
         idempotency_key=idempotency_key,
     )
 
-    response = client._request(
-        **kwargs,
-    )
+    response = client._request(kwargs)
 
     return _build_response(client=client, response=response)
 
@@ -212,7 +210,7 @@ async def asyncio_detailed(
         idempotency_key=idempotency_key,
     )
 
-    response = await client._async_request(**kwargs)
+    response = await client._async_request(kwargs)
 
     return _build_response(client=client, response=response)
 
