@@ -56,6 +56,7 @@ def _parse_response(
             except (TypeError, ValueError, AttributeError, KeyError):
                 # Older servers may still return the summary shape.
                 return PagePoolView.from_dict(data)
+
         response_200 = _parse_response_200(response.json())
 
         return response_200
