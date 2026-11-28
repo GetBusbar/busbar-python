@@ -7,10 +7,12 @@ GENERATOR_VERSION := 0.29.1
 CONFIG := openapi-python-client.yaml
 SPEC := openapi.json
 PACKAGE := busbar_admin
+GENERATED := $(PACKAGE) setup.py GENERATED_CLIENT.md openapi.json
 
 .PHONY: generate verify install-generator check-generator clean
 
 # Re-derive the committed client from the OpenAPI spec.
+# Afterwards the diff against the committed client is printed (stat, then the first 200 lines), so drift is visible in the log.
 # openapi-python-client --meta setup emits a full project into ./busbar-admin/;
 # we flatten it into the repo root (package dir + setup.py) to match the layout.
 generate: check-generator
@@ -28,6 +30,9 @@ generate: check-generator
 	python scripts/generate_compatibility.py
 	python scripts/hoist_parsers.py $(PACKAGE)
 	@echo "Generated $(PACKAGE)/ from $(SPEC)."
+	@git status --porcelain=v1 --untracked-files=all -- $(GENERATED) | head -50
+	@git --no-pager diff --stat HEAD -- $(GENERATED) | tail -30
+	@git --no-pager diff HEAD -- $(GENERATED) | head -200
 
 # Refuse toolchain drift before touching generated sources.
 check-generator:
