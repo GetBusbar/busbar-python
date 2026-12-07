@@ -1,7 +1,7 @@
 """Per-call CPU and allocation benchmark for the generated admin SDK.
 
 Drives real generated endpoint functions through the real client and httpx stack
-against an in-memory ``httpx.MockTransport`` that returns canned bodies, so the
+against an in-memory ``httpx2.MockTransport`` that returns canned bodies, so the
 numbers are SDK + httpx cost only (no sockets).
 
     python bench/hot_paths.py [filter]
@@ -25,7 +25,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -109,7 +109,7 @@ ERROR = b'{"error":{"code":"invalid_request","message":"limit must be a positive
 READ_SIZE = 64 * 1024
 
 
-class _Stream(httpx.SyncByteStream):
+class _Stream(httpx2.SyncByteStream):
     def __init__(self, payload: bytes) -> None:
         self.payload = payload
 
@@ -119,7 +119,7 @@ class _Stream(httpx.SyncByteStream):
             yield view[start : start + READ_SIZE]
 
 
-class _AsyncStream(httpx.AsyncByteStream):
+class _AsyncStream(httpx2.AsyncByteStream):
     def __init__(self, payload: bytes) -> None:
         self.payload = payload
 
@@ -132,30 +132,30 @@ class _AsyncStream(httpx.AsyncByteStream):
 def client_for(payload: bytes, status: int = 200) -> AuthenticatedClient:
     headers = [(b"content-type", b"application/json"), (b"content-length", str(len(payload)).encode())]
 
-    def handle(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(status, headers=headers, stream=_Stream(payload))
+    def handle(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(status, headers=headers, stream=_Stream(payload))
 
     return AuthenticatedClient(
         base_url="http://admin.test",
         token="t" * 32,
         auth_header_name="x-admin-token",
         prefix="",
-        httpx_args={"transport": httpx.MockTransport(handle)},
+        httpx_args={"transport": httpx2.MockTransport(handle)},
     )
 
 
 def async_client_for(payload: bytes, status: int = 200) -> AuthenticatedClient:
     headers = [(b"content-type", b"application/json"), (b"content-length", str(len(payload)).encode())]
 
-    async def handle(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(status, headers=headers, stream=_AsyncStream(payload))
+    async def handle(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(status, headers=headers, stream=_AsyncStream(payload))
 
     return AuthenticatedClient(
         base_url="http://admin.test",
         token="t" * 32,
         auth_header_name="x-admin-token",
         prefix="",
-        httpx_args={"transport": httpx.MockTransport(handle)},
+        httpx_args={"transport": httpx2.MockTransport(handle)},
     )
 
 
@@ -246,7 +246,7 @@ def main() -> None:
             fn()
         return
     selected = sys.argv[1] if len(sys.argv) > 1 else ""
-    print(f"python {sys.version.split()[0]}  httpx {httpx.__version__}")
+    print(f"python {sys.version.split()[0]}  httpx {httpx2.__version__}")
     print(f"{'case':<12} {'wall us':>10} {'cpu us':>10} {'kept blk':>9} {'kept B':>10} {'peak B':>10}")
     for name, (fn, n) in cases().items():
         if selected and selected not in name:

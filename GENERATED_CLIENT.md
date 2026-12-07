@@ -72,7 +72,7 @@ Things to know:
 
 ## Advanced customizations
 
-There are more settings on the generated `Client` class which let you control more runtime behavior, check out the docstring on that class for more info. You can also customize the underlying `httpx.Client` or `httpx.AsyncClient` (depending on your use-case):
+There are more settings on the generated `Client` class which let you control more runtime behavior, check out the docstring on that class for more info. You can also customize the underlying `httpx2.Client` or `httpx2.AsyncClient` (depending on your use-case):
 
 ```python
 from busbar_admin import Client
@@ -98,7 +98,7 @@ client = Client(
 You can even set the httpx client directly, but beware that this will override any existing settings (e.g., base_url):
 
 ```python
-import httpx
+import httpx2
 from busbar_admin import Client
 
 client = Client(
@@ -106,7 +106,7 @@ client = Client(
 )
 # Note that base_url needs to be re-set, as would any shared cookies, headers, etc.
 client.set_httpx_client(
-    httpx.Client(base_url="https://api.example.com", transport=httpx.HTTPTransport(proxy="http://localhost:8030"))
+    httpx2.Client(base_url="https://api.example.com", transport=httpx2.HTTPTransport(proxy="http://localhost:8030"))
 )
 ```
 

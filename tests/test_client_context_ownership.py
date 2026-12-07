@@ -1,6 +1,6 @@
 import unittest
 
-import httpx
+import httpx2
 
 from busbar_admin import AuthenticatedClient, Client
 
@@ -11,8 +11,8 @@ class ClientContextOwnership(unittest.TestCase):
             with self.subTest(client=cls.__name__):
                 kwargs = {"token": "token"} if cls is AuthenticatedClient else {}
                 client = cls(base_url="https://example.test", **kwargs)
-                original = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200)))
-                replacement = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200)))
+                original = httpx2.Client(transport=httpx2.MockTransport(lambda request: httpx2.Response(200)))
+                replacement = httpx2.Client(transport=httpx2.MockTransport(lambda request: httpx2.Response(200)))
                 client.set_httpx_client(original)
                 try:
                     with client as entered:
@@ -34,8 +34,8 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
             with self.subTest(client=cls.__name__):
                 kwargs = {"token": "token"} if cls is AuthenticatedClient else {}
                 client = cls(base_url="https://example.test", **kwargs)
-                original = httpx.AsyncClient(transport=httpx.MockTransport(lambda request: httpx.Response(200)))
-                replacement = httpx.AsyncClient(transport=httpx.MockTransport(lambda request: httpx.Response(200)))
+                original = httpx2.AsyncClient(transport=httpx2.MockTransport(lambda request: httpx2.Response(200)))
+                replacement = httpx2.AsyncClient(transport=httpx2.MockTransport(lambda request: httpx2.Response(200)))
                 client.set_async_httpx_client(original)
                 try:
                     async with client as entered:

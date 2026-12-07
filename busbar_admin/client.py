@@ -4,7 +4,7 @@ from collections.abc import AsyncGenerator, Generator
 from threading import Lock
 from typing import Any, Self
 
-import httpx
+import httpx2
 from attrs import define, evolve, field
 
 _DEFAULT_MAX_RESPONSE_BYTES = 32 * 1024 * 1024
@@ -25,20 +25,20 @@ _RESPONSE_BUDGET = "busbar.response_budget"
 _RESPONSE_COUNTED = "busbar.response_counted"
 
 
-class _BudgetAuth(httpx.Auth):
-    def __init__(self, delegate: httpx.Auth | None, budget: _ResponseBudget) -> None:
+class _BudgetAuth(httpx2.Auth):
+    def __init__(self, delegate: httpx2.Auth | None, budget: _ResponseBudget) -> None:
         self.delegate = delegate
         self.budget = budget
 
-    def _auth(self, request: httpx.Request) -> httpx.Auth:
+    def _auth(self, request: httpx2.Request) -> httpx2.Auth:
         if self.delegate is not None:
             return self.delegate
         url = request.url
-        return httpx.BasicAuth(url.username, url.password)
+        return httpx2.BasicAuth(url.username, url.password)
 
-    def sync_auth_flow(self, request: httpx.Request) -> Generator[httpx.Request, httpx.Response, None]:
+    def sync_auth_flow(self, request: httpx2.Request) -> Generator[httpx2.Request, httpx2.Response, None]:
         if self.delegate is None and not (request.url.username or request.url.password):
-            # No auth to run: the base `httpx.Auth` flow sends the request once and ends.
+            # No auth to run: the base `httpx2.Auth` flow sends the request once and ends.
             request.extensions[_RESPONSE_BUDGET] = self.budget
             yield request
             return
@@ -55,7 +55,7 @@ class _BudgetAuth(httpx.Auth):
         finally:
             flow.close()
 
-    async def async_auth_flow(self, request: httpx.Request) -> AsyncGenerator[httpx.Request, httpx.Response]:
+    async def async_auth_flow(self, request: httpx2.Request) -> AsyncGenerator[httpx2.Request, httpx2.Response]:
         if self.delegate is None and not (request.url.username or request.url.password):
             request.extensions[_RESPONSE_BUDGET] = self.budget
             yield request
@@ -74,7 +74,7 @@ class _BudgetAuth(httpx.Auth):
             await flow.aclose()
 
 
-def _response_budget(response: httpx.Response) -> _ResponseBudget | None:
+def _response_budget(response: httpx2.Response) -> _ResponseBudget | None:
     budget = response.request.extensions.get(_RESPONSE_BUDGET)
     if budget is None or not budget.active or response.extensions.get(_RESPONSE_COUNTED) is budget:
         return None
@@ -87,7 +87,7 @@ def _consume_response_bytes(budget: _ResponseBudget, size: int) -> None:
     budget.remaining -= size
 
 
-def _limit_response(response: httpx.Response) -> None:
+def _limit_response(response: httpx2.Response) -> None:
     budget = _response_budget(response)
     if budget is None:
         return
@@ -105,7 +105,7 @@ def _limit_response(response: httpx.Response) -> None:
     response.extensions[_RESPONSE_COUNTED] = budget
 
 
-async def _limit_async_response(response: httpx.Response) -> None:
+async def _limit_async_response(response: httpx2.Response) -> None:
     budget = _response_budget(response)
     if budget is None:
         return
@@ -141,14 +141,14 @@ class Client:
         ``headers``: A dictionary of headers to be sent with every request
 
         ``timeout``: The maximum amount of a time a request can take. API functions will raise
-        httpx.TimeoutException if this is exceeded.
+        httpx2.TimeoutException if this is exceeded.
 
         ``verify_ssl``: Whether or not to verify the SSL certificate of the API server. This should be True in production,
         but can be set to False for testing purposes.
 
         ``follow_redirects``: Whether or not to follow redirects. Default value is False.
 
-        ``httpx_args``: A dictionary of additional arguments to be passed to the ``httpx.Client`` and ``httpx.AsyncClient`` constructor.
+        ``httpx_args``: A dictionary of additional arguments to be passed to the ``httpx2.Client`` and ``httpx2.AsyncClient`` constructor.
 
 
     Attributes:
@@ -165,18 +165,18 @@ class Client:
     _base_url: str = field(alias="base_url", repr=False)
     _cookies: dict[str, str] = field(factory=dict, kw_only=True, alias="cookies", repr=False, converter=dict)
     _headers: dict[str, str] = field(factory=dict, kw_only=True, alias="headers", repr=False, converter=dict)
-    _timeout: httpx.Timeout | None = field(default=None, kw_only=True, alias="timeout")
+    _timeout: httpx2.Timeout | None = field(default=None, kw_only=True, alias="timeout")
     _verify_ssl: str | bool | ssl.SSLContext = field(default=True, kw_only=True, alias="verify_ssl")
     _follow_redirects: bool = field(default=False, kw_only=True, alias="follow_redirects")
     _httpx_args: dict[str, Any] = field(factory=dict, kw_only=True, alias="httpx_args", repr=False, converter=dict)
-    _client: httpx.Client | None = field(default=None, init=False)
-    _async_client: httpx.AsyncClient | None = field(default=None, init=False)
+    _client: httpx2.Client | None = field(default=None, init=False)
+    _async_client: httpx2.AsyncClient | None = field(default=None, init=False)
     _has_manual_client: bool = field(default=False, init=False, repr=False)
     _client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
-    _context_client: httpx.Client | None = field(default=None, init=False, repr=False, eq=False)
-    _async_context_client: httpx.AsyncClient | None = field(default=None, init=False, repr=False, eq=False)
+    _context_client: httpx2.Client | None = field(default=None, init=False, repr=False, eq=False)
+    _async_context_client: httpx2.AsyncClient | None = field(default=None, init=False, repr=False, eq=False)
 
-    def _request(self, request_kwargs: dict[str, Any]) -> httpx.Response:
+    def _request(self, request_kwargs: dict[str, Any]) -> httpx2.Response:
         budget = _ResponseBudget(self.max_response_bytes)
         client = self.get_httpx_client()
         try:
@@ -186,7 +186,7 @@ class Client:
         finally:
             budget.active = False
 
-    async def _async_request(self, request_kwargs: dict[str, Any]) -> httpx.Response:
+    async def _async_request(self, request_kwargs: dict[str, Any]) -> httpx2.Response:
         budget = _ResponseBudget(self.max_response_bytes)
         client = self.get_async_httpx_client()
         try:
@@ -218,13 +218,13 @@ class Client:
         self._ensure_copyable()
         return evolve(self, cookies={**self._cookies, **cookies})
 
-    def with_timeout(self, timeout: httpx.Timeout) -> "Client":
+    def with_timeout(self, timeout: httpx2.Timeout) -> "Client":
         """Get a new client matching this one with a new timeout configuration"""
         self._ensure_copyable()
         return evolve(self, timeout=timeout)
 
-    def set_httpx_client(self, client: httpx.Client) -> Self:
-        """Manually set the underlying httpx.Client
+    def set_httpx_client(self, client: httpx2.Client) -> Self:
+        """Manually set the underlying httpx2.Client
 
         **NOTE**: This will override any other settings on the client, including cookies, headers, and timeout.
         """
@@ -234,11 +234,11 @@ class Client:
             self._has_manual_client = True
         return self
 
-    def get_httpx_client(self) -> httpx.Client:
-        """Get the underlying httpx.Client, constructing a new one if not previously set"""
+    def get_httpx_client(self) -> httpx2.Client:
+        """Get the underlying httpx2.Client, constructing a new one if not previously set"""
         with self._client_lock:
             if self._client is None:
-                self._client = httpx.Client(
+                self._client = httpx2.Client(
                     base_url=self._base_url,
                     cookies=self._cookies,
                     headers=self._get_headers(),
@@ -265,7 +265,7 @@ class Client:
         return self
 
     def __exit__(self, *args: Any, **kwargs: Any) -> None:
-        """Exit a context manager for internal httpx.Client (see httpx docs)"""
+        """Exit a context manager for internal httpx2.Client (see httpx docs)"""
         with self._client_lock:
             client = self._context_client
         if client is None:
@@ -276,8 +276,8 @@ class Client:
             with self._client_lock:
                 self._context_client = None
 
-    def set_async_httpx_client(self, async_client: httpx.AsyncClient) -> Self:
-        """Manually set the underlying httpx.AsyncClient
+    def set_async_httpx_client(self, async_client: httpx2.AsyncClient) -> Self:
+        """Manually set the underlying httpx2.AsyncClient
 
         **NOTE**: This will override any other settings on the client, including cookies, headers, and timeout.
         """
@@ -287,11 +287,11 @@ class Client:
             self._has_manual_client = True
         return self
 
-    def get_async_httpx_client(self) -> httpx.AsyncClient:
-        """Get the underlying httpx.AsyncClient, constructing a new one if not previously set"""
+    def get_async_httpx_client(self) -> httpx2.AsyncClient:
+        """Get the underlying httpx2.AsyncClient, constructing a new one if not previously set"""
         with self._client_lock:
             if self._async_client is None:
-                self._async_client = httpx.AsyncClient(
+                self._async_client = httpx2.AsyncClient(
                     base_url=self._base_url,
                     cookies=self._cookies,
                     headers=self._get_headers(),
@@ -303,7 +303,7 @@ class Client:
             return self._async_client
 
     async def __aenter__(self) -> Self:
-        """Enter a context manager for underlying httpx.AsyncClient—you cannot enter twice (see httpx docs)"""
+        """Enter a context manager for underlying httpx2.AsyncClient—you cannot enter twice (see httpx docs)"""
         client = self.get_async_httpx_client()
         with self._client_lock:
             if self._async_context_client is not None:
@@ -318,7 +318,7 @@ class Client:
         return self
 
     async def __aexit__(self, *args: Any, **kwargs: Any) -> None:
-        """Exit a context manager for underlying httpx.AsyncClient (see httpx docs)"""
+        """Exit a context manager for underlying httpx2.AsyncClient (see httpx docs)"""
         with self._client_lock:
             client = self._async_context_client
         if client is None:
@@ -343,14 +343,14 @@ class AuthenticatedClient:
         ``headers``: A dictionary of headers to be sent with every request
 
         ``timeout``: The maximum amount of a time a request can take. API functions will raise
-        httpx.TimeoutException if this is exceeded.
+        httpx2.TimeoutException if this is exceeded.
 
         ``verify_ssl``: Whether or not to verify the SSL certificate of the API server. This should be True in production,
         but can be set to False for testing purposes.
 
         ``follow_redirects``: Whether or not to follow redirects. Default value is False.
 
-        ``httpx_args``: A dictionary of additional arguments to be passed to the ``httpx.Client`` and ``httpx.AsyncClient`` constructor.
+        ``httpx_args``: A dictionary of additional arguments to be passed to the ``httpx2.Client`` and ``httpx2.AsyncClient`` constructor.
 
 
     Attributes:
@@ -370,22 +370,22 @@ class AuthenticatedClient:
     _base_url: str = field(alias="base_url", repr=False)
     _cookies: dict[str, str] = field(factory=dict, kw_only=True, alias="cookies", repr=False, converter=dict)
     _headers: dict[str, str] = field(factory=dict, kw_only=True, alias="headers", repr=False, converter=dict)
-    _timeout: httpx.Timeout | None = field(default=None, kw_only=True, alias="timeout")
+    _timeout: httpx2.Timeout | None = field(default=None, kw_only=True, alias="timeout")
     _verify_ssl: str | bool | ssl.SSLContext = field(default=True, kw_only=True, alias="verify_ssl")
     _follow_redirects: bool = field(default=False, kw_only=True, alias="follow_redirects")
     _httpx_args: dict[str, Any] = field(factory=dict, kw_only=True, alias="httpx_args", repr=False, converter=dict)
-    _client: httpx.Client | None = field(default=None, init=False)
-    _async_client: httpx.AsyncClient | None = field(default=None, init=False)
+    _client: httpx2.Client | None = field(default=None, init=False)
+    _async_client: httpx2.AsyncClient | None = field(default=None, init=False)
     _has_manual_client: bool = field(default=False, init=False, repr=False)
     _client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
-    _context_client: httpx.Client | None = field(default=None, init=False, repr=False, eq=False)
-    _async_context_client: httpx.AsyncClient | None = field(default=None, init=False, repr=False, eq=False)
+    _context_client: httpx2.Client | None = field(default=None, init=False, repr=False, eq=False)
+    _async_context_client: httpx2.AsyncClient | None = field(default=None, init=False, repr=False, eq=False)
 
     token: str = field(repr=False)
     prefix: str = "Bearer"
     auth_header_name: str = "Authorization"
 
-    def _request(self, request_kwargs: dict[str, Any]) -> httpx.Response:
+    def _request(self, request_kwargs: dict[str, Any]) -> httpx2.Response:
         budget = _ResponseBudget(self.max_response_bytes)
         client = self.get_httpx_client()
         try:
@@ -395,7 +395,7 @@ class AuthenticatedClient:
         finally:
             budget.active = False
 
-    async def _async_request(self, request_kwargs: dict[str, Any]) -> httpx.Response:
+    async def _async_request(self, request_kwargs: dict[str, Any]) -> httpx2.Response:
         budget = _ResponseBudget(self.max_response_bytes)
         client = self.get_async_httpx_client()
         try:
@@ -420,16 +420,16 @@ class AuthenticatedClient:
     def _get_httpx_args(self, *, asynchronous: bool = False) -> dict[str, Any]:
         args = dict(self._httpx_args)
         if self.auth_header_name.lower() != "authorization":
-            base = httpx.URL(self._base_url)
+            base = httpx2.URL(self._base_url)
             origin = (base.scheme, base.host, base.port)
             header_name = self.auth_header_name
 
-            def guard(request: httpx.Request) -> None:
+            def guard(request: httpx2.Request) -> None:
                 url = request.url
                 if (url.scheme, url.host, url.port) != origin:
                     request.headers.pop(header_name, None)
 
-            async def async_guard(request: httpx.Request) -> None:
+            async def async_guard(request: httpx2.Request) -> None:
                 guard(request)
 
             hooks = dict(args.get("event_hooks") or {})
@@ -452,13 +452,13 @@ class AuthenticatedClient:
         self._ensure_copyable()
         return evolve(self, cookies={**self._cookies, **cookies})
 
-    def with_timeout(self, timeout: httpx.Timeout) -> "AuthenticatedClient":
+    def with_timeout(self, timeout: httpx2.Timeout) -> "AuthenticatedClient":
         """Get a new client matching this one with a new timeout configuration"""
         self._ensure_copyable()
         return evolve(self, timeout=timeout)
 
-    def set_httpx_client(self, client: httpx.Client) -> Self:
-        """Manually set the underlying httpx.Client
+    def set_httpx_client(self, client: httpx2.Client) -> Self:
+        """Manually set the underlying httpx2.Client
 
         **NOTE**: This will override any other settings on the client, including cookies, headers, and timeout.
         """
@@ -468,11 +468,11 @@ class AuthenticatedClient:
             self._has_manual_client = True
         return self
 
-    def get_httpx_client(self) -> httpx.Client:
-        """Get the underlying httpx.Client, constructing a new one if not previously set"""
+    def get_httpx_client(self) -> httpx2.Client:
+        """Get the underlying httpx2.Client, constructing a new one if not previously set"""
         with self._client_lock:
             if self._client is None:
-                self._client = httpx.Client(
+                self._client = httpx2.Client(
                     base_url=self._base_url,
                     cookies=self._cookies,
                     headers=self._get_headers(),
@@ -499,7 +499,7 @@ class AuthenticatedClient:
         return self
 
     def __exit__(self, *args: Any, **kwargs: Any) -> None:
-        """Exit a context manager for internal httpx.Client (see httpx docs)"""
+        """Exit a context manager for internal httpx2.Client (see httpx docs)"""
         with self._client_lock:
             client = self._context_client
         if client is None:
@@ -510,8 +510,8 @@ class AuthenticatedClient:
             with self._client_lock:
                 self._context_client = None
 
-    def set_async_httpx_client(self, async_client: httpx.AsyncClient) -> Self:
-        """Manually set the underlying httpx.AsyncClient
+    def set_async_httpx_client(self, async_client: httpx2.AsyncClient) -> Self:
+        """Manually set the underlying httpx2.AsyncClient
 
         **NOTE**: This will override any other settings on the client, including cookies, headers, and timeout.
         """
@@ -521,11 +521,11 @@ class AuthenticatedClient:
             self._has_manual_client = True
         return self
 
-    def get_async_httpx_client(self) -> httpx.AsyncClient:
-        """Get the underlying httpx.AsyncClient, constructing a new one if not previously set"""
+    def get_async_httpx_client(self) -> httpx2.AsyncClient:
+        """Get the underlying httpx2.AsyncClient, constructing a new one if not previously set"""
         with self._client_lock:
             if self._async_client is None:
-                self._async_client = httpx.AsyncClient(
+                self._async_client = httpx2.AsyncClient(
                     base_url=self._base_url,
                     cookies=self._cookies,
                     headers=self._get_headers(),
@@ -537,7 +537,7 @@ class AuthenticatedClient:
             return self._async_client
 
     async def __aenter__(self) -> Self:
-        """Enter a context manager for underlying httpx.AsyncClient—you cannot enter twice (see httpx docs)"""
+        """Enter a context manager for underlying httpx2.AsyncClient—you cannot enter twice (see httpx docs)"""
         client = self.get_async_httpx_client()
         with self._client_lock:
             if self._async_context_client is not None:
@@ -552,7 +552,7 @@ class AuthenticatedClient:
         return self
 
     async def __aexit__(self, *args: Any, **kwargs: Any) -> None:
-        """Exit a context manager for underlying httpx.AsyncClient (see httpx docs)"""
+        """Exit a context manager for underlying httpx2.AsyncClient (see httpx docs)"""
         with self._client_lock:
             client = self._async_context_client
         if client is None:

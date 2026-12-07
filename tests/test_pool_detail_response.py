@@ -1,6 +1,6 @@
 import unittest
 
-import httpx
+import httpx2
 
 from busbar_admin import AuthenticatedClient
 from busbar_admin.api.default import get_pools
@@ -80,9 +80,9 @@ class PoolResponseAssertions:
             self.assertEqual(request.method, "GET")
             self.assertEqual(request.url.path, "/api/v1/admin/pools")
             self.assertEqual(dict(request.url.params), {} if detail is UNSET else {"detail": detail})
-            return httpx.Response(200, json=payload)
+            return httpx2.Response(200, json=payload)
 
-        return httpx.MockTransport(handle)
+        return httpx2.MockTransport(handle)
 
 
 class PoolDetailResponse(PoolResponseAssertions, unittest.TestCase):
