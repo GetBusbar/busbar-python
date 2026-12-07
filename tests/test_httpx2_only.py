@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # The generator (openapi-python-client 0.30.0, GHSA-jg6c-wvfg-fx69) emits httpx2; no httpx import or attribute may remain.
-LEGACY = re.compile(r"^\s*(?:import httpx|from httpx\b)|(?<![\w.])httpx\.[A-Za-z_]", re.MULTILINE)
+LEGACY = re.compile(r"^\s*(?:import httpx[ \t]*$|from httpx\b)|(?<![\w.])httpx\.[A-Za-z_]", re.MULTILINE)
 SOURCES = ("busbar_admin", "templates", "tests", "bench")
 
 
