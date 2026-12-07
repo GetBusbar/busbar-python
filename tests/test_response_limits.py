@@ -2,7 +2,7 @@ import asyncio
 import gzip
 import unittest
 
-import httpx
+import httpx2
 
 from busbar_admin import Client
 from busbar_admin.api.default import get_api_v1_admin_openapi_json
@@ -10,7 +10,7 @@ from busbar_admin.api.default import get_api_v1_admin_openapi_json
 
 class ResponseLimits(unittest.TestCase):
     def test_sync_size_limit_closes_response(self):
-        class Body(httpx.SyncByteStream):
+        class Body(httpx2.SyncByteStream):
             closed = False
 
             def __iter__(self):
@@ -25,7 +25,7 @@ class ResponseLimits(unittest.TestCase):
         client = Client(
             base_url="https://example.test",
             max_response_bytes=16,
-            httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(200, stream=body))},
+            httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(200, stream=body))},
         )
         with client:
             with self.assertRaisesRegex(ValueError, "response.*limit"):
@@ -33,7 +33,7 @@ class ResponseLimits(unittest.TestCase):
         self.assertTrue(body.closed)
 
     def test_async_size_limit_closes_response(self):
-        class Body(httpx.AsyncByteStream):
+        class Body(httpx2.AsyncByteStream):
             closed = False
 
             async def __aiter__(self):
@@ -46,7 +46,7 @@ class ResponseLimits(unittest.TestCase):
         client = Client(
             base_url="https://example.test",
             max_response_bytes=16,
-            httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(200, stream=body))},
+            httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(200, stream=body))},
         )
 
         async def run():
@@ -63,9 +63,9 @@ class ResponseLimits(unittest.TestCase):
             base_url="https://example.test",
             max_response_bytes=len(data),
             httpx_args={
-                "transport": httpx.MockTransport(
-                    lambda request: httpx.Response(
-                        200, headers={"content-encoding": "gzip"}, stream=httpx.ByteStream(gzip.compress(data))
+                "transport": httpx2.MockTransport(
+                    lambda request: httpx2.Response(
+                        200, headers={"content-encoding": "gzip"}, stream=httpx2.ByteStream(gzip.compress(data))
                     )
                 )
             },
@@ -85,10 +85,10 @@ class ResponseLimits(unittest.TestCase):
                     def handle(request):
                         seen.append(request.url.path)
                         if request.url.path == "/api/v1/admin/openapi.json":
-                            return httpx.Response(302, headers={"location": "/final"}, content=b"x" * 15)
-                        return httpx.Response(200, json={})
+                            return httpx2.Response(302, headers={"location": "/final"}, content=b"x" * 15)
+                        return httpx2.Response(200, json={})
 
-                    transport = httpx.MockTransport(handle)
+                    transport = httpx2.MockTransport(handle)
                     client = Client(
                         base_url="https://example.test",
                         max_response_bytes=16,
@@ -98,7 +98,7 @@ class ResponseLimits(unittest.TestCase):
                     if asynchronous:
                         if manual:
                             client.set_async_httpx_client(
-                                httpx.AsyncClient(
+                                httpx2.AsyncClient(
                                     base_url="https://example.test", follow_redirects=True, transport=transport
                                 )
                             )
@@ -112,7 +112,7 @@ class ResponseLimits(unittest.TestCase):
                     else:
                         if manual:
                             client.set_httpx_client(
-                                httpx.Client(
+                                httpx2.Client(
                                     base_url="https://example.test", follow_redirects=True, transport=transport
                                 )
                             )
@@ -122,8 +122,8 @@ class ResponseLimits(unittest.TestCase):
                     self.assertEqual(seen, ["/api/v1/admin/openapi.json", "/final"])
 
     def test_manual_client_budget_is_per_sdk_request(self):
-        transport = httpx.MockTransport(lambda request: httpx.Response(200, json={"padding": "x" * 20}))
-        with httpx.Client(base_url="https://example.test", transport=transport) as underlying:
+        transport = httpx2.MockTransport(lambda request: httpx2.Response(200, json={"padding": "x" * 20}))
+        with httpx2.Client(base_url="https://example.test", transport=transport) as underlying:
             small = Client(base_url="https://example.test", max_response_bytes=16).set_httpx_client(underlying)
             large = Client(base_url="https://example.test", max_response_bytes=64).set_httpx_client(underlying)
             self.assertEqual(len(underlying.event_hooks["response"]), 1)
@@ -133,11 +133,11 @@ class ResponseLimits(unittest.TestCase):
             self.assertEqual(underlying.get("/").status_code, 200)
 
     def test_auth_replacement_requests_keep_budget_and_decode_final_body(self):
-        class ReplaceRequest(httpx.Auth):
+        class ReplaceRequest(httpx2.Auth):
             def auth_flow(self, request):
                 response = yield request
                 if response.status_code == 401:
-                    response = yield httpx.Request("GET", request.url)
+                    response = yield httpx2.Request("GET", request.url)
                     if response.status_code == 401:
                         yield request
 
@@ -149,15 +149,15 @@ class ResponseLimits(unittest.TestCase):
                     def handle(request):
                         calls.append(request)
                         if len(calls) == 1:
-                            return httpx.Response(401, content=b"")
+                            return httpx2.Response(401, content=b"")
                         if oversized and len(calls) == 2:
-                            return httpx.Response(401, stream=httpx.ByteStream(b"x" * 102400))
-                        return httpx.Response(200, stream=httpx.ByteStream(b"{}"))
+                            return httpx2.Response(401, stream=httpx2.ByteStream(b"x" * 102400))
+                        return httpx2.Response(200, stream=httpx2.ByteStream(b"{}"))
 
                     client = Client(
                         base_url="https://example.test",
                         max_response_bytes=16,
-                        httpx_args={"transport": httpx.MockTransport(handle), "auth": ReplaceRequest()},
+                        httpx_args={"transport": httpx2.MockTransport(handle), "auth": ReplaceRequest()},
                     )
                     if asynchronous:
 
@@ -186,11 +186,11 @@ class ResponseLimits(unittest.TestCase):
     def test_concurrent_sdk_budgets_are_isolated_on_shared_async_client(self):
         async def handle(request):
             await asyncio.sleep(0)
-            return httpx.Response(200, json={"padding": "x" * 20})
+            return httpx2.Response(200, json={"padding": "x" * 20})
 
         async def run():
-            async with httpx.AsyncClient(
-                base_url="https://example.test", transport=httpx.MockTransport(handle)
+            async with httpx2.AsyncClient(
+                base_url="https://example.test", transport=httpx2.MockTransport(handle)
             ) as underlying:
                 small = Client(base_url="https://example.test", max_response_bytes=16).set_async_httpx_client(
                     underlying
@@ -225,11 +225,11 @@ class ResponseLimits(unittest.TestCase):
                     pending.append(asyncio.create_task(later()))
 
             def handle(request):
-                return httpx.Response(200, content=b"{}" if request.url.path != "/background" else b"x" * 64)
+                return httpx2.Response(200, content=b"{}" if request.url.path != "/background" else b"x" * 64)
 
-            async with httpx.AsyncClient(
+            async with httpx2.AsyncClient(
                 base_url="https://example.test",
-                transport=httpx.MockTransport(handle),
+                transport=httpx2.MockTransport(handle),
                 event_hooks={"response": [response_hook]},
             ) as underlying:
                 client = Client(base_url="https://example.test", max_response_bytes=16).set_async_httpx_client(
@@ -246,7 +246,7 @@ class ResponseLimits(unittest.TestCase):
             with self.subTest(asynchronous=asynchronous):
 
                 def handle(request):
-                    return httpx.Response(200, content=b"x" * 64 if request.url.path == "/telemetry" else b"{}")
+                    return httpx2.Response(200, content=b"x" * 64 if request.url.path == "/telemetry" else b"{}")
 
                 if asynchronous:
 
@@ -255,9 +255,9 @@ class ResponseLimits(unittest.TestCase):
                             if response.request.url.path != "/telemetry":
                                 self.assertEqual((await underlying.get("/telemetry")).status_code, 200)
 
-                        async with httpx.AsyncClient(
+                        async with httpx2.AsyncClient(
                             base_url="https://example.test",
-                            transport=httpx.MockTransport(handle),
+                            transport=httpx2.MockTransport(handle),
                             event_hooks={"response": [hook]},
                         ) as underlying:
                             client = Client(
@@ -274,9 +274,9 @@ class ResponseLimits(unittest.TestCase):
                         if response.request.url.path != "/telemetry":
                             self.assertEqual(underlying.get("/telemetry").status_code, 200)
 
-                    with httpx.Client(
+                    with httpx2.Client(
                         base_url="https://example.test",
-                        transport=httpx.MockTransport(handle),
+                        transport=httpx2.MockTransport(handle),
                         event_hooks={"response": [hook]},
                     ) as underlying:
                         client = Client(base_url="https://example.test", max_response_bytes=16).set_httpx_client(

@@ -1,7 +1,7 @@
 import asyncio
 import unittest
 
-import httpx
+import httpx2
 
 from busbar_admin import AuthenticatedClient, Client
 from busbar_admin.api.default import delete_api_v1_admin_hooks_name, get_api_v1_admin_info
@@ -46,13 +46,13 @@ class ClientRegressions(unittest.TestCase):
                 base_url="https://example.test",
                 headers={"x-id": "old"},
                 cookies={"session": "old"},
-                timeout=httpx.Timeout(3),
+                timeout=httpx2.Timeout(3),
                 **kwargs,
             )
             sync = client.get_httpx_client()
             async_client = client.get_async_httpx_client()
             changed = (
-                client.with_headers({"x-id": "new"}).with_cookies({"session": "new"}).with_timeout(httpx.Timeout(8))
+                client.with_headers({"x-id": "new"}).with_cookies({"session": "new"}).with_timeout(httpx2.Timeout(8))
             )
             for transport in (sync, async_client):
                 self.assertEqual(transport.headers["x-id"], "old")
@@ -64,7 +64,7 @@ class ClientRegressions(unittest.TestCase):
             asyncio.run(async_client.aclose())
 
     def test_nonstandard_status_obeys_error_policy(self):
-        response = httpx.Response(599, content=b"private-body")
+        response = httpx2.Response(599, content=b"private-body")
         client = Client(base_url="https://example.test")
         result = get_api_v1_admin_info._build_response(client=client, response=response)
         self.assertEqual(result.status_code, 599)
@@ -76,7 +76,7 @@ class ClientRegressions(unittest.TestCase):
         self.assertNotIn("private-body", str(raised.exception))
 
     def test_nonstandard_status_preserves_a_valid_default_error(self):
-        response = httpx.Response(599, json={"error": {"code": "future_code", "message": "Unavailable"}})
+        response = httpx2.Response(599, json={"error": {"code": "future_code", "message": "Unavailable"}})
         for strict in (False, True):
             client = Client(base_url="https://example.test", raise_on_unexpected_status=strict)
             result = get_api_v1_admin_info._build_response(client=client, response=response)
@@ -85,7 +85,7 @@ class ClientRegressions(unittest.TestCase):
 
     def test_nonstandard_status_malformed_default_obeys_error_policy(self):
         for body in ({"error": {}}, [], None):
-            response = httpx.Response(599, json=body)
+            response = httpx2.Response(599, json=body)
             client = Client(base_url="https://example.test")
             self.assertIsNone(get_api_v1_admin_info._build_response(client=client, response=response).parsed)
             client.raise_on_unexpected_status = True
@@ -95,7 +95,7 @@ class ClientRegressions(unittest.TestCase):
     def test_dot_path_segments_remain_resource_names(self):
         for name in (".", ".."):
             kwargs = delete_api_v1_admin_hooks_name._get_kwargs(name)
-            request = httpx.Request(kwargs["method"], "https://example.test" + kwargs["url"])
+            request = httpx2.Request(kwargs["method"], "https://example.test" + kwargs["url"])
             self.assertEqual(request.url.raw_path, b"/api/v1/admin/hooks/" + b"%2E" * len(name))
 
     def test_invalid_credentials_are_rejected_without_echo(self):
@@ -111,8 +111,8 @@ class ClientRegressions(unittest.TestCase):
         def handle(request):
             seen.append(request)
             if request.url.host == "example.test":
-                return httpx.Response(302, headers={"location": "https://other.test/"})
-            return httpx.Response(200)
+                return httpx2.Response(302, headers={"location": "https://other.test/"})
+            return httpx2.Response(200)
 
         client = AuthenticatedClient(
             base_url="https://example.test",
@@ -120,7 +120,7 @@ class ClientRegressions(unittest.TestCase):
             prefix="",
             auth_header_name="x-admin-token",
             follow_redirects=True,
-            httpx_args={"transport": httpx.MockTransport(handle)},
+            httpx_args={"transport": httpx2.MockTransport(handle)},
         )
         with client:
             client.get_httpx_client().get("/")
@@ -134,10 +134,10 @@ class ClientRegressions(unittest.TestCase):
         def handle(request):
             seen.append(request)
             if request.url.path == "/":
-                return httpx.Response(302, headers={"location": "/next"})
+                return httpx2.Response(302, headers={"location": "/next"})
             if request.url.path == "/next":
-                return httpx.Response(302, headers={"location": "https://other.test/final"})
-            return httpx.Response(200)
+                return httpx2.Response(302, headers={"location": "https://other.test/final"})
+            return httpx2.Response(200)
 
         async def observe(request):
             hook_headers.append(request.headers.get("x-admin-token"))
@@ -149,7 +149,7 @@ class ClientRegressions(unittest.TestCase):
             prefix="",
             auth_header_name="x-admin-token",
             follow_redirects=True,
-            httpx_args={"transport": httpx.MockTransport(handle), "event_hooks": hooks},
+            httpx_args={"transport": httpx2.MockTransport(handle), "event_hooks": hooks},
         )
 
         async def run():
@@ -170,12 +170,12 @@ class ClientRegressions(unittest.TestCase):
 
     def test_builders_reject_implicitly_discarding_manual_transports(self):
         client = Client(base_url="https://original.test")
-        with httpx.Client(base_url="https://custom.test") as custom:
+        with httpx2.Client(base_url="https://custom.test") as custom:
             client.set_httpx_client(custom)
             for build in (
                 lambda: client.with_headers({"x-id": "new"}),
                 lambda: client.with_cookies({"session": "new"}),
-                lambda: client.with_timeout(httpx.Timeout(4)),
+                lambda: client.with_timeout(httpx2.Timeout(4)),
             ):
                 with self.assertRaisesRegex(ValueError, "manually supplied"):
                     build()

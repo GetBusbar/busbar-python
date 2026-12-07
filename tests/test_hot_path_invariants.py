@@ -10,7 +10,7 @@ from http import HTTPStatus
 from pathlib import Path
 
 import attrs
-import httpx
+import httpx2
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -127,7 +127,7 @@ class HoistParsers(unittest.TestCase):
             self.assertEqual(hoist(source, path), source, path.name)
 
 
-class _Chunks(httpx.SyncByteStream):
+class _Chunks(httpx2.SyncByteStream):
     def __init__(self, chunks):
         self.chunks = chunks
 
@@ -135,7 +135,7 @@ class _Chunks(httpx.SyncByteStream):
         yield from self.chunks
 
 
-class _AsyncChunks(httpx.AsyncByteStream):
+class _AsyncChunks(httpx2.AsyncByteStream):
     def __init__(self, chunks):
         self.chunks = chunks
 
@@ -154,7 +154,7 @@ class ResponseReader(unittest.TestCase):
         return Client(
             base_url="https://example.test",
             max_response_bytes=limit,
-            httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(200, stream=stream()))},
+            httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(200, stream=stream()))},
         )
 
     def test_multi_chunk_body_is_exact_at_the_limit_boundary(self):
@@ -190,7 +190,7 @@ class ResponseReader(unittest.TestCase):
         for status, expected in ((200, HTTPStatus.OK), (418, HTTPStatus.IM_A_TEAPOT), (599, 599)):
             client = Client(
                 base_url="https://example.test",
-                httpx_args={"transport": httpx.MockTransport(lambda request, s=status: httpx.Response(s, json={}))},
+                httpx_args={"transport": httpx2.MockTransport(lambda request, s=status: httpx2.Response(s, json={}))},
             )
             with client:
                 code = get_api_v1_admin_openapi_json.sync_detailed(client=client).status_code

@@ -1,6 +1,6 @@
 import unittest
 
-import httpx
+import httpx2
 
 from busbar_admin import AuthenticatedClient
 from busbar_admin.api.default import delete_keys_id, patch_keys_id, post_adjust, post_keys_id_rotate
@@ -39,7 +39,7 @@ class TypedErrorReceipts(unittest.TestCase):
                     "recovery": recovery.value,
                     "credential_recoverable": False,
                 }
-                response = httpx.Response(409, json=payload)
+                response = httpx2.Response(409, json=payload)
                 result = endpoint._parse_response(client=self.client, response=response)
                 self.assertIsInstance(result, MutationAppliedError)
                 self.assertEqual(result.error.code, "mutation_applied")
@@ -61,7 +61,7 @@ class TypedErrorReceipts(unittest.TestCase):
                     "effect": "unknown",
                     "recovery": "reconcile_ledger_recovery",
                 }
-                response = httpx.Response(status, json=payload)
+                response = httpx2.Response(status, json=payload)
                 result = post_adjust._parse_response(client=self.client, response=response)
                 self.assertIsInstance(result, AdjustmentActionInFlightError)
                 self.assertEqual(result.error.code, "action_in_flight")
@@ -89,7 +89,7 @@ class TypedErrorReceipts(unittest.TestCase):
             )
             for variant in variants:
                 with self.subTest(endpoint=endpoint.__name__, payload=variant):
-                    response = httpx.Response(409, json=variant)
+                    response = httpx2.Response(409, json=variant)
                     result = endpoint._parse_response(client=self.client, response=response)
                     self.assertIsInstance(result, Error)
                     self.assertEqual(result.error.code, variant["error"]["code"])
@@ -109,7 +109,7 @@ class TypedErrorReceipts(unittest.TestCase):
         for status in (400, 409, 503):
             for variant in variants:
                 with self.subTest(status=status, payload=variant):
-                    response = httpx.Response(status, json=variant)
+                    response = httpx2.Response(status, json=variant)
                     result = post_adjust._parse_response(client=self.client, response=response)
                     self.assertIsInstance(result, Error)
                     self.assertEqual(result.error.code, variant["error"]["code"])

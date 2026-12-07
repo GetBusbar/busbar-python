@@ -4,7 +4,7 @@ import json
 import unittest
 from pathlib import Path
 
-import httpx
+import httpx2
 
 from busbar_admin import AuthenticatedClient
 from busbar_admin.api.default import get_plugins, post_api_v1_admin_keys, post_keys, put_admin_auth
@@ -69,10 +69,10 @@ class SchemaContract(unittest.TestCase):
         def handle(request):
             seen.append(request)
             self.assertEqual(request.headers["authorization"], "Bearer admin")
-            return httpx.Response(201, json=payload)
+            return httpx2.Response(201, json=payload)
 
         with AuthenticatedClient(
-            base_url="https://example.test", token="admin", httpx_args={"transport": httpx.MockTransport(handle)}
+            base_url="https://example.test", token="admin", httpx_args={"transport": httpx2.MockTransport(handle)}
         ) as client:
             result = post_api_v1_admin_keys.sync(client=client, body=CreateKeyReq(name="test", allowed_pools=None))
         self.assertIs(post_api_v1_admin_keys.sync, post_keys.sync)
@@ -91,13 +91,13 @@ class SchemaContract(unittest.TestCase):
         def handle(request):
             seen.append(json.loads(request.content))
             self.assertEqual(request.headers["authorization"], "Bearer admin")
-            return httpx.Response(
+            return httpx2.Response(
                 200, json={"configured": False, "modules": [], "applied": True, "config_version": 2, "note": "open"}
             )
 
         async def run():
             async with AuthenticatedClient(
-                base_url="https://example.test", token="admin", httpx_args={"transport": httpx.MockTransport(handle)}
+                base_url="https://example.test", token="admin", httpx_args={"transport": httpx2.MockTransport(handle)}
             ) as client:
                 return await put_admin_auth.asyncio(client=client, body=PutAuthBody(admin_auth=[]))
 
@@ -145,7 +145,7 @@ class SchemaContract(unittest.TestCase):
                 with AuthenticatedClient(
                     base_url="https://example.test",
                     token="admin",
-                    httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(status, json=payload))},
+                    httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(status, json=payload))},
                 ) as client:
                     result = get_plugins.sync(client=client, type_="invalid")
                 self.assertIsInstance(result, Error)

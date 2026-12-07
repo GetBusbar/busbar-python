@@ -1,6 +1,6 @@
 import unittest
 
-import httpx
+import httpx2
 
 from busbar_admin import AuthenticatedClient
 from busbar_admin.api.default import post_adjust
@@ -22,7 +22,7 @@ class AdjustmentUnavailableReceipt(unittest.TestCase):
             "retry": "same_action_only",
             "count_scale": 6,
         }
-        response = httpx.Response(
+        response = httpx2.Response(
             503,
             json=payload,
             headers={"x-busbar-adjust-effect": "not_applied", "x-busbar-receipt-durable": "false"},
@@ -40,7 +40,7 @@ class AdjustmentUnavailableReceipt(unittest.TestCase):
         self.assertEqual(detailed.headers["x-busbar-receipt-durable"], "false")
 
     def test_503_preserves_ordinary_unavailable_error(self):
-        response = httpx.Response(503, json={"error": {"code": "unavailable", "message": "preparation failed"}})
+        response = httpx2.Response(503, json={"error": {"code": "unavailable", "message": "preparation failed"}})
         client = AuthenticatedClient(base_url="https://example.test", token="admin")
         result = post_adjust._parse_response(client=client, response=response)
         self.assertIsInstance(result, Error)

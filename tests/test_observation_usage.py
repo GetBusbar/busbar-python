@@ -1,6 +1,6 @@
 import unittest
 
-import httpx
+import httpx2
 
 from busbar_admin import Client
 from busbar_admin.api.default import get_usage
@@ -44,7 +44,7 @@ class ObservationUsage(unittest.TestCase):
                     payload["observations"] = [observation]
                 with Client(
                     base_url="https://admin.example",
-                    httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(200, json=payload))},
+                    httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(200, json=payload))},
                 ) as client:
                     usage = get_usage.sync(client=client)
                 self.assertIsInstance(usage, UsageView)

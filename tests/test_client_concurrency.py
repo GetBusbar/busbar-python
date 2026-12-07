@@ -44,7 +44,7 @@ class ClientConcurrency(unittest.TestCase):
 
                     getter = client.get_async_httpx_client if asynchronous else client.get_httpx_client
                     target = (
-                        "busbar_admin.client.httpx.AsyncClient" if asynchronous else "busbar_admin.client.httpx.Client"
+                        "busbar_admin.client.httpx2.AsyncClient" if asynchronous else "busbar_admin.client.httpx2.Client"
                     )
                     with patch(target, side_effect=construct), ThreadPoolExecutor(max_workers=2) as executor:
                         try:
