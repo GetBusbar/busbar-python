@@ -99,11 +99,37 @@ class ClientRegressions(unittest.TestCase):
             self.assertEqual(request.url.raw_path, b"/api/v1/admin/hooks/" + b"%2E" * len(name))
 
     def test_invalid_credentials_are_rejected_without_echo(self):
-        for token in ("secret\nvalue", "secret\x00value", "secret\x7fvalue", "secret-trailing "):
+        for token in ("", "secret\nvalue", "secret\x00value", "secret\x7fvalue", "secret-trailing ", "secret token"):
             client = AuthenticatedClient(base_url="https://example.test", token=token)
             with self.assertRaises(ValueError) as raised:
                 client.get_httpx_client()
             self.assertNotIn("secret", str(raised.exception))
+        for bad_header in ("", "X Bad", "X-Bad:Header"):
+            client = AuthenticatedClient(
+                base_url="https://example.test", token="private-token", auth_header_name=bad_header
+            )
+            with self.assertRaises(ValueError):
+                client.get_httpx_client()
+
+    def test_authorization_header_stripped_on_port_change_redirect(self):
+        seen = []
+
+        def handle(request):
+            seen.append(request)
+            if request.url.port == 8443:
+                return httpx2.Response(302, headers={"location": "https://example.test:9443/"})
+            return httpx2.Response(200)
+
+        client = AuthenticatedClient(
+            base_url="https://example.test:8443",
+            token="private-token",
+            follow_redirects=True,
+            httpx_args={"transport": httpx2.MockTransport(handle)},
+        )
+        with client:
+            client.get_httpx_client().get("/")
+        self.assertEqual(seen[0].headers["authorization"], "Bearer private-token")
+        self.assertNotIn("authorization", seen[1].headers)
 
     def test_custom_token_does_not_follow_cross_origin_redirect(self):
         seen = []
