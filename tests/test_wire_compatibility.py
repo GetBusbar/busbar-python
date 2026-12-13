@@ -1,19 +1,24 @@
 import json
 import unittest
 from decimal import Decimal
+from itertools import product
 
 import httpx2
 
 from busbar_admin import AuthenticatedClient
 from busbar_admin.api.default import (
+    get_hooks_name_schema,
     get_info,
     get_ledger_openapi_json,
     get_openapi_json,
+    get_plugins_file_schema,
     get_usage,
     post_ledger_amend_rate_history,
+    post_plugins_inspect,
 )
 from busbar_admin.errors import UnexpectedStatus
 from busbar_admin.models import AmendRateHistoryReq, AuditEntry, AuditPageView, HookView, InfoView, UsageView
+from busbar_admin.models.inspect_plugin_req import InspectPluginReq
 from busbar_admin.types import UNSET
 
 
@@ -52,6 +57,10 @@ HOOK = {
     "prompt": "none", "user": "none", "priority": 0, "at": None, "on_error": "reject",
     "timeout_ms": 1000, "settings_keys": [], "global": False,
 }
+MALFORMED_ERROR_BODIES = (
+    ("deeply nested", ("[" * 2000 + "]" * 2000).encode()),
+    ("huge exponent", b'{"error": {"detail": 1e99999999999999999999}}'),
+)
 
 
 def sdk_with_handler(handler, *, raise_on_unexpected_status=False):
@@ -117,6 +126,22 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
                 self.assertIs(type(exported["components"]["schemas"]["Rate"]["default"]), float)
                 self.assertEqual(json.loads(json.dumps(exported)), document)
 
+    def test_hook_and_plugin_schema_documents_export_with_standard_json(self):
+        hook = {"name": "example", "schema": {"type": "number", "default": 0.5}}
+        plugin = {**hook, "schema_error": None, "trust": "signed", "source": "installed_archive"}
+        cases = (
+            (get_hooks_name_schema, {"name": "example"}, hook),
+            (get_plugins_file_schema, {"file": "example.tar.gz"}, plugin),
+            (post_plugins_inspect, {"body": InspectPluginReq(file="example.tar.gz", tarball_b64="AA==")}, plugin),
+        )
+        for endpoint, kwargs, payload in cases:
+            with self.subTest(endpoint=endpoint.__name__):
+                with sdk_with_handler(lambda request: httpx2.Response(200, json=payload)) as client:
+                    result = endpoint.sync(client=client, **kwargs)
+                exported = result.to_dict()
+                self.assertIs(type(exported["schema"]["default"]), float)
+                self.assertEqual(json.loads(json.dumps(exported)), payload)
+
     async def test_usage_preserves_fractional_json_tokens(self):
         wire = json.dumps(USAGE).replace('"tokens_input": 7', '"tokens_input": 9007199254740992.000001').encode()
 
@@ -165,13 +190,12 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
         async with sdk_with_handler(handle) as client:
             check(await get_info.asyncio_detailed(client=client))
 
-    async def test_deeply_nested_error_preserves_raw_response(self):
-        content = ("[" * 2000 + "]" * 2000).encode()
-        for status in (503, 502):
-            def handle(request, status=status):
+    async def test_malformed_error_preserves_raw_response(self):
+        for status, (case, content) in product((503, 502), MALFORMED_ERROR_BODIES):
+            def handle(request):
                 return httpx2.Response(status, content=content)
 
-            with self.subTest(status=status):
+            with self.subTest(status=status, case=case):
                 with sdk_with_handler(handle) as client:
                     sync_response = get_info.sync_detailed(client=client)
                 async with sdk_with_handler(handle) as client:
@@ -181,18 +205,18 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(response.content, content)
                     self.assertIsNone(response.parsed)
 
-    async def test_deeply_nested_undocumented_error_raises_in_strict_mode(self):
-        content = ("[" * 2000 + "]" * 2000).encode()
+    async def test_malformed_undocumented_error_raises_in_strict_mode(self):
+        for case, content in MALFORMED_ERROR_BODIES:
+            def handle(request):
+                return httpx2.Response(502, content=content)
 
-        def handle(request):
-            return httpx2.Response(502, content=content)
-
-        with sdk_with_handler(handle, raise_on_unexpected_status=True) as client:
-            with self.assertRaises(UnexpectedStatus) as sync_error:
-                get_info.sync_detailed(client=client)
-        async with sdk_with_handler(handle, raise_on_unexpected_status=True) as client:
-            with self.assertRaises(UnexpectedStatus) as async_error:
-                await get_info.asyncio_detailed(client=client)
-        for error in (sync_error.exception, async_error.exception):
-            self.assertEqual(error.status_code, 502)
-            self.assertEqual(error.content, content)
+            with self.subTest(case=case):
+                with sdk_with_handler(handle, raise_on_unexpected_status=True) as client:
+                    with self.assertRaises(UnexpectedStatus) as sync_error:
+                        get_info.sync_detailed(client=client)
+                async with sdk_with_handler(handle, raise_on_unexpected_status=True) as client:
+                    with self.assertRaises(UnexpectedStatus) as async_error:
+                        await get_info.asyncio_detailed(client=client)
+                for error in (sync_error.exception, async_error.exception):
+                    self.assertEqual(error.status_code, 502)
+                    self.assertEqual(error.content, content)

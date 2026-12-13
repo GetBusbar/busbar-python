@@ -17,6 +17,7 @@ def _is_legacy_module(name: str) -> bool:
 
 def _uses_legacy_httpx(source: str, path: Path) -> bool:
     if path.suffix == ".jinja":
+        source = re.sub(r"\\\r?\n", " ", source)
         return LEGACY_TEMPLATE.search(source) is not None
 
     for node in ast.walk(ast.parse(source, filename=str(path))):
@@ -49,6 +50,8 @@ class Httpx2OnlyTest(unittest.TestCase):
                 "from httpx import Client",
                 "import httpx._client",
                 "from httpx._client import Client",
+                "import \\\n httpx as legacy",
+                "from \\\n httpx import Client",
             ):
                 with self.subTest(path=path, source=source):
                     self.assertTrue(_uses_legacy_httpx(source + "\n", path))

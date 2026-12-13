@@ -160,23 +160,33 @@ def async_client_for(payload: bytes, status: int = 200) -> AuthenticatedClient:
 
 
 def cases() -> dict[str, tuple[Callable[[], Any], int]]:
-    info = client_for(body("InfoView"))
+    info_payload = body("InfoView")
+    info = client_for(info_payload)
     key = client_for(body("KeyView"))
     keys = client_for(body("KeyPageView", 200))
     usage = client_for(body("UsageView", 200))
     audit = client_for(body("AuditPageView", 200))
     error = client_for(ERROR, 400)
     update = UpdateKeyReq.from_dict(json.loads(body("UpdateKeyReq")))
-    async_info = async_client_for(body("InfoView"))
+    async_info = async_client_for(info_payload)
     loop = asyncio.new_event_loop()
 
     def run_async() -> Any:
         return loop.run_until_complete(get_info.asyncio_detailed(client=async_info))
 
-    floor = client_for(body("InfoView")).get_httpx_client()
+    floor_headers = [(b"content-type", b"application/json"), (b"content-length", str(len(info_payload)).encode())]
+
+    def handle_floor(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, headers=floor_headers, stream=_Stream(info_payload))
+
+    floor = httpx2.Client(
+        base_url="http://admin.test",
+        headers={"x-admin-token": "t" * 32},
+        transport=httpx2.MockTransport(handle_floor),
+    )
 
     def httpx_floor() -> Any:
-        # The same request through the bare httpx client: the floor the SDK adds to.
+        # The same request and JSON decode through a bare HTTPX2 client.
         response = floor.get("/api/v1/admin/info")
         return response.json()
 

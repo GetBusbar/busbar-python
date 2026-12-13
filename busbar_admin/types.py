@@ -2,15 +2,22 @@
 
 import json
 from collections.abc import Mapping, MutableMapping
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from http import HTTPStatus
 from typing import IO, Any, BinaryIO, Generic, Literal, TypeVar
 
 from attrs import define, field
 
 
+def _parse_decimal(token: str) -> Decimal:
+    try:
+        return Decimal(token)
+    except InvalidOperation as exc:
+        raise ValueError("JSON number is out of range for Decimal") from exc
+
+
 def _decode_json(content: bytes) -> Any:
-    return json.loads(content, parse_float=Decimal)
+    return json.loads(content, parse_float=_parse_decimal)
 
 
 def _json_text(value: Any) -> str:

@@ -8,7 +8,7 @@ from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.inspect_plugin_req import InspectPluginReq
 from ...models.plugin_schema_view import PluginSchemaView
-from ...types import Response, _decode_json
+from ...types import Response
 
 
 def _get_kwargs(
@@ -34,60 +34,60 @@ def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
 ) -> Error | PluginSchemaView | None:
     if response.status_code == 200:
-        response_200 = PluginSchemaView.from_dict(_decode_json(response.content))
+        response_200 = PluginSchemaView.from_dict(response.json())
 
         return response_200
     if response.status_code == 400:
         try:
-            response_400 = Error.from_dict(_decode_json(response.content))
+            response_400 = Error.from_dict(response.json())
 
             return response_400
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     if response.status_code == 401:
         try:
-            response_401 = Error.from_dict(_decode_json(response.content))
+            response_401 = Error.from_dict(response.json())
 
             return response_401
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     if response.status_code == 403:
         try:
-            response_403 = Error.from_dict(_decode_json(response.content))
+            response_403 = Error.from_dict(response.json())
 
             return response_403
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     if response.status_code == 413:
         try:
-            response_413 = Error.from_dict(_decode_json(response.content))
+            response_413 = Error.from_dict(response.json())
 
             return response_413
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     if response.status_code == 429:
         try:
-            response_429 = Error.from_dict(_decode_json(response.content))
+            response_429 = Error.from_dict(response.json())
 
             return response_429
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     if response.status_code == 500:
         try:
-            response_500 = Error.from_dict(_decode_json(response.content))
+            response_500 = Error.from_dict(response.json())
 
             return response_500
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     if response.status_code == 503:
         try:
-            response_503 = Error.from_dict(_decode_json(response.content))
+            response_503 = Error.from_dict(response.json())
 
             return response_503
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     try:
-        response_default = Error.from_dict(_decode_json(response.content))
+        response_default = Error.from_dict(response.json())
 
         return response_default
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
