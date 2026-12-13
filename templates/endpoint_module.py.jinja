@@ -5,7 +5,8 @@ from urllib.parse import quote
 import httpx2
 
 from ...client import AuthenticatedClient, Client
-from ...types import Response, UNSET, _decode_json
+{% set openapi_document = endpoint.path == "/api/v1/admin/openapi.json" or endpoint.path == "/api/v1/admin/ledger/openapi.json" %}
+from ...types import Response, UNSET{{ ", _decode_json" if not openapi_document else "" }}
 from ... import errors
 
 {% for relative in endpoint.relative_imports | sort %}
@@ -130,7 +131,11 @@ def _parse_pool_page(response: httpx2.Response, detail: str | Unset) -> PagePool
 
 {% endif %}
 {% macro parse_body(parsed, pattern) %}
+{% if openapi_document %}
+{{ parse_response(parsed, pattern) }}
+{% else %}
 {{ parse_response(parsed, pattern) | replace("response.json()", "_decode_json(response.content)") }}
+{% endif %}
 {% endmacro %}
 {% macro operation_docstring(endpoint, return_string, is_detailed) %}
 {{ docstring(endpoint, return_string, is_detailed=is_detailed)
@@ -150,7 +155,7 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
         {% elif code_range[0] >= 400 %}
         try:
             {{ parse_body(parsed_responses, response) | trim | indent(12) }}
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
         {% else %}
         {{ parse_body(parsed_responses, response) | trim | indent(8) }}
@@ -159,7 +164,7 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
     {% if endpoint.responses.default %}
     try:
         {{ parse_body(parsed_responses, endpoint.responses.default) | trim | indent(8) }}
-    except (ValueError, KeyError, TypeError, AttributeError):
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
         # An intermediary may return an undocumented non-JSON or malformed body.
         # Preserve the raw response and the caller's unexpected-status policy.
         if client.raise_on_unexpected_status:

@@ -32,34 +32,34 @@ def _parse_response(
             response_401 = Error.from_dict(_decode_json(response.content))
 
             return response_401
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     if response.status_code == 404:
         try:
             response_404 = Error.from_dict(_decode_json(response.content))
 
             return response_404
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     if response.status_code == 413:
         try:
             response_413 = Error.from_dict(_decode_json(response.content))
 
             return response_413
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     if response.status_code == 503:
         try:
             response_503 = Error.from_dict(_decode_json(response.content))
 
             return response_503
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     try:
         response_default = Error.from_dict(_decode_json(response.content))
 
         return response_default
-    except (ValueError, KeyError, TypeError, AttributeError):
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
         # An intermediary may return an undocumented non-JSON or malformed body.
         # Preserve the raw response and the caller's unexpected-status policy.
         if client.raise_on_unexpected_status:

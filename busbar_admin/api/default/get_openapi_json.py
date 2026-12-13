@@ -7,7 +7,7 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.get_openapi_json_response_200 import GetOpenapiJsonResponse200
-from ...types import Response, _decode_json
+from ...types import Response
 
 
 def _get_kwargs() -> dict[str, Any]:
@@ -24,49 +24,49 @@ def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
 ) -> Error | GetOpenapiJsonResponse200 | None:
     if response.status_code == 200:
-        response_200 = GetOpenapiJsonResponse200.from_dict(_decode_json(response.content))
+        response_200 = GetOpenapiJsonResponse200.from_dict(response.json())
 
         return response_200
     if response.status_code == 401:
         try:
-            response_401 = Error.from_dict(_decode_json(response.content))
+            response_401 = Error.from_dict(response.json())
 
             return response_401
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     if response.status_code == 403:
         try:
-            response_403 = Error.from_dict(_decode_json(response.content))
+            response_403 = Error.from_dict(response.json())
 
             return response_403
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     if response.status_code == 413:
         try:
-            response_413 = Error.from_dict(_decode_json(response.content))
+            response_413 = Error.from_dict(response.json())
 
             return response_413
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     if response.status_code == 500:
         try:
-            response_500 = Error.from_dict(_decode_json(response.content))
+            response_500 = Error.from_dict(response.json())
 
             return response_500
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     if response.status_code == 503:
         try:
-            response_503 = Error.from_dict(_decode_json(response.content))
+            response_503 = Error.from_dict(response.json())
 
             return response_503
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     try:
-        response_default = Error.from_dict(_decode_json(response.content))
+        response_default = Error.from_dict(response.json())
 
         return response_default
-    except (ValueError, KeyError, TypeError, AttributeError):
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
         # An intermediary may return an undocumented non-JSON or malformed body.
         # Preserve the raw response and the caller's unexpected-status policy.
         if client.raise_on_unexpected_status:
