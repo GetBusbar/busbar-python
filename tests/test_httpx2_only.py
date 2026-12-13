@@ -61,7 +61,7 @@ class Httpx2OnlyTest(unittest.TestCase):
     def test_package_requires_httpx2(self) -> None:
         setup = (ROOT / "setup.py").read_text(encoding="utf-8")
         self.assertIn("httpx2", setup)
-        self.assertNotRegex(setup, r'"httpx\s*[<>=]')
+        self.assertNotRegex(setup, r"""["']httpx\b""")
 
 
 if __name__ == "__main__":

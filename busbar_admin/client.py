@@ -151,8 +151,7 @@ class _TransportGuard:
         self.managed = managed
 
     def check_request(self, request: httpx2.Request) -> None:
-        budget = request.extensions.get(_RESPONSE_BUDGET)
-        if not self.managed and (budget is None or not budget.active):
+        if not self.managed:
             return
         if not self.origin[1] or _origin(request.url) == self.origin:
             return

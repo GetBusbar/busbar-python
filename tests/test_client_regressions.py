@@ -379,6 +379,36 @@ class ClientRegressions(unittest.TestCase):
         replacement.close()
         asyncio.run(ready.aclose())
 
+    def test_manual_client_preserves_cross_origin_body_redirect(self):
+        for asynchronous in (False, True):
+            seen = []
+
+            def handler(request):
+                seen.append((request.url.host, request.read()))
+                if request.url.host == "example.test":
+                    return httpx2.Response(307, headers={"location": "https://other.test/next"})
+                return httpx2.Response(200, json={"ok": True})
+
+            sdk = Client(base_url="https://example.test")
+            transport = httpx2.MockTransport(handler)
+            if asynchronous:
+                manual = httpx2.AsyncClient(base_url="https://example.test", follow_redirects=True, transport=transport)
+                sdk.set_async_httpx_client(manual)
+
+                async def run():
+                    async with sdk:
+                        return await sdk._async_request({"method": "POST", "url": "/write", "json": {"secret": "v"}})
+
+                response = asyncio.run(run())
+            else:
+                manual = httpx2.Client(base_url="https://example.test", follow_redirects=True, transport=transport)
+                sdk.set_httpx_client(manual)
+                with sdk:
+                    response = sdk._request({"method": "POST", "url": "/write", "json": {"secret": "v"}})
+            with self.subTest(asynchronous=asynchronous):
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(seen, [("example.test", b'{"secret":"v"}'), ("other.test", b'{"secret":"v"}')])
+
     def test_constructor_does_not_modify_caller_headers(self):
         headers = {"x-id": "original"}
         client = AuthenticatedClient(base_url="https://example.test", token="private-token", headers=headers)

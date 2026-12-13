@@ -8,9 +8,8 @@ numbers are SDK + httpx cost only (no sockets).
     python bench/hot_paths.py --iterations <case> <n>
 
 Reports, per case: best-of-rounds wall/CPU time per call, and with
-``tracemalloc``: bytes allocated per call (sum of allocation sizes, sampled
-from the delta of a full trace), peak traced memory per call, and the number of
-live blocks allocated per call.
+``tracemalloc``: net retained bytes per call (positive live-snapshot delta),
+peak traced memory per call, and the number of live blocks retained per call.
 """
 
 from __future__ import annotations
