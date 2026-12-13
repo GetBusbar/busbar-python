@@ -21,7 +21,9 @@ class ConfigInputLimitType0:
     """
 
     requests: int
+
     per: ConfigInputLimitType0Per
+
     pool: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:

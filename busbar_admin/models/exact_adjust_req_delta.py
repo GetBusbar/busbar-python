@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from decimal import Decimal
 from typing import Any, TypeVar, cast
 
 from attrs import define as _attrs_define
@@ -11,7 +12,7 @@ T = TypeVar("T", bound="ExactAdjustReqDelta")
 
 @_attrs_define(repr=False)
 class ExactAdjustReqDelta:
-    additional_properties: dict[str, float | str] = _attrs_field(init=False, factory=dict)
+    additional_properties: dict[str, Decimal | float | int | str] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
 
@@ -28,7 +29,7 @@ class ExactAdjustReqDelta:
 
         additional_properties = {}
         for prop_name, prop_dict in d.items():
-            additional_property = cast("float | str", prop_dict)
+            additional_property = cast("Decimal | float | int | str", prop_dict)
 
             additional_properties[prop_name] = additional_property
 
@@ -39,10 +40,10 @@ class ExactAdjustReqDelta:
     def additional_keys(self) -> list[str]:
         return list(self.additional_properties.keys())
 
-    def __getitem__(self, key: str) -> float | str:
+    def __getitem__(self, key: str) -> Decimal | float | int | str:
         return self.additional_properties[key]
 
-    def __setitem__(self, key: str, value: float | str) -> None:
+    def __setitem__(self, key: str, value: Decimal | float | int | str) -> None:
         self.additional_properties[key] = value
 
     def __delitem__(self, key: str) -> None:

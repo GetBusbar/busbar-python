@@ -1,4 +1,6 @@
-from enum import StrEnum
+from __future__ import annotations
+
+from ..types import StrEnum
 
 
 class StateView(StrEnum):

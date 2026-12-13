@@ -31,12 +31,19 @@ class LedgerTotalsRow:
     """
 
     bucket: str
+
     day: int
+
     lane: str
+
     provider: str
+
     priced_nanos: str
+
     priced_micros: str
+
     fee_count: int
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

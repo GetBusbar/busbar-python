@@ -32,6 +32,7 @@ class UpdateKeyReq:
     """
 
     enabled: bool | None | Unset = UNSET
+
     group: None | str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:

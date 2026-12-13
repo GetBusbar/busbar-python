@@ -25,11 +25,17 @@ class ResolveRequest:
     """
 
     operation_id: str
+
     body_fingerprint: str
+
     recovery_version: int
+
     verdict: Verdict
+
     reason: str
+
     sender_quiesced: bool
+
     backend_quiesced: bool
 
     def to_dict(self) -> dict[str, Any]:

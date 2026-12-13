@@ -34,15 +34,25 @@ class LedgerCheckpoint:
     """
 
     checkpoint_seq: int
+
     node: int
+
     wall: int
+
     backup_watermark: int
+
     store_seq_high_water: int
+
     body_hash: str
+
     body_hash_verifies: bool
+
     signed: bool
+
     heads: list[LedgerChainHead]
+
     totals: list[LedgerTotalsCell]
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

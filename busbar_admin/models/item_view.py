@@ -30,13 +30,21 @@ class ItemView:
     """
 
     operation_id: str
+
     body_fingerprint: str
+
     recovery_version: int
+
     kind: KindView
+
     state: StateView
+
     first_sent_at_ms: int | None
+
     can_resolve: bool
+
     owner_node: None | str | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

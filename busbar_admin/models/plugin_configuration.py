@@ -37,15 +37,25 @@ class PluginConfiguration:
     """
 
     root_keys: list[str]
+
     root_source: str
+
     declaration_source: str
+
     declaration_availability: str
+
     sections: list[PluginConfigurationSection]
+
     claims: list[str]
+
     settings_schema_scope: str
+
     input_schema_complete: bool
+
     configuration_shape: str
+
     host_policy_paths: list[str]
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

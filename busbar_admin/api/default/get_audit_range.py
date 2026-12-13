@@ -7,7 +7,7 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.audit_chain_range_view import AuditChainRangeView
 from ...models.error import Error
-from ...types import UNSET, Response, Unset
+from ...types import UNSET, Response, Unset, _decode_json
 
 
 def _get_kwargs(
@@ -38,40 +38,48 @@ def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
 ) -> AuditChainRangeView | Error | None:
     if response.status_code == 200:
-        response_200 = AuditChainRangeView.from_dict(response.json())
+        response_200 = AuditChainRangeView.from_dict(_decode_json(response.content))
 
         return response_200
-
     if response.status_code == 400:
-        response_400 = Error.from_dict(response.json())
+        try:
+            response_400 = Error.from_dict(_decode_json(response.content))
 
-        return response_400
-
+            return response_400
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None
     if response.status_code == 401:
-        response_401 = Error.from_dict(response.json())
+        try:
+            response_401 = Error.from_dict(_decode_json(response.content))
 
-        return response_401
-
+            return response_401
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None
     if response.status_code == 404:
-        response_404 = Error.from_dict(response.json())
+        try:
+            response_404 = Error.from_dict(_decode_json(response.content))
 
-        return response_404
-
+            return response_404
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None
     if response.status_code == 413:
-        response_413 = Error.from_dict(response.json())
+        try:
+            response_413 = Error.from_dict(_decode_json(response.content))
 
-        return response_413
-
+            return response_413
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None
     if response.status_code == 503:
-        response_503 = Error.from_dict(response.json())
+        try:
+            response_503 = Error.from_dict(_decode_json(response.content))
 
-        return response_503
-
+            return response_503
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None
     try:
-        response_default = Error.from_dict(response.json())
+        response_default = Error.from_dict(_decode_json(response.content))
 
         return response_default
-
     except (ValueError, KeyError, TypeError, AttributeError):
         # An intermediary may return an undocumented non-JSON or malformed body.
         # Preserve the raw response and the caller's unexpected-status policy.
@@ -110,7 +118,7 @@ def sync_detailed(
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
-        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
         Response[AuditChainRangeView | Error]
@@ -146,7 +154,7 @@ def sync(
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
-        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
         AuditChainRangeView | Error
@@ -179,7 +187,7 @@ async def asyncio_detailed(
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
-        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
         Response[AuditChainRangeView | Error]
@@ -215,7 +223,7 @@ async def asyncio(
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
-        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
         AuditChainRangeView | Error

@@ -1,6 +1,10 @@
 import unittest
 
-from busbar_admin.models import MutationAppliedError
+import httpx2
+
+from busbar_admin import AuthenticatedClient
+from busbar_admin.api.default import post_keys_id_rotate
+from busbar_admin.models import Error, MutationAppliedError
 
 
 class ConstProperties(unittest.TestCase):
@@ -18,7 +22,14 @@ class ConstProperties(unittest.TestCase):
         self.assertIs(result.credential_recoverable, False)
         self.assertIs(result.to_dict()["credential_recoverable"], False)
 
-        for value in (0, 0.0):
+        for value in (0, 0.0, True):
             with self.subTest(value=value, type=type(value).__name__):
                 with self.assertRaisesRegex(ValueError, "credential_recoverable"):
                     MutationAppliedError.from_dict({**payload, "credential_recoverable": value})
+
+        client = AuthenticatedClient(base_url="https://example.test", token="dummy")
+        response = httpx2.Response(409, json={**payload, "credential_recoverable": True})
+        result = post_keys_id_rotate._build_response(client=client, response=response)
+        self.assertEqual(result.status_code, 409)
+        self.assertIsInstance(result.parsed, Error)
+        self.assertEqual(result.parsed.error.code, "mutation_applied")

@@ -25,9 +25,13 @@ class AuditChainKeysView:
     """
 
     recipe: str
+
     signature_domain: str
+
     algorithm: str
+
     keys: list[AuditChainKeyView]
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

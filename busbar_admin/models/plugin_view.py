@@ -95,22 +95,39 @@ class PluginView:
     """
 
     name: str
+
     type_: str
+
     loader: str
+
     active: bool | None
+
     target: None | str
+
     has_schema: bool
+
     file: None | str | Unset = UNSET
+
     archive_sha256: None | str | Unset = UNSET
+
     version: None | str | Unset = UNSET
+
     publisher: None | str | Unset = UNSET
+
     interface_version: int | None | Unset = UNSET
+
     trust: None | str | Unset = UNSET
+
     valid: bool | None | Unset = UNSET
+
     error: None | str | Unset = UNSET
+
     schema_url: None | str | Unset = UNSET
+
     configuration: None | PluginConfiguration | Unset = UNSET
+
     schema_error: None | str | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

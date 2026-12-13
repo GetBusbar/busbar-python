@@ -34,15 +34,25 @@ class McpTrustView:
     """
 
     added: list[str]
+
     capabilities: list[McpCapabilityView]
+
     changed: list[str]
+
     failure: None | str
+
     name: str
+
     observed_tools: int
+
     pin_changed: bool
+
     pin_mechanism: str
+
     removed: list[str]
+
     state: str
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

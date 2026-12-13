@@ -98,6 +98,35 @@ class PoolDetailResponse(PoolResponseAssertions, unittest.TestCase):
                     result = get_pools.sync(client=client, detail=detail)
                 self.assert_pool_response(result, detailed=detailed, empty=empty)
 
+    def test_effective_query_from_client_defaults_selects_empty_detail(self):
+        client = AuthenticatedClient(
+            base_url="https://example.test", token="admin",
+            httpx_args={
+                "params": {"detail": "true"},
+                "transport": httpx2.MockTransport(
+                    lambda request: httpx2.Response(200, json=pool_page(detailed=True, empty=True))
+                ),
+            },
+        )
+        with client:
+            self.assert_pool_response(get_pools.sync(client=client), detailed=True, empty=True)
+            self.assert_pool_response(get_pools.sync(client=client, detail="false"), detailed=False, empty=True)
+
+    def test_live_fields_select_detail_without_projection_context(self):
+        client = AuthenticatedClient(base_url="https://example.test", token="admin")
+        response = httpx2.Response(200, json=pool_page(detailed=True))
+        self.assert_pool_response(get_pools._parse_response(client=client, response=response), detailed=True, empty=False)
+
+    def test_partial_detail_reports_invalid_member(self):
+        data = pool_page(detailed=True)
+        del data["items"][0]["members"][0]["trip_count"]
+        client = AuthenticatedClient(
+            base_url="https://example.test", token="admin",
+            httpx_args={"transport": self.transport("true", data)},
+        )
+        with client, self.assertRaisesRegex(ValueError, r"items\[0\]\.members\[0\].*trip_count"):
+            get_pools.sync(client=client, detail="true")
+
 
 class AsyncPoolDetailResponse(PoolResponseAssertions, unittest.IsolatedAsyncioTestCase):
     async def test_async_pool_list_selects_typed_response(self):

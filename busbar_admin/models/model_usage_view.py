@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any, TypeVar
 
 from attrs import define as _attrs_define
@@ -39,14 +40,23 @@ class ModelUsageView:
     """
 
     model: str
+
     provider: str
-    tokens_input: float
-    tokens_output: float
-    tokens_cache_read: float
-    tokens_cache_creation: float
+
+    tokens_input: Decimal | float | int
+
+    tokens_output: Decimal | float | int
+
+    tokens_cache_read: Decimal | float | int
+
+    tokens_cache_creation: Decimal | float | int
+
     requests: int
+
     spend_micros: int
+
     classes: ModelUsageViewClasses | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

@@ -21,8 +21,11 @@ class BuildInfo:
     """
 
     auth_modules: list[str]
+
     hook_plugins: list[str]
+
     weighted_floor: bool
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

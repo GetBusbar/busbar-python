@@ -57,24 +57,43 @@ class AuditChainRangeView:
     """
 
     recipe: str
+
     signature_domain: str
+
     algorithm: str
+
     from_: int
+
     to: int
+
     anchor: AuditChainSignedHead | None
+
     records: list[AuditChainRecordView]
+
     snapshot_to: str
+
     semantics: str
+
     returned_from: None | str
+
     returned_to: None | str
+
     next_cursor: None | str
+
     truncated: bool
+
     complete: bool
+
     incomplete: bool
+
     gaps: list[AuditRangeGapView]
+
     retention: AuditRetentionView
+
     scanned_positions: str
+
     scan_limit: str
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

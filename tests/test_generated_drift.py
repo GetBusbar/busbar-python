@@ -20,7 +20,8 @@ class GeneratedDrift(unittest.TestCase):
             subprocess.run(
                 ["git", "-C", directory, "-c", "core.hooksPath=/dev/null",
                  "-c", "user.name=Test", "-c",
-                 "user.email=test@example.invalid", "commit", "-qm", "fixture"],
+                 "user.email=test@example.invalid", "-c", "commit.gpgsign=true",
+                 "-c", f"gpg.program={root / 'missing-gpg'}", "commit", "--no-gpg-sign", "-qm", "fixture"],
                 check=True,
             )
 

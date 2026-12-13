@@ -24,12 +24,19 @@ class LedgerMigrationMarker:
     """
 
     checkpoint_seq: int
+
     node: int
+
     sealed_at: int
+
     body_hash: str
+
     balances: int
+
     cells_read: int
+
     rate_card_version: int
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

@@ -20,6 +20,7 @@ class ListRequest:
     """
 
     limit: int | None | Unset = UNSET
+
     cursor: None | str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:

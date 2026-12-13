@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
+
 if TYPE_CHECKING:
     from ..models.audit_entry import AuditEntry
 
@@ -32,54 +34,96 @@ class AuditPageView:
     """
 
     items: list[AuditEntry]
-    returned_from: None | str
-    returned_to: None | str
-    retained_from: None | str
-    retained_to: None | str
-    retention_limit: str
-    semantics: str
-    complete: bool
-    truncated: bool
+
+    returned_from: None | str | Unset
+
+    returned_to: None | str | Unset
+
+    retained_from: None | str | Unset
+
+    retained_to: None | str | Unset
+
+    retention_limit: str | Unset
+
+    semantics: str | Unset
+
+    complete: bool | Unset
+
+    truncated: bool | Unset
+
     next_cursor: None | str
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         items = [items_item_data.to_dict() for items_item_data in self.items]
 
-        returned_from: None | str
-        returned_from = self.returned_from
+        if self.returned_from is UNSET:
+            returned_from = UNSET
+        else:
+            returned_from: None | str
+            returned_from = self.returned_from
 
-        returned_to: None | str
-        returned_to = self.returned_to
+        if self.returned_to is UNSET:
+            returned_to = UNSET
+        else:
+            returned_to: None | str
+            returned_to = self.returned_to
 
-        retained_from: None | str
-        retained_from = self.retained_from
+        if self.retained_from is UNSET:
+            retained_from = UNSET
+        else:
+            retained_from: None | str
+            retained_from = self.retained_from
 
-        retained_to: None | str
-        retained_to = self.retained_to
+        if self.retained_to is UNSET:
+            retained_to = UNSET
+        else:
+            retained_to: None | str
+            retained_to = self.retained_to
 
-        retention_limit = self.retention_limit
+        if self.retention_limit is UNSET:
+            retention_limit = UNSET
+        else:
+            retention_limit = self.retention_limit
 
-        semantics = self.semantics
+        if self.semantics is UNSET:
+            semantics = UNSET
+        else:
+            semantics = self.semantics
 
-        complete = self.complete
+        if self.complete is UNSET:
+            complete = UNSET
+        else:
+            complete = self.complete
 
-        truncated = self.truncated
+        if self.truncated is UNSET:
+            truncated = UNSET
+        else:
+            truncated = self.truncated
 
         next_cursor: None | str
         next_cursor = self.next_cursor
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["items"] = items
-        field_dict["returned_from"] = returned_from
-        field_dict["returned_to"] = returned_to
-        field_dict["retained_from"] = retained_from
-        field_dict["retained_to"] = retained_to
-        field_dict["retention_limit"] = retention_limit
-        field_dict["semantics"] = semantics
-        field_dict["complete"] = complete
-        field_dict["truncated"] = truncated
         field_dict["next_cursor"] = next_cursor
+        if returned_from is not UNSET:
+            field_dict["returned_from"] = returned_from
+        if returned_to is not UNSET:
+            field_dict["returned_to"] = returned_to
+        if retained_from is not UNSET:
+            field_dict["retained_from"] = retained_from
+        if retained_to is not UNSET:
+            field_dict["retained_to"] = retained_to
+        if retention_limit is not UNSET:
+            field_dict["retention_limit"] = retention_limit
+        if semantics is not UNSET:
+            field_dict["semantics"] = semantics
+        if complete is not UNSET:
+            field_dict["complete"] = complete
+        if truncated is not UNSET:
+            field_dict["truncated"] = truncated
 
         return field_dict
 
@@ -88,21 +132,45 @@ class AuditPageView:
         d = dict(src_dict)
         items = [AuditEntry.from_dict(items_item_data) for items_item_data in d.pop("items")]
 
-        returned_from = cast("None | str", d.pop("returned_from"))
+        if "returned_from" not in d:
+            returned_from = UNSET
+        else:
+            returned_from = cast("None | str", d.pop("returned_from"))
 
-        returned_to = cast("None | str", d.pop("returned_to"))
+        if "returned_to" not in d:
+            returned_to = UNSET
+        else:
+            returned_to = cast("None | str", d.pop("returned_to"))
 
-        retained_from = cast("None | str", d.pop("retained_from"))
+        if "retained_from" not in d:
+            retained_from = UNSET
+        else:
+            retained_from = cast("None | str", d.pop("retained_from"))
 
-        retained_to = cast("None | str", d.pop("retained_to"))
+        if "retained_to" not in d:
+            retained_to = UNSET
+        else:
+            retained_to = cast("None | str", d.pop("retained_to"))
 
-        retention_limit = d.pop("retention_limit")
+        if "retention_limit" not in d:
+            retention_limit = UNSET
+        else:
+            retention_limit = d.pop("retention_limit")
 
-        semantics = d.pop("semantics")
+        if "semantics" not in d:
+            semantics = UNSET
+        else:
+            semantics = d.pop("semantics")
 
-        complete = d.pop("complete")
+        if "complete" not in d:
+            complete = UNSET
+        else:
+            complete = d.pop("complete")
 
-        truncated = d.pop("truncated")
+        if "truncated" not in d:
+            truncated = UNSET
+        else:
+            truncated = d.pop("truncated")
 
         next_cursor = cast("None | str", d.pop("next_cursor"))
 

@@ -121,7 +121,9 @@ class ConfigInputGroup:
     """
 
     parent: None | str | Unset = UNSET
+
     enabled: bool | Unset = True
+
     limits: (
         list[
             ConfigInputLimitType0
@@ -135,6 +137,7 @@ class ConfigInputGroup:
         ]
         | Unset
     ) = UNSET
+
     child_default: ConfigInputChildDefault | None | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:

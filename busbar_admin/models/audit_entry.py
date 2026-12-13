@@ -6,6 +6,8 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
+
 T = TypeVar("T", bound="AuditEntry")
 
 
@@ -45,14 +47,23 @@ class AuditEntry:
     """
 
     seq: int
+
     ts: int
+
     action: str
+
     resource: str
+
     outcome: str
+
     principal: str
+
     prev_hash: str
+
     hash_: str
-    scheme: int = 1
+
+    scheme: int | Unset = 1
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -72,7 +83,10 @@ class AuditEntry:
 
         hash_ = self.hash_
 
-        scheme = self.scheme
+        if self.scheme is UNSET:
+            scheme = UNSET
+        else:
+            scheme = self.scheme
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["seq"] = seq
@@ -83,7 +97,8 @@ class AuditEntry:
         field_dict["principal"] = principal
         field_dict["prev_hash"] = prev_hash
         field_dict["hash"] = hash_
-        field_dict["scheme"] = scheme
+        if scheme is not UNSET:
+            field_dict["scheme"] = scheme
 
         return field_dict
 
@@ -106,7 +121,10 @@ class AuditEntry:
 
         hash_ = d.pop("hash")
 
-        scheme = d.pop("scheme")
+        if "scheme" not in d:
+            scheme = UNSET
+        else:
+            scheme = d.pop("scheme")
 
         if cls is AuditEntry:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

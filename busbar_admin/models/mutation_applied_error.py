@@ -32,11 +32,17 @@ class MutationAppliedError:
     """
 
     error: MutationAppliedErrorError
+
     effect: Literal["applied"]
+
     operation: MutationAppliedErrorOperation
+
     resource: str
+
     recovery: MutationAppliedErrorRecovery
+
     credential_recoverable: Literal[False]
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

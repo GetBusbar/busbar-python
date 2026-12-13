@@ -84,14 +84,23 @@ class ConfigSettingsView:
     """
 
     applied: bool
+
     config_version: int
+
     settings: Any
+
     reload_to_apply: list[str] | Unset = UNSET
+
     note: None | str | Unset = UNSET
+
     configuration: ConfigSettingsViewConfiguration | Unset = UNSET
+
     settings_source: str | Unset = UNSET
+
     desired_revision: None | str | Unset = UNSET
+
     desired_status: ConfigSettingsViewDesiredStatus | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

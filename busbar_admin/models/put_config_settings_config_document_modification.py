@@ -40,8 +40,11 @@ class PutConfigSettingsConfigDocumentModification:
     """
 
     document_patch: PutConfigSettingsConfigDocumentModificationDocumentPatch
+
     providers_patch: PutConfigSettingsConfigDocumentModificationProvidersPatch | Unset = UNSET
+
     reset_providers_paths: list[str] | Unset = UNSET
+
     reset_document_paths: list[str] | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:

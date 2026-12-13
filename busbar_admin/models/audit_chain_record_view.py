@@ -58,8 +58,11 @@ class AuditChainRecordView:
     """
 
     hash_: str
+
     signature: None | str
+
     key_id: None | str
+
     additional_properties: dict[str, list[AuditRecipeElementType1 | str] | str] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

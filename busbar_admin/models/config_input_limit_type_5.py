@@ -21,7 +21,9 @@ class ConfigInputLimitType5:
     """
 
     tokens_cache_write: int
+
     per: ConfigInputLimitType5Per
+
     pool: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:

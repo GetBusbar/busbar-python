@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from decimal import Decimal
 from typing import Any, TypeVar, cast
 
 from attrs import define as _attrs_define
@@ -36,18 +37,31 @@ class GroupBucketUsageView:
     """
 
     window: str
+
     requests: int
-    tokens: float
+
+    tokens: Decimal | float | int
+
     spend_cents: int
+
     pool: None | str | Unset = UNSET
+
     requests_cap: int | None | Unset = UNSET
+
     tokens_cap: int | None | Unset = UNSET
+
     tokens_input_cap: int | None | Unset = UNSET
+
     tokens_output_cap: int | None | Unset = UNSET
+
     tokens_cache_read_cap: int | None | Unset = UNSET
+
     tokens_cache_write_cap: int | None | Unset = UNSET
+
     budget_cap: int | None | Unset = UNSET
+
     budget_remaining_cents: int | None | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

@@ -67,14 +67,23 @@ class HookStatusView:
     """
 
     name: str
+
     desired: HookDesiredStatus
+
     reported: HookReportedStatus | None
+
     drift: bool | None
+
     drift_keys: list[str]
+
     metrics: list[Any]
+
     as_of: int
+
     source: str
+
     note: None | str | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

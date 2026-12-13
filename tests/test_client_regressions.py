@@ -1,5 +1,8 @@
 import asyncio
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+from unittest.mock import patch
 
 import httpx2
 
@@ -58,10 +61,28 @@ class ClientRegressions(unittest.TestCase):
                 self.assertEqual(transport.headers["x-id"], "old")
                 self.assertEqual(transport.cookies["session"], "old")
                 self.assertEqual(transport.timeout.read, 3)
-            self.assertEqual(changed.get_httpx_client().headers["x-id"], "new")
-            changed.get_httpx_client().close()
+            changed_sync = changed.get_httpx_client()
+            changed_async = changed.get_async_httpx_client()
+            for transport in (changed_sync, changed_async):
+                self.assertEqual(transport.headers["x-id"], "new")
+                self.assertEqual(transport.cookies["session"], "new")
+                self.assertEqual(transport.timeout.read, 8)
+            changed_sync.close()
+            asyncio.run(changed_async.aclose())
             sync.close()
             asyncio.run(async_client.aclose())
+
+    def test_timeout_docstrings_describe_transport_timeout_phases(self):
+        for documented in (
+            Client, AuthenticatedClient, get_api_v1_admin_info.sync,
+            get_api_v1_admin_info.sync_detailed, get_api_v1_admin_info.asyncio,
+            get_api_v1_admin_info.asyncio_detailed,
+        ):
+            with self.subTest(documented=documented.__name__):
+                doc = " ".join(documented.__doc__.lower().split())
+                for phase in ("connect", "read", "write", "pool"):
+                    self.assertIn(phase, doc)
+                self.assertNotIn("longer than client.timeout", doc)
 
     def test_nonstandard_status_obeys_error_policy(self):
         response = httpx2.Response(599, content=b"private-body")
@@ -111,7 +132,7 @@ class ClientRegressions(unittest.TestCase):
             with self.assertRaises(ValueError):
                 client.get_httpx_client()
 
-    def test_authorization_header_stripped_on_port_change_redirect(self):
+    def test_admin_headers_stripped_on_port_change_redirect(self):
         seen = []
 
         def handle(request):
@@ -120,16 +141,21 @@ class ClientRegressions(unittest.TestCase):
                 return httpx2.Response(302, headers={"location": "https://example.test:9443/"})
             return httpx2.Response(200)
 
-        client = AuthenticatedClient(
-            base_url="https://example.test:8443",
-            token="private-token",
-            follow_redirects=True,
-            httpx_args={"transport": httpx2.MockTransport(handle)},
-        )
-        with client:
-            client.get_httpx_client().get("/")
-        self.assertEqual(seen[0].headers["authorization"], "Bearer private-token")
-        self.assertNotIn("authorization", seen[1].headers)
+        for header in ("authorization", "x-admin-token"):
+            with self.subTest(header=header):
+                seen.clear()
+                client = AuthenticatedClient(
+                    base_url="https://example.test:8443",
+                    token="private-token",
+                    prefix="",
+                    auth_header_name=header,
+                    follow_redirects=True,
+                    httpx_args={"transport": httpx2.MockTransport(handle)},
+                )
+                with client:
+                    client.get_httpx_client().get("/")
+                self.assertEqual(seen[0].headers[header], "private-token")
+                self.assertNotIn(header, seen[1].headers)
 
     def test_custom_token_does_not_follow_cross_origin_redirect(self):
         seen = []
@@ -183,7 +209,7 @@ class ClientRegressions(unittest.TestCase):
                 await client.get_async_httpx_client().get("/")
 
         asyncio.run(run())
-        self.assertEqual(hook_headers, ["private-token", "private-token", None])
+        self.assertEqual(hook_headers, ["private-token", "private-token", "private-token"])
         self.assertEqual(hooks, {"request": [observe]})
         self.assertNotIn("x-admin-token", seen[-1].headers)
 
@@ -206,6 +232,152 @@ class ClientRegressions(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "manually supplied"):
                     build()
             self.assertIs(client.get_httpx_client(), custom)
+
+    def test_builders_reject_live_transports_and_mounts(self):
+        transport = httpx2.MockTransport(lambda request: httpx2.Response(200))
+        for args in ({"transport": transport}, {"mounts": {"all://": transport}}):
+            client = Client(base_url="https://example.test", httpx_args=args)
+            for build in (lambda: client.with_timeout(httpx2.Timeout(1)),
+                          lambda: client.with_headers({}), lambda: client.with_cookies({})):
+                with self.assertRaisesRegex(ValueError, "live transport or mounts"):
+                    build()
+
+    def test_redirect_body_stays_on_configured_origin(self):
+        for asynchronous in (False, True):
+            for destination in ("https://example.test:443/final", "https://example.test:8443/final"):
+                with self.subTest(asynchronous=asynchronous, destination=destination):
+                    seen = []
+
+                    def handle(request):
+                        seen.append((request.url, request.content))
+                        if request.url.path == "/start":
+                            return httpx2.Response(307, headers={"location": destination})
+                        return httpx2.Response(200)
+
+                    client = AuthenticatedClient(
+                        base_url="https://example.test", token="dummy", follow_redirects=True,
+                        httpx_args={"transport": httpx2.MockTransport(handle)},
+                    )
+                    kwargs = {"method": "PUT", "url": "/start", "json": {"settings": {"secret": "dummy"}}}
+                    foreign = ":8443" in destination
+
+                    async def run():
+                        async with client:
+                            if foreign:
+                                with self.assertRaisesRegex(ValueError, "body across origins"):
+                                    await client._async_request(kwargs)
+                            else:
+                                self.assertEqual((await client._async_request(kwargs)).status_code, 200)
+
+                    if asynchronous:
+                        asyncio.run(run())
+                    else:
+                        with client:
+                            if foreign:
+                                with self.assertRaisesRegex(ValueError, "body across origins"):
+                                    client._request(kwargs)
+                            else:
+                                self.assertEqual(client._request(kwargs).status_code, 200)
+                    self.assertEqual([url.path for url, body in seen], ["/start"] if foreign else ["/start", "/final"])
+                    self.assertTrue(all(body == b'{"settings":{"secret":"dummy"}}' for url, body in seen))
+
+    def test_origin_guard_runs_after_request_hooks(self):
+        for asynchronous in (False, True):
+            seen = []
+
+            def change_destination(request):
+                request.url = httpx2.URL("https://other.test/")
+
+            async def async_change_destination(request):
+                change_destination(request)
+
+            def handle(request):
+                seen.append(request)
+                return httpx2.Response(200, json={})
+
+            client = AuthenticatedClient(
+                base_url="https://example.test", token="dummy", auth_header_name="x-admin-token",
+                httpx_args={
+                    "transport": httpx2.MockTransport(handle),
+                    "event_hooks": {"request": [async_change_destination if asynchronous else change_destination]},
+                },
+            )
+
+            async def run():
+                async with client:
+                    await client._async_request({"method": "GET", "url": "/"})
+
+            with self.subTest(asynchronous=asynchronous):
+                if asynchronous:
+                    asyncio.run(run())
+                else:
+                    with client:
+                        client._request({"method": "GET", "url": "/"})
+                self.assertEqual(len(seen), 1)
+                self.assertEqual(seen[0].url.host, "other.test")
+                self.assertNotIn("x-admin-token", seen[0].headers)
+
+    def test_failed_context_entry_allows_replacement(self):
+        class FailingTransport(httpx2.MockTransport):
+            def __enter__(self):
+                raise RuntimeError("sync entry failure")
+
+            async def __aenter__(self):
+                raise RuntimeError("async entry failure")
+
+        async def run(client, failed, fresh):
+            with self.assertRaisesRegex(RuntimeError, "async entry failure"):
+                async with client.set_async_httpx_client(failed):
+                    self.fail("entered failing transport")
+            async with client.set_async_httpx_client(fresh):
+                self.assertIs(client.get_async_httpx_client(), fresh)
+            self.assertTrue(fresh.is_closed)
+            await failed.aclose()
+
+        client = Client(base_url="https://example.test")
+        handler = lambda request: httpx2.Response(200)
+        failed = httpx2.Client(transport=FailingTransport(handler))
+        fresh = httpx2.Client(transport=httpx2.MockTransport(handler))
+        with self.assertRaisesRegex(RuntimeError, "sync entry failure"):
+            with client.set_httpx_client(failed):
+                self.fail("entered failing transport")
+        with client.set_httpx_client(fresh):
+            self.assertIs(client.get_httpx_client(), fresh)
+        self.assertTrue(fresh.is_closed)
+        failed.close()
+        asyncio.run(run(
+            client, httpx2.AsyncClient(transport=FailingTransport(handler)),
+            httpx2.AsyncClient(transport=httpx2.MockTransport(handler)),
+        ))
+
+    def test_slow_sync_construction_does_not_hold_publication_locks(self):
+        client = Client(base_url="https://example.test")
+        ready = client.get_async_httpx_client()
+        entered, release = Event(), Event()
+        original = httpx2.Client
+        replacement = original(transport=httpx2.MockTransport(lambda request: httpx2.Response(200)))
+        candidates = []
+
+        def construct(**kwargs):
+            entered.set()
+            if not release.wait(5):
+                raise RuntimeError("fixture did not release construction")
+            candidate = original(**kwargs)
+            candidates.append(candidate)
+            return candidate
+
+        with patch("busbar_admin.client.httpx2.Client", side_effect=construct), ThreadPoolExecutor(3) as pool:
+            first = pool.submit(client.get_httpx_client)
+            try:
+                self.assertTrue(entered.wait(5))
+                self.assertIs(pool.submit(client.get_async_httpx_client).result(timeout=2), ready)
+                pool.submit(client.set_httpx_client, replacement).result(timeout=2)
+            finally:
+                release.set()
+            self.assertIs(first.result(timeout=5), replacement)
+        self.assertTrue(candidates[0].is_closed)
+        replacement.close()
+        asyncio.run(ready.aclose())
 
     def test_constructor_does_not_modify_caller_headers(self):
         headers = {"x-id": "original"}

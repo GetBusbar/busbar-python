@@ -164,8 +164,49 @@ class SchemaContract(unittest.TestCase):
     def test_established_endpoint_modules_remain_importable(self):
         directory = Path(__file__).parents[1] / "busbar_admin/api/default"
         aliases = list(directory.glob("*_api_v1_admin_*.py"))
-        self.assertEqual(len(aliases), 37)
-        for path in aliases:
-            module = importlib.import_module("busbar_admin.api.default." + path.stem)
-            self.assertTrue(callable(module.sync_detailed))
-            self.assertTrue(callable(module.asyncio_detailed))
+        expected = {
+            "delete_api_v1_admin_hooks_name": "delete_hooks_name",
+            "delete_api_v1_admin_keys_id": "delete_keys_id",
+            "get_api_v1_admin_admin_auth": "get_admin_auth",
+            "get_api_v1_admin_audit": "get_audit",
+            "get_api_v1_admin_auth": "get_auth",
+            "get_api_v1_admin_config": "get_config",
+            "get_api_v1_admin_config_diff": "get_config_diff",
+            "get_api_v1_admin_config_versions": "get_config_versions",
+            "get_api_v1_admin_config_versions_v": "get_config_versions_v",
+            "get_api_v1_admin_hooks": "get_hooks",
+            "get_api_v1_admin_hooks_name": "get_hooks_name",
+            "get_api_v1_admin_hooks_name_health": "get_hooks_name_health",
+            "get_api_v1_admin_hooks_name_schema": "get_hooks_name_schema",
+            "get_api_v1_admin_hooks_name_status": "get_hooks_name_status",
+            "get_api_v1_admin_info": "get_info",
+            "get_api_v1_admin_keys": "get_keys",
+            "get_api_v1_admin_keys_id": "get_keys_id",
+            "get_api_v1_admin_keys_id_usage": "get_keys_id_usage",
+            "get_api_v1_admin_models": "get_models",
+            "get_api_v1_admin_openapi_json": "get_openapi_json",
+            "get_api_v1_admin_plugins": "get_plugins",
+            "get_api_v1_admin_pools": "get_pools",
+            "get_api_v1_admin_pools_name": "get_pools_name",
+            "get_api_v1_admin_providers": "get_providers",
+            "get_api_v1_admin_usage": "get_usage",
+            "patch_api_v1_admin_hooks_name_settings": "patch_hooks_name_settings",
+            "patch_api_v1_admin_keys_id": "patch_keys_id",
+            "post_api_v1_admin_auth_cache_flush": "post_auth_cache_flush",
+            "post_api_v1_admin_config_apply": "post_config_apply",
+            "post_api_v1_admin_config_reload": "post_config_reload",
+            "post_api_v1_admin_config_rollback": "post_config_rollback",
+            "post_api_v1_admin_config_validate": "post_config_validate",
+            "post_api_v1_admin_hooks": "post_hooks",
+            "post_api_v1_admin_keys": "post_keys",
+            "post_api_v1_admin_keys_id_rotate": "post_keys_id_rotate",
+            "put_api_v1_admin_admin_auth": "put_admin_auth",
+            "put_api_v1_admin_hooks_name": "put_hooks_name",
+        }
+        self.assertEqual({path.stem for path in aliases}, set(expected))
+        for alias, target in expected.items():
+            with self.subTest(alias=alias, target=target):
+                module = importlib.import_module("busbar_admin.api.default." + alias)
+                canonical = importlib.import_module("busbar_admin.api.default." + target)
+                for name in ("sync", "sync_detailed", "asyncio", "asyncio_detailed"):
+                    self.assertIs(getattr(module, name), getattr(canonical, name))

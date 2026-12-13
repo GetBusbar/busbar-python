@@ -36,18 +36,31 @@ class PlaneFactsView:
     """
 
     plane: str
+
     fallback: bool
+
     config_section: str
+
     owned_config_sections: list[str]
+
     scope_kinds: list[str]
+
     subject_noun: str
+
     admin_noun: str
+
     audit_kind: str
+
     billable_classes: list[PlaneFactsClass]
+
     fee_units: list[str]
+
     metric_families: list[PlaneFactsMetric]
+
     served_op_classes: list[PlaneFactsServed]
+
     record_kinds: list[str]
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

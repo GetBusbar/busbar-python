@@ -69,24 +69,43 @@ class LedgerTotalsCell:
     """
 
     bucket: str
+
     dimension: str
+
     scope: str
+
     window: int
+
     budget: str
+
     drawn: str
+
     released: str
+
     settled: str
+
     open_holds: str
+
     open_slice_remainders: str
+
     adjustments: str
+
     unreconciled: str
+
     overdraft_carried_in: str
+
     overdraft_carried_out: str
+
     cross_window_transfers: str
+
     disputed: str
+
     oldest_open_hold_age_secs: int
+
     open_dispute_count: int
+
     oldest_dispute_age_secs: int
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

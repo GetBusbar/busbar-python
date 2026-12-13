@@ -35,12 +35,19 @@ class AdjustReq:
     """
 
     key: str
+
     lane: str
+
     entry: str
+
     card_epoch_ms: int
+
     delta: AdjustReqDelta
+
     reason: str
+
     pool: str
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

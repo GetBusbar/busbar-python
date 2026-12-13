@@ -1,10 +1,53 @@
 """ Contains some shared types for properties """
 
+import json
+from decimal import Decimal
 from collections.abc import Mapping, MutableMapping
 from http import HTTPStatus
-from typing import BinaryIO, Generic, TypeVar, Literal, IO
+from typing import BinaryIO, Generic, TypeVar, Literal, IO, Any
 
 from attrs import define, field
+
+
+def _decode_json(content: bytes) -> Any:
+    return json.loads(content, parse_float=Decimal)
+
+
+def _json_text(value: Any) -> str:
+    if isinstance(value, Decimal):
+        if not value.is_finite():
+            raise ValueError("JSON numbers must be finite")
+        return str(value)
+    if isinstance(value, dict):
+        fields = []
+        for key, item in value.items():
+            if not isinstance(key, str):
+                # Match the standard encoder's supported non-string object keys.
+                if not (key is None or isinstance(key, (int, float))):
+                    raise TypeError("JSON object keys must be strings or scalar JSON values")
+                key = json.dumps(key, allow_nan=False)
+            fields.append(json.dumps(key, ensure_ascii=False) + ":" + _json_text(item))
+        return "{" + ",".join(fields) + "}"
+    if isinstance(value, (list, tuple)):
+        return "[" + ",".join(_json_text(item) for item in value) + "]"
+    return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+
+
+def _encode_json(value: Any) -> bytes:
+    try:
+        # Preserve the standard encoder's behavior for ordinary request bodies.
+        return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+    except TypeError:
+        return _json_text(value).encode()
+
+
+try:
+    from enum import StrEnum
+except ImportError:  # Python 3.10
+    from enum import Enum
+
+    class StrEnum(str, Enum):
+        __format__ = str.__format__
 
 
 class Unset:

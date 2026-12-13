@@ -23,10 +23,15 @@ class AmendRateHistoryView:
     """
 
     history_seq: int
+
     effective_from: int
+
     effective_until: int | None
+
     amended_at: int
+
     reason_sha256: str
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

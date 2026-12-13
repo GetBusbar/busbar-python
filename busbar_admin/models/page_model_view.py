@@ -24,7 +24,9 @@ class PageModelView:
     """
 
     items: list[ModelView]
+
     next_cursor: None | str
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

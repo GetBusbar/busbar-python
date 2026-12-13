@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
+
 if TYPE_CHECKING:
     from ..models.build_info import BuildInfo
     from ..models.topology_info import TopologyInfo
@@ -44,13 +46,21 @@ class InfoView:
     """
 
     version: str
+
     build: BuildInfo
+
     uptime_seconds: int | None
+
     started_at: int | None
-    process_boot_nonce: None | str
+
+    process_boot_nonce: None | str | Unset
+
     topology: TopologyInfo
+
     config_persistence: bool
+
     config_version: int
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -64,8 +74,11 @@ class InfoView:
         started_at: int | None
         started_at = self.started_at
 
-        process_boot_nonce: None | str
-        process_boot_nonce = self.process_boot_nonce
+        if self.process_boot_nonce is UNSET:
+            process_boot_nonce = UNSET
+        else:
+            process_boot_nonce: None | str
+            process_boot_nonce = self.process_boot_nonce
 
         topology = self.topology.to_dict()
 
@@ -78,10 +91,11 @@ class InfoView:
         field_dict["build"] = build
         field_dict["uptime_seconds"] = uptime_seconds
         field_dict["started_at"] = started_at
-        field_dict["process_boot_nonce"] = process_boot_nonce
         field_dict["topology"] = topology
         field_dict["config_persistence"] = config_persistence
         field_dict["config_version"] = config_version
+        if process_boot_nonce is not UNSET:
+            field_dict["process_boot_nonce"] = process_boot_nonce
 
         return field_dict
 
@@ -96,7 +110,10 @@ class InfoView:
 
         started_at = cast("int | None", d.pop("started_at"))
 
-        process_boot_nonce = cast("None | str", d.pop("process_boot_nonce"))
+        if "process_boot_nonce" not in d:
+            process_boot_nonce = UNSET
+        else:
+            process_boot_nonce = cast("None | str", d.pop("process_boot_nonce"))
 
         topology = TopologyInfo.from_dict(d.pop("topology"))
 

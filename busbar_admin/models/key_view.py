@@ -55,13 +55,21 @@ class KeyView:
     """
 
     id: str
+
     name: str
+
     allowed_pools: list[str] | None
+
     group: None | str
+
     enabled: bool
+
     created_at: int
+
     labels: KeyViewLabels
+
     state: str
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

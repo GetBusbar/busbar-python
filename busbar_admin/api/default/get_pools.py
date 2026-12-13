@@ -8,7 +8,8 @@ from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.page_pool_detail_view import PagePoolDetailView
 from ...models.page_pool_view import PagePoolView
-from ...types import UNSET, Response, Unset
+from ...models.pool_member_status_view import PoolMemberStatusView
+from ...types import UNSET, Response, Unset, _decode_json
 
 
 def _get_kwargs(
@@ -29,73 +30,103 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response_200(data: object) -> PagePoolDetailView | PagePoolView:
+_LIVE_MEMBER_FIELDS = frozenset(
+    {
+        "usable",
+        "cooldown_remaining_seconds",
+        "available_concurrency",
+        "inflight",
+        "latency_ms",
+        "ok",
+        "err",
+        "dead",
+        "trip_count",
+        "last_trip_at",
+    }
+)
+
+
+def _parse_pool_page(response: httpx2.Response, detail: str | Unset) -> PagePoolView | PagePoolDetailView:
     try:
-        if isinstance(data, dict):
-            componentsschemas_pool_list_view_type_0 = PagePoolView.from_dict(data)
-
-            return componentsschemas_pool_list_view_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
+        detail = response.request.url.params.get("detail", "")
+    except RuntimeError:
+        # Standalone responses do not have a request.
         pass
-    if not isinstance(data, dict):
-        raise TypeError()
-    componentsschemas_pool_list_view_type_1 = PagePoolDetailView.from_dict(data)
-
-    return componentsschemas_pool_list_view_type_1
-    raise ValueError("Invalid value for response_200")
+    data = _decode_json(response.content)
+    pools = data["items"]
+    has_live_members = any(
+        _LIVE_MEMBER_FIELDS.intersection(member)
+        for pool in pools
+        for member in pool["members"]
+        if isinstance(member, dict)
+    )
+    if not has_live_members and (detail != "true" or any(pool["members"] for pool in pools)):
+        return PagePoolView.from_dict(data)
+    try:
+        return PagePoolDetailView.from_dict(data)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        for pool_index, pool in enumerate(pools):
+            for member_index, member in enumerate(pool["members"]):
+                try:
+                    PoolMemberStatusView.from_dict(member)
+                except (ValueError, KeyError, TypeError, AttributeError) as exc:
+                    raise ValueError(
+                        f"Invalid pool detail at items[{pool_index}].members[{member_index}]: {exc}"
+                    ) from exc
+        raise
 
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response, detail: str | Unset = UNSET
 ) -> Error | PagePoolDetailView | PagePoolView | None:
     if response.status_code == 200:
-        if detail == "true":
-            data = response.json()
-            try:
-                return PagePoolDetailView.from_dict(data)
-            except (TypeError, ValueError, AttributeError, KeyError):
-                # Older servers may still return the summary shape.
-                return PagePoolView.from_dict(data)
-
-        response_200 = _parse_response_200(response.json())
-
-        return response_200
-
+        return _parse_pool_page(response, detail)
     if response.status_code == 400:
-        response_400 = Error.from_dict(response.json())
+        try:
+            response_400 = Error.from_dict(_decode_json(response.content))
 
-        return response_400
-
+            return response_400
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None
     if response.status_code == 401:
-        response_401 = Error.from_dict(response.json())
+        try:
+            response_401 = Error.from_dict(_decode_json(response.content))
 
-        return response_401
-
+            return response_401
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None
     if response.status_code == 403:
-        response_403 = Error.from_dict(response.json())
+        try:
+            response_403 = Error.from_dict(_decode_json(response.content))
 
-        return response_403
-
+            return response_403
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None
     if response.status_code == 413:
-        response_413 = Error.from_dict(response.json())
+        try:
+            response_413 = Error.from_dict(_decode_json(response.content))
 
-        return response_413
-
+            return response_413
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None
     if response.status_code == 500:
-        response_500 = Error.from_dict(response.json())
+        try:
+            response_500 = Error.from_dict(_decode_json(response.content))
 
-        return response_500
-
+            return response_500
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None
     if response.status_code == 503:
-        response_503 = Error.from_dict(response.json())
+        try:
+            response_503 = Error.from_dict(_decode_json(response.content))
 
-        return response_503
-
+            return response_503
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None
     try:
-        response_default = Error.from_dict(response.json())
+        response_default = Error.from_dict(_decode_json(response.content))
 
         return response_default
-
     except (ValueError, KeyError, TypeError, AttributeError):
         # An intermediary may return an undocumented non-JSON or malformed body.
         # Preserve the raw response and the caller's unexpected-status policy.
@@ -127,7 +158,7 @@ def sync_detailed(
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
-        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
         Response[Error | PagePoolDetailView | PagePoolView]
@@ -154,7 +185,7 @@ def sync(
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
-        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
         Error | PagePoolDetailView | PagePoolView
@@ -178,7 +209,7 @@ async def asyncio_detailed(
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
-        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
         Response[Error | PagePoolDetailView | PagePoolView]
@@ -205,7 +236,7 @@ async def asyncio(
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
-        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
         Error | PagePoolDetailView | PagePoolView

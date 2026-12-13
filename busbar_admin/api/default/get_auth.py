@@ -7,7 +7,7 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.auth_view import AuthView
 from ...models.error import Error
-from ...types import Response
+from ...types import Response, _decode_json
 
 
 def _get_kwargs() -> dict[str, Any]:
@@ -22,40 +22,48 @@ def _get_kwargs() -> dict[str, Any]:
 
 def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> AuthView | Error | None:
     if response.status_code == 200:
-        response_200 = AuthView.from_dict(response.json())
+        response_200 = AuthView.from_dict(_decode_json(response.content))
 
         return response_200
-
     if response.status_code == 401:
-        response_401 = Error.from_dict(response.json())
+        try:
+            response_401 = Error.from_dict(_decode_json(response.content))
 
-        return response_401
-
+            return response_401
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None
     if response.status_code == 403:
-        response_403 = Error.from_dict(response.json())
+        try:
+            response_403 = Error.from_dict(_decode_json(response.content))
 
-        return response_403
-
+            return response_403
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None
     if response.status_code == 413:
-        response_413 = Error.from_dict(response.json())
+        try:
+            response_413 = Error.from_dict(_decode_json(response.content))
 
-        return response_413
-
+            return response_413
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None
     if response.status_code == 500:
-        response_500 = Error.from_dict(response.json())
+        try:
+            response_500 = Error.from_dict(_decode_json(response.content))
 
-        return response_500
-
+            return response_500
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None
     if response.status_code == 503:
-        response_503 = Error.from_dict(response.json())
+        try:
+            response_503 = Error.from_dict(_decode_json(response.content))
 
-        return response_503
-
+            return response_503
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None
     try:
-        response_default = Error.from_dict(response.json())
+        response_default = Error.from_dict(_decode_json(response.content))
 
         return response_default
-
     except (ValueError, KeyError, TypeError, AttributeError):
         # An intermediary may return an undocumented non-JSON or malformed body.
         # Preserve the raw response and the caller's unexpected-status policy.
@@ -81,7 +89,7 @@ def sync_detailed(
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
-        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
         Response[AuthView | Error]
@@ -102,7 +110,7 @@ def sync(
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
-        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
         AuthView | Error
@@ -121,7 +129,7 @@ async def asyncio_detailed(
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
-        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
         Response[AuthView | Error]
@@ -142,7 +150,7 @@ async def asyncio(
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
-        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
         AuthView | Error

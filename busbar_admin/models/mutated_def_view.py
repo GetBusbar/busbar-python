@@ -98,18 +98,31 @@ class MutatedDefView:
     """
 
     name: str
+
     settings_keys: list[str]
+
     module: str | Unset = UNSET
+
     max_admin_scope: None | str | Unset = UNSET
+
     token_configured: bool | None | Unset = UNSET
+
     browser_login_configured: bool | None | Unset = UNSET
+
     pin_mechanism: None | str | Unset = UNSET
+
     fingerprint_pinned: bool | None | Unset = UNSET
+
     reverify_ttl: None | str | Unset = UNSET
+
     unparseable: None | str | Unset = UNSET
+
     reload_to_apply: list[str] | Unset = UNSET
+
     note: None | str | Unset = UNSET
+
     configuration: ConfiguredSettingsView | None | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

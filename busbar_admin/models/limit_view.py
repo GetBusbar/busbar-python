@@ -40,13 +40,21 @@ class LimitView:
     """
 
     metric: str
+
     amount: int
+
     per: None | str | Unset = UNSET
+
     pool: None | str | Unset = UNSET
+
     on_exhaust: None | str | Unset = UNSET
+
     downgrade_to: None | str | Unset = UNSET
+
     admission: LimitViewAdmission | Unset = UNSET
+
     on_exhaustion: LimitViewOnExhaustion | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

@@ -39,15 +39,25 @@ class A2ATrustView:
     """
 
     added: list[str]
+
     changed: list[str]
+
     failure: None | str
+
     fingerprint: None | str
+
     name: str
+
     observed_skills: int
+
     pin_changed: bool
+
     pin_mechanism: str
+
     removed: list[str]
+
     state: str
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

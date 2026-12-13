@@ -1,6 +1,7 @@
 """Preserve established endpoint module imports after operation IDs were added."""
 
 import json
+import sys
 from pathlib import Path
 
 from openapi_python_client.strings import PythonIdentifier
@@ -46,13 +47,12 @@ LEGACY_ENDPOINTS = {
 }
 
 
-def main() -> None:
-    root = Path(__file__).resolve().parents[1]
-    schema = json.loads((root / "openapi.json").read_text())
+def main(package: Path, spec: Path) -> None:
+    schema = json.loads(spec.read_text())
     error_code = schema["components"]["schemas"]["Error"]["properties"]["error"]["properties"]["code"]
     if error_code.get("x-busbar-extensible-enum") is not True:
         raise RuntimeError("Review the ErrorErrorCode extensible-enum template against the current schema")
-    target_dir = root / "busbar_admin/api/default"
+    target_dir = package / "api/default"
     names = (
         "_build_response",
         "_get_kwargs",
@@ -65,14 +65,19 @@ def main() -> None:
     for legacy, (path, method) in LEGACY_ENDPOINTS.items():
         operation = schema["paths"][path][method]
         target = PythonIdentifier(operation["operationId"], prefix="field_")
-        if target == legacy:
-            continue
         if not (target_dir / f"{target}.py").is_file():
             raise RuntimeError(f"Missing generated compatibility target: {target}")
+        if target == legacy:
+            continue
         imports = "\n".join(f"from .{target} import {name} as {name}" for name in names)
         content = f'"""Compatibility import for `{target}`."""\n\n{imports}\n'
         (target_dir / f"{legacy}.py").write_text(content)
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) == 1:
+        root = Path(__file__).resolve().parents[1]
+        main(root / "busbar_admin", root / "openapi.json")
+    else:
+        package, spec = map(Path, sys.argv[1:])
+        main(package, spec)
