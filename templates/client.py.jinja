@@ -229,6 +229,10 @@ class Client:
             if not isinstance(value, str) or any(not 0x20 <= ord(char) <= 0x7E for char in value):
                 raise ValueError("Authentication fields must contain printable ASCII characters")
         header_name = self.auth_header_name.lower()
+        if not header_name or any(not (c.isalnum() or c in "!#$%&'*+-.^_`|~") for c in header_name):
+            raise ValueError("Authentication header name must be a valid HTTP token")
+        if not self.token or " " in self.token or " " in self.prefix:
+            raise ValueError("Authentication token and prefix must not be empty or contain whitespace")
         headers = {key: value for key, value in self._headers.items() if key.lower() != header_name}
         value = f"{self.prefix} {self.token}" if self.prefix else self.token
         if value != value.strip(" "):
@@ -242,22 +246,21 @@ class Client:
     def _get_httpx_args(self, *, asynchronous: bool = False) -> dict[str, Any]:
         args = dict(self._httpx_args)
 {% if self == "AuthenticatedClient" %}
-        if self.auth_header_name.lower() != "authorization":
-            base = httpx2.URL(self._base_url)
-            origin = (base.scheme, base.host, base.port)
-            header_name = self.auth_header_name
+        base = httpx2.URL(self._base_url)
+        origin = (base.scheme, base.host, base.port)
+        header_name = self.auth_header_name
 
-            def guard(request: httpx2.Request) -> None:
-                url = request.url
-                if (url.scheme, url.host, url.port) != origin:
-                    request.headers.pop(header_name, None)
+        def guard(request: httpx2.Request) -> None:
+            url = request.url
+            if (url.scheme, url.host, url.port) != origin:
+                request.headers.pop(header_name, None)
 
-            async def async_guard(request: httpx2.Request) -> None:
-                guard(request)
+        async def async_guard(request: httpx2.Request) -> None:
+            guard(request)
 
-            hooks = dict(args.get("event_hooks") or {})
-            hooks["request"] = [async_guard if asynchronous else guard, *hooks.get("request", [])]
-            args["event_hooks"] = hooks
+        hooks = dict(args.get("event_hooks") or {})
+        hooks["request"] = [async_guard if asynchronous else guard, *hooks.get("request", [])]
+        args["event_hooks"] = hooks
 {% endif %}
         args["event_hooks"] = _response_hooks(args.get("event_hooks") or {}, asynchronous=asynchronous)
         return args
