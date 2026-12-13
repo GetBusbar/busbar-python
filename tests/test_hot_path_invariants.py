@@ -121,6 +121,21 @@ class HoistParsers(unittest.TestCase):
         with self.assertRaises(SystemExit):
             hoist(source, Path("model.py"))
 
+    def test_keeps_helpers_with_defaults_in_their_original_scope(self):
+        source = textwrap.dedent(
+            """\
+            def outer(limit):
+                def _parse_positional(value=limit):
+                    return value
+
+                def _parse_keyword(*, value=None):
+                    return value
+
+                return _parse_positional(), _parse_keyword()
+            """
+        )
+        self.assertEqual(hoist(source, Path("model.py")), source)
+
     def test_generated_package_has_no_hoistable_helpers_left(self):
         for path in sorted((ROOT / "busbar_admin").rglob("*.py")):
             source = path.read_text()

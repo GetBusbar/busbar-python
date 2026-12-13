@@ -61,6 +61,12 @@ class Unset:
     def __bool__(self) -> Literal[False]:
         return False
 
+    def __copy__(self) -> "Unset":
+        return UNSET
+
+    def __deepcopy__(self, memo: dict[int, Any]) -> "Unset":
+        return UNSET
+
 
 UNSET: Unset = Unset()
 

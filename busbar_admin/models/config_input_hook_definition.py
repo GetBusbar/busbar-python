@@ -224,31 +224,33 @@ class ConfigInputHookDefinition:
         field_dict: dict[str, Any] = {
             "module": module,
         }
-        if settings is not UNSET:
+        if not isinstance(settings, Unset):
             field_dict["settings"] = settings
-        if groups is not UNSET:
+        if not isinstance(groups, Unset):
             field_dict["groups"] = groups
-        if phase is not UNSET:
+        if not isinstance(phase, Unset):
             field_dict["phase"] = phase
-        if kind is not UNSET:
+        if not isinstance(kind, Unset):
             field_dict["kind"] = kind
-        if timeout_ms is not UNSET:
+        if not isinstance(timeout_ms, Unset):
             field_dict["timeout_ms"] = timeout_ms
-        if priority is not UNSET:
+        if not isinstance(priority, Unset):
             field_dict["priority"] = priority
-        if on_empty is not UNSET:
+        if not isinstance(on_empty, Unset):
             field_dict["on_empty"] = on_empty
-        if prompt is not UNSET:
+        if not isinstance(prompt, Unset):
             field_dict["prompt"] = prompt
-        if user is not UNSET:
+        if not isinstance(user, Unset):
             field_dict["user"] = user
-        if on_error is not UNSET:
+        if not isinstance(on_error, Unset):
             field_dict["on_error"] = on_error
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("ConfigInputHookDefinition.from_dict requires a mapping")
         d = dict(src_dict)
         module = d.pop("module")
 

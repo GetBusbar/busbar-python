@@ -237,21 +237,23 @@ class PatchGroupsNameBody:
                 clear.append(clear_item)
 
         field_dict: dict[str, Any] = {}
-        if parent is not UNSET:
+        if not isinstance(parent, Unset):
             field_dict["parent"] = parent
-        if enabled is not UNSET:
+        if not isinstance(enabled, Unset):
             field_dict["enabled"] = enabled
-        if limits is not UNSET:
+        if not isinstance(limits, Unset):
             field_dict["limits"] = limits
-        if child_default is not UNSET:
+        if not isinstance(child_default, Unset):
             field_dict["child_default"] = child_default
-        if clear is not UNSET:
+        if not isinstance(clear, Unset):
             field_dict["clear"] = clear
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PatchGroupsNameBody.from_dict requires a mapping")
         d = dict(src_dict)
         parent = cast("None | str | Unset", d.pop("parent", UNSET))
 

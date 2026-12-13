@@ -27,6 +27,8 @@ class PostConfigApplyBodyProviders:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PostConfigApplyBodyProviders.from_dict requires a mapping")
         d = dict(src_dict)
         post_config_apply_body_providers = cls()
 

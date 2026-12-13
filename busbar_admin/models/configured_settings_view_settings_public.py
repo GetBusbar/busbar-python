@@ -21,6 +21,8 @@ class ConfiguredSettingsViewSettingsPublic:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("ConfiguredSettingsViewSettingsPublic.from_dict requires a mapping")
         d = dict(src_dict)
         configured_settings_view_settings_public = cls()
 

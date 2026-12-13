@@ -95,6 +95,8 @@ class PluginConfiguration:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PluginConfiguration.from_dict requires a mapping")
         d = dict(src_dict)
         root_keys = cast("list[str]", d.pop("root_keys"))
 

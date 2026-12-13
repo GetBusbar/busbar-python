@@ -42,13 +42,15 @@ class PostConfigApplyBody:
         field_dict: dict[str, Any] = {
             "config": config,
         }
-        if providers is not UNSET:
+        if not isinstance(providers, Unset):
             field_dict["providers"] = providers
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PostConfigApplyBody.from_dict requires a mapping")
         d = dict(src_dict)
         config = PostConfigApplyBodyConfig.from_dict(d.pop("config"))
 

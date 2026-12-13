@@ -140,23 +140,25 @@ class ConfigSettingsView:
         field_dict["applied"] = applied
         field_dict["config_version"] = config_version
         field_dict["settings"] = settings
-        if reload_to_apply is not UNSET:
+        if not isinstance(reload_to_apply, Unset):
             field_dict["reload_to_apply"] = reload_to_apply
-        if note is not UNSET:
+        if not isinstance(note, Unset):
             field_dict["note"] = note
-        if configuration is not UNSET:
+        if not isinstance(configuration, Unset):
             field_dict["configuration"] = configuration
-        if settings_source is not UNSET:
+        if not isinstance(settings_source, Unset):
             field_dict["settings_source"] = settings_source
-        if desired_revision is not UNSET:
+        if not isinstance(desired_revision, Unset):
             field_dict["desired_revision"] = desired_revision
-        if desired_status is not UNSET:
+        if not isinstance(desired_status, Unset):
             field_dict["desired_status"] = desired_status
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("ConfigSettingsView.from_dict requires a mapping")
         d = dict(src_dict)
         applied = d.pop("applied")
 

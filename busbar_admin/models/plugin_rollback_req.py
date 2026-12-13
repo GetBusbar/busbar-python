@@ -34,13 +34,15 @@ class PluginRollbackReq:
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["file"] = file
-        if expected_archive_sha256 is not UNSET:
+        if not isinstance(expected_archive_sha256, Unset):
             field_dict["expected_archive_sha256"] = expected_archive_sha256
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PluginRollbackReq.from_dict requires a mapping")
         d = dict(src_dict)
         file = d.pop("file")
 

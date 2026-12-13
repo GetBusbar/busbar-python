@@ -73,13 +73,15 @@ class AdjustView:
         field_dict["card_epoch_ms"] = card_epoch_ms
         field_dict["pool"] = pool
         field_dict["delta"] = delta
-        if retry is not UNSET:
+        if not isinstance(retry, Unset):
             field_dict["retry"] = retry
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("AdjustView.from_dict requires a mapping")
         d = dict(src_dict)
         applied = d.pop("applied")
 

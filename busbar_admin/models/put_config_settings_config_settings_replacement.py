@@ -435,39 +435,41 @@ class PutConfigSettingsConfigSettingsReplacement:
             routing = self.routing
 
         field_dict: dict[str, Any] = {}
-        if listen is not UNSET:
+        if not isinstance(listen, Unset):
             field_dict["listen"] = listen
-        if tls is not UNSET:
+        if not isinstance(tls, Unset):
             field_dict["tls"] = tls
-        if admin_listen is not UNSET:
+        if not isinstance(admin_listen, Unset):
             field_dict["admin_listen"] = admin_listen
-        if admin_tls is not UNSET:
+        if not isinstance(admin_tls, Unset):
             field_dict["admin_tls"] = admin_tls
-        if admin_require_mtls is not UNSET:
+        if not isinstance(admin_require_mtls, Unset):
             field_dict["admin_require_mtls"] = admin_require_mtls
-        if rate_card is not UNSET:
+        if not isinstance(rate_card, Unset):
             field_dict["rate_card"] = rate_card
-        if plugin_rate_cards is not UNSET:
+        if not isinstance(plugin_rate_cards, Unset):
             field_dict["plugin_rate_cards"] = plugin_rate_cards
-        if per_request_fee is not UNSET:
+        if not isinstance(per_request_fee, Unset):
             field_dict["per_request_fee"] = per_request_fee
-        if store is not UNSET:
+        if not isinstance(store, Unset):
             field_dict["store"] = store
-        if security is not UNSET:
+        if not isinstance(security, Unset):
             field_dict["security"] = security
-        if limits is not UNSET:
+        if not isinstance(limits, Unset):
             field_dict["limits"] = limits
-        if advanced is not UNSET:
+        if not isinstance(advanced, Unset):
             field_dict["advanced"] = advanced
-        if health is not UNSET:
+        if not isinstance(health, Unset):
             field_dict["health"] = health
-        if routing is not UNSET:
+        if not isinstance(routing, Unset):
             field_dict["routing"] = routing
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PutConfigSettingsConfigSettingsReplacement.from_dict requires a mapping")
         d = dict(src_dict)
         listen = cast("None | str | Unset", d.pop("listen", UNSET))
 

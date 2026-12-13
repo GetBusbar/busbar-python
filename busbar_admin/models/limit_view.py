@@ -97,23 +97,25 @@ class LimitView:
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["metric"] = metric
         field_dict["amount"] = amount
-        if per is not UNSET:
+        if not isinstance(per, Unset):
             field_dict["per"] = per
-        if pool is not UNSET:
+        if not isinstance(pool, Unset):
             field_dict["pool"] = pool
-        if on_exhaust is not UNSET:
+        if not isinstance(on_exhaust, Unset):
             field_dict["on_exhaust"] = on_exhaust
-        if downgrade_to is not UNSET:
+        if not isinstance(downgrade_to, Unset):
             field_dict["downgrade_to"] = downgrade_to
-        if admission is not UNSET:
+        if not isinstance(admission, Unset):
             field_dict["admission"] = admission
-        if on_exhaustion is not UNSET:
+        if not isinstance(on_exhaustion, Unset):
             field_dict["on_exhaustion"] = on_exhaustion
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("LimitView.from_dict requires a mapping")
         d = dict(src_dict)
         metric = d.pop("metric")
 

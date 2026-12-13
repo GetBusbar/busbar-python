@@ -74,7 +74,7 @@ class InfoView:
         started_at: int | None
         started_at = self.started_at
 
-        if self.process_boot_nonce is UNSET:
+        if isinstance(self.process_boot_nonce, Unset):
             process_boot_nonce = UNSET
         else:
             process_boot_nonce: None | str
@@ -94,13 +94,15 @@ class InfoView:
         field_dict["topology"] = topology
         field_dict["config_persistence"] = config_persistence
         field_dict["config_version"] = config_version
-        if process_boot_nonce is not UNSET:
+        if not isinstance(process_boot_nonce, Unset):
             field_dict["process_boot_nonce"] = process_boot_nonce
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("InfoView.from_dict requires a mapping")
         d = dict(src_dict)
         version = d.pop("version")
 

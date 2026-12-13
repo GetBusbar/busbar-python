@@ -43,13 +43,15 @@ class PatchIdentityProvidersNameSettingsBodyType1:
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["edit"] = edit
-        if settings is not UNSET:
+        if not isinstance(settings, Unset):
             field_dict["settings"] = settings
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PatchIdentityProvidersNameSettingsBodyType1.from_dict requires a mapping")
         d = dict(src_dict)
         edit = PatchIdentityProvidersNameSettingsBodyType1Edit.from_dict(d.pop("edit"))
 

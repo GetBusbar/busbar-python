@@ -102,12 +102,14 @@ class GenerationRecipe(unittest.TestCase):
         with self.assertRaises(SyntaxError):
             publish(stage, "busbar_admin", self.root)
         self.assert_original_sources()
+        self.assertFalse((stage / "recovery-needed").exists())
 
     def test_publication_rolls_back_if_last_artifact_cannot_be_installed(self):
         stage, project = self.staged_project()
         replace = os.replace
 
         def fail_last(source, target):
+            self.assertTrue((stage / "recovery-needed").is_file())
             self.assertTrue(target.is_file())
             if source == project / "README.md":
                 self.assertEqual((self.root / "busbar_admin/__init__.py").read_text(), "# new package\n")
@@ -125,6 +127,24 @@ class GenerationRecipe(unittest.TestCase):
         self.assert_original_sources()
         self.assertFalse((self.root / "busbar_admin/client.py").exists())
         self.assertEqual((project / "busbar_admin/__init__.py").read_text(), "# new package\n")
+        self.assertFalse((stage / "recovery-needed").exists())
+
+    def test_publication_retains_recovery_marker_if_rollback_fails(self):
+        stage, project = self.staged_project()
+        recovery = stage / "recovery-needed"
+
+        def interrupt_swap(source, destination):
+            self.assertTrue(recovery.is_file())
+            if (source / "__init__.py").read_text() == "# new package\n":
+                _swap_directories(source, destination)
+                raise InterruptedError("interrupted after swap")
+            raise OSError("rollback failed")
+
+        with patch("scripts.publish_generated._swap_directories", side_effect=interrupt_swap):
+            with self.assertRaisesRegex(OSError, "^rollback failed$"):
+                publish(stage, "busbar_admin", self.root)
+        self.assertTrue(recovery.is_file())
+        self.assertEqual((project / "busbar_admin/__init__.py").read_text(), ORIGINAL["busbar_admin/__init__.py"])
 
     def test_publication_installs_the_complete_staged_set(self):
         stage, project = self.staged_project()
@@ -136,6 +156,7 @@ class GenerationRecipe(unittest.TestCase):
         self.assertEqual((self.root / "GENERATED_CLIENT.md").read_text(), "new readme\n")
         self.assertEqual((project / "busbar_admin").stat().st_ino, inode)
         self.assertEqual((project / "busbar_admin/__init__.py").read_text(), ORIGINAL["busbar_admin/__init__.py"])
+        self.assertFalse((stage / "recovery-needed").exists())
 
     def test_first_install_does_not_require_directory_exchange(self):
         shutil.rmtree(self.root / "busbar_admin")

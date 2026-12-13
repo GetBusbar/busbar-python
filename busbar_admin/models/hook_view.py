@@ -123,13 +123,13 @@ class HookView:
 
         on_error = self.on_error
 
-        if self.on_empty is UNSET:
+        if isinstance(self.on_empty, Unset):
             on_empty = UNSET
         else:
             on_empty: None | str
             on_empty = self.on_empty
 
-        if self.signals is UNSET:
+        if isinstance(self.signals, Unset):
             signals = UNSET
         else:
             signals = self.signals
@@ -140,22 +140,22 @@ class HookView:
 
         global_ = self.global_
 
-        if self.default is UNSET:
+        if isinstance(self.default, Unset):
             default = UNSET
         else:
             default = self.default
 
-        if self.phase is UNSET:
+        if isinstance(self.phase, Unset):
             phase = UNSET
         else:
             phase = self.phase
 
-        if self.fires_at is UNSET:
+        if isinstance(self.fires_at, Unset):
             fires_at = UNSET
         else:
             fires_at = self.fires_at
 
-        if self.groups is UNSET:
+        if isinstance(self.groups, Unset):
             groups = UNSET
         else:
             groups = self.groups
@@ -171,23 +171,25 @@ class HookView:
         field_dict["timeout_ms"] = timeout_ms
         field_dict["settings_keys"] = settings_keys
         field_dict["global"] = global_
-        if on_empty is not UNSET:
+        if not isinstance(on_empty, Unset):
             field_dict["on_empty"] = on_empty
-        if signals is not UNSET:
+        if not isinstance(signals, Unset):
             field_dict["signals"] = signals
-        if default is not UNSET:
+        if not isinstance(default, Unset):
             field_dict["default"] = default
-        if phase is not UNSET:
+        if not isinstance(phase, Unset):
             field_dict["phase"] = phase
-        if fires_at is not UNSET:
+        if not isinstance(fires_at, Unset):
             field_dict["fires_at"] = fires_at
-        if groups is not UNSET:
+        if not isinstance(groups, Unset):
             field_dict["groups"] = groups
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("HookView.from_dict requires a mapping")
         d = dict(src_dict)
         name = d.pop("name")
 

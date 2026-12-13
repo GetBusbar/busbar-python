@@ -1,3 +1,4 @@
+import copy
 import json
 import unittest
 from decimal import Decimal
@@ -17,7 +18,7 @@ from busbar_admin.api.default import (
     post_plugins_inspect,
 )
 from busbar_admin.errors import UnexpectedStatus
-from busbar_admin.models import AmendRateHistoryReq, AuditEntry, AuditPageView, HookView, InfoView, UsageView
+from busbar_admin.models import AmendRateHistoryReq, AuditEntry, AuditPageView, HookView, InfoView, RestartReq, UsageView
 from busbar_admin.models.inspect_plugin_req import InspectPluginReq
 from busbar_admin.types import UNSET
 
@@ -104,11 +105,39 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(AuditEntry.from_dict({**AUDIT_ENTRY, "scheme": 2}).to_dict()["scheme"], 2)
         self.assertEqual(HookView.from_dict({**HOOK, "groups": ["operators"]}).groups, ["operators"])
 
-    def test_version_discovery_reads_legacy_info(self):
-        with sdk_with_handler(lambda request: httpx2.Response(200, json=INFO)) as client:
-            parsed = get_info.sync(client=client)
-        self.assertEqual(parsed.version, "1.5.3")
-        self.assertIs(parsed.process_boot_nonce, UNSET)
+    async def test_version_discovery_reads_legacy_info(self):
+        def handle(request):
+            self.assertEqual(request.method, "GET")
+            self.assertEqual(request.url.path, "/api/v1/admin/info")
+            return httpx2.Response(200, json=INFO)
+
+        with sdk_with_handler(handle) as client:
+            sync_result = get_info.sync(client=client)
+        async with sdk_with_handler(handle) as client:
+            async_result = await get_info.asyncio(client=client)
+        for parsed in (sync_result, async_result):
+            self.assertEqual(parsed.version, "1.5.3")
+            self.assertIs(parsed.process_boot_nonce, UNSET)
+
+    async def test_object_responses_reject_json_arrays(self):
+        def handle(request):
+            return httpx2.Response(200, json=[])
+
+        for endpoint in (get_openapi_json, get_ledger_openapi_json, get_info):
+            with self.subTest(endpoint=endpoint.__name__):
+                with sdk_with_handler(handle) as client, self.assertRaises(TypeError):
+                    endpoint.sync(client=client)
+                async with sdk_with_handler(handle) as client:
+                    with self.assertRaises(TypeError):
+                        await endpoint.asyncio(client=client)
+
+    def test_copy_preserves_unset_fields(self):
+        self.assertIs(copy.copy(UNSET), UNSET)
+        self.assertIs(copy.deepcopy(UNSET), UNSET)
+        copied = copy.deepcopy(RestartReq.from_dict({}))
+        self.assertIs(copied.confirm, UNSET)
+        self.assertEqual(copied.to_dict(), {})
+        self.assertEqual(json.dumps(copied.to_dict()), "{}")
 
     def assert_exact_usage(self, result):
         self.assertIsInstance(result.total.tokens_input, Decimal)
@@ -177,6 +206,8 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
         content = b"<html>maintenance</html>"
 
         def handle(request):
+            self.assertEqual(request.method, "GET")
+            self.assertEqual(request.url.path, "/api/v1/admin/info")
             return httpx2.Response(503, headers={"retry-after": "10"}, content=content)
 
         def check(response):

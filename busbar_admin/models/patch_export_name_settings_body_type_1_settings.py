@@ -21,6 +21,8 @@ class PatchExportNameSettingsBodyType1Settings:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PatchExportNameSettingsBodyType1Settings.from_dict requires a mapping")
         d = dict(src_dict)
         patch_export_name_settings_body_type_1_settings = cls()
 

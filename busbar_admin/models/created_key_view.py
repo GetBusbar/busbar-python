@@ -132,15 +132,17 @@ class CreatedKeyView:
         field_dict["token"] = token
         field_dict["expires_at"] = expires_at
         field_dict["group_provisioned"] = group_provisioned
-        if aws_access_key_id is not UNSET:
+        if not isinstance(aws_access_key_id, Unset):
             field_dict["aws_access_key_id"] = aws_access_key_id
-        if aws_secret_access_key is not UNSET:
+        if not isinstance(aws_secret_access_key, Unset):
             field_dict["aws_secret_access_key"] = aws_secret_access_key
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("CreatedKeyView.from_dict requires a mapping")
         d = dict(src_dict)
         id = d.pop("id")
 

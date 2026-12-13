@@ -36,15 +36,17 @@ class PatchExportNameSettingsBodyType0Edit:
             remove = self.remove
 
         field_dict: dict[str, Any] = {}
-        if set_ is not UNSET:
+        if not isinstance(set_, Unset):
             field_dict["set"] = set_
-        if remove is not UNSET:
+        if not isinstance(remove, Unset):
             field_dict["remove"] = remove
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PatchExportNameSettingsBodyType0Edit.from_dict requires a mapping")
         d = dict(src_dict)
         _set_ = d.pop("set", UNSET)
         set_: PatchExportNameSettingsBodyType0EditSet | Unset

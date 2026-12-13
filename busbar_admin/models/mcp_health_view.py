@@ -67,6 +67,8 @@ class McpHealthView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("McpHealthView.from_dict requires a mapping")
         d = dict(src_dict)
         contacted = d.pop("contacted")
 

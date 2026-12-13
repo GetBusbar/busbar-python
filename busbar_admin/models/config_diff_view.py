@@ -74,13 +74,15 @@ class ConfigDiffView:
         field_dict["from"] = from_
         field_dict["to"] = to
         field_dict["hooks"] = hooks
-        if global_hooks is not UNSET:
+        if not isinstance(global_hooks, Unset):
             field_dict["global_hooks"] = global_hooks
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("ConfigDiffView.from_dict requires a mapping")
         d = dict(src_dict)
         from_ = d.pop("from")
 

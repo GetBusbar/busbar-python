@@ -37,15 +37,17 @@ class ListRequest:
             cursor = self.cursor
 
         field_dict: dict[str, Any] = {}
-        if limit is not UNSET:
+        if not isinstance(limit, Unset):
             field_dict["limit"] = limit
-        if cursor is not UNSET:
+        if not isinstance(cursor, Unset):
             field_dict["cursor"] = cursor
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("ListRequest.from_dict requires a mapping")
         d = dict(src_dict)
         limit = cast("int | None | Unset", d.pop("limit", UNSET))
 

@@ -53,15 +53,17 @@ class ConfigReloadView:
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["reloaded"] = reloaded
         field_dict["config_version"] = config_version
-        if reload_to_apply is not UNSET:
+        if not isinstance(reload_to_apply, Unset):
             field_dict["reload_to_apply"] = reload_to_apply
-        if note is not UNSET:
+        if not isinstance(note, Unset):
             field_dict["note"] = note
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("ConfigReloadView.from_dict requires a mapping")
         d = dict(src_dict)
         reloaded = d.pop("reloaded")
 

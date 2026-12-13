@@ -68,21 +68,23 @@ class ConfigInputLimitType6:
             "budget": budget,
             "per": per,
         }
-        if pool is not UNSET:
+        if not isinstance(pool, Unset):
             field_dict["pool"] = pool
-        if on_exhaust is not UNSET:
+        if not isinstance(on_exhaust, Unset):
             field_dict["on_exhaust"] = on_exhaust
-        if downgrade_to is not UNSET:
+        if not isinstance(downgrade_to, Unset):
             field_dict["downgrade_to"] = downgrade_to
-        if admission is not UNSET:
+        if not isinstance(admission, Unset):
             field_dict["admission"] = admission
-        if on_exhaustion is not UNSET:
+        if not isinstance(on_exhaustion, Unset):
             field_dict["on_exhaustion"] = on_exhaustion
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("ConfigInputLimitType6.from_dict requires a mapping")
         d = dict(src_dict)
         budget = d.pop("budget")
 

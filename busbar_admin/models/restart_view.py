@@ -44,6 +44,8 @@ class RestartView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("RestartView.from_dict requires a mapping")
         d = dict(src_dict)
         restarting = d.pop("restarting")
 

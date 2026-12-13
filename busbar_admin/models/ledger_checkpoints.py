@@ -35,6 +35,8 @@ class LedgerCheckpoints:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("LedgerCheckpoints.from_dict requires a mapping")
         d = dict(src_dict)
         checkpoints = [
             LedgerCheckpoint.from_dict(checkpoints_item_data) for checkpoints_item_data in d.pop("checkpoints")

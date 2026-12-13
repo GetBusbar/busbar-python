@@ -6,6 +6,28 @@ from busbar_admin import AuthenticatedClient, Client
 
 
 class ClientContextOwnership(unittest.TestCase):
+    def test_replacing_warmed_sdk_client_closes_it_at_the_right_time(self):
+        for in_context in (False, True):
+            with self.subTest(in_context=in_context):
+                client = Client(base_url="https://example.test", httpx_args={
+                    "transport": httpx2.MockTransport(lambda request: httpx2.Response(200)),
+                })
+                original = client.get_httpx_client()
+                self.addCleanup(original.close)
+                replacement = httpx2.Client()
+                self.addCleanup(replacement.close)
+                if in_context:
+                    with client:
+                        original.get("/")
+                        client.set_httpx_client(replacement)
+                        self.assertFalse(original.is_closed)
+                else:
+                    original.get("/")
+                    client.set_httpx_client(replacement)
+                self.assertTrue(original.is_closed)
+                self.assertIs(client.get_httpx_client(), replacement)
+                self.assertFalse(replacement.is_closed)
+
     def test_sync_context_closes_original_after_client_replacement(self):
         for cls in (Client, AuthenticatedClient):
             with self.subTest(client=cls.__name__):
@@ -29,6 +51,38 @@ class ClientContextOwnership(unittest.TestCase):
 
 
 class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
+    async def test_replacing_warmed_sdk_client_cleans_it_up(self):
+        for cleanup in ("explicit", "next_context", "entered_context"):
+            with self.subTest(cleanup=cleanup):
+                client = Client(base_url="https://example.test", httpx_args={
+                    "transport": httpx2.MockTransport(lambda request: httpx2.Response(200)),
+                })
+                original = client.get_async_httpx_client()
+                replacement = httpx2.AsyncClient()
+                try:
+                    if cleanup == "entered_context":
+                        async with client:
+                            await original.get("/")
+                            client.set_async_httpx_client(replacement)
+                            self.assertFalse(original.is_closed)
+                    else:
+                        await original.get("/")
+                        client.set_async_httpx_client(replacement)
+                        self.assertFalse(original.is_closed)
+                        if cleanup == "explicit":
+                            await client.aclose_displaced_clients()
+                        else:
+                            async with client:
+                                self.assertFalse(original.is_closed)
+                    self.assertTrue(original.is_closed)
+                    self.assertIs(client.get_async_httpx_client(), replacement)
+                    self.assertEqual(replacement.is_closed, cleanup == "next_context")
+                finally:
+                    if not original.is_closed:
+                        await original.aclose()
+                    if not replacement.is_closed:
+                        await replacement.aclose()
+
     async def test_async_context_closes_original_after_client_replacement(self):
         for cls in (Client, AuthenticatedClient):
             with self.subTest(client=cls.__name__):

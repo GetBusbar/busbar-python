@@ -63,15 +63,17 @@ class ConfigDocumentMutationView:
         field_dict["persisted"] = persisted
         field_dict["config_version"] = config_version
         field_dict["configuration"] = configuration
-        if reload_to_apply is not UNSET:
+        if not isinstance(reload_to_apply, Unset):
             field_dict["reload_to_apply"] = reload_to_apply
-        if note is not UNSET:
+        if not isinstance(note, Unset):
             field_dict["note"] = note
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("ConfigDocumentMutationView.from_dict requires a mapping")
         d = dict(src_dict)
         applied = d.pop("applied")
 

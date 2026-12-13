@@ -36,6 +36,8 @@ class MutationAppliedErrorError:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("MutationAppliedErrorError.from_dict requires a mapping")
         d = dict(src_dict)
         code = cast("Literal['mutation_applied']", d.pop("code"))
         if code != "mutation_applied":

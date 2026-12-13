@@ -37,6 +37,8 @@ class PlaneFactsClass:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PlaneFactsClass.from_dict requires a mapping")
         d = dict(src_dict)
         class_ = d.pop("class")
 

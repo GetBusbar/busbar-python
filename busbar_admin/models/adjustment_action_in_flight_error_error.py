@@ -36,6 +36,8 @@ class AdjustmentActionInFlightErrorError:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("AdjustmentActionInFlightErrorError.from_dict requires a mapping")
         d = dict(src_dict)
         code = cast("Literal['action_in_flight']", d.pop("code"))
         if code != "action_in_flight":

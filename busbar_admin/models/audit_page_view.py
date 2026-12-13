@@ -58,46 +58,46 @@ class AuditPageView:
     def to_dict(self) -> dict[str, Any]:
         items = [items_item_data.to_dict() for items_item_data in self.items]
 
-        if self.returned_from is UNSET:
+        if isinstance(self.returned_from, Unset):
             returned_from = UNSET
         else:
             returned_from: None | str
             returned_from = self.returned_from
 
-        if self.returned_to is UNSET:
+        if isinstance(self.returned_to, Unset):
             returned_to = UNSET
         else:
             returned_to: None | str
             returned_to = self.returned_to
 
-        if self.retained_from is UNSET:
+        if isinstance(self.retained_from, Unset):
             retained_from = UNSET
         else:
             retained_from: None | str
             retained_from = self.retained_from
 
-        if self.retained_to is UNSET:
+        if isinstance(self.retained_to, Unset):
             retained_to = UNSET
         else:
             retained_to: None | str
             retained_to = self.retained_to
 
-        if self.retention_limit is UNSET:
+        if isinstance(self.retention_limit, Unset):
             retention_limit = UNSET
         else:
             retention_limit = self.retention_limit
 
-        if self.semantics is UNSET:
+        if isinstance(self.semantics, Unset):
             semantics = UNSET
         else:
             semantics = self.semantics
 
-        if self.complete is UNSET:
+        if isinstance(self.complete, Unset):
             complete = UNSET
         else:
             complete = self.complete
 
-        if self.truncated is UNSET:
+        if isinstance(self.truncated, Unset):
             truncated = UNSET
         else:
             truncated = self.truncated
@@ -108,27 +108,29 @@ class AuditPageView:
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["items"] = items
         field_dict["next_cursor"] = next_cursor
-        if returned_from is not UNSET:
+        if not isinstance(returned_from, Unset):
             field_dict["returned_from"] = returned_from
-        if returned_to is not UNSET:
+        if not isinstance(returned_to, Unset):
             field_dict["returned_to"] = returned_to
-        if retained_from is not UNSET:
+        if not isinstance(retained_from, Unset):
             field_dict["retained_from"] = retained_from
-        if retained_to is not UNSET:
+        if not isinstance(retained_to, Unset):
             field_dict["retained_to"] = retained_to
-        if retention_limit is not UNSET:
+        if not isinstance(retention_limit, Unset):
             field_dict["retention_limit"] = retention_limit
-        if semantics is not UNSET:
+        if not isinstance(semantics, Unset):
             field_dict["semantics"] = semantics
-        if complete is not UNSET:
+        if not isinstance(complete, Unset):
             field_dict["complete"] = complete
-        if truncated is not UNSET:
+        if not isinstance(truncated, Unset):
             field_dict["truncated"] = truncated
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("AuditPageView.from_dict requires a mapping")
         d = dict(src_dict)
         items = [AuditEntry.from_dict(items_item_data) for items_item_data in d.pop("items")]
 

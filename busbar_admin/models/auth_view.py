@@ -47,6 +47,8 @@ class AuthView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("AuthView.from_dict requires a mapping")
         d = dict(src_dict)
         chain = cast("list[str]", d.pop("chain"))
 

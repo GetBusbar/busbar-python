@@ -40,6 +40,8 @@ class InspectPluginReq:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("InspectPluginReq.from_dict requires a mapping")
         d = dict(src_dict)
         file = d.pop("file")
 

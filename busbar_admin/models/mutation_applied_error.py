@@ -70,6 +70,8 @@ class MutationAppliedError:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("MutationAppliedError.from_dict requires a mapping")
         d = dict(src_dict)
         error = MutationAppliedErrorError.from_dict(d.pop("error"))
 

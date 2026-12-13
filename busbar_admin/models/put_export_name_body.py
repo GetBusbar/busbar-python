@@ -28,6 +28,8 @@ class PutExportNameBody:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PutExportNameBody.from_dict requires a mapping")
         d = dict(src_dict)
         put_export_name_body = cls()
 

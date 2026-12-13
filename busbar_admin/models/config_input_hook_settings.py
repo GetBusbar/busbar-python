@@ -21,6 +21,8 @@ class ConfigInputHookSettings:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("ConfigInputHookSettings.from_dict requires a mapping")
         d = dict(src_dict)
         config_input_hook_settings = cls()
 

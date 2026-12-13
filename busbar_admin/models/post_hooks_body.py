@@ -42,6 +42,8 @@ class PostHooksBody:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PostHooksBody.from_dict requires a mapping")
         d = dict(src_dict)
         name = d.pop("name")
 

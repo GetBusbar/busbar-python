@@ -123,7 +123,7 @@ if not isinstance({{source}}, Unset):
 {% macro _to_dict() %}
 {% for property in model.required_properties + model.optional_properties -%}
 {% if (property.python_name | string) in legacy_omittable %}
-if self.{{ property.python_name }} is UNSET:
+if isinstance(self.{{ property.python_name }}, Unset):
     {{ property.python_name }} = UNSET
 else:
     {{ _transform_property(property, "self." + property.python_name) | trim | indent(4) }}
@@ -155,7 +155,7 @@ field_dict: dict[str, Any] = {
 {% endif %}
 {% for property in model.required_properties + model.optional_properties %}
 {% if not property.required or (property.python_name | string) in legacy_omittable %}
-if {{ property.python_name }} is not UNSET:
+if not isinstance({{ property.python_name }}, Unset):
     field_dict["{{ property.name | in_double_quote_literal }}"] = {{ property.python_name }}
 {% endif %}
 {% endfor %}
@@ -187,6 +187,8 @@ return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("{{ class_name }}.from_dict requires a mapping")
 {% if (model.required_properties or model.optional_properties or model.additional_properties or model.data.additionalProperties == False) %}
         d = dict(src_dict)
 {% for property in model.required_properties + model.optional_properties %}

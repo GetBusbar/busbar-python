@@ -42,6 +42,8 @@ class ConfigVersionPageView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("ConfigVersionPageView.from_dict requires a mapping")
         d = dict(src_dict)
         items = [ConfigVersion.from_dict(items_item_data) for items_item_data in d.pop("items")]
 

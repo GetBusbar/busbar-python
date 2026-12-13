@@ -49,15 +49,17 @@ class UpdateKeyReq:
             group = self.group
 
         field_dict: dict[str, Any] = {}
-        if enabled is not UNSET:
+        if not isinstance(enabled, Unset):
             field_dict["enabled"] = enabled
-        if group is not UNSET:
+        if not isinstance(group, Unset):
             field_dict["group"] = group
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("UpdateKeyReq.from_dict requires a mapping")
         d = dict(src_dict)
         enabled = cast("bool | None | Unset", d.pop("enabled", UNSET))
 

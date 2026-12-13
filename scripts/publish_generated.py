@@ -49,6 +49,8 @@ def publish(stage: Path, package: str, root: Path) -> None:
     backup = stage / "backup"
     backup.mkdir()
     attempted = []
+    recovery = stage / "recovery-needed"
+    recovery.touch()
     try:
         for source, name in artifacts:
             destination = root / name
@@ -68,21 +70,20 @@ def publish(stage: Path, package: str, root: Path) -> None:
                 # that reject the directory exchange flags with ENOSYS or EINVAL.
                 os.replace(source, destination)
     except BaseException:
-        try:
-            for source, destination, original, staged_stat in reversed(attempted):
-                if staged_stat is not None:
-                    if not os.path.samestat(destination.stat(), staged_stat):
-                        continue
-                    _swap_directories(source, destination)
-                elif not source.exists():
-                    if original is None:
-                        os.replace(destination, source)
-                    else:
-                        os.replace(original, destination)
-        except BaseException:
-            (stage / "recovery-needed").touch()
-            raise
+        for source, destination, original, staged_stat in reversed(attempted):
+            if staged_stat is not None:
+                if not os.path.samestat(destination.stat(), staged_stat):
+                    continue
+                _swap_directories(source, destination)
+            elif not source.exists():
+                if original is None:
+                    os.replace(destination, source)
+                else:
+                    os.replace(original, destination)
+        recovery.unlink()
         raise
+    else:
+        recovery.unlink()
 
 
 def _interrupt(signum, frame):

@@ -95,13 +95,15 @@ class EffectiveConfigView:
         field_dict["providers"] = providers
         field_dict["hooks"] = hooks
         field_dict["global_hooks"] = global_hooks
-        if reload_to_apply is not UNSET:
+        if not isinstance(reload_to_apply, Unset):
             field_dict["reload_to_apply"] = reload_to_apply
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("EffectiveConfigView.from_dict requires a mapping")
         d = dict(src_dict)
         version = d.pop("version")
 

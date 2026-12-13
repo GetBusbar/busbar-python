@@ -32,6 +32,8 @@ class UsageBreakdownClasses:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("UsageBreakdownClasses.from_dict requires a mapping")
         d = dict(src_dict)
         usage_breakdown_classes = cls()
 

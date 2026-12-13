@@ -27,6 +27,8 @@ class ConfigVersionDetailViewHooks:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("ConfigVersionDetailViewHooks.from_dict requires a mapping")
         d = dict(src_dict)
         config_version_detail_view_hooks = cls()
 

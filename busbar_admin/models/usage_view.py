@@ -95,7 +95,7 @@ class UsageView:
 
         currency = self.currency
 
-        if self.rate_card_version is UNSET:
+        if isinstance(self.rate_card_version, Unset):
             rate_card_version = UNSET
         else:
             rate_card_version: None | str
@@ -129,17 +129,19 @@ class UsageView:
         field_dict["by_model"] = by_model
         field_dict["by_key"] = by_key
         field_dict["by_key_truncated"] = by_key_truncated
-        if rate_card_version is not UNSET:
+        if not isinstance(rate_card_version, Unset):
             field_dict["rate_card_version"] = rate_card_version
-        if others is not UNSET:
+        if not isinstance(others, Unset):
             field_dict["others"] = others
-        if observations is not UNSET:
+        if not isinstance(observations, Unset):
             field_dict["observations"] = observations
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("UsageView.from_dict requires a mapping")
         d = dict(src_dict)
         window = UsageWindow.from_dict(d.pop("window"))
 
