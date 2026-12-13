@@ -31,13 +31,21 @@ class AdjustView:
     """
 
     applied: bool
+
     key: str
+
     lane: str
+
     entry: str
+
     card_epoch_ms: int
+
     pool: str
+
     delta: AdjustViewDelta
+
     retry: Literal["nonretryable_without_idempotency_key"] | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

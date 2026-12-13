@@ -1,0 +1,146 @@
+import json
+import unittest
+from decimal import Decimal
+
+import httpx2
+
+from busbar_admin import AuthenticatedClient
+from busbar_admin.api.default import get_info, get_usage, post_ledger_amend_rate_history
+from busbar_admin.models import AmendRateHistoryReq, AuditEntry, AuditPageView, HookView, InfoView, UsageView
+from busbar_admin.types import UNSET
+
+
+# Required fields from the 1.5.3 schema (7449329).
+INFO = {
+    "version": "1.5.3",
+    "build": {"auth_modules": [], "hook_plugins": [], "weighted_floor": False},
+    "uptime_seconds": 30,
+    "started_at": 1700000000,
+    "topology": {"pools": 1, "models": 1, "providers": 1},
+    "config_persistence": True,
+    "config_version": 1,
+}
+USAGE = {
+    "window": {"start": 1700000000, "end": 1700000060},
+    "as_of": 1700000060,
+    "currency": "USD",
+    "total": {
+        "tokens_input": 7,
+        "tokens_output": 1,
+        "tokens_cache_read": 0,
+        "tokens_cache_creation": 0,
+        "requests": 1,
+        "spend_micros": 0,
+    },
+    "by_model": [],
+    "by_key": [],
+    "by_key_truncated": False,
+}
+AUDIT_ENTRY = {
+    "seq": 1, "ts": 1700000000, "action": "read", "resource": "config",
+    "outcome": "ok", "principal": "admin", "prev_hash": "0" * 64, "hash": "1" * 64,
+}
+HOOK = {
+    "name": "example", "kind": "embedded", "transport": {"kind": "embedded", "target": None},
+    "prompt": "none", "user": "none", "priority": 0, "at": None, "on_error": "reject",
+    "timeout_ms": 1000, "settings_keys": [], "global": False,
+}
+
+
+def sdk_with_handler(handler):
+    return AuthenticatedClient(
+        base_url="https://example.test", token="dummy", httpx_args={"transport": httpx2.MockTransport(handler)}
+    )
+
+
+class WireCompatibility(unittest.IsolatedAsyncioTestCase):
+    def test_legacy_fields_are_unset_and_absent_on_round_trip(self):
+        cases = (
+            (InfoView, INFO, ("process_boot_nonce",)),
+            (UsageView, USAGE, ("rate_card_version",)),
+            (AuditEntry, AUDIT_ENTRY, ("scheme",)),
+            (AuditPageView, {"items": [AUDIT_ENTRY], "next_cursor": None}, (
+                "complete", "retained_from", "retained_to", "retention_limit",
+                "returned_from", "returned_to", "semantics", "truncated",
+            )),
+            (HookView, HOOK, ("default", "fires_at", "groups", "on_empty", "phase", "signals")),
+        )
+        for model, payload, omitted in cases:
+            with self.subTest(model=model.__name__):
+                parsed = model.from_dict(json.loads(json.dumps(payload)))
+                for field in omitted:
+                    self.assertIs(getattr(parsed, field), UNSET)
+                self.assertEqual(parsed.to_dict(), payload)
+
+    def test_explicit_null_and_present_additions_are_preserved(self):
+        for model, payload, field in (
+            (InfoView, INFO, "process_boot_nonce"),
+            (UsageView, USAGE, "rate_card_version"),
+            (HookView, HOOK, "on_empty"),
+        ):
+            with self.subTest(field=field):
+                parsed = model.from_dict({**payload, field: None})
+                self.assertIsNone(getattr(parsed, field))
+                self.assertIsNone(parsed.to_dict()[field])
+        self.assertEqual(AuditEntry.from_dict({**AUDIT_ENTRY, "scheme": 2}).to_dict()["scheme"], 2)
+        self.assertEqual(HookView.from_dict({**HOOK, "groups": ["operators"]}).groups, ["operators"])
+
+    def test_version_discovery_reads_legacy_info(self):
+        with sdk_with_handler(lambda request: httpx2.Response(200, json=INFO)) as client:
+            parsed = get_info.sync(client=client)
+        self.assertEqual(parsed.version, "1.5.3")
+        self.assertIs(parsed.process_boot_nonce, UNSET)
+
+    def assert_exact_usage(self, result):
+        self.assertIsInstance(result.total.tokens_input, Decimal)
+        self.assertEqual(result.total.tokens_input, Decimal("9007199254740992.000001"))
+        self.assertIs(type(result.total.tokens_output), int)
+        self.assertEqual(result.to_dict()["total"]["tokens_input"], result.total.tokens_input)
+
+    async def test_usage_preserves_fractional_json_tokens(self):
+        wire = json.dumps(USAGE).replace('"tokens_input": 7', '"tokens_input": 9007199254740992.000001').encode()
+
+        def handle(request):
+            return httpx2.Response(200, content=wire)
+
+        with sdk_with_handler(handle) as client:
+            self.assert_exact_usage(get_usage.sync(client=client))
+        async with sdk_with_handler(handle) as client:
+            self.assert_exact_usage(await get_usage.asyncio(client=client))
+
+    async def test_decimal_request_serializes_as_exact_json_number(self):
+        exact = Decimal("9007199254740992.000001")
+        body = AmendRateHistoryReq.from_dict({
+            "effective_from": 1700000000, "reason": "correction",
+            "rates": [{"lane": "provider/model", "class": "input", "micro_per_unit": exact}],
+        })
+        self.assertIs(body.to_dict()["rates"][0]["micro_per_unit"], exact)
+
+        def handle(request):
+            self.assertEqual(request.headers["content-type"], "application/json")
+            self.assertIn(b'"micro_per_unit":9007199254740992.000001', request.content)
+            self.assertEqual(json.loads(request.content, parse_float=Decimal)["rates"][0]["micro_per_unit"], exact)
+            return httpx2.Response(400, json={"error": {"code": "invalid_request", "message": "fixture"}})
+
+        with sdk_with_handler(handle) as client:
+            self.assertEqual(post_ledger_amend_rate_history.sync_detailed(body=body, client=client).status_code, 400)
+        async with sdk_with_handler(handle) as client:
+            response = await post_ledger_amend_rate_history.asyncio_detailed(body=body, client=client)
+            self.assertEqual(response.status_code, 400)
+
+    async def test_documented_proxy_error_preserves_raw_response(self):
+        content = b"<html>maintenance</html>"
+
+        def handle(request):
+            return httpx2.Response(503, headers={"retry-after": "10"}, content=content)
+
+        def check(response):
+            self.assertEqual(response.status_code, 503)
+            self.assertEqual(response.headers["retry-after"], "10")
+            self.assertEqual(response.content, content)
+            self.assertIsNone(response.parsed)
+
+        with sdk_with_handler(handle) as client:
+            check(get_info.sync_detailed(client=client))
+        async with sdk_with_handler(handle) as client:
+            check(await get_info.asyncio_detailed(client=client))

@@ -56,18 +56,31 @@ class CreatedKeyView:
     """
 
     id: str
+
     name: str
+
     allowed_pools: list[str] | None
+
     group: None | str
+
     enabled: bool
+
     created_at: int
+
     labels: CreatedKeyViewLabels
+
     state: str
+
     token: str
+
     expires_at: int
+
     group_provisioned: bool
+
     aws_access_key_id: None | str | Unset = UNSET
+
     aws_secret_access_key: None | str | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

@@ -26,7 +26,9 @@ class PoolDetailView:
     """
 
     name: str
+
     members: list[PoolMemberStatusView]
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

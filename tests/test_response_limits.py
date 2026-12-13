@@ -59,22 +59,72 @@ class ResponseLimits(unittest.TestCase):
 
     def test_compressed_response_is_decoded_once_and_headers_preserved(self):
         data = b'{"example":"ok"}'
-        client = Client(
-            base_url="https://example.test",
-            max_response_bytes=len(data),
-            httpx_args={
-                "transport": httpx2.MockTransport(
-                    lambda request: httpx2.Response(
-                        200, headers={"content-encoding": "gzip"}, stream=httpx2.ByteStream(gzip.compress(data))
-                    )
+        compressed = gzip.compress(data)
+        self.assertGreater(len(compressed), len(data))
+        for asynchronous in (False, True):
+            with self.subTest(asynchronous=asynchronous):
+                client = Client(
+                    base_url="https://example.test",
+                    max_response_bytes=len(data),
+                    httpx_args={
+                        "transport": httpx2.MockTransport(
+                            lambda request: httpx2.Response(
+                                200, headers={"content-encoding": "gzip"}, stream=httpx2.ByteStream(compressed)
+                            )
+                        )
+                    },
                 )
-            },
-        )
-        with client:
-            response = get_api_v1_admin_openapi_json.sync_detailed(client=client)
-        self.assertEqual(response.content, data)
-        self.assertEqual(response.headers["content-encoding"], "gzip")
-        self.assertEqual(response.parsed["example"], "ok")
+
+                async def run():
+                    async with client:
+                        return await get_api_v1_admin_openapi_json.asyncio_detailed(client=client)
+
+                if asynchronous:
+                    response = asyncio.run(run())
+                else:
+                    with client:
+                        response = get_api_v1_admin_openapi_json.sync_detailed(client=client)
+                self.assertEqual(response.content, data)
+                self.assertEqual(response.headers["content-encoding"], "gzip")
+                self.assertEqual(response.parsed["example"], "ok")
+
+    def test_fragmented_body_at_limit(self):
+        data = b'{"body":"' + b"x" * 4096 + b'"}'
+
+        class FragmentedBody(httpx2.SyncByteStream, httpx2.AsyncByteStream):
+            def __iter__(self):
+                for offset in range(0, len(data), 2):
+                    yield data[offset:offset + 2]
+
+            async def __aiter__(self):
+                for chunk in self:
+                    yield chunk
+
+        for asynchronous in (False, True):
+            for limit in (len(data), len(data) - 1):
+                with self.subTest(asynchronous=asynchronous, limit=limit):
+                    client = Client(
+                        base_url="https://example.test", max_response_bytes=limit,
+                        httpx_args={"transport": httpx2.MockTransport(
+                            lambda request: httpx2.Response(200, stream=FragmentedBody())
+                        )},
+                    )
+
+                    async def run():
+                        async with client:
+                            return await get_api_v1_admin_openapi_json.asyncio_detailed(client=client)
+
+                    def request():
+                        if asynchronous:
+                            return asyncio.run(run())
+                        with client:
+                            return get_api_v1_admin_openapi_json.sync_detailed(client=client)
+
+                    if limit == len(data):
+                        self.assertEqual(request().content, data)
+                    else:
+                        with self.assertRaisesRegex(ValueError, "response.*limit"):
+                            request()
 
     def test_redirect_bodies_share_sdk_budget_for_both_transports(self):
         for manual in (False, True):
@@ -121,12 +171,51 @@ class ResponseLimits(unittest.TestCase):
                                 get_api_v1_admin_openapi_json.sync_detailed(client=client)
                     self.assertEqual(seen, ["/api/v1/admin/openapi.json", "/final"])
 
+    def test_overwriting_attached_hooks_cannot_bypass_redirect_budget(self):
+        for asynchronous in (False, True):
+            with self.subTest(asynchronous=asynchronous):
+                seen = []
+
+                def handle(request):
+                    seen.append(request.url.path)
+                    if request.url.path == "/final":
+                        return httpx2.Response(200, json={})
+                    return httpx2.Response(302, headers={"location": "/final"}, stream=httpx2.ByteStream(b"x" * 64))
+
+                def observe(response):
+                    self.fail("oversized response reached a user hook")
+
+                async def async_observe(response):
+                    observe(response)
+
+                args = {
+                    "base_url": "https://example.test", "follow_redirects": True,
+                    "transport": httpx2.MockTransport(handle),
+                }
+                client = Client(base_url="https://example.test", max_response_bytes=16)
+
+                async def run():
+                    async with httpx2.AsyncClient(**args) as underlying:
+                        client.set_async_httpx_client(underlying)
+                        underlying.event_hooks = {"response": [async_observe]}
+                        await get_api_v1_admin_openapi_json.asyncio_detailed(client=client)
+
+                with self.assertRaisesRegex(ValueError, "response.*limit"):
+                    if asynchronous:
+                        asyncio.run(run())
+                    else:
+                        with httpx2.Client(**args) as underlying:
+                            client.set_httpx_client(underlying)
+                            underlying.event_hooks = {"response": [observe]}
+                            get_api_v1_admin_openapi_json.sync_detailed(client=client)
+                self.assertEqual(seen, ["/api/v1/admin/openapi.json"])
+
     def test_manual_client_budget_is_per_sdk_request(self):
         transport = httpx2.MockTransport(lambda request: httpx2.Response(200, json={"padding": "x" * 20}))
         with httpx2.Client(base_url="https://example.test", transport=transport) as underlying:
             small = Client(base_url="https://example.test", max_response_bytes=16).set_httpx_client(underlying)
             large = Client(base_url="https://example.test", max_response_bytes=64).set_httpx_client(underlying)
-            self.assertEqual(len(underlying.event_hooks["response"]), 1)
+            self.assertEqual(underlying.event_hooks["response"], [])
             with self.assertRaisesRegex(ValueError, "response.*limit"):
                 get_api_v1_admin_openapi_json.sync_detailed(client=small)
             self.assertEqual(get_api_v1_admin_openapi_json.sync_detailed(client=large).status_code, 200)
@@ -238,6 +327,31 @@ class ResponseLimits(unittest.TestCase):
                 self.assertEqual((await get_api_v1_admin_openapi_json.asyncio_detailed(client=client)).status_code, 200)
                 released.set()
                 self.assertEqual((await pending[0]).status_code, 200)
+
+        asyncio.run(run())
+
+    def test_resending_completed_sdk_request_does_not_reuse_budget(self):
+        async def run():
+            captured = []
+
+            async def capture(request):
+                captured.append(request)
+
+            def handle(request):
+                return httpx2.Response(200, content=b"{}" if len(captured) == 1 else b"x" * 64)
+
+            async with httpx2.AsyncClient(
+                base_url="https://example.test",
+                transport=httpx2.MockTransport(handle),
+                event_hooks={"request": [capture]},
+            ) as underlying:
+                client = Client(base_url="https://example.test", max_response_bytes=2).set_async_httpx_client(
+                    underlying
+                )
+                self.assertEqual((await get_api_v1_admin_openapi_json.asyncio_detailed(client=client)).content, b"{}")
+                response = await underlying.send(captured[0])
+                self.assertIs(captured[0], captured[1])
+                self.assertEqual(response.content, b"x" * 64)
 
         asyncio.run(run())
 

@@ -302,18 +302,31 @@ class PutConfigSettingsConfigSettingsReplacement:
     """
 
     listen: None | str | Unset = UNSET
+
     tls: list[Any] | None | PutConfigSettingsConfigSettingsReplacementTlsType0 | Unset = UNSET
+
     admin_listen: None | str | Unset = UNSET
+
     admin_tls: list[Any] | None | PutConfigSettingsConfigSettingsReplacementAdminTlsType0 | Unset = UNSET
+
     admin_require_mtls: bool | None | Unset = UNSET
+
     rate_card: None | PutConfigSettingsConfigSettingsReplacementRateCardType0 | Unset = UNSET
+
     plugin_rate_cards: None | PutConfigSettingsConfigSettingsReplacementPluginRateCardsType0 | Unset = UNSET
+
     per_request_fee: int | None | Unset = UNSET
+
     store: list[Any] | None | PutConfigSettingsConfigSettingsReplacementStoreType0 | Unset = UNSET
+
     security: list[Any] | None | PutConfigSettingsConfigSettingsReplacementSecurityType0 | Unset = UNSET
+
     limits: list[Any] | None | PutConfigSettingsConfigSettingsReplacementLimitsType0 | Unset = UNSET
+
     advanced: list[Any] | None | PutConfigSettingsConfigSettingsReplacementAdvancedType0 | Unset = UNSET
+
     health: list[Any] | None | PutConfigSettingsConfigSettingsReplacementHealthType0 | Unset = UNSET
+
     routing: list[Any] | None | PutConfigSettingsConfigSettingsReplacementRoutingType0 | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:

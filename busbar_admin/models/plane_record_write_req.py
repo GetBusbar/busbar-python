@@ -25,11 +25,17 @@ class PlaneRecordWriteReq:
     """
 
     plane: str
+
     kind: str
+
     id: str
+
     body: Any
+
     parent: None | str | Unset = UNSET
+
     terminal: bool | None | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

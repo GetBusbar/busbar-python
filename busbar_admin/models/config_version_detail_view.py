@@ -28,11 +28,17 @@ class ConfigVersionDetailView:
     """
 
     version: int
+
     ts: int
+
     principal: str
+
     summary: str
+
     hooks: ConfigVersionDetailViewHooks
+
     global_hooks: list[str]
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

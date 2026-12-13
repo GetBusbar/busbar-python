@@ -30,11 +30,17 @@ class ConfigInputLimitType6:
     """
 
     budget: int
+
     per: ConfigInputLimitType6Per
+
     pool: str | Unset = UNSET
+
     on_exhaust: ConfigInputLimitType6OnExhaust | Unset = UNSET
+
     downgrade_to: str | Unset = UNSET
+
     admission: ConfigInputLimitType6Admission | Unset = UNSET
+
     on_exhaustion: ConfigInputLimitType6OnExhaustion | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:

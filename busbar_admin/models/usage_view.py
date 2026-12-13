@@ -67,15 +67,25 @@ class UsageView:
     """
 
     window: UsageWindow
+
     as_of: int
+
     currency: str
-    rate_card_version: None | str
+
+    rate_card_version: None | str | Unset
+
     total: UsageBreakdown
+
     by_model: list[ModelUsageView]
+
     by_key: list[KeyUsageView]
+
     by_key_truncated: bool
+
     others: None | Unset | UsageBreakdown = UNSET
+
     observations: list[ObservationUsageView] | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -85,8 +95,11 @@ class UsageView:
 
         currency = self.currency
 
-        rate_card_version: None | str
-        rate_card_version = self.rate_card_version
+        if self.rate_card_version is UNSET:
+            rate_card_version = UNSET
+        else:
+            rate_card_version: None | str
+            rate_card_version = self.rate_card_version
 
         total = self.total.to_dict()
 
@@ -112,11 +125,12 @@ class UsageView:
         field_dict["window"] = window
         field_dict["as_of"] = as_of
         field_dict["currency"] = currency
-        field_dict["rate_card_version"] = rate_card_version
         field_dict["total"] = total
         field_dict["by_model"] = by_model
         field_dict["by_key"] = by_key
         field_dict["by_key_truncated"] = by_key_truncated
+        if rate_card_version is not UNSET:
+            field_dict["rate_card_version"] = rate_card_version
         if others is not UNSET:
             field_dict["others"] = others
         if observations is not UNSET:
@@ -133,7 +147,10 @@ class UsageView:
 
         currency = d.pop("currency")
 
-        rate_card_version = cast("None | str", d.pop("rate_card_version"))
+        if "rate_card_version" not in d:
+            rate_card_version = UNSET
+        else:
+            rate_card_version = cast("None | str", d.pop("rate_card_version"))
 
         total = UsageBreakdown.from_dict(d.pop("total"))
 

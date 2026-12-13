@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from decimal import Decimal
 from typing import Any, TypeVar
 
 from attrs import define as _attrs_define
@@ -20,8 +21,11 @@ class AmendRateRow:
     """
 
     lane: str
+
     class_: str
-    micro_per_unit: float
+
+    micro_per_unit: Decimal | float | int
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

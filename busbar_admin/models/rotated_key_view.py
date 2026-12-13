@@ -52,16 +52,27 @@ class RotatedKeyView:
     """
 
     id: str
+
     name: str
+
     allowed_pools: list[str] | None
+
     group: None | str
+
     enabled: bool
+
     created_at: int
+
     labels: RotatedKeyViewLabels
+
     state: str
+
     token: None | str | Unset = UNSET
+
     expires_at: int | None | Unset = UNSET
+
     secret: None | str | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

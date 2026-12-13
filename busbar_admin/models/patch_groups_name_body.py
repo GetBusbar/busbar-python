@@ -157,7 +157,9 @@ class PatchGroupsNameBody:
     """
 
     parent: None | str | Unset = UNSET
+
     enabled: bool | None | Unset = UNSET
+
     limits: (
         list[
             ConfigInputLimitType0
@@ -172,7 +174,9 @@ class PatchGroupsNameBody:
         | None
         | Unset
     ) = UNSET
+
     child_default: ConfigInputChildDefault | None | Unset = UNSET
+
     clear: list[PatchGroupsNameBodyClearItem] | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:

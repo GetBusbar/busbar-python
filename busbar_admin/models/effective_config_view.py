@@ -51,13 +51,21 @@ class EffectiveConfigView:
     """
 
     version: int
+
     auth: AuthView
+
     pools: list[PoolView]
+
     models: list[ModelView]
+
     providers: list[ProviderView]
+
     hooks: list[HookView]
+
     global_hooks: list[str]
+
     reload_to_apply: list[str] | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

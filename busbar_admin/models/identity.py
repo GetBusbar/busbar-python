@@ -28,14 +28,23 @@ class Identity:
     """
 
     plane: str
+
     phase: Phase
+
     pool: str
+
     ingress_protocol: str
+
     count: str
+
     errors: str
+
     client_errors: str
+
     sum_us: str
+
     bins: list[str]
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

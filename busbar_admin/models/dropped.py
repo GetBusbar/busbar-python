@@ -22,11 +22,17 @@ class Dropped:
     """
 
     invalid_duration: str
+
     integer_overflow: str
+
     series_capacity: str
+
     boot_nonce_unavailable: str
+
     histogram_capacity: str
+
     unregistered_labels: str
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

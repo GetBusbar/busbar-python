@@ -46,12 +46,19 @@ class VerifyView:
     """
 
     checkpoints: int
+
     since: None | VerifySince
+
     book_verified: bool
+
     findings: list[str]
+
     identity_holds: bool
+
     discrepancies: int
+
     ok: bool
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

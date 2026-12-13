@@ -69,13 +69,21 @@ class CreateKeyReq:
     """
 
     name: str
+
     group: None | str | Unset = UNSET
+
     parent: None | str | Unset = UNSET
+
     allowed_pools: list[str] | None | Unset = UNSET
+
     labels: CreateKeyReqLabels | Unset = UNSET
+
     expires_in: None | str | Unset = UNSET
+
     expires_at: int | None | Unset = UNSET
+
     audience: None | str | Unset = UNSET
+
     issue_aws_credential: bool | Unset = False
 
     def to_dict(self) -> dict[str, Any]:

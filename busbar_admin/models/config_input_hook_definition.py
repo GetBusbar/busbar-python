@@ -126,15 +126,25 @@ class ConfigInputHookDefinition:
     """
 
     module: str
+
     settings: ConfigInputHookDefinitionSettings | Unset = UNSET
+
     groups: list[str] | Unset = UNSET
+
     phase: list[ConfigInputHookDefinitionPhaseItem] | Unset = UNSET
+
     kind: ConfigInputHookDefinitionKindType0 | None | Unset = UNSET
+
     timeout_ms: int | None | Unset = UNSET
+
     priority: int | None | Unset = UNSET
+
     on_empty: ConfigInputHookDefinitionOnEmptyType0 | None | Unset = UNSET
+
     prompt: ConfigInputHookDefinitionPromptType0 | None | Unset = UNSET
+
     user: ConfigInputHookDefinitionUserType0 | None | Unset = UNSET
+
     on_error: ConfigInputHookDefinitionOnErrorType0Type0 | ConfigInputHookDefinitionOnErrorType0Type1 | None | Unset = (
         UNSET
     )

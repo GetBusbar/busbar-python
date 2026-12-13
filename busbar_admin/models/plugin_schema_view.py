@@ -77,17 +77,29 @@ class PluginSchemaView:
     """
 
     name: str
+
     schema: Any
+
     schema_error: None | str
+
     trust: str
+
     source: str
+
     configuration: None | PluginConfiguration | Unset = UNSET
+
     version: None | str | Unset = UNSET
+
     file: None | str | Unset = UNSET
+
     archive_sha256: None | str | Unset = UNSET
+
     schema_state: None | str | Unset = UNSET
+
     kind: None | str | Unset = UNSET
+
     restart_required_default: bool | None | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

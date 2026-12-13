@@ -34,16 +34,27 @@ class AdjustmentActionView:
     """
 
     operation_id: str
+
     operation: Literal["adjust"]
+
     actor: str
+
     target: str
+
     fingerprint: str
+
     reason_hash: str
+
     effect: AdjustmentActionViewEffect
+
     applied: bool
+
     retry: Literal["same_action_only"]
+
     recovery: AdjustmentActionViewRecovery
+
     count_scale: Literal[6]
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

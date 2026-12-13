@@ -20,9 +20,13 @@ class AuditRetentionView:
     """
 
     ring_from: None | str
+
     ring_to: None | str
+
     durable_from: None | str
+
     durable_from_known: bool
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

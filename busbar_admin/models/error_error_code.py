@@ -1,5 +1,6 @@
-from enum import StrEnum
-from typing import Self
+from __future__ import annotations
+
+from ..types import StrEnum
 
 
 class ErrorErrorCode(StrEnum):
@@ -23,7 +24,7 @@ class ErrorErrorCode(StrEnum):
         return str(self.value)
 
     @classmethod
-    def _missing_(cls, value: object) -> Self | None:
+    def _missing_(cls, value: object) -> ErrorErrorCode | None:
         # Error.code is explicitly extensible; preserve unknown strings without
         # adding arbitrary wire values to the class's named-member registry.
         if isinstance(value, str):

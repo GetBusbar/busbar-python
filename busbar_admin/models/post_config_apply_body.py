@@ -29,6 +29,7 @@ class PostConfigApplyBody:
     """
 
     config: PostConfigApplyBodyConfig
+
     providers: PostConfigApplyBodyProviders | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:

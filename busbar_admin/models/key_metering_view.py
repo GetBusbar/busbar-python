@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from decimal import Decimal
 from typing import Any, TypeVar, cast
 
 from attrs import define as _attrs_define
@@ -28,14 +29,23 @@ class KeyMeteringView:
     """
 
     id: str
+
     budget_period: str
+
     window_start: int
+
     as_of: int
+
     group: None | str
+
     spend_cents: int
-    tokens: float
+
+    tokens: Decimal | float | int
+
     requests: int
-    rate_headroom: float | None
+
+    rate_headroom: Decimal | float | int | None
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -56,7 +66,7 @@ class KeyMeteringView:
 
         requests = self.requests
 
-        rate_headroom: float | None
+        rate_headroom: Decimal | float | int | None
         rate_headroom = self.rate_headroom
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -91,7 +101,7 @@ class KeyMeteringView:
 
         requests = d.pop("requests")
 
-        rate_headroom = cast("float | None", d.pop("rate_headroom"))
+        rate_headroom = cast("Decimal | float | int | None", d.pop("rate_headroom"))
 
         if cls is KeyMeteringView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

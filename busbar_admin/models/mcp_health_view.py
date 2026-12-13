@@ -28,11 +28,17 @@ class McpHealthView:
     """
 
     contacted: bool
+
     failure: None | str
+
     name: str
+
     observed_tools: int
+
     serving: bool
+
     state: str
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

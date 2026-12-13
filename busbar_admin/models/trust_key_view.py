@@ -26,12 +26,19 @@ class TrustKeyView:
     """
 
     key: str
+
     instance: str
+
     counterparty: str
+
     item: None | str
+
     state: str
+
     approved: None | str
+
     seen: None | str
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

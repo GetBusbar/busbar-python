@@ -24,9 +24,13 @@ class ConfiguredSettingsView:
     """
 
     config_version: int
+
     source: str
+
     state: str
+
     settings_public: ConfiguredSettingsViewSettingsPublic
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

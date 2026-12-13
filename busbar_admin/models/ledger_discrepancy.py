@@ -29,12 +29,19 @@ class LedgerDiscrepancy:
     """
 
     bucket: str
+
     day: int
+
     lane: str
+
     provider: str
+
     residual: LedgerResidual
+
     ledger_fee_count: int
+
     legacy_billable_requests: int
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

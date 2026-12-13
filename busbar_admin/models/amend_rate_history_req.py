@@ -31,10 +31,15 @@ class AmendRateHistoryReq:
     """
 
     effective_from: int
+
     reason: str
+
     effective_until: int | None | Unset = UNSET
+
     per_request_fee: int | None | Unset = UNSET
+
     rates: list[AmendRateRow] | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

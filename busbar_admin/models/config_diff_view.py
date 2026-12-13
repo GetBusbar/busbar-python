@@ -46,9 +46,13 @@ class ConfigDiffView:
     """
 
     from_: int
+
     to: int
+
     hooks: ConfigDiffHooks
+
     global_hooks: ConfigDiffGlobalHooks | None | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

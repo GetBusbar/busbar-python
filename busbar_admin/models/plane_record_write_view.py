@@ -23,11 +23,17 @@ class PlaneRecordWriteView:
     """
 
     plane: str
+
     kind: str
+
     id: str
+
     parent: None | str
+
     terminal: bool
+
     written_at: int
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

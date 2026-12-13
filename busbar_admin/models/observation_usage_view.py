@@ -32,14 +32,23 @@ class ObservationUsageView:
     """
 
     key_id: str
+
     group: str
+
     instance: str
+
     destination: str
+
     serving_subject: str
+
     rated_subject: str
+
     accounting_time: str
+
     counts: ObservationUsageViewCounts
+
     spend_micros: str
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

@@ -13,22 +13,20 @@ GENERATED := $(PACKAGE) setup.py GENERATED_CLIENT.md openapi.json
 
 # Re-derive the committed client from the OpenAPI spec.
 # Afterwards the diff against the committed client is printed (stat, then the first 200 lines), so drift is visible in the log.
-# openapi-python-client --meta setup emits a full project into ./busbar-admin/;
-# we flatten it into the repo root (package dir + setup.py) to match the layout.
 generate: check-generator
+	@set -eu; \
+	stage=$$(mktemp -d .sdk-generation.XXXXXXXX); \
+	trap 'if [ -e "$$stage/recovery-needed" ]; then echo "Backups retained in $$stage" >&2; else rm -rf "$$stage"; fi' EXIT; \
+	trap 'exit 1' HUP INT TERM; \
 	openapi-python-client generate \
 		--path $(SPEC) \
 		--meta setup \
 		--config $(CONFIG) \
 		--custom-template-path templates \
-		--overwrite
-	rm -rf $(PACKAGE) setup.py
-	mv busbar-admin/$(PACKAGE) ./
-	mv busbar-admin/setup.py ./
-	mv busbar-admin/README.md ./GENERATED_CLIENT.md
-	rm -rf busbar-admin
-	python scripts/generate_compatibility.py
-	python scripts/hoist_parsers.py $(PACKAGE)
+		--output-path "$$stage/project"; \
+	python scripts/generate_compatibility.py "$$stage/project/$(PACKAGE)" "$(SPEC)"; \
+	python scripts/hoist_parsers.py "$$stage/project/$(PACKAGE)"; \
+	python scripts/publish_generated.py "$$stage" "$(PACKAGE)"
 	@echo "Generated $(PACKAGE)/ from $(SPEC)."
 	@git status --porcelain=v1 --untracked-files=all -- $(GENERATED) | head -50
 	@git --no-pager diff --stat HEAD -- $(GENERATED) | tail -30

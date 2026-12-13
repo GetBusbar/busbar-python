@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from decimal import Decimal
 from typing import Any, TypeVar, cast
 
 from attrs import define as _attrs_define
@@ -38,17 +39,29 @@ class PoolMemberStatusView:
     """
 
     model: str
+
     weight: int
+
     usable: bool
+
     cooldown_remaining_seconds: int
+
     available_concurrency: int
+
     inflight: int
-    latency_ms: float | None
+
+    latency_ms: Decimal | float | int | None
+
     ok: int
+
     err: int
+
     dead: bool
+
     trip_count: int
+
     last_trip_at: int | None
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -64,7 +77,7 @@ class PoolMemberStatusView:
 
         inflight = self.inflight
 
-        latency_ms: float | None
+        latency_ms: Decimal | float | int | None
         latency_ms = self.latency_ms
 
         ok = self.ok
@@ -109,7 +122,7 @@ class PoolMemberStatusView:
 
         inflight = d.pop("inflight")
 
-        latency_ms = cast("float | None", d.pop("latency_ms"))
+        latency_ms = cast("Decimal | float | int | None", d.pop("latency_ms"))
 
         ok = d.pop("ok")
 

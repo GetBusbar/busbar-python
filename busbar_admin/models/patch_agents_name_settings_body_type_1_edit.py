@@ -23,6 +23,7 @@ class PatchAgentsNameSettingsBodyType1Edit:
     """
 
     set_: PatchAgentsNameSettingsBodyType1EditSet | Unset = UNSET
+
     remove: list[str] | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:

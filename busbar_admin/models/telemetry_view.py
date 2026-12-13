@@ -32,13 +32,21 @@ class TelemetryView:
     """
 
     process_boot_nonce: str
+
     uptime_since_start_ms: str
+
     captured_at_unix_ms: str
+
     upper_bounds_ms: list[int | None]
+
     identities: list[Identity]
+
     omitted_identities: str
+
     truncated: bool
+
     dropped: Dropped
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

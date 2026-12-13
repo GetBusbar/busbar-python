@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
+
 if TYPE_CHECKING:
     from ..models.hook_transport_view import HookTransportView
 
@@ -73,21 +75,37 @@ class HookView:
     """
 
     name: str
+
     kind: str
+
     transport: HookTransportView
+
     prompt: str
+
     user: str
+
     priority: int
+
     on_error: str
-    on_empty: None | str
-    signals: list[str]
+
+    on_empty: None | str | Unset
+
+    signals: list[str] | Unset
+
     timeout_ms: int
+
     settings_keys: list[str]
+
     global_: bool
-    default: bool
-    phase: list[str]
-    fires_at: list[str]
-    groups: list[str]
+
+    default: bool | Unset
+
+    phase: list[str] | Unset
+
+    fires_at: list[str] | Unset
+
+    groups: list[str] | Unset
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -105,10 +123,16 @@ class HookView:
 
         on_error = self.on_error
 
-        on_empty: None | str
-        on_empty = self.on_empty
+        if self.on_empty is UNSET:
+            on_empty = UNSET
+        else:
+            on_empty: None | str
+            on_empty = self.on_empty
 
-        signals = self.signals
+        if self.signals is UNSET:
+            signals = UNSET
+        else:
+            signals = self.signals
 
         timeout_ms = self.timeout_ms
 
@@ -116,13 +140,25 @@ class HookView:
 
         global_ = self.global_
 
-        default = self.default
+        if self.default is UNSET:
+            default = UNSET
+        else:
+            default = self.default
 
-        phase = self.phase
+        if self.phase is UNSET:
+            phase = UNSET
+        else:
+            phase = self.phase
 
-        fires_at = self.fires_at
+        if self.fires_at is UNSET:
+            fires_at = UNSET
+        else:
+            fires_at = self.fires_at
 
-        groups = self.groups
+        if self.groups is UNSET:
+            groups = UNSET
+        else:
+            groups = self.groups
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["name"] = name
@@ -132,15 +168,21 @@ class HookView:
         field_dict["user"] = user
         field_dict["priority"] = priority
         field_dict["on_error"] = on_error
-        field_dict["on_empty"] = on_empty
-        field_dict["signals"] = signals
         field_dict["timeout_ms"] = timeout_ms
         field_dict["settings_keys"] = settings_keys
         field_dict["global"] = global_
-        field_dict["default"] = default
-        field_dict["phase"] = phase
-        field_dict["fires_at"] = fires_at
-        field_dict["groups"] = groups
+        if on_empty is not UNSET:
+            field_dict["on_empty"] = on_empty
+        if signals is not UNSET:
+            field_dict["signals"] = signals
+        if default is not UNSET:
+            field_dict["default"] = default
+        if phase is not UNSET:
+            field_dict["phase"] = phase
+        if fires_at is not UNSET:
+            field_dict["fires_at"] = fires_at
+        if groups is not UNSET:
+            field_dict["groups"] = groups
 
         return field_dict
 
@@ -161,9 +203,15 @@ class HookView:
 
         on_error = d.pop("on_error")
 
-        on_empty = cast("None | str", d.pop("on_empty"))
+        if "on_empty" not in d:
+            on_empty = UNSET
+        else:
+            on_empty = cast("None | str", d.pop("on_empty"))
 
-        signals = cast("list[str]", d.pop("signals"))
+        if "signals" not in d:
+            signals = UNSET
+        else:
+            signals = cast("list[str]", d.pop("signals"))
 
         timeout_ms = d.pop("timeout_ms")
 
@@ -171,13 +219,25 @@ class HookView:
 
         global_ = d.pop("global")
 
-        default = d.pop("default")
+        if "default" not in d:
+            default = UNSET
+        else:
+            default = d.pop("default")
 
-        phase = cast("list[str]", d.pop("phase"))
+        if "phase" not in d:
+            phase = UNSET
+        else:
+            phase = cast("list[str]", d.pop("phase"))
 
-        fires_at = cast("list[str]", d.pop("fires_at"))
+        if "fires_at" not in d:
+            fires_at = UNSET
+        else:
+            fires_at = cast("list[str]", d.pop("fires_at"))
 
-        groups = cast("list[str]", d.pop("groups"))
+        if "groups" not in d:
+            groups = UNSET
+        else:
+            groups = cast("list[str]", d.pop("groups"))
 
         if cls is HookView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

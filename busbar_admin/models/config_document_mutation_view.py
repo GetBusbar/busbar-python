@@ -30,11 +30,17 @@ class ConfigDocumentMutationView:
     """
 
     applied: bool
+
     persisted: bool
+
     config_version: int
+
     configuration: ConfigDocumentMutationViewConfiguration
+
     reload_to_apply: list[str] | Unset = UNSET
+
     note: str | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

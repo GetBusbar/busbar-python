@@ -59,18 +59,31 @@ class ConfigInputHook:
     """
 
     kind: ConfigInputHookKind
+
     module: str
+
     timeout_ms: int | Unset = 1
+
     on_error: str | Unset = "nothing"
+
     prompt: ConfigInputHookPrompt | Unset = ConfigInputHookPrompt.NO
+
     user: ConfigInputHookUser | Unset = ConfigInputHookUser.NO
+
     priority: int | Unset = 0
+
     on_empty: ConfigInputHookOnEmptyType0 | None | Unset = UNSET
+
     settings: ConfigInputHookSettings | Unset = UNSET
+
     signals: list[ConfigInputHookSignalsItem] | Unset = UNSET
+
     global_: bool | Unset = False
+
     default: bool | Unset = False
+
     groups: list[str] | Unset = UNSET
+
     phase: list[ConfigInputHookPhaseItem] | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
