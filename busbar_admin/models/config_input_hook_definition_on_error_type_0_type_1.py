@@ -28,6 +28,8 @@ class ConfigInputHookDefinitionOnErrorType0Type1:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("ConfigInputHookDefinitionOnErrorType0Type1.from_dict requires a mapping")
         d = dict(src_dict)
         hook = d.pop("hook")
 

@@ -81,6 +81,8 @@ class Identity:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("Identity.from_dict requires a mapping")
         d = dict(src_dict)
         plane = d.pop("plane")
 

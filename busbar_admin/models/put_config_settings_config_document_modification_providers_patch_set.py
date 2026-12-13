@@ -21,6 +21,8 @@ class PutConfigSettingsConfigDocumentModificationProvidersPatchSet:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PutConfigSettingsConfigDocumentModificationProvidersPatchSet.from_dict requires a mapping")
         d = dict(src_dict)
         put_config_settings_config_document_modification_providers_patch_set = cls()
 

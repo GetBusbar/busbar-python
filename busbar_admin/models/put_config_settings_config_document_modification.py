@@ -65,17 +65,19 @@ class PutConfigSettingsConfigDocumentModification:
         field_dict: dict[str, Any] = {
             "document_patch": document_patch,
         }
-        if providers_patch is not UNSET:
+        if not isinstance(providers_patch, Unset):
             field_dict["providers_patch"] = providers_patch
-        if reset_providers_paths is not UNSET:
+        if not isinstance(reset_providers_paths, Unset):
             field_dict["reset_providers_paths"] = reset_providers_paths
-        if reset_document_paths is not UNSET:
+        if not isinstance(reset_document_paths, Unset):
             field_dict["reset_document_paths"] = reset_document_paths
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PutConfigSettingsConfigDocumentModification.from_dict requires a mapping")
         d = dict(src_dict)
         document_patch = PutConfigSettingsConfigDocumentModificationDocumentPatch.from_dict(d.pop("document_patch"))
 

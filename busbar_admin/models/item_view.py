@@ -77,13 +77,15 @@ class ItemView:
         field_dict["state"] = state
         field_dict["first_sent_at_ms"] = first_sent_at_ms
         field_dict["can_resolve"] = can_resolve
-        if owner_node is not UNSET:
+        if not isinstance(owner_node, Unset):
             field_dict["owner_node"] = owner_node
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("ItemView.from_dict requires a mapping")
         d = dict(src_dict)
         operation_id = d.pop("operation_id")
 

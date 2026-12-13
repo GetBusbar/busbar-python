@@ -78,6 +78,8 @@ class AdjustReq:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("AdjustReq.from_dict requires a mapping")
         d = dict(src_dict)
         key = d.pop("key")
 

@@ -123,13 +123,15 @@ class HookStatusView:
         field_dict["metrics"] = metrics
         field_dict["as_of"] = as_of
         field_dict["source"] = source
-        if note is not UNSET:
+        if not isinstance(note, Unset):
             field_dict["note"] = note
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("HookStatusView.from_dict requires a mapping")
         d = dict(src_dict)
         name = d.pop("name")
 

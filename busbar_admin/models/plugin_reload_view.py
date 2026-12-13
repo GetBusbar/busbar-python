@@ -44,6 +44,8 @@ class PluginReloadView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PluginReloadView.from_dict requires a mapping")
         d = dict(src_dict)
         plugins = [PluginView.from_dict(plugins_item_data) for plugins_item_data in d.pop("plugins")]
 

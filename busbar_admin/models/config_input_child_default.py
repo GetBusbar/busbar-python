@@ -138,13 +138,15 @@ class ConfigInputChildDefault:
                 limits.append(limits_item)
 
         field_dict: dict[str, Any] = {}
-        if limits is not UNSET:
+        if not isinstance(limits, Unset):
             field_dict["limits"] = limits
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("ConfigInputChildDefault.from_dict requires a mapping")
         d = dict(src_dict)
         _limits = d.pop("limits", UNSET)
         limits: (

@@ -59,6 +59,8 @@ class GroupUsageView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("GroupUsageView.from_dict requires a mapping")
         d = dict(src_dict)
         group = d.pop("group")
 

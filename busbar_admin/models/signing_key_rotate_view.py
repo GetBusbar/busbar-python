@@ -45,6 +45,8 @@ class SigningKeyRotateView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("SigningKeyRotateView.from_dict requires a mapping")
         d = dict(src_dict)
         current_kid = d.pop("current_kid")
 

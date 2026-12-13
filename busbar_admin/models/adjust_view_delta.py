@@ -23,6 +23,8 @@ class AdjustViewDelta:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("AdjustViewDelta.from_dict requires a mapping")
         d = dict(src_dict)
         adjust_view_delta = cls()
 

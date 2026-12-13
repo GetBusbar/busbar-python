@@ -83,7 +83,7 @@ class AuditEntry:
 
         hash_ = self.hash_
 
-        if self.scheme is UNSET:
+        if isinstance(self.scheme, Unset):
             scheme = UNSET
         else:
             scheme = self.scheme
@@ -97,13 +97,15 @@ class AuditEntry:
         field_dict["principal"] = principal
         field_dict["prev_hash"] = prev_hash
         field_dict["hash"] = hash_
-        if scheme is not UNSET:
+        if not isinstance(scheme, Unset):
             field_dict["scheme"] = scheme
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("AuditEntry.from_dict requires a mapping")
         d = dict(src_dict)
         seq = d.pop("seq")
 

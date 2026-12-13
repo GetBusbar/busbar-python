@@ -84,6 +84,8 @@ class TelemetryView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("TelemetryView.from_dict requires a mapping")
         d = dict(src_dict)
         process_boot_nonce = d.pop("process_boot_nonce")
 

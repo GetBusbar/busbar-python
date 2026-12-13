@@ -13,6 +13,7 @@ GENERATED := $(PACKAGE) setup.py GENERATED_CLIENT.md openapi.json
 
 # Re-derive the committed client from the OpenAPI spec.
 # Publication acquires the exclusive .sdk-generation.lock and atomically replaces each artifact.
+# The publisher keeps its recovery marker present until publication or rollback completes.
 # Afterwards the diff against the committed client is printed (stat, then the first 200 lines), so drift is visible in the log.
 generate: check-generator
 	@set -eu; \

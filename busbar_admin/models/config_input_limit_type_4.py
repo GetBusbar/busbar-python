@@ -37,13 +37,15 @@ class ConfigInputLimitType4:
             "tokens_cache_read": tokens_cache_read,
             "per": per,
         }
-        if pool is not UNSET:
+        if not isinstance(pool, Unset):
             field_dict["pool"] = pool
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("ConfigInputLimitType4.from_dict requires a mapping")
         d = dict(src_dict)
         tokens_cache_read = d.pop("tokens_cache_read")
 

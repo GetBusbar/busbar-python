@@ -66,17 +66,19 @@ class AmendRateHistoryReq:
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["effective_from"] = effective_from
         field_dict["reason"] = reason
-        if effective_until is not UNSET:
+        if not isinstance(effective_until, Unset):
             field_dict["effective_until"] = effective_until
-        if per_request_fee is not UNSET:
+        if not isinstance(per_request_fee, Unset):
             field_dict["per_request_fee"] = per_request_fee
-        if rates is not UNSET:
+        if not isinstance(rates, Unset):
             field_dict["rates"] = rates
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("AmendRateHistoryReq.from_dict requires a mapping")
         d = dict(src_dict)
         effective_from = d.pop("effective_from")
 

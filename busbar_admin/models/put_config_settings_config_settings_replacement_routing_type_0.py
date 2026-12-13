@@ -21,6 +21,8 @@ class PutConfigSettingsConfigSettingsReplacementRoutingType0:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PutConfigSettingsConfigSettingsReplacementRoutingType0.from_dict requires a mapping")
         d = dict(src_dict)
         put_config_settings_config_settings_replacement_routing_type_0 = cls()
 

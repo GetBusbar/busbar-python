@@ -37,13 +37,15 @@ class TrustKeyReq:
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["key"] = key
-        if expected_digest is not UNSET:
+        if not isinstance(expected_digest, Unset):
             field_dict["expected_digest"] = expected_digest
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("TrustKeyReq.from_dict requires a mapping")
         d = dict(src_dict)
         key = d.pop("key")
 

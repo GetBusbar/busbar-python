@@ -91,13 +91,15 @@ class KeyUsageView:
         field_dict["tokens_cache_creation"] = tokens_cache_creation
         field_dict["requests"] = requests
         field_dict["spend_micros"] = spend_micros
-        if classes is not UNSET:
+        if not isinstance(classes, Unset):
             field_dict["classes"] = classes
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("KeyUsageView.from_dict requires a mapping")
         d = dict(src_dict)
         id = d.pop("id")
 

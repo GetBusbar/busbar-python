@@ -121,17 +121,19 @@ class RotatedKeyView:
         field_dict["created_at"] = created_at
         field_dict["labels"] = labels
         field_dict["state"] = state
-        if token is not UNSET:
+        if not isinstance(token, Unset):
             field_dict["token"] = token
-        if expires_at is not UNSET:
+        if not isinstance(expires_at, Unset):
             field_dict["expires_at"] = expires_at
-        if secret is not UNSET:
+        if not isinstance(secret, Unset):
             field_dict["secret"] = secret
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("RotatedKeyView.from_dict requires a mapping")
         d = dict(src_dict)
         id = d.pop("id")
 

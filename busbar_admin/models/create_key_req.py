@@ -134,27 +134,29 @@ class CreateKeyReq:
         field_dict: dict[str, Any] = {
             "name": name,
         }
-        if group is not UNSET:
+        if not isinstance(group, Unset):
             field_dict["group"] = group
-        if parent is not UNSET:
+        if not isinstance(parent, Unset):
             field_dict["parent"] = parent
-        if allowed_pools is not UNSET:
+        if not isinstance(allowed_pools, Unset):
             field_dict["allowed_pools"] = allowed_pools
-        if labels is not UNSET:
+        if not isinstance(labels, Unset):
             field_dict["labels"] = labels
-        if expires_in is not UNSET:
+        if not isinstance(expires_in, Unset):
             field_dict["expires_in"] = expires_in
-        if expires_at is not UNSET:
+        if not isinstance(expires_at, Unset):
             field_dict["expires_at"] = expires_at
-        if audience is not UNSET:
+        if not isinstance(audience, Unset):
             field_dict["audience"] = audience
-        if issue_aws_credential is not UNSET:
+        if not isinstance(issue_aws_credential, Unset):
             field_dict["issue_aws_credential"] = issue_aws_credential
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("CreateKeyReq.from_dict requires a mapping")
         d = dict(src_dict)
         name = d.pop("name")
 

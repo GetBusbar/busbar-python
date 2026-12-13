@@ -23,6 +23,8 @@ class GetLedgerOpenapiJsonResponse200:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("GetLedgerOpenapiJsonResponse200.from_dict requires a mapping")
         d = dict(src_dict)
         get_ledger_openapi_json_response_200 = cls()
 

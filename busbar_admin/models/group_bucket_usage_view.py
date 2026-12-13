@@ -132,29 +132,31 @@ class GroupBucketUsageView:
         field_dict["requests"] = requests
         field_dict["tokens"] = tokens
         field_dict["spend_cents"] = spend_cents
-        if pool is not UNSET:
+        if not isinstance(pool, Unset):
             field_dict["pool"] = pool
-        if requests_cap is not UNSET:
+        if not isinstance(requests_cap, Unset):
             field_dict["requests_cap"] = requests_cap
-        if tokens_cap is not UNSET:
+        if not isinstance(tokens_cap, Unset):
             field_dict["tokens_cap"] = tokens_cap
-        if tokens_input_cap is not UNSET:
+        if not isinstance(tokens_input_cap, Unset):
             field_dict["tokens_input_cap"] = tokens_input_cap
-        if tokens_output_cap is not UNSET:
+        if not isinstance(tokens_output_cap, Unset):
             field_dict["tokens_output_cap"] = tokens_output_cap
-        if tokens_cache_read_cap is not UNSET:
+        if not isinstance(tokens_cache_read_cap, Unset):
             field_dict["tokens_cache_read_cap"] = tokens_cache_read_cap
-        if tokens_cache_write_cap is not UNSET:
+        if not isinstance(tokens_cache_write_cap, Unset):
             field_dict["tokens_cache_write_cap"] = tokens_cache_write_cap
-        if budget_cap is not UNSET:
+        if not isinstance(budget_cap, Unset):
             field_dict["budget_cap"] = budget_cap
-        if budget_remaining_cents is not UNSET:
+        if not isinstance(budget_remaining_cents, Unset):
             field_dict["budget_remaining_cents"] = budget_remaining_cents
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("GroupBucketUsageView.from_dict requires a mapping")
         d = dict(src_dict)
         window = d.pop("window")
 

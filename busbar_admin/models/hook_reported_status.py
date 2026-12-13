@@ -58,6 +58,8 @@ class HookReportedStatus:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("HookReportedStatus.from_dict requires a mapping")
         d = dict(src_dict)
 
         settings_keys = _parse_settings_keys(d.pop("settings_keys"))

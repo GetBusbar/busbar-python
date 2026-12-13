@@ -167,6 +167,8 @@ class AuditChainRangeView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("AuditChainRangeView.from_dict requires a mapping")
         d = dict(src_dict)
         recipe = d.pop("recipe")
 

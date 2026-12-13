@@ -25,6 +25,10 @@ class PutConfigSettingsConfigSettingsReplacementPluginRateCardsType0AdditionalPr
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError(
+                "PutConfigSettingsConfigSettingsReplacementPluginRateCardsType0AdditionalPropertyAdditionalProperty.from_dict requires a mapping"
+            )
         d = dict(src_dict)
         put_config_settings_config_settings_replacement_plugin_rate_cards_type_0_additional_property_additional_property = cls()
 

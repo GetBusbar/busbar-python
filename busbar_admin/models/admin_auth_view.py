@@ -42,6 +42,8 @@ class AdminAuthView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("AdminAuthView.from_dict requires a mapping")
         d = dict(src_dict)
         configured = d.pop("configured")
 

@@ -150,27 +150,29 @@ class NamedDefView:
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["name"] = name
         field_dict["settings_keys"] = settings_keys
-        if module is not UNSET:
+        if not isinstance(module, Unset):
             field_dict["module"] = module
-        if max_admin_scope is not UNSET:
+        if not isinstance(max_admin_scope, Unset):
             field_dict["max_admin_scope"] = max_admin_scope
-        if token_configured is not UNSET:
+        if not isinstance(token_configured, Unset):
             field_dict["token_configured"] = token_configured
-        if browser_login_configured is not UNSET:
+        if not isinstance(browser_login_configured, Unset):
             field_dict["browser_login_configured"] = browser_login_configured
-        if pin_mechanism is not UNSET:
+        if not isinstance(pin_mechanism, Unset):
             field_dict["pin_mechanism"] = pin_mechanism
-        if fingerprint_pinned is not UNSET:
+        if not isinstance(fingerprint_pinned, Unset):
             field_dict["fingerprint_pinned"] = fingerprint_pinned
-        if reverify_ttl is not UNSET:
+        if not isinstance(reverify_ttl, Unset):
             field_dict["reverify_ttl"] = reverify_ttl
-        if unparseable is not UNSET:
+        if not isinstance(unparseable, Unset):
             field_dict["unparseable"] = unparseable
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("NamedDefView.from_dict requires a mapping")
         d = dict(src_dict)
         name = d.pop("name")
 

@@ -170,13 +170,16 @@ class ClientRegressions(unittest.TestCase):
             base_url="https://example.test",
             token="private-token",
             prefix="",
-            auth_header_name="x-admin-token",
+            auth_header_name="x-custom-auth",
+            headers={"X-Admin-Token": "caller-token"},
             follow_redirects=True,
             httpx_args={"transport": httpx2.MockTransport(handle)},
         )
         with client:
             client.get_httpx_client().get("/")
-        self.assertEqual(seen[0].headers["x-admin-token"], "private-token")
+        self.assertEqual(seen[0].headers["x-custom-auth"], "private-token")
+        self.assertEqual(seen[0].headers["x-admin-token"], "caller-token")
+        self.assertNotIn("x-custom-auth", seen[1].headers)
         self.assertNotIn("x-admin-token", seen[1].headers)
 
     def test_async_redirect_guard_preserves_same_origin_and_user_hooks(self):

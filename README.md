@@ -71,6 +71,10 @@ make install-generator  # installs the pinned generator
 make generate           # verifies the pin before regenerating
 ```
 
+`make generate` requires macOS or Linux and a filesystem that supports atomic
+directory exchange (`renamex_np` with `RENAME_SWAP` on macOS or
+`renameat2` with `RENAME_EXCHANGE` on Linux).
+
 CI regenerates on every PR/push and fails if the committed client drifts from
 `openapi.json` (`git diff --exit-code`).
 

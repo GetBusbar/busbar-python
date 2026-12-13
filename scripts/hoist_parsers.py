@@ -6,8 +6,8 @@ call, and every item, builds a new function object. A helper that closes over no
 enclosing function behaves identically at module level, where it is built once at import.
 
 The rewrite is textual (the helper's lines are moved and dedented), so formatting and comments
-are kept. A helper is moved only when ``symtable`` reports no free variables and its annotations
-use no local of an enclosing function; anything else is left in place. A clash with an existing
+are kept. A helper is moved only when it has no defaults, ``symtable`` reports no free variables,
+and its annotations use no local of an enclosing function. A clash with an existing
 module-level name stops generation instead of shadowing it.
 """
 
@@ -59,6 +59,8 @@ def _candidate(source: str, path: Path) -> tuple[ast.stmt, ast.FunctionDef] | No
                     and child.name.startswith(PREFIX)
                     and enclosing
                     and not child.decorator_list
+                    and not child.args.defaults
+                    and not any(default is not None for default in child.args.kw_defaults)
                     and not any(
                         isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef))
                         for n in ast.walk(child)

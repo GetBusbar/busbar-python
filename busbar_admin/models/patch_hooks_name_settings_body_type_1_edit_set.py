@@ -21,6 +21,8 @@ class PatchHooksNameSettingsBodyType1EditSet:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PatchHooksNameSettingsBodyType1EditSet.from_dict requires a mapping")
         d = dict(src_dict)
         patch_hooks_name_settings_body_type_1_edit_set = cls()
 

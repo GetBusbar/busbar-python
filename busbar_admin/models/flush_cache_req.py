@@ -33,13 +33,15 @@ class FlushCacheReq:
             module = self.module
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        if module is not UNSET:
+        if not isinstance(module, Unset):
             field_dict["module"] = module
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("FlushCacheReq.from_dict requires a mapping")
         d = dict(src_dict)
         module = cast("None | str | Unset", d.pop("module", UNSET))
 

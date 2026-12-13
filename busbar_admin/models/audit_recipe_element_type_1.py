@@ -21,6 +21,8 @@ class AuditRecipeElementType1:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("AuditRecipeElementType1.from_dict requires a mapping")
         d = dict(src_dict)
         audit_recipe_element_type_1 = cls()
 

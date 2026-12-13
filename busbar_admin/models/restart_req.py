@@ -27,13 +27,15 @@ class RestartReq:
         confirm = self.confirm
 
         field_dict: dict[str, Any] = {}
-        if confirm is not UNSET:
+        if not isinstance(confirm, Unset):
             field_dict["confirm"] = confirm
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("RestartReq.from_dict requires a mapping")
         d = dict(src_dict)
         confirm = d.pop("confirm", UNSET)
 

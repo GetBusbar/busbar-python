@@ -164,25 +164,27 @@ class PluginSchemaView:
         field_dict["schema_error"] = schema_error
         field_dict["trust"] = trust
         field_dict["source"] = source
-        if configuration is not UNSET:
+        if not isinstance(configuration, Unset):
             field_dict["configuration"] = configuration
-        if version is not UNSET:
+        if not isinstance(version, Unset):
             field_dict["version"] = version
-        if file is not UNSET:
+        if not isinstance(file, Unset):
             field_dict["file"] = file
-        if archive_sha256 is not UNSET:
+        if not isinstance(archive_sha256, Unset):
             field_dict["archive_sha256"] = archive_sha256
-        if schema_state is not UNSET:
+        if not isinstance(schema_state, Unset):
             field_dict["schema_state"] = schema_state
-        if kind is not UNSET:
+        if not isinstance(kind, Unset):
             field_dict["kind"] = kind
-        if restart_required_default is not UNSET:
+        if not isinstance(restart_required_default, Unset):
             field_dict["restart_required_default"] = restart_required_default
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PluginSchemaView.from_dict requires a mapping")
         d = dict(src_dict)
         name = d.pop("name")
 

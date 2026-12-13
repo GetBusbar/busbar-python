@@ -76,15 +76,17 @@ class PluginInstallView:
         field_dict["interface_version"] = interface_version
         field_dict["trust"] = trust
         field_dict["note"] = note
-        if version is not UNSET:
+        if not isinstance(version, Unset):
             field_dict["version"] = version
-        if publisher is not UNSET:
+        if not isinstance(publisher, Unset):
             field_dict["publisher"] = publisher
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PluginInstallView.from_dict requires a mapping")
         d = dict(src_dict)
         file = d.pop("file")
 

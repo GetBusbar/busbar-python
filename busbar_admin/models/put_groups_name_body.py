@@ -36,6 +36,8 @@ class PutGroupsNameBody:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PutGroupsNameBody.from_dict requires a mapping")
         d = dict(src_dict)
         config = ConfigInputGroup.from_dict(d.pop("config"))
 

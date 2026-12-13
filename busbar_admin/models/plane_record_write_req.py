@@ -64,15 +64,17 @@ class PlaneRecordWriteReq:
         field_dict["kind"] = kind
         field_dict["id"] = id
         field_dict["body"] = body
-        if parent is not UNSET:
+        if not isinstance(parent, Unset):
             field_dict["parent"] = parent
-        if terminal is not UNSET:
+        if not isinstance(terminal, Unset):
             field_dict["terminal"] = terminal
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PlaneRecordWriteReq.from_dict requires a mapping")
         d = dict(src_dict)
         plane = d.pop("plane")
 

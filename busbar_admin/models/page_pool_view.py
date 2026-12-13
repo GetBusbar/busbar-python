@@ -43,6 +43,8 @@ class PagePoolView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("PagePoolView.from_dict requires a mapping")
         d = dict(src_dict)
         items = [PoolView.from_dict(items_item_data) for items_item_data in d.pop("items")]
 

@@ -38,6 +38,8 @@ class ConfigRollbackView:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("ConfigRollbackView.from_dict requires a mapping")
         d = dict(src_dict)
         restored_version = d.pop("restored_version")
 

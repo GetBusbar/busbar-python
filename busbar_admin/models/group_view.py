@@ -92,15 +92,17 @@ class GroupView:
         field_dict["name"] = name
         field_dict["enabled"] = enabled
         field_dict["limits"] = limits
-        if parent is not UNSET:
+        if not isinstance(parent, Unset):
             field_dict["parent"] = parent
-        if child_default is not UNSET:
+        if not isinstance(child_default, Unset):
             field_dict["child_default"] = child_default
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("GroupView.from_dict requires a mapping")
         d = dict(src_dict)
         name = d.pop("name")
 

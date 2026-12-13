@@ -31,6 +31,8 @@ class StoreRestoreReq:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("StoreRestoreReq.from_dict requires a mapping")
         d = dict(src_dict)
         backup_ref = d.pop("backup_ref")
 

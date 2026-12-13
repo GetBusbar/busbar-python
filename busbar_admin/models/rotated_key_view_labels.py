@@ -21,6 +21,8 @@ class RotatedKeyViewLabels:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("RotatedKeyViewLabels.from_dict requires a mapping")
         d = dict(src_dict)
         rotated_key_view_labels = cls()
 
