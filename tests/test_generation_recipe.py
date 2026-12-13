@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.publish_generated import publish
+from scripts.publish_generated import _swap_directories, publish
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGINAL = {
@@ -105,22 +105,42 @@ class GenerationRecipe(unittest.TestCase):
 
     def test_publication_rolls_back_if_last_artifact_cannot_be_installed(self):
         stage, project = self.staged_project()
-        replace = Path.replace
+        replace = os.replace
 
         def fail_last(source, target):
+            self.assertTrue(target.is_file())
             if source == project / "README.md":
+                self.assertEqual((self.root / "busbar_admin/__init__.py").read_text(), "# new package\n")
+                self.assertIn('python_requires=">=3.10, <4"', (self.root / "setup.py").read_text())
                 raise OSError("fixture replacement failure")
             return replace(source, target)
 
-        with patch.object(Path, "replace", fail_last):
+        with (
+            patch("scripts.publish_generated.os.replace", side_effect=fail_last),
+            patch("scripts.publish_generated._swap_directories", wraps=_swap_directories) as swap,
+        ):
             with self.assertRaisesRegex(OSError, "fixture replacement failure"):
                 publish(stage, "busbar_admin", self.root)
+        self.assertEqual(swap.call_count, 2)
         self.assert_original_sources()
         self.assertFalse((self.root / "busbar_admin/client.py").exists())
+        self.assertEqual((project / "busbar_admin/__init__.py").read_text(), "# new package\n")
 
     def test_publication_installs_the_complete_staged_set(self):
-        stage, _ = self.staged_project()
+        stage, project = self.staged_project()
+        package = self.root / "busbar_admin"
+        inode = package.stat().st_ino
         publish(stage, "busbar_admin", self.root)
-        self.assertEqual((self.root / "busbar_admin/__init__.py").read_text(), "# new package\n")
+        self.assertEqual((package / "__init__.py").read_text(), "# new package\n")
         self.assertIn('python_requires=">=3.10, <4"', (self.root / "setup.py").read_text())
         self.assertEqual((self.root / "GENERATED_CLIENT.md").read_text(), "new readme\n")
+        self.assertEqual((project / "busbar_admin").stat().st_ino, inode)
+        self.assertEqual((project / "busbar_admin/__init__.py").read_text(), ORIGINAL["busbar_admin/__init__.py"])
+
+    def test_first_install_does_not_require_directory_exchange(self):
+        shutil.rmtree(self.root / "busbar_admin")
+        stage, _ = self.staged_project()
+        with patch("scripts.publish_generated._swap_directories") as swap:
+            publish(stage, "busbar_admin", self.root)
+        swap.assert_not_called()
+        self.assertEqual((self.root / "busbar_admin/__init__.py").read_text(), "# new package\n")

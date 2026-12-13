@@ -10,3 +10,4 @@ venv/
 .ruff_cache/
 # generator scratch (make generate cleans this, but ignore just in case)
 /busbar-admin/
+/.sdk-generation.lock

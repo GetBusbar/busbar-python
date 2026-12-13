@@ -5,7 +5,14 @@ from decimal import Decimal
 import httpx2
 
 from busbar_admin import AuthenticatedClient
-from busbar_admin.api.default import get_info, get_usage, post_ledger_amend_rate_history
+from busbar_admin.api.default import (
+    get_info,
+    get_ledger_openapi_json,
+    get_openapi_json,
+    get_usage,
+    post_ledger_amend_rate_history,
+)
+from busbar_admin.errors import UnexpectedStatus
 from busbar_admin.models import AmendRateHistoryReq, AuditEntry, AuditPageView, HookView, InfoView, UsageView
 from busbar_admin.types import UNSET
 
@@ -47,9 +54,12 @@ HOOK = {
 }
 
 
-def sdk_with_handler(handler):
+def sdk_with_handler(handler, *, raise_on_unexpected_status=False):
     return AuthenticatedClient(
-        base_url="https://example.test", token="dummy", httpx_args={"transport": httpx2.MockTransport(handler)}
+        base_url="https://example.test",
+        token="dummy",
+        httpx_args={"transport": httpx2.MockTransport(handler)},
+        raise_on_unexpected_status=raise_on_unexpected_status,
     )
 
 
@@ -96,6 +106,16 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.total.tokens_input, Decimal("9007199254740992.000001"))
         self.assertIs(type(result.total.tokens_output), int)
         self.assertEqual(result.to_dict()["total"]["tokens_input"], result.total.tokens_input)
+
+    def test_openapi_documents_export_with_standard_json(self):
+        document = {"openapi": "3.1.0", "components": {"schemas": {"Rate": {"type": "number", "default": 0.5}}}}
+        for endpoint in (get_openapi_json, get_ledger_openapi_json):
+            with self.subTest(endpoint=endpoint.__name__):
+                with sdk_with_handler(lambda request: httpx2.Response(200, json=document)) as client:
+                    result = endpoint.sync(client=client)
+                exported = result.to_dict()
+                self.assertIs(type(exported["components"]["schemas"]["Rate"]["default"]), float)
+                self.assertEqual(json.loads(json.dumps(exported)), document)
 
     async def test_usage_preserves_fractional_json_tokens(self):
         wire = json.dumps(USAGE).replace('"tokens_input": 7', '"tokens_input": 9007199254740992.000001').encode()
@@ -144,3 +164,35 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
             check(get_info.sync_detailed(client=client))
         async with sdk_with_handler(handle) as client:
             check(await get_info.asyncio_detailed(client=client))
+
+    async def test_deeply_nested_error_preserves_raw_response(self):
+        content = ("[" * 2000 + "]" * 2000).encode()
+        for status in (503, 502):
+            def handle(request, status=status):
+                return httpx2.Response(status, content=content)
+
+            with self.subTest(status=status):
+                with sdk_with_handler(handle) as client:
+                    sync_response = get_info.sync_detailed(client=client)
+                async with sdk_with_handler(handle) as client:
+                    async_response = await get_info.asyncio_detailed(client=client)
+                for response in (sync_response, async_response):
+                    self.assertEqual(response.status_code, status)
+                    self.assertEqual(response.content, content)
+                    self.assertIsNone(response.parsed)
+
+    async def test_deeply_nested_undocumented_error_raises_in_strict_mode(self):
+        content = ("[" * 2000 + "]" * 2000).encode()
+
+        def handle(request):
+            return httpx2.Response(502, content=content)
+
+        with sdk_with_handler(handle, raise_on_unexpected_status=True) as client:
+            with self.assertRaises(UnexpectedStatus) as sync_error:
+                get_info.sync_detailed(client=client)
+        async with sdk_with_handler(handle, raise_on_unexpected_status=True) as client:
+            with self.assertRaises(UnexpectedStatus) as async_error:
+                await get_info.asyncio_detailed(client=client)
+        for error in (sync_error.exception, async_error.exception):
+            self.assertEqual(error.status_code, 502)
+            self.assertEqual(error.content, content)
