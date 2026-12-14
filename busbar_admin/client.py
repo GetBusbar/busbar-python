@@ -509,6 +509,7 @@ class _ClientShutdown:
         self.client = client
         self.client_close_attempted = False
         self.client_closed = False
+        self.from_exit = False
         self.transports: dict[int, _TransportClose] = {}
         self.primary = getattr(client, "_transport", None)
         self.mounts = getattr(client, "_mounts", None)
@@ -594,10 +595,41 @@ class _ClientShutdown:
                 close.attempted = False
                 yield close
 
+    @staticmethod
+    def _has_custom_exit(transport: Any, *, asynchronous: bool) -> bool:
+        raw = transport.transport if isinstance(transport, _TransportGuard) else transport
+        if asynchronous:
+            return type(raw).__aexit__ is not httpx2.AsyncBaseTransport.__aexit__
+        return type(raw).__exit__ is not httpx2.BaseTransport.__exit__
+
+    def _retry_targets(self, *, asynchronous: bool):
+        targets: list[tuple[bool, _TransportClose]] = []
+        slots_by_id: dict[int, list[_TransportClose]] = {}
+        for slot in self.exit_slots:
+            slots_by_id.setdefault(id(slot.transport), []).append(slot)
+        for tid, close in self.transports.items():
+            if close.completed:
+                continue
+            if self.from_exit and self._has_custom_exit(close.transport, asynchronous=asynchronous):
+                for slot in slots_by_id.get(tid, ()):
+                    if not slot.completed:
+                        slot.attempted = False
+                        targets.append((True, slot))
+            else:
+                close.attempted = False
+                targets.append((False, close))
+        return targets
+
     def close(self, *, exit_args=None, exclude: tuple[Any, ...] = (), claim_close=None) -> None:
         self._apply_exclusions(exclude, claim_close=claim_close)
         for_exit = exit_args is not None
-        pending = list(self._pending_transports(for_exit=for_exit))
+        if for_exit:
+            self.from_exit = True
+        pending = (
+            [(True, close) for close in self._pending_transports(for_exit=True)]
+            if for_exit
+            else self._retry_targets(asynchronous=False)
+        )
         first_error = None
         if not self.client_close_attempted or not self.transports:
             self.client_close_attempted = True
@@ -610,16 +642,17 @@ class _ClientShutdown:
                 self.client_closed = True
             except Exception as exc:
                 first_error = exc
-        for close in pending:
+        retry_exit_args = exit_args if exit_args is not None else (None, None, None)
+        for use_exit, close in pending:
             try:
-                if exit_args is None:
-                    close.close()
+                if use_exit:
+                    close.__exit__(*retry_exit_args)
                 else:
-                    close.__exit__(*exit_args)
+                    close.close()
             except Exception as exc:
                 if first_error is None:
                     first_error = exc
-        if for_exit:
+        if for_exit or self.from_exit:
             self._sync_exit_completion()
         if first_error is not None:
             raise first_error
@@ -627,7 +660,13 @@ class _ClientShutdown:
     async def aclose(self, *, exit_args=None, exclude: tuple[Any, ...] = (), claim_close=None) -> None:
         self._apply_exclusions(exclude, claim_close=claim_close)
         for_exit = exit_args is not None
-        pending = list(self._pending_transports(for_exit=for_exit))
+        if for_exit:
+            self.from_exit = True
+        pending = (
+            [(True, close) for close in self._pending_transports(for_exit=True)]
+            if for_exit
+            else self._retry_targets(asynchronous=True)
+        )
         first_error = None
         if not self.client_close_attempted or not self.transports:
             self.client_close_attempted = True
@@ -644,14 +683,15 @@ class _ClientShutdown:
                 first_error = exc
             except Exception as exc:
                 first_error = exc
-        for close in pending:
+        retry_exit_args = exit_args if exit_args is not None else (None, None, None)
+        for use_exit, close in pending:
             try:
-                if exit_args is None:
-                    await close.aclose()
+                if use_exit:
+                    await close.__aexit__(*retry_exit_args)
                 else:
-                    await close.__aexit__(*exit_args)
+                    await close.aclose()
             except asyncio.CancelledError as exc:
-                if for_exit:
+                if for_exit or self.from_exit:
                     self._sync_exit_completion()
                 if first_error is None or exit_args is None or isinstance(first_error, Exception):
                     if first_error is not None and exc.__cause__ is None and first_error is not exc:
@@ -661,7 +701,7 @@ class _ClientShutdown:
             except Exception as exc:
                 if first_error is None:
                     first_error = exc
-        if for_exit:
+        if for_exit or self.from_exit:
             self._sync_exit_completion()
         if first_error is not None:
             raise first_error
@@ -827,7 +867,9 @@ class Client:
                 try:
                     cm.__exit__(type(body_exc), body_exc, body_exc.__traceback__)
                 except BaseException as close_err:
-                    if not isinstance(close_err, Exception) and isinstance(body_exc, Exception):
+                    if not isinstance(close_err, (Exception, GeneratorExit)) and isinstance(
+                        body_exc, (Exception, GeneratorExit)
+                    ):
                         raise
                     if body_exc.__cause__ is None and close_err is not body_exc:
                         body_exc.__cause__ = close_err
@@ -894,7 +936,9 @@ class Client:
                 try:
                     await cm.__aexit__(type(body_exc), body_exc, body_exc.__traceback__)
                 except BaseException as close_err:
-                    if not isinstance(close_err, Exception) and isinstance(body_exc, Exception):
+                    if not isinstance(close_err, (Exception, GeneratorExit)) and isinstance(
+                        body_exc, (Exception, GeneratorExit)
+                    ):
                         raise
                     if body_exc.__cause__ is None and close_err is not body_exc:
                         body_exc.__cause__ = close_err
@@ -1176,7 +1220,9 @@ class Client:
                                     closed = True
                                 except BaseException as exit_err:
                                     all_ok = False
-                                    if not isinstance(exit_err, Exception) and isinstance(entry_exc, Exception):
+                                    if not isinstance(exit_err, (Exception, GeneratorExit)) and isinstance(
+                                        entry_exc, (Exception, GeneratorExit)
+                                    ):
                                         interrupted = True
                                         raise
                                     if entry_exc.__cause__ is None and exit_err is not entry_exc:
@@ -1204,7 +1250,9 @@ class Client:
                 try:
                     self._close_displaced_client(client)
                 except BaseException as close_err:
-                    if not isinstance(close_err, Exception) and isinstance(entry_exc, Exception):
+                    if not isinstance(close_err, (Exception, GeneratorExit)) and isinstance(
+                        entry_exc, (Exception, GeneratorExit)
+                    ):
                         raise
                     if entry_exc.__cause__ is None and close_err is not entry_exc:
                         entry_exc.__cause__ = close_err
@@ -1231,7 +1279,10 @@ class Client:
                     claim_close=lambda t: self._claim_sync_transport_close(client, t),
                 )
         except BaseException as client_exc:
-            if primary is None or (not isinstance(client_exc, Exception) and isinstance(primary, Exception)):
+            if primary is None or (
+                not isinstance(client_exc, (Exception, GeneratorExit))
+                and isinstance(primary, (Exception, GeneratorExit))
+            ):
                 primary = client_exc
                 raise
             if primary.__cause__ is None and client_exc is not primary:
@@ -1240,7 +1291,10 @@ class Client:
             try:
                 self.close_displaced_clients()
             except BaseException as close_err:
-                if primary is None or (not isinstance(close_err, Exception) and isinstance(primary, Exception)):
+                if primary is None or (
+                    not isinstance(close_err, (Exception, GeneratorExit))
+                    and isinstance(primary, (Exception, GeneratorExit))
+                ):
                     raise
                 if primary.__cause__ is None and close_err is not primary:
                     primary.__cause__ = close_err
@@ -1460,7 +1514,9 @@ class Client:
                                     closed = True
                                 except BaseException as exit_err:
                                     all_ok = False
-                                    if not isinstance(exit_err, Exception) and isinstance(entry_exc, Exception):
+                                    if not isinstance(exit_err, (Exception, GeneratorExit)) and isinstance(
+                                        entry_exc, (Exception, GeneratorExit)
+                                    ):
                                         interrupted = True
                                         raise
                                     if entry_exc.__cause__ is None and exit_err is not entry_exc:
@@ -1487,7 +1543,9 @@ class Client:
                 try:
                     await self._close_displaced_async_client(client)
                 except BaseException as close_err:
-                    if not isinstance(close_err, Exception) and isinstance(entry_exc, Exception):
+                    if not isinstance(close_err, (Exception, GeneratorExit)) and isinstance(
+                        entry_exc, (Exception, GeneratorExit)
+                    ):
                         raise
                     if entry_exc.__cause__ is None and close_err is not entry_exc:
                         entry_exc.__cause__ = close_err
@@ -1514,7 +1572,10 @@ class Client:
                     claim_close=lambda t: self._claim_async_transport_close(client, t),
                 )
         except BaseException as client_exc:
-            if primary is None or (not isinstance(client_exc, Exception) and isinstance(primary, Exception)):
+            if primary is None or (
+                not isinstance(client_exc, (Exception, GeneratorExit))
+                and isinstance(primary, (Exception, GeneratorExit))
+            ):
                 primary = client_exc
                 raise
             if primary.__cause__ is None and client_exc is not primary:
@@ -1523,7 +1584,10 @@ class Client:
             try:
                 await self.aclose_displaced_clients()
             except BaseException as close_err:
-                if primary is None or (not isinstance(close_err, Exception) and isinstance(primary, Exception)):
+                if primary is None or (
+                    not isinstance(close_err, (Exception, GeneratorExit))
+                    and isinstance(primary, (Exception, GeneratorExit))
+                ):
                     raise
                 if primary.__cause__ is None and close_err is not primary:
                     primary.__cause__ = close_err
@@ -1651,7 +1715,9 @@ class AuthenticatedClient:
                 try:
                     cm.__exit__(type(body_exc), body_exc, body_exc.__traceback__)
                 except BaseException as close_err:
-                    if not isinstance(close_err, Exception) and isinstance(body_exc, Exception):
+                    if not isinstance(close_err, (Exception, GeneratorExit)) and isinstance(
+                        body_exc, (Exception, GeneratorExit)
+                    ):
                         raise
                     if body_exc.__cause__ is None and close_err is not body_exc:
                         body_exc.__cause__ = close_err
@@ -1718,7 +1784,9 @@ class AuthenticatedClient:
                 try:
                     await cm.__aexit__(type(body_exc), body_exc, body_exc.__traceback__)
                 except BaseException as close_err:
-                    if not isinstance(close_err, Exception) and isinstance(body_exc, Exception):
+                    if not isinstance(close_err, (Exception, GeneratorExit)) and isinstance(
+                        body_exc, (Exception, GeneratorExit)
+                    ):
                         raise
                     if body_exc.__cause__ is None and close_err is not body_exc:
                         body_exc.__cause__ = close_err
@@ -2013,7 +2081,9 @@ class AuthenticatedClient:
                                     closed = True
                                 except BaseException as exit_err:
                                     all_ok = False
-                                    if not isinstance(exit_err, Exception) and isinstance(entry_exc, Exception):
+                                    if not isinstance(exit_err, (Exception, GeneratorExit)) and isinstance(
+                                        entry_exc, (Exception, GeneratorExit)
+                                    ):
                                         interrupted = True
                                         raise
                                     if entry_exc.__cause__ is None and exit_err is not entry_exc:
@@ -2041,7 +2111,9 @@ class AuthenticatedClient:
                 try:
                     self._close_displaced_client(client)
                 except BaseException as close_err:
-                    if not isinstance(close_err, Exception) and isinstance(entry_exc, Exception):
+                    if not isinstance(close_err, (Exception, GeneratorExit)) and isinstance(
+                        entry_exc, (Exception, GeneratorExit)
+                    ):
                         raise
                     if entry_exc.__cause__ is None and close_err is not entry_exc:
                         entry_exc.__cause__ = close_err
@@ -2068,7 +2140,10 @@ class AuthenticatedClient:
                     claim_close=lambda t: self._claim_sync_transport_close(client, t),
                 )
         except BaseException as client_exc:
-            if primary is None or (not isinstance(client_exc, Exception) and isinstance(primary, Exception)):
+            if primary is None or (
+                not isinstance(client_exc, (Exception, GeneratorExit))
+                and isinstance(primary, (Exception, GeneratorExit))
+            ):
                 primary = client_exc
                 raise
             if primary.__cause__ is None and client_exc is not primary:
@@ -2077,7 +2152,10 @@ class AuthenticatedClient:
             try:
                 self.close_displaced_clients()
             except BaseException as close_err:
-                if primary is None or (not isinstance(close_err, Exception) and isinstance(primary, Exception)):
+                if primary is None or (
+                    not isinstance(close_err, (Exception, GeneratorExit))
+                    and isinstance(primary, (Exception, GeneratorExit))
+                ):
                     raise
                 if primary.__cause__ is None and close_err is not primary:
                     primary.__cause__ = close_err
@@ -2297,7 +2375,9 @@ class AuthenticatedClient:
                                     closed = True
                                 except BaseException as exit_err:
                                     all_ok = False
-                                    if not isinstance(exit_err, Exception) and isinstance(entry_exc, Exception):
+                                    if not isinstance(exit_err, (Exception, GeneratorExit)) and isinstance(
+                                        entry_exc, (Exception, GeneratorExit)
+                                    ):
                                         interrupted = True
                                         raise
                                     if entry_exc.__cause__ is None and exit_err is not entry_exc:
@@ -2324,7 +2404,9 @@ class AuthenticatedClient:
                 try:
                     await self._close_displaced_async_client(client)
                 except BaseException as close_err:
-                    if not isinstance(close_err, Exception) and isinstance(entry_exc, Exception):
+                    if not isinstance(close_err, (Exception, GeneratorExit)) and isinstance(
+                        entry_exc, (Exception, GeneratorExit)
+                    ):
                         raise
                     if entry_exc.__cause__ is None and close_err is not entry_exc:
                         entry_exc.__cause__ = close_err
@@ -2351,7 +2433,10 @@ class AuthenticatedClient:
                     claim_close=lambda t: self._claim_async_transport_close(client, t),
                 )
         except BaseException as client_exc:
-            if primary is None or (not isinstance(client_exc, Exception) and isinstance(primary, Exception)):
+            if primary is None or (
+                not isinstance(client_exc, (Exception, GeneratorExit))
+                and isinstance(primary, (Exception, GeneratorExit))
+            ):
                 primary = client_exc
                 raise
             if primary.__cause__ is None and client_exc is not primary:
@@ -2360,7 +2445,10 @@ class AuthenticatedClient:
             try:
                 await self.aclose_displaced_clients()
             except BaseException as close_err:
-                if primary is None or (not isinstance(close_err, Exception) and isinstance(primary, Exception)):
+                if primary is None or (
+                    not isinstance(close_err, (Exception, GeneratorExit))
+                    and isinstance(primary, (Exception, GeneratorExit))
+                ):
                     raise
                 if primary.__cause__ is None and close_err is not primary:
                     primary.__cause__ = close_err
