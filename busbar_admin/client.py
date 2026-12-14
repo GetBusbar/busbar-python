@@ -510,6 +510,7 @@ class _ClientShutdown:
         self.client_close_attempted = False
         self.client_closed = False
         self.from_exit = False
+        self.exit_args: tuple[Any, Any, Any] | None = None
         self.transports: dict[int, _TransportClose] = {}
         self.primary = getattr(client, "_transport", None)
         self.mounts = getattr(client, "_mounts", None)
@@ -625,6 +626,7 @@ class _ClientShutdown:
         for_exit = exit_args is not None
         if for_exit:
             self.from_exit = True
+            self.exit_args = exit_args
         pending = (
             [(True, close) for close in self._pending_transports(for_exit=True)]
             if for_exit
@@ -642,7 +644,7 @@ class _ClientShutdown:
                 self.client_closed = True
             except Exception as exc:
                 first_error = exc
-        retry_exit_args = exit_args if exit_args is not None else (None, None, None)
+        retry_exit_args = exit_args if exit_args is not None else (self.exit_args or (None, None, None))
         for use_exit, close in pending:
             try:
                 if use_exit:
@@ -654,6 +656,8 @@ class _ClientShutdown:
                     first_error = exc
         if for_exit or self.from_exit:
             self._sync_exit_completion()
+        if self.completed:
+            self.exit_args = None
         if first_error is not None:
             raise first_error
 
@@ -662,6 +666,7 @@ class _ClientShutdown:
         for_exit = exit_args is not None
         if for_exit:
             self.from_exit = True
+            self.exit_args = exit_args
         pending = (
             [(True, close) for close in self._pending_transports(for_exit=True)]
             if for_exit
@@ -683,7 +688,7 @@ class _ClientShutdown:
                 first_error = exc
             except Exception as exc:
                 first_error = exc
-        retry_exit_args = exit_args if exit_args is not None else (None, None, None)
+        retry_exit_args = exit_args if exit_args is not None else (self.exit_args or (None, None, None))
         for use_exit, close in pending:
             try:
                 if use_exit:
@@ -693,6 +698,8 @@ class _ClientShutdown:
             except asyncio.CancelledError as exc:
                 if for_exit or self.from_exit:
                     self._sync_exit_completion()
+                if self.completed:
+                    self.exit_args = None
                 if first_error is None or exit_args is None or isinstance(first_error, Exception):
                     if first_error is not None and exc.__cause__ is None and first_error is not exc:
                         exc.__cause__ = first_error
@@ -703,6 +710,8 @@ class _ClientShutdown:
                     first_error = exc
         if for_exit or self.from_exit:
             self._sync_exit_completion()
+        if self.completed:
+            self.exit_args = None
         if first_error is not None:
             raise first_error
 

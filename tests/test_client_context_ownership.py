@@ -1015,6 +1015,8 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(transport.closes, 1)
 
     def test_retrying_failed_sync_context_exit_calls_custom_transport_exit(self):
+        seen_exc = []
+
         class LeaseTransport(httpx2.BaseTransport):
             def __init__(self):
                 self.entered = 0
@@ -1028,22 +1030,27 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
                 self.entered += 1
                 return self
 
-            def __exit__(self, *args):
+            def __exit__(self, exc_type, exc_val, exc_tb):
+                seen_exc.append((exc_type, exc_val))
                 if self.fail_first:
                     self.fail_first = False
                     raise OSError("temporary exit failure")
                 self.exits += 1
 
+        body_err = ValueError("body failed")
         transport = LeaseTransport()
         client = Client(base_url="https://example.test", httpx_args={"transport": transport})
-        with self.assertRaises(OSError):
+        with self.assertRaises(ValueError):
             with client:
-                pass
+                raise body_err
         self.assertEqual((transport.entered, transport.exits), (1, 0))
         client.close_displaced_clients()
         self.assertEqual((transport.entered, transport.exits), (1, 1))
+        self.assertEqual(seen_exc, [(ValueError, body_err), (ValueError, body_err)])
 
     async def test_retrying_failed_async_context_exit_calls_custom_transport_aexit(self):
+        seen_exc = []
+
         class AsyncLeaseTransport(httpx2.AsyncBaseTransport):
             def __init__(self):
                 self.entered = 0
@@ -1057,17 +1064,20 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
                 self.entered += 1
                 return self
 
-            async def __aexit__(self, *args):
+            async def __aexit__(self, exc_type, exc_val, exc_tb):
+                seen_exc.append((exc_type, exc_val))
                 if self.fail_first:
                     self.fail_first = False
                     raise OSError("temporary async exit failure")
                 self.exits += 1
 
+        body_err = ValueError("body failed")
         transport = AsyncLeaseTransport()
         client = Client(base_url="https://example.test", httpx_args={"transport": transport})
-        with self.assertRaises(OSError):
+        with self.assertRaises(ValueError):
             async with client:
-                pass
+                raise body_err
         self.assertEqual((transport.entered, transport.exits), (1, 0))
         await client.aclose_displaced_clients()
         self.assertEqual((transport.entered, transport.exits), (1, 1))
+        self.assertEqual(seen_exc, [(ValueError, body_err), (ValueError, body_err)])
