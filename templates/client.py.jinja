@@ -116,6 +116,11 @@ def _limit_response(response: httpx2.Response) -> None:
                 buf.extend(chunk)
         except BaseException as exc:
             try:
+                response.close()
+            except Exception as close_err:
+                if exc.__cause__ is None:
+                    exc.__cause__ = close_err
+            try:
                 chunks.close()
             except Exception as close_err:
                 if exc.__cause__ is None:
