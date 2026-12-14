@@ -422,11 +422,22 @@ def _transport_excluded(transport: Any, excluded: tuple[Any, ...]) -> bool:
 
 
 class _TransportClose:
-    def __init__(self, transport, *, skip_close: bool = False):
+    def __init__(self, transport, *, skip_close: bool = False, is_excluded=None):
         self.transport = transport
         self.skip_close = skip_close
+        self.is_excluded = is_excluded
         self.attempted = skip_close
         self.completed = skip_close
+
+    def _check_excluded(self) -> bool:
+        if self.skip_close:
+            return True
+        if self.is_excluded is not None and self.is_excluded(self.transport):
+            self.skip_close = True
+            self.attempted = True
+            self.completed = True
+            return True
+        return False
 
     def handle_request(self, request: httpx2.Request) -> httpx2.Response:
         raise RuntimeError("Cannot send request on a closing httpx client")
@@ -435,25 +446,25 @@ class _TransportClose:
         raise RuntimeError("Cannot send request on a closing httpx client")
 
     def close(self) -> None:
-        if not self.attempted:
+        if not self.attempted and not self._check_excluded():
             self.attempted = True
             self.transport.close()
             self.completed = True
 
     async def aclose(self) -> None:
-        if not self.attempted:
+        if not self.attempted and not self._check_excluded():
             self.attempted = True
             await self.transport.aclose()
             self.completed = True
 
     def __exit__(self, *args) -> None:
-        if not self.attempted:
+        if not self.attempted and not self._check_excluded():
             self.attempted = True
             self.transport.__exit__(*args)
             self.completed = True
 
     async def __aexit__(self, *args) -> None:
-        if not self.attempted:
+        if not self.attempted and not self._check_excluded():
             self.attempted = True
             await self.transport.__aexit__(*args)
             self.completed = True
@@ -535,11 +546,11 @@ class _ClientShutdown:
             if for_exit:
                 self._sync_exit_completion()
 
-    def _apply_exclusions(self, exclude: tuple[Any, ...]) -> None:
-        if not exclude:
-            return
+    def _apply_exclusions(self, exclude: tuple[Any, ...], is_excluded=None) -> None:
         for close in (*self.transports.values(), *self.exit_slots):
-            if _transport_excluded(close.transport, exclude):
+            if is_excluded is not None:
+                close.is_excluded = is_excluded
+            if exclude and _transport_excluded(close.transport, exclude):
                 close.skip_close = True
                 close.attempted = True
                 close.completed = True
@@ -551,8 +562,8 @@ class _ClientShutdown:
                 close.attempted = False
                 yield close
 
-    def close(self, *, exit_args=None, exclude: tuple[Any, ...] = ()) -> None:
-        self._apply_exclusions(exclude)
+    def close(self, *, exit_args=None, exclude: tuple[Any, ...] = (), is_excluded=None) -> None:
+        self._apply_exclusions(exclude, is_excluded=is_excluded)
         for_exit = exit_args is not None
         pending = list(self._pending_transports(for_exit=for_exit))
         first_error = None
@@ -581,8 +592,8 @@ class _ClientShutdown:
         if first_error is not None:
             raise first_error
 
-    async def aclose(self, *, exit_args=None, exclude: tuple[Any, ...] = ()) -> None:
-        self._apply_exclusions(exclude)
+    async def aclose(self, *, exit_args=None, exclude: tuple[Any, ...] = (), is_excluded=None) -> None:
+        self._apply_exclusions(exclude, is_excluded=is_excluded)
         for_exit = exit_args is not None
         pending = list(self._pending_transports(for_exit=for_exit))
         first_error = None
@@ -999,12 +1010,18 @@ class Client:
         self._closing_clients.add(client)
         return True
 
+    def _is_active_sync_transport(self, closing_client: httpx2.Client, transport: Any) -> bool:
+        with self._sync_client_lock:
+            active = self._client
+            if active is None or active is closing_client:
+                return False
+            return _transport_excluded(transport, _underlying_transports(active))
+
     def _close_displaced_client(self, client: httpx2.Client) -> None:
         with self._sync_client_lock:
             shutdown = self._displaced_clients[client]
-            exclude = _underlying_transports(self._client) if self._client is not client else ()
         try:
-            shutdown.close(exclude=exclude)
+            shutdown.close(is_excluded=lambda t: self._is_active_sync_transport(client, t))
         finally:
             with self._sync_client_lock:
                 self._closing_clients.remove(client)
@@ -1131,7 +1148,11 @@ class Client:
             if shutdown is None:
                 client.__exit__(exc_type, exc_val, exc_tb)
             else:
-                shutdown.close(exit_args=(exc_type, exc_val, exc_tb), exclude=exclude)
+                shutdown.close(
+                    exit_args=(exc_type, exc_val, exc_tb),
+                    exclude=exclude,
+                    is_excluded=lambda t: self._is_active_sync_transport(client, t),
+                )
         except BaseException as client_exc:
             primary = client_exc
             raise
@@ -1203,12 +1224,18 @@ class Client:
         if first_error is not None:
             raise first_error
 
+    def _is_active_async_transport(self, closing_client: httpx2.AsyncClient, transport: Any) -> bool:
+        with self._async_client_lock:
+            active = self._async_client
+            if active is None or active is closing_client:
+                return False
+            return _transport_excluded(transport, _underlying_transports(active))
+
     async def _close_displaced_async_client(self, client: httpx2.AsyncClient) -> None:
         with self._async_client_lock:
             shutdown = self._displaced_async_clients[client]
-            exclude = _underlying_transports(self._async_client) if self._async_client is not client else ()
         try:
-            await shutdown.aclose(exclude=exclude)
+            await shutdown.aclose(is_excluded=lambda t: self._is_active_async_transport(client, t))
         finally:
             with self._async_client_lock:
                 self._closing_async_clients.remove(client)
@@ -1349,7 +1376,11 @@ class Client:
             if shutdown is None:
                 await client.__aexit__(exc_type, exc_val, exc_tb)
             else:
-                await shutdown.aclose(exit_args=(exc_type, exc_val, exc_tb), exclude=exclude)
+                await shutdown.aclose(
+                    exit_args=(exc_type, exc_val, exc_tb),
+                    exclude=exclude,
+                    is_excluded=lambda t: self._is_active_async_transport(client, t),
+                )
         except BaseException as client_exc:
             primary = client_exc
             raise
