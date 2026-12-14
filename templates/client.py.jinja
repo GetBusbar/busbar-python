@@ -57,18 +57,26 @@ def _wrap_stream_response_budget(response: httpx2.Response, budget: _ResponseBud
     orig_aiter_bytes = response.aiter_bytes
 
     def bounded_iter_bytes(chunk_size: int | None = None):
+        already_counted = response.extensions.get(_RESPONSE_COUNTED) is budget
+        counted_now = False
         for chunk in orig_iter_bytes(chunk_size=chunk_size):
-            if budget.active and not budget.streaming_final:
+            if not already_counted and budget.active and not budget.streaming_final:
                 _consume_response_bytes(budget, len(chunk))
-                response.extensions[_RESPONSE_COUNTED] = budget
+                counted_now = True
             yield chunk
+        if counted_now:
+            response.extensions[_RESPONSE_COUNTED] = budget
 
     async def bounded_aiter_bytes(chunk_size: int | None = None):
+        already_counted = response.extensions.get(_RESPONSE_COUNTED) is budget
+        counted_now = False
         async for chunk in orig_aiter_bytes(chunk_size=chunk_size):
-            if budget.active and not budget.streaming_final:
+            if not already_counted and budget.active and not budget.streaming_final:
                 _consume_response_bytes(budget, len(chunk))
-                response.extensions[_RESPONSE_COUNTED] = budget
+                counted_now = True
             yield chunk
+        if counted_now:
+            response.extensions[_RESPONSE_COUNTED] = budget
 
     response.iter_bytes = bounded_iter_bytes  # type: ignore[method-assign]
     response.aiter_bytes = bounded_aiter_bytes  # type: ignore[method-assign]
@@ -252,6 +260,8 @@ class _TransportGuard:
             request.headers.pop(self.header_name, None)
         request.headers.pop("Authorization", None)
         request.headers.pop("x-admin-token", None)
+        request.headers.pop("Cookie", None)
+        request.headers.pop("Proxy-Authorization", None)
         # Redirect requests reuse the stream without retaining Request.content.
         # ByteStream is replayable. Other streams cannot be proven empty here.
         if type(request.stream) is not httpx2.ByteStream or any(request.stream):

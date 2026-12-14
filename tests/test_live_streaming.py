@@ -183,11 +183,19 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
         def handle(request):
             if request.url.host == "admin.test":
                 self.assertEqual(request.headers["x-admin-token"], "secret")
+                self.assertEqual(request.headers["cookie"], "session=topsecret")
                 return httpx2.Response(302, headers={"Location": "https://other.test/stream"})
             self.assertNotIn("x-admin-token", request.headers)
+            self.assertNotIn("cookie", request.headers)
             return httpx2.Response(401, json=error_body("unauthorized", "denied"))
 
-        with self.client(handle, follow_redirects=True, auth_header_name="x-admin-token", prefix="") as client:
+        with self.client(
+            handle,
+            follow_redirects=True,
+            auth_header_name="x-admin-token",
+            prefix="",
+            cookies={"session": "topsecret"},
+        ) as client:
             with get_records_stream.stream_sync(client=client) as response:
                 self.assertEqual(response.status_code, 401)
                 self.assertIsInstance(response.parsed, Error)
