@@ -14,9 +14,9 @@ with typed response models such as `InfoView` and `UsageView`.
 
 ## Versioning
 
-The SDK carries its **own** semantic version, independent of the busbar server /
-OpenAPI `info.version` (currently `1.6.0`). This first cut is **`0.1.0`**. A given
-SDK release targets the published `/api/v1/admin` schema. This snapshot targets
+The SDK version is **`0.5.0`**. Its semantic version tracks independently of the
+Engine OpenAPI `info.version`. Each SDK release targets a published
+`/api/v1/admin` schema. This snapshot targets
 Engine 1.6.0 (revision `9e99db22`).
 
 ## Install
@@ -64,7 +64,7 @@ statuses. The response closes when you exit the context. Existing `sync` and
 The committed client is generated from `openapi.json`. To re-derive it:
 
 ```bash
-make install-generator  # installs the pinned generator
+make install-generator  # installs the pinned generation toolchain
 make generate           # verifies the pin before regenerating
 ```
 
@@ -73,8 +73,8 @@ a specific interpreter. `make generate` requires macOS or Linux and a filesystem
 directory exchange (`renamex_np` with `RENAME_SWAP` on macOS or
 `renameat2` with `RENAME_EXCHANGE` on Linux).
 
-CI regenerates on every PR/push and fails if the committed client drifts from
-`openapi.json` (`git diff --exit-code`).
+CI regenerates on every PR/push and checks `git status --porcelain` for
+modified or untracked generated files.
 
 ## License
 
@@ -99,10 +99,13 @@ surrounding header whitespace, before handing them to the
 HTTP transport, preventing malformed credentials from being echoed in transport
 errors. Well-formed credentials retain the same wire format.
 
-Custom authentication headers such as `x-admin-token` are sent only to the
-configured origin, including when redirect following is enabled. Same-origin
-redirects retain the credential. Manually supplied HTTPX clients retain their own
-authentication and redirect configuration.
+The SDK strips `Authorization`, `x-admin-token`, and the configured
+`auth_header_name` on cross-origin redirects with SDK-managed clients.
+Same-origin redirects retain the credential. Manually supplied HTTPX clients
+retain their own authentication and redirect configuration.
+
+Some newer response fields remain optional on decode for compatibility with
+older 1.5.x engines, as covered by `tests/test_wire_compatibility.py`.
 
 After `set_httpx_client()` or `set_async_httpx_client()`, configure the supplied
 HTTPX client directly. The `with_headers`, `with_cookies`, and `with_timeout`

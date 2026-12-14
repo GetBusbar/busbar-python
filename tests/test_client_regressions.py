@@ -61,6 +61,19 @@ class ClientRegressions(unittest.TestCase):
             sync.close()
             asyncio.run(async_client.aclose())
 
+    def test_default_timeout_and_explicit_disable(self):
+        for cls in (Client, AuthenticatedClient):
+            auth = {"token": "token"} if cls is AuthenticatedClient else {}
+            for options, expected in (({}, httpx2.Timeout(30.0)), ({"timeout": None}, httpx2.Timeout(None))):
+                with self.subTest(client=cls, options=options):
+                    client = cls(base_url="https://example.test", **auth, **options)
+                    sync = client.get_httpx_client()
+                    async_client = client.get_async_httpx_client()
+                    self.addCleanup(sync.close)
+                    self.addCleanup(lambda transport=async_client: asyncio.run(transport.aclose()))
+                    self.assertEqual(sync.timeout, expected)
+                    self.assertEqual(async_client.timeout, expected)
+
     def test_timeout_docstrings_describe_transport_timeout_phases(self):
         for documented in (
             Client, AuthenticatedClient, get_api_v1_admin_info.sync,
@@ -107,6 +120,36 @@ class ClientRegressions(unittest.TestCase):
             kwargs = delete_api_v1_admin_hooks_name._get_kwargs(name)
             request = httpx2.Request(kwargs["method"], "https://example.test" + kwargs["url"])
             self.assertEqual(request.url.raw_path, b"/api/v1/admin/hooks/" + b"%2E" * len(name))
+
+    def test_required_path_parameter_cannot_be_empty(self):
+        def handle(request):
+            self.fail("An empty path parameter must be rejected before sending a request")
+
+        client = AuthenticatedClient(
+            base_url="https://example.test",
+            token="token",
+            httpx_args={"transport": httpx2.MockTransport(handle)},
+        )
+        with self.assertRaisesRegex(ValueError, "^path parameter name must not be empty$"):
+            delete_api_v1_admin_hooks_name.sync_detailed("", client=client)
+        with self.assertRaisesRegex(ValueError, "^path parameter name must not be empty$"):
+            asyncio.run(delete_api_v1_admin_hooks_name.asyncio_detailed("", client=client))
+
+    def test_authorization_is_stripped_on_same_host_scheme_change(self):
+        def handle(request):
+            if request.url.scheme == "http":
+                self.assertEqual(request.headers["Authorization"], "Bearer token")
+                return httpx2.Response(302, headers={"Location": "https://example.test/"})
+            self.assertNotIn("Authorization", request.headers)
+            return httpx2.Response(204)
+
+        with Client(
+            base_url="http://example.test",
+            headers={"Authorization": "Bearer token"},
+            follow_redirects=True,
+            httpx_args={"transport": httpx2.MockTransport(handle)},
+        ) as client:
+            self.assertEqual(client.get_httpx_client().get("/").status_code, 204)
 
     def test_invalid_credentials_are_rejected_without_echo(self):
         for token in ("", "secret\nvalue", "secret\x00value", "secret\x7fvalue", "secret-trailing ", "secret token"):

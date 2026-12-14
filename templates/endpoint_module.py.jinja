@@ -61,12 +61,18 @@ def _get_kwargs(
     {% endfor %}
 {% endif %}
 
+{% for parameter in endpoint.path_parameters %}
+    _path_{{ parameter.python_name }} = str({{ parameter.python_name }})
+    if _path_{{ parameter.python_name }} == "":
+        raise ValueError("path parameter {{ parameter.name | in_double_quote_literal }} must not be empty")
+{% endfor %}
+
     _kwargs: dict[str, Any] = {
         "method": "{{ endpoint.method }}",
         {% if endpoint.path_parameters %}
         "url": "{{ endpoint.path | in_double_quote_literal }}".format(
         {%- for parameter in endpoint.path_parameters -%}
-        {{parameter.python_name}}=quote(str({{parameter.python_name}}), safe="").replace(".", "%2E"),
+        {{parameter.python_name}}=quote(_path_{{parameter.python_name}}, safe="").replace(".", "%2E"),
         {%- endfor -%}
         ),
         {% else %}

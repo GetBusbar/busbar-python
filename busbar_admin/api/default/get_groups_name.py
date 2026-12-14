@@ -15,10 +15,14 @@ def _get_kwargs(
     name: str,
 ) -> dict[str, Any]:
 
+    _path_name = str(name)
+    if _path_name == "":
+        raise ValueError("path parameter name must not be empty")
+
     _kwargs: dict[str, Any] = {
         "method": "get",
         "url": "/api/v1/admin/groups/{name}".format(
-            name=quote(str(name), safe="").replace(".", "%2E"),
+            name=quote(_path_name, safe="").replace(".", "%2E"),
         ),
     }
 

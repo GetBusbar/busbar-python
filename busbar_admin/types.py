@@ -27,6 +27,7 @@ def _decode_json(content: bytes) -> Any:
     return json.loads(content, parse_float=_parse_decimal, parse_constant=_reject_nonfinite_json_constant)
 
 
+_UTF8_BOM = b"\xef\xbb\xbf"
 _SSE_NEWLINE = re.compile(rb"[\r\n]")
 
 
@@ -39,7 +40,7 @@ class _SSEFrames:
         self.line_start = 0
         self.after_cr = False
         self.has_field = False
-        self.first_line = True
+        self.bom_prefix: bytes | None = b""
 
     def _append(self, chunk: bytes, start: int, end: int) -> None:
         if len(self.frame) + end - start > self.limit:
@@ -48,7 +49,19 @@ class _SSEFrames:
 
     def feed(self, chunk: bytes) -> Iterator[str]:
         start = 0
-        for match in _SSE_NEWLINE.finditer(chunk):
+        if self.bom_prefix is not None:
+            prefix = self.bom_prefix
+            needed = len(_UTF8_BOM) - len(prefix)
+            candidate = prefix + chunk[:needed]
+            if _UTF8_BOM.startswith(candidate):
+                if len(candidate) < len(_UTF8_BOM):
+                    self.bom_prefix = candidate
+                    return
+                start = needed
+            else:
+                self._append(prefix, 0, len(prefix))
+            self.bom_prefix = None
+        for match in _SSE_NEWLINE.finditer(chunk, start):
             end = match.start()
             newline = chunk[end]
             if self.after_cr and start == end and newline == 10:
@@ -60,11 +73,6 @@ class _SSEFrames:
             start = end + 1
             line_end = len(self.frame)
             line_start = self.line_start
-            if self.first_line:
-                self.first_line = False
-                if self.frame.startswith(b"\xef\xbb\xbf"):
-                    del self.frame[:3]
-                    line_end -= 3
             self._append(b"\n", 0, 1)
             if line_start == line_end:
                 frame = self.frame.decode("utf-8", errors="replace") if self.has_field else None

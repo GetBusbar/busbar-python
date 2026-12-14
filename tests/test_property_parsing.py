@@ -1,8 +1,20 @@
 import unittest
 
-from busbar_admin.models import AuditChainRecordView, BuildInfo, CreateKeyReq, ErrorError, InfoView, UpdateKeyReq, UsageView
+from busbar_admin.models import (
+    AuditChainRecordView,
+    BuildInfo,
+    CreatedKeyView,
+    CreateKeyReq,
+    ErrorError,
+    InfoView,
+    KeyView,
+    RotatedKeyView,
+    UpdateKeyReq,
+    UsageView,
+)
 from busbar_admin.types import UNSET, _decode_json
 from tests.test_wire_compatibility import INFO, USAGE
+from tests.wire_fixtures import key_metadata
 
 
 class PropertyParsing(unittest.TestCase):
@@ -59,6 +71,21 @@ class PropertyParsing(unittest.TestCase):
                 req.additional_properties["bogus"] = []
                 with self.assertRaises(ValueError):
                     req.to_dict()
+
+    def test_response_key_grants_require_string_items(self):
+        base = key_metadata()
+        for model, payload in (
+            (KeyView, base),
+            (CreatedKeyView, {**base, "token": "secret", "group_provisioned": False}),
+            (RotatedKeyView, {**base, "token": "secret"}),
+        ):
+            with self.subTest(model=model):
+                grants = {"allowed_pools": ["*"], "allowed_llm": ["p1"], "allowed_other": None}
+                parsed = model.from_dict({**payload, **grants})
+                self.assertEqual(parsed.additional_properties, grants)
+                self.assertEqual({key: parsed.to_dict()[key] for key in grants}, grants)
+                with self.assertRaises(TypeError):
+                    model.from_dict({**payload, "allowed_llm": [1]})
 
     def test_required_boolean_rejects_string(self):
         payload = {

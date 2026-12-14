@@ -21,10 +21,14 @@ def _get_kwargs(
     if not isinstance(principal, Unset) and principal is not None:
         params["principal"] = principal
 
+    _path_key = str(key)
+    if _path_key == "":
+        raise ValueError("path parameter key must not be empty")
+
     _kwargs: dict[str, Any] = {
         "method": "get",
         "url": "/api/v1/admin/operations/{key}".format(
-            key=quote(str(key), safe="").replace(".", "%2E"),
+            key=quote(_path_key, safe="").replace(".", "%2E"),
         ),
         "params": params,
     }

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 {% set dynamic_grants = model.class_info.name | string in ["CreateKeyReq", "UpdateKeyReq"] %}
+{% set response_grants = model.class_info.name | string in ["KeyView", "CreatedKeyView", "RotatedKeyView"] %}
 {% if dynamic_grants %}
 import re
 {% endif %}
@@ -37,7 +38,8 @@ if TYPE_CHECKING:
 
 {% set class_name = model.class_info.name %}
 {% set module_name = model.class_info.module_name %}
-{# Required response fields absent from the 1.5.3 schema at 7449329. #}
+{# Keep these response fields optional on decode for older 1.5.x engines.
+   See tests/test_wire_compatibility.py. #}
 {% set legacy_omittable = {
     "UsageView": ["rate_card_version"],
     "AuditEntry": ["scheme"],
@@ -292,6 +294,11 @@ return field_dict
     {% elif prop_template and prop_template.construct %}
         additional_properties = {}
         for prop_name, prop_dict in d.items():
+            {% if response_grants %}
+            if prop_name.startswith("allowed_") and isinstance(prop_dict, list):
+                if not all(isinstance(item, str) for item in prop_dict):
+                    raise TypeError("Key grants must be lists of strings or None")
+            {% endif %}
             {{ numeric_types(prop_template.construct(model.additional_properties, "prop_dict")) | indent(12) }}
             additional_properties[prop_name] = {{ model.additional_properties.python_name }}
 

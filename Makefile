@@ -44,7 +44,7 @@ check-generator:
 
 # Pin the generator (used by CI + `make generate`).
 install-generator:
-	$(PYTHON) -m pip install "openapi-python-client==$(GENERATOR_VERSION)"
+	$(PYTHON) -m pip install -r requirements-dev.txt
 
 # Editable install + import smoke test.
 verify:

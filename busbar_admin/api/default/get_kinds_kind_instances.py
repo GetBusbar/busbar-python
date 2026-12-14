@@ -24,10 +24,14 @@ def _get_kwargs(
     if not isinstance(limit, Unset) and limit is not None:
         params["limit"] = limit
 
+    _path_kind = str(kind)
+    if _path_kind == "":
+        raise ValueError("path parameter kind must not be empty")
+
     _kwargs: dict[str, Any] = {
         "method": "get",
         "url": "/api/v1/admin/kinds/{kind}/instances".format(
-            kind=quote(str(kind), safe="").replace(".", "%2E"),
+            kind=quote(_path_kind, safe="").replace(".", "%2E"),
         ),
         "params": params,
     }

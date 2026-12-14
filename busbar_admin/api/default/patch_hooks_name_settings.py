@@ -27,10 +27,14 @@ def _get_kwargs(
     if not isinstance(idempotency_key, Unset):
         headers["Idempotency-Key"] = idempotency_key
 
+    _path_name = str(name)
+    if _path_name == "":
+        raise ValueError("path parameter name must not be empty")
+
     _kwargs: dict[str, Any] = {
         "method": "patch",
         "url": "/api/v1/admin/hooks/{name}/settings".format(
-            name=quote(str(name), safe="").replace(".", "%2E"),
+            name=quote(_path_name, safe="").replace(".", "%2E"),
         ),
     }
 

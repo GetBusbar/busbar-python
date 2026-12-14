@@ -25,10 +25,14 @@ def _get_kwargs(
     if not isinstance(idempotency_key, Unset):
         headers["Idempotency-Key"] = idempotency_key
 
+    _path_section = str(section)
+    if _path_section == "":
+        raise ValueError("path parameter section must not be empty")
+
     _kwargs: dict[str, Any] = {
         "method": "delete",
         "url": "/api/v1/admin/overlay/{section}".format(
-            section=quote(str(section), safe="").replace(".", "%2E"),
+            section=quote(_path_section, safe="").replace(".", "%2E"),
         ),
     }
 

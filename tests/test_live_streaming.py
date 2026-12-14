@@ -6,6 +6,7 @@ import httpx2
 from busbar_admin import AuthenticatedClient
 from busbar_admin.api.default import get_audit_stream, get_metrics, get_metrics_hooks, get_records_stream
 from busbar_admin.models import Error, MetricsDocument
+from busbar_admin.types import _iter_sse
 from tests.wire_fixtures import error_body
 
 FRAME = b"event: audit\ndata: {\"id\":1}\nid: 1\nretry: 500\n\n"
@@ -71,6 +72,7 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                 stream = LiveAsyncStream()
 
                 async def handle(request):
+                    self.assertEqual(request.headers.get("accept"), "text/event-stream")
                     return httpx2.Response(200, stream=stream)
 
                 async def consume():
@@ -85,6 +87,43 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                         self.assertTrue(stream.closed)
 
                 await asyncio.wait_for(consume(), timeout=2)
+
+    def test_line_endings_and_comments_inside_an_event(self):
+        frame = b"event: audit\n: comment\ndata: 1\n\n"
+        crlf = frame.replace(b"\n", b"\r\n")
+        for chunks in ((crlf,), (frame.replace(b"\n", b"\r"),), tuple(bytes([b]) for b in crlf)):
+            with self.subTest(chunks=chunks):
+                self.assertEqual(list(_iter_sse(iter(chunks), len(frame))), [frame.decode()])
+
+    def test_leading_bom_does_not_count_against_the_frame_limit(self):
+        bom = b"\xef\xbb\xbf"
+        for chunks in (
+            (bom + FRAME,),
+            (bom[:1], bom[1:] + FRAME),
+            (bom[:2], bom[2:] + FRAME),
+            (bom[:1], b"", bom[1:2], bom[2:], FRAME),
+        ):
+            with self.subTest(chunks=chunks):
+                self.assertEqual(list(_iter_sse(iter(chunks), len(FRAME))), [FRAME.decode()])
+                with self.assertRaisesRegex(ValueError, "SSE frame exceeds"):
+                    list(_iter_sse(iter(chunks), len(FRAME) - 1))
+
+    def test_split_bom_prefix_followed_by_other_bytes_is_preserved(self):
+        frame = b"\xef\xbbx\ndata: 1\n\n"
+        chunks = (frame[:1], frame[1:2], frame[2:])
+        self.assertEqual(list(_iter_sse(iter(chunks), len(frame))), [frame.decode(errors="replace")])
+
+    async def test_async_frame_limit_closes_the_response(self):
+        stream = LiveAsyncStream()
+
+        async def handle(request):
+            return httpx2.Response(200, stream=stream)
+
+        async with self.client(handle, max_response_bytes=len(FRAME) - 1) as client:
+            with self.assertRaisesRegex(ValueError, "SSE frame exceeds"):
+                async with get_audit_stream.stream_asyncio(client=client) as events:
+                    await asyncio.wait_for(anext(events), timeout=2)
+            self.assertTrue(stream.closed)
 
     def test_frame_limit_closes_the_response(self):
         stream = LiveSyncStream()

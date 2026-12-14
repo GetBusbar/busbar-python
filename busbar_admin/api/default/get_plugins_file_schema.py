@@ -29,10 +29,14 @@ def _get_kwargs(
     if not isinstance(expected_archive_sha256, Unset) and expected_archive_sha256 is not None:
         params["expected_archive_sha256"] = expected_archive_sha256
 
+    _path_file = str(file)
+    if _path_file == "":
+        raise ValueError("path parameter file must not be empty")
+
     _kwargs: dict[str, Any] = {
         "method": "get",
         "url": "/api/v1/admin/plugins/{file}/schema".format(
-            file=quote(str(file), safe="").replace(".", "%2E"),
+            file=quote(_path_file, safe="").replace(".", "%2E"),
         ),
         "params": params,
     }

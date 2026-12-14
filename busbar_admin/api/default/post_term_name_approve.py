@@ -23,11 +23,18 @@ def _get_kwargs(
     if not isinstance(idempotency_key, Unset):
         headers["Idempotency-Key"] = idempotency_key
 
+    _path_term = str(term)
+    if _path_term == "":
+        raise ValueError("path parameter term must not be empty")
+    _path_name = str(name)
+    if _path_name == "":
+        raise ValueError("path parameter name must not be empty")
+
     _kwargs: dict[str, Any] = {
         "method": "post",
         "url": "/api/v1/admin/{term}/{name}/approve".format(
-            term=quote(str(term), safe="").replace(".", "%2E"),
-            name=quote(str(name), safe="").replace(".", "%2E"),
+            term=quote(_path_term, safe="").replace(".", "%2E"),
+            name=quote(_path_name, safe="").replace(".", "%2E"),
         ),
     }
 

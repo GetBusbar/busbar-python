@@ -39,7 +39,7 @@ from busbar_admin.api.default import (  # noqa: E402
     get_usage,
     patch_keys_id,
 )
-from busbar_admin.models import UpdateKeyReq  # noqa: E402
+from busbar_admin.models import Error, UpdateKeyReq  # noqa: E402
 
 SCHEMA = json.loads((ROOT / "openapi.json").read_text(encoding="utf-8"))
 COMPONENTS = SCHEMA["components"]["schemas"]
@@ -101,7 +101,10 @@ def body(name: str, rows: int = 1) -> bytes:
     return json.dumps(sample(COMPONENTS[name], rows, [0]), separators=(",", ":")).encode()
 
 
-ERROR = b'{"error":{"code":"invalid_request","message":"limit must be a positive integer"}}'
+ERROR = (
+    b'{"code":"BUSBAR-0001","error":{"code":"invalid_request","message":"limit must be a positive integer",'
+    b'"reason":null,"request_id":"request-1","retryable":false,"details":{}}}'
+)
 
 
 # A real transport hands the body over as a stream in socket-read sized pieces (httpcore reads
@@ -169,6 +172,8 @@ def cases() -> Iterator[dict[str, tuple[Callable[[], Any], int]]]:
         usage = stack.enter_context(client_for(body("UsageView", 200)))
         audit = stack.enter_context(client_for(body("AuditPageView", 200)))
         error = stack.enter_context(client_for(ERROR, 400))
+        response = get_keys.sync_detailed(client=error, limit="x")
+        assert isinstance(response.parsed, Error)
         update = UpdateKeyReq.from_dict(json.loads(body("UpdateKeyReq")))
         async_info = async_client_for(info_payload)
         loop = asyncio.new_event_loop()

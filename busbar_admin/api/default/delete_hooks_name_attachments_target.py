@@ -21,11 +21,18 @@ def _get_kwargs(
     if not isinstance(idempotency_key, Unset):
         headers["Idempotency-Key"] = idempotency_key
 
+    _path_name = str(name)
+    if _path_name == "":
+        raise ValueError("path parameter name must not be empty")
+    _path_target = str(target)
+    if _path_target == "":
+        raise ValueError("path parameter target must not be empty")
+
     _kwargs: dict[str, Any] = {
         "method": "delete",
         "url": "/api/v1/admin/hooks/{name}/attachments/{target}".format(
-            name=quote(str(name), safe="").replace(".", "%2E"),
-            target=quote(str(target), safe="").replace(".", "%2E"),
+            name=quote(_path_name, safe="").replace(".", "%2E"),
+            target=quote(_path_target, safe="").replace(".", "%2E"),
         ),
     }
 

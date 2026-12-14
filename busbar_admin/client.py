@@ -193,6 +193,7 @@ class _TransportGuard:
             return
         if self.header_name is not None:
             request.headers.pop(self.header_name, None)
+        request.headers.pop("Authorization", None)
         request.headers.pop("x-admin-token", None)
         # Redirect requests reuse the stream without retaining Request.content.
         # ByteStream is replayable. Other streams cannot be proven empty here.
@@ -282,9 +283,13 @@ def _wrap_transports(client, wrapper_type, *, managed=False, header_name=None):
         client._mounts = {pattern: wrap(transport) for pattern, transport in client._mounts.items()}
 
 
+def _configured_transports(args):
+    return (args.get("transport"), *(args.get("mounts") or {}).values())
+
+
 def _detach_shared_transports(client, args, empty_transport):
-    # A client that lost publication owns only the transports HTTPX2 constructed for it.
-    shared = (args.get("transport"), *(args.get("mounts") or {}).values())
+    # An unpublished client owns only the transports HTTPX2 constructed for it.
+    shared = _configured_transports(args)
     if any(client._transport.transport is transport for transport in shared):
         client._transport = empty_transport()
     client._mounts = {
@@ -454,8 +459,8 @@ class Client:
 
         ``headers``: A dictionary of headers to be sent with every request
 
-        ``timeout``: Connect, read, write, and pool timeout settings. An exceeded limit raises
-        httpx2.TimeoutException.
+        ``timeout``: Connect, read, write, and pool timeout settings (30 seconds each by default).
+        Pass None to disable timeouts. An exceeded limit raises httpx2.TimeoutException.
 
         ``verify_ssl``: Whether or not to verify the SSL certificate of the API server. This should be True in production,
         but can be set to False for testing purposes.
@@ -479,7 +484,7 @@ class Client:
     _base_url: str = field(alias="base_url", repr=False)
     _cookies: dict[str, str] = field(factory=dict, kw_only=True, alias="cookies", repr=False, converter=dict)
     _headers: dict[str, str] = field(factory=dict, kw_only=True, alias="headers", repr=False, converter=dict)
-    _timeout: httpx2.Timeout | None = field(default=None, kw_only=True, alias="timeout")
+    _timeout: httpx2.Timeout | None = field(factory=lambda: httpx2.Timeout(30.0), kw_only=True, alias="timeout")
     _verify_ssl: str | bool | ssl.SSLContext = field(default=True, kw_only=True, alias="verify_ssl")
     _follow_redirects: bool = field(default=False, kw_only=True, alias="follow_redirects")
     _httpx_args: dict[str, Any] = field(factory=dict, kw_only=True, alias="httpx_args", repr=False, converter=dict)
@@ -496,6 +501,8 @@ class Client:
     _active_sync_requests: dict[httpx2.Client, int] = field(factory=dict, init=False, repr=False, eq=False)
     _active_async_requests: dict[httpx2.AsyncClient, int] = field(factory=dict, init=False, repr=False, eq=False)
     _has_manual_client: bool = field(default=False, init=False, repr=False)
+    _retired_transports: dict[int, Any] = field(factory=dict, init=False, repr=False, eq=False)
+    _retired_transports_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _sync_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _async_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _context_client: httpx2.Client | None = field(default=None, init=False, repr=False, eq=False)
@@ -601,6 +608,17 @@ class Client:
     def _sdk_auth_header(self) -> str | None:
         return None
 
+    def _retire_transports(self, client: httpx2.Client | httpx2.AsyncClient) -> None:
+        # Read the transports installed on the failed client, since httpx_args may have changed.
+        with self._retired_transports_lock:
+            for wrapper in (client._transport, *client._mounts.values()):
+                if wrapper is not None:
+                    transport = wrapper.transport
+                    self._retired_transports[id(transport)] = transport
+
+    def _uses_retired_transport(self, args: dict[str, Any]) -> bool:
+        return any(id(transport) in self._retired_transports for transport in _configured_transports(args))
+
     def _ensure_copyable(self) -> None:
         if self._has_manual_client:
             raise ValueError("Cannot copy a manually supplied HTTPX client; configure that client directly")
@@ -688,6 +706,9 @@ class Client:
         args = dict(self._httpx_args)
         if args.get("mounts") is not None:
             args["mounts"] = dict(args["mounts"])
+        with self._retired_transports_lock:
+            if self._uses_retired_transport(args):
+                raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         candidate = httpx2.Client(
             base_url=self._base_url,
             cookies=self._cookies,
@@ -698,14 +719,16 @@ class Client:
             **args,
         )
         _wrap_transports(candidate, _SyncTransport, managed=True, header_name=self._sdk_auth_header())
-        with self._sync_client_lock:
+        with self._sync_client_lock, self._retired_transports_lock:
             published = self._client
-            if published is None:
+            if published is None and not self._uses_retired_transport(args):
                 self._client = candidate
                 self._owns_client = True
                 return candidate
         _detach_shared_transports(candidate, args, httpx2.BaseTransport)
         candidate.close()
+        if published is None:
+            raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         return published
 
     def __enter__(self: _ClientT) -> _ClientT:
@@ -724,6 +747,8 @@ class Client:
         except BaseException as entry_exc:
             with self._sync_client_lock:
                 self._context_client = None
+                if owned:
+                    self._retire_transports(client)
                 if owned and client is self._client:
                     self._client = None
                     self._owns_client = False
@@ -835,6 +860,9 @@ class Client:
         args = dict(self._httpx_args)
         if args.get("mounts") is not None:
             args["mounts"] = dict(args["mounts"])
+        with self._retired_transports_lock:
+            if self._uses_retired_transport(args):
+                raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         candidate = httpx2.AsyncClient(
             base_url=self._base_url,
             cookies=self._cookies,
@@ -845,14 +873,16 @@ class Client:
             **args,
         )
         _wrap_transports(candidate, _AsyncTransport, managed=True, header_name=self._sdk_auth_header())
-        with self._async_client_lock:
+        with self._async_client_lock, self._retired_transports_lock:
             published = self._async_client
-            if published is None:
+            if published is None and not self._uses_retired_transport(args):
                 self._async_client = candidate
                 self._owns_async_client = True
                 return candidate
         _detach_shared_transports(candidate, args, httpx2.AsyncBaseTransport)
         self._close_async_duplicate(candidate)
+        if published is None:
+            raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         return published
 
     def _close_async_duplicate(self, client: httpx2.AsyncClient) -> None:
@@ -903,6 +933,8 @@ class Client:
         except BaseException as entry_exc:
             with self._async_client_lock:
                 self._async_context_client = None
+                if owned:
+                    self._retire_transports(client)
                 if owned and client is self._async_client:
                     self._async_client = None
                     self._owns_async_client = False
@@ -965,8 +997,8 @@ class AuthenticatedClient:
 
         ``headers``: A dictionary of headers to be sent with every request
 
-        ``timeout``: Connect, read, write, and pool timeout settings. An exceeded limit raises
-        httpx2.TimeoutException.
+        ``timeout``: Connect, read, write, and pool timeout settings (30 seconds each by default).
+        Pass None to disable timeouts. An exceeded limit raises httpx2.TimeoutException.
 
         ``verify_ssl``: Whether or not to verify the SSL certificate of the API server. This should be True in production,
         but can be set to False for testing purposes.
@@ -993,7 +1025,7 @@ class AuthenticatedClient:
     _base_url: str = field(alias="base_url", repr=False)
     _cookies: dict[str, str] = field(factory=dict, kw_only=True, alias="cookies", repr=False, converter=dict)
     _headers: dict[str, str] = field(factory=dict, kw_only=True, alias="headers", repr=False, converter=dict)
-    _timeout: httpx2.Timeout | None = field(default=None, kw_only=True, alias="timeout")
+    _timeout: httpx2.Timeout | None = field(factory=lambda: httpx2.Timeout(30.0), kw_only=True, alias="timeout")
     _verify_ssl: str | bool | ssl.SSLContext = field(default=True, kw_only=True, alias="verify_ssl")
     _follow_redirects: bool = field(default=False, kw_only=True, alias="follow_redirects")
     _httpx_args: dict[str, Any] = field(factory=dict, kw_only=True, alias="httpx_args", repr=False, converter=dict)
@@ -1010,6 +1042,8 @@ class AuthenticatedClient:
     _active_sync_requests: dict[httpx2.Client, int] = field(factory=dict, init=False, repr=False, eq=False)
     _active_async_requests: dict[httpx2.AsyncClient, int] = field(factory=dict, init=False, repr=False, eq=False)
     _has_manual_client: bool = field(default=False, init=False, repr=False)
+    _retired_transports: dict[int, Any] = field(factory=dict, init=False, repr=False, eq=False)
+    _retired_transports_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _sync_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _async_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _context_client: httpx2.Client | None = field(default=None, init=False, repr=False, eq=False)
@@ -1132,6 +1166,17 @@ class AuthenticatedClient:
     def _sdk_auth_header(self) -> str | None:
         return self.auth_header_name
 
+    def _retire_transports(self, client: httpx2.Client | httpx2.AsyncClient) -> None:
+        # Read the transports installed on the failed client, since httpx_args may have changed.
+        with self._retired_transports_lock:
+            for wrapper in (client._transport, *client._mounts.values()):
+                if wrapper is not None:
+                    transport = wrapper.transport
+                    self._retired_transports[id(transport)] = transport
+
+    def _uses_retired_transport(self, args: dict[str, Any]) -> bool:
+        return any(id(transport) in self._retired_transports for transport in _configured_transports(args))
+
     def _ensure_copyable(self) -> None:
         if self._has_manual_client:
             raise ValueError("Cannot copy a manually supplied HTTPX client; configure that client directly")
@@ -1219,6 +1264,9 @@ class AuthenticatedClient:
         args = dict(self._httpx_args)
         if args.get("mounts") is not None:
             args["mounts"] = dict(args["mounts"])
+        with self._retired_transports_lock:
+            if self._uses_retired_transport(args):
+                raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         candidate = httpx2.Client(
             base_url=self._base_url,
             cookies=self._cookies,
@@ -1229,14 +1277,16 @@ class AuthenticatedClient:
             **args,
         )
         _wrap_transports(candidate, _SyncTransport, managed=True, header_name=self._sdk_auth_header())
-        with self._sync_client_lock:
+        with self._sync_client_lock, self._retired_transports_lock:
             published = self._client
-            if published is None:
+            if published is None and not self._uses_retired_transport(args):
                 self._client = candidate
                 self._owns_client = True
                 return candidate
         _detach_shared_transports(candidate, args, httpx2.BaseTransport)
         candidate.close()
+        if published is None:
+            raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         return published
 
     def __enter__(self: _ClientT) -> _ClientT:
@@ -1255,6 +1305,8 @@ class AuthenticatedClient:
         except BaseException as entry_exc:
             with self._sync_client_lock:
                 self._context_client = None
+                if owned:
+                    self._retire_transports(client)
                 if owned and client is self._client:
                     self._client = None
                     self._owns_client = False
@@ -1366,6 +1418,9 @@ class AuthenticatedClient:
         args = dict(self._httpx_args)
         if args.get("mounts") is not None:
             args["mounts"] = dict(args["mounts"])
+        with self._retired_transports_lock:
+            if self._uses_retired_transport(args):
+                raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         candidate = httpx2.AsyncClient(
             base_url=self._base_url,
             cookies=self._cookies,
@@ -1376,14 +1431,16 @@ class AuthenticatedClient:
             **args,
         )
         _wrap_transports(candidate, _AsyncTransport, managed=True, header_name=self._sdk_auth_header())
-        with self._async_client_lock:
+        with self._async_client_lock, self._retired_transports_lock:
             published = self._async_client
-            if published is None:
+            if published is None and not self._uses_retired_transport(args):
                 self._async_client = candidate
                 self._owns_async_client = True
                 return candidate
         _detach_shared_transports(candidate, args, httpx2.AsyncBaseTransport)
         self._close_async_duplicate(candidate)
+        if published is None:
+            raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         return published
 
     def _close_async_duplicate(self, client: httpx2.AsyncClient) -> None:
@@ -1434,6 +1491,8 @@ class AuthenticatedClient:
         except BaseException as entry_exc:
             with self._async_client_lock:
                 self._async_context_client = None
+                if owned:
+                    self._retire_transports(client)
                 if owned and client is self._async_client:
                     self._async_client = None
                     self._owns_async_client = False

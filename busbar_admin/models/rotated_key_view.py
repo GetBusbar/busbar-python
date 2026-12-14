@@ -489,6 +489,10 @@ class RotatedKeyView:
 
         additional_properties = {}
         for prop_name, prop_dict in d.items():
+            if prop_name.startswith("allowed_") and isinstance(prop_dict, list):
+                if not all(isinstance(item, str) for item in prop_dict):
+                    raise TypeError("Key grants must be lists of strings or None")
+
             additional_property = _parse_additional_property(prop_dict)
 
             additional_properties[prop_name] = additional_property
