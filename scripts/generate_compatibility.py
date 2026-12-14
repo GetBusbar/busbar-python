@@ -50,8 +50,8 @@ LEGACY_ENDPOINTS = {
 def main(package: Path, spec: Path) -> None:
     schema = json.loads(spec.read_text(encoding="utf-8"))
     error_code = schema["components"]["schemas"]["Error"]["properties"]["error"]["properties"]["code"]
-    if error_code.get("x-busbar-extensible-enum") is not True:
-        raise RuntimeError("Review the ErrorErrorCode extensible-enum template against the current schema")
+    if error_code.get("type") != "string" or error_code.get("x-busbar-extensible-enum") is not True:
+        raise RuntimeError("Review Error.error.code parsing against the current schema")
     target_dir = package / "api/default"
     names = (
         "_build_response",
@@ -63,7 +63,9 @@ def main(package: Path, spec: Path) -> None:
         "sync_detailed",
     )
     for legacy, (path, method) in LEGACY_ENDPOINTS.items():
-        operation = schema["paths"][path][method]
+        operation = schema["paths"].get(path, {}).get(method)
+        if operation is None:
+            continue
         target = PythonIdentifier(operation["operationId"], prefix="field_")
         if not (target_dir / f"{target}.py").is_file():
             raise RuntimeError(f"Missing generated compatibility target: {target}")

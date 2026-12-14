@@ -12,7 +12,7 @@ from ...types import UNSET, Response, Unset, _decode_json
 
 def _get_kwargs(
     *,
-    limit: str | Unset = UNSET,
+    limit: int | Unset = 100,
     cursor: str | Unset = UNSET,
 ) -> dict[str, Any]:
 
@@ -106,14 +106,14 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient,
-    limit: str | Unset = UNSET,
+    limit: int | Unset = 100,
     cursor: str | Unset = UNSET,
 ) -> Response[ConfigVersionPageView | Error]:
     """Config version history (newest first; id/ts/principal/summary). Page: ?limit=, ?cursor=; returns
     {items, next_cursor}
 
     Args:
-        limit (str | Unset):
+        limit (int | Unset):  Default: 100.
         cursor (str | Unset):
 
     Raises:
@@ -137,14 +137,14 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient,
-    limit: str | Unset = UNSET,
+    limit: int | Unset = 100,
     cursor: str | Unset = UNSET,
 ) -> ConfigVersionPageView | Error | None:
     """Config version history (newest first; id/ts/principal/summary). Page: ?limit=, ?cursor=; returns
     {items, next_cursor}
 
     Args:
-        limit (str | Unset):
+        limit (int | Unset):  Default: 100.
         cursor (str | Unset):
 
     Raises:
@@ -165,14 +165,14 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
-    limit: str | Unset = UNSET,
+    limit: int | Unset = 100,
     cursor: str | Unset = UNSET,
 ) -> Response[ConfigVersionPageView | Error]:
     """Config version history (newest first; id/ts/principal/summary). Page: ?limit=, ?cursor=; returns
     {items, next_cursor}
 
     Args:
-        limit (str | Unset):
+        limit (int | Unset):  Default: 100.
         cursor (str | Unset):
 
     Raises:
@@ -196,14 +196,14 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient,
-    limit: str | Unset = UNSET,
+    limit: int | Unset = 100,
     cursor: str | Unset = UNSET,
 ) -> ConfigVersionPageView | Error | None:
     """Config version history (newest first; id/ts/principal/summary). Page: ?limit=, ?cursor=; returns
     {items, next_cursor}
 
     Args:
-        limit (str | Unset):
+        limit (int | Unset):  Default: 100.
         cursor (str | Unset):
 
     Raises:

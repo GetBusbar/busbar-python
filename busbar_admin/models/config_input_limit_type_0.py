@@ -15,27 +15,27 @@ T = TypeVar("T", bound="ConfigInputLimitType0")
 class ConfigInputLimitType0:
     """
     Attributes:
-        requests (int):
         per (ConfigInputLimitType0Per):
+        requests (int):
         pool (str | Unset):
     """
 
-    requests: int
-
     per: ConfigInputLimitType0Per
+
+    requests: int
 
     pool: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
-        requests = self.requests
-
         per = self.per.value
+
+        requests = self.requests
 
         pool = self.pool
 
         field_dict: dict[str, Any] = {
-            "requests": requests,
             "per": per,
+            "requests": requests,
         }
         if not isinstance(pool, Unset):
             field_dict["pool"] = pool
@@ -47,11 +47,15 @@ class ConfigInputLimitType0:
         if not isinstance(src_dict, Mapping):
             raise TypeError("ConfigInputLimitType0.from_dict requires a mapping")
         d = dict(src_dict)
-        requests = d.pop("requests")
-
         per = ConfigInputLimitType0Per(d.pop("per"))
 
+        requests = d.pop("requests")
+        if not isinstance(requests, int) or isinstance(requests, bool):
+            raise TypeError("Expected an integer for requests")
+
         pool = d.pop("pool", UNSET)
+        if not isinstance(pool, Unset) and (not isinstance(pool, str)):
+            raise TypeError("Expected a string for pool")
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputLimitType0")
@@ -60,14 +64,14 @@ class ConfigInputLimitType0:
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             config_input_limit_type_0 = cls(
-                requests,
                 per,
+                requests,
                 pool,
             )
         else:
             config_input_limit_type_0 = cls(
-                requests=requests,
                 per=per,
+                requests=requests,
                 pool=pool,
             )
 

@@ -1,0 +1,78 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any, TypeVar
+
+from attrs import define as _attrs_define
+
+from ..models.config_input_limit_type_59_per import ConfigInputLimitType59Per
+from ..types import UNSET, Unset
+
+T = TypeVar("T", bound="ConfigInputLimitType59")
+
+
+@_attrs_define(repr=False)
+class ConfigInputLimitType59:
+    """
+    Attributes:
+        image_tokens_in (int):
+        per (ConfigInputLimitType59Per):
+        pool (str | Unset):
+    """
+
+    image_tokens_in: int
+
+    per: ConfigInputLimitType59Per
+
+    pool: str | Unset = UNSET
+
+    def to_dict(self) -> dict[str, Any]:
+        image_tokens_in = self.image_tokens_in
+
+        per = self.per.value
+
+        pool = self.pool
+
+        field_dict: dict[str, Any] = {
+            "image_tokens_in": image_tokens_in,
+            "per": per,
+        }
+        if not isinstance(pool, Unset):
+            field_dict["pool"] = pool
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("ConfigInputLimitType59.from_dict requires a mapping")
+        d = dict(src_dict)
+        image_tokens_in = d.pop("image_tokens_in")
+        if not isinstance(image_tokens_in, int) or isinstance(image_tokens_in, bool):
+            raise TypeError("Expected an integer for image_tokens_in")
+
+        per = ConfigInputLimitType59Per(d.pop("per"))
+
+        pool = d.pop("pool", UNSET)
+        if not isinstance(pool, Unset) and (not isinstance(pool, str)):
+            raise TypeError("Expected a string for pool")
+
+        if d:
+            raise ValueError("Unexpected fields for ConfigInputLimitType59")
+        if cls is ConfigInputLimitType59:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_input_limit_type_59 = cls(
+                image_tokens_in,
+                per,
+                pool,
+            )
+        else:
+            config_input_limit_type_59 = cls(
+                image_tokens_in=image_tokens_in,
+                per=per,
+                pool=pool,
+            )
+
+        return config_input_limit_type_59

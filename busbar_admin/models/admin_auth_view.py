@@ -13,17 +13,20 @@ T = TypeVar("T", bound="AdminAuthView")
 class AdminAuthView:
     """The admin-plane auth read (`GET /api/v1/admin/admin-auth`): which modules guard the ADMIN surface
     (distinct from the ingress `auth` chain). `modules` is the live `admin_auth` chain (the SAME
-    resource `PUT /api/v1/admin/admin-auth` writes), so a read-after-write is coherent. An empty chain is
-    the open (anonymous, full-authority) dev posture, `configured: false`. Never a secret.
+    resource `PUT /api/v1/admin/admin-auth` writes), so a read-after-write is coherent. An empty chain
+    admits no one (`configured: false`); boot refuses `admin_auth: []`. Never a secret.
 
         Attributes:
-            configured (bool): Whether an admin credential chain is configured. `false` = the empty chain = open dev
-                posture.
-            modules (list[str]): The active admin-plane guard module names, the `admin_auth` chain verbatim (e.g.
-                `["admin-tokens"]`), reported in order. Empty when the admin plane is open.
+            configured (bool): Whether an admin credential chain is configured. `false`: the empty chain (admits no one).
+            default (bool): Whether the chain is the default one (`auth.admin_auth` absent): the operator credential
+                when one is admitted, then `keys`.
+            modules (list[str]): The active admin-plane guard module names, the `admin_auth` chain verbatim, reported in
+                order. Empty only for the empty chain, which admits no one.
     """
 
     configured: bool
+
+    default: bool
 
     modules: list[str]
 
@@ -32,10 +35,13 @@ class AdminAuthView:
     def to_dict(self) -> dict[str, Any]:
         configured = self.configured
 
+        default = self.default
+
         modules = self.modules
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["configured"] = configured
+        field_dict["default"] = default
         field_dict["modules"] = modules
 
         return field_dict
@@ -46,8 +52,19 @@ class AdminAuthView:
             raise TypeError("AdminAuthView.from_dict requires a mapping")
         d = dict(src_dict)
         configured = d.pop("configured")
+        if not isinstance(configured, bool):
+            raise TypeError("Expected a boolean for configured")
 
-        modules = cast("list[str]", d.pop("modules"))
+        default = d.pop("default")
+        if not isinstance(default, bool):
+            raise TypeError("Expected a boolean for default")
+
+        _modules = d.pop("modules")
+        if not isinstance(_modules, list):
+            raise TypeError("Expected a list for modules")
+        if not all(isinstance(item, str) for item in _modules):
+            raise TypeError("Invalid list element for modules")
+        modules = cast("list[str]", _modules)
 
         if cls is AdminAuthView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -55,11 +72,13 @@ class AdminAuthView:
             # so it keeps the keyword call.
             admin_auth_view = cls(
                 configured,
+                default,
                 modules,
             )
         else:
             admin_auth_view = cls(
                 configured=configured,
+                default=default,
                 modules=modules,
             )
 

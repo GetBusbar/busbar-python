@@ -7,18 +7,17 @@ A typed Python client for the **Busbar Admin API** (`/api/v1/admin`).
 The client is generated from the typed OpenAPI 3.1 schema in
 [`openapi.json`](./openapi.json) with
 [`openapi-python-client`](https://github.com/openapi-generators/openapi-python-client),
-so every response is a real dataclass (`InfoView`, `TopologyInfo`, ...) — not
-`Any`/`dict`.
+with typed response models such as `InfoView` and `UsageView`.
 
 > **PyPI package name:** `busbar-admin`.
 > (`busbar` is already taken on PyPI, so the admin SDK ships as `busbar-admin`.)
 
 ## Versioning
 
-The SDK carries its **own** semantic version, independent of the busbar server /
-OpenAPI `info.version` (currently `1.6.0`). This first cut is **`0.1.0`**. A given
-SDK release targets the frozen, additive-only `/api/v1/admin` surface and will
-keep working across server versions on that surface.
+The SDK version is **`0.5.0`**. Its semantic version tracks independently of the
+Engine OpenAPI `info.version`. Each SDK release targets a published
+`/api/v1/admin` schema. This snapshot targets
+Engine 1.6.0 (revision `9e99db22`).
 
 ## Install
 
@@ -28,9 +27,8 @@ pip install busbar-admin
 
 ## Usage
 
-The admin API authenticates with an `x-admin-token` header. Construct an
-`AuthenticatedClient` that sends the token under that header name (no `Bearer`
-prefix):
+Authenticate to the admin API with an `Authorization: Bearer` header.
+`AuthenticatedClient` sends this header when you supply your token.
 
 ```python
 from busbar_admin import AuthenticatedClient
@@ -40,9 +38,6 @@ from busbar_admin.models import InfoView
 client = AuthenticatedClient(
     base_url="http://localhost:8081",
     token="YOUR_ADMIN_TOKEN",
-    # send the credential as `x-admin-token: <token>` instead of Authorization: Bearer
-    auth_header_name="x-admin-token",
-    prefix="",
 )
 
 with client as client:
@@ -50,33 +45,36 @@ with client as client:
     info = response.parsed
     if not isinstance(info, InfoView):
         raise RuntimeError(f"Admin info failed (HTTP {response.status_code})")
-    # `info` is TYPED — your editor autocompletes .version, .topology, .build, ...
     print("busbar version:", info.version)                 # -> "1.6.0"
-    print("pools:", info.topology.pools)
-    print("config version:", info.config_version)
+    print("ready:", info.readiness.ready)
+    print("config generation:", info.config_generation)
 ```
 
-> Prefer `Authorization: Bearer`? Drop the `auth_header_name`/`prefix` overrides —
-> the default `AuthenticatedClient` sends `Authorization: Bearer <token>`, which
-> the admin API also accepts.
-
 Async is available too (`get_api_v1_admin_info.asyncio` / `.asyncio_detailed`).
+
+Use `get_audit_stream.stream_sync` or `get_records_stream.stream_sync` as a
+context manager to iterate over live SSE frames. For async clients, use
+`stream_asyncio` with `async with` and `async for`. The context yields UTF-8
+frames with LF line endings on HTTP 200 and a detailed SDK response on other
+statuses. The response closes when you exit the context. Existing `sync` and
+`asyncio` calls buffer the stream until EOF.
 
 ## Regenerating the client
 
 The committed client is generated from `openapi.json`. To re-derive it:
 
 ```bash
-make install-generator  # installs the pinned generator
+make install-generator  # installs the pinned generation toolchain
 make generate           # verifies the pin before regenerating
 ```
 
-`make generate` requires macOS or Linux and a filesystem that supports atomic
+Use Python 3.11 or newer for generation. Set `PYTHON` on both commands to select
+a specific interpreter. `make generate` requires macOS or Linux and a filesystem that supports atomic
 directory exchange (`renamex_np` with `RENAME_SWAP` on macOS or
 `renameat2` with `RENAME_EXCHANGE` on Linux).
 
-CI regenerates on every PR/push and fails if the committed client drifts from
-`openapi.json` (`git diff --exit-code`).
+CI regenerates on every PR/push and checks `git status --porcelain` for
+modified or untracked generated files.
 
 ## License
 
@@ -94,18 +92,20 @@ still expose the requested data. Unexpected-status exceptions retain the raw
 response in `.content`, but omit it from their diagnostic text. Nonstandard HTTP
 status codes are retained as integers; standard codes remain `HTTPStatus` values.
 
-## Differences from 1.5.5
+## Admin API compatibility
 
-For the admin-token authentication surface present in server 1.5.5, this SDK
-rejects malformed authentication fields, including control characters and
+The SDK rejects malformed authentication fields, including control characters and
 surrounding header whitespace, before handing them to the
 HTTP transport, preventing malformed credentials from being echoed in transport
 errors. Well-formed credentials retain the same wire format.
 
-Custom authentication headers such as `x-admin-token` are sent only to the
-configured origin, including when redirect following is enabled. Same-origin
-redirects retain the credential. Manually supplied HTTPX clients retain their own
-authentication and redirect configuration.
+The SDK strips `Authorization`, `x-admin-token`, and the configured
+`auth_header_name` on cross-origin redirects with SDK-managed clients.
+Same-origin redirects retain the credential. Manually supplied HTTPX clients
+retain their own authentication and redirect configuration.
+
+Some newer response fields remain optional on decode for compatibility with
+older 1.5.x engines, as covered by `tests/test_wire_compatibility.py`.
 
 After `set_httpx_client()` or `set_async_httpx_client()`, configure the supplied
 HTTPX client directly. The `with_headers`, `with_cookies`, and `with_timeout`
@@ -120,8 +120,9 @@ streams. HTTPX continues to handle content decoding; this limit bounds SDK
 accumulation rather than the decoder's transient allocation.
 
 The schema is the canonical 1.6.0 Admin API snapshot. Existing path-derived
-endpoint module imports remain available as compatibility aliases for the new
-operation-ID modules. Request models carry the documented JSON bodies, and key
+endpoint module imports remain available as compatibility aliases when their
+operation is present in the 1.6.0 schema. Use `get_kinds` and
+`get_kinds_kind_instances` for discovery. Request models carry the documented JSON bodies, and key
 responses expose signed `token` credentials and group metadata. Hook reads expose
 `settings_keys`, preserving the server's redacted projection. Models whose schemas
 forbid unknown fields reject them in `from_dict()` instead of silently dropping

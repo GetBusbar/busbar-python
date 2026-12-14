@@ -35,6 +35,8 @@ class RevokeView:
             raise TypeError("RevokeView.from_dict requires a mapping")
         d = dict(src_dict)
         revoked = d.pop("revoked")
+        if not isinstance(revoked, str):
+            raise TypeError("Expected a string for revoked")
 
         revoke_view = cls(
             revoked=revoked,

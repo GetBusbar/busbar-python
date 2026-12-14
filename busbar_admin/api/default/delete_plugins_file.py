@@ -14,20 +14,31 @@ def _get_kwargs(
     file: str,
     *,
     expected_archive_sha256: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     params: dict[str, Any] = {}
     if not isinstance(expected_archive_sha256, Unset) and expected_archive_sha256 is not None:
         params["expected_archive_sha256"] = expected_archive_sha256
 
+    if not isinstance(file, str):
+        raise TypeError("path parameter file must be a string")
+    if file == "":
+        raise ValueError("path parameter file must not be empty")
+    _path_file = str.__str__(file)
+
     _kwargs: dict[str, Any] = {
         "method": "delete",
         "url": "/api/v1/admin/plugins/{file}".format(
-            file=quote(str(file), safe="").replace(".", "%2E"),
+            file=quote(_path_file, safe="").replace(".", "%2E"),
         ),
         "params": params,
     }
 
+    _kwargs["headers"] = headers
     return _kwargs
 
 
@@ -124,6 +135,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
     expected_archive_sha256: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Any | Error]:
     """Remove a dynamic-library plugin (library + manifest sidecar) from the plugins directory. A loaded
     store keeps running until the next store (re)load
@@ -131,6 +143,7 @@ def sync_detailed(
     Args:
         file (str):
         expected_archive_sha256 (str | Unset):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -143,6 +156,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         file=file,
         expected_archive_sha256=expected_archive_sha256,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -155,6 +169,7 @@ def sync(
     *,
     client: AuthenticatedClient,
     expected_archive_sha256: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Any | Error | None:
     """Remove a dynamic-library plugin (library + manifest sidecar) from the plugins directory. A loaded
     store keeps running until the next store (re)load
@@ -162,6 +177,7 @@ def sync(
     Args:
         file (str):
         expected_archive_sha256 (str | Unset):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -175,6 +191,7 @@ def sync(
         file=file,
         client=client,
         expected_archive_sha256=expected_archive_sha256,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -183,6 +200,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
     expected_archive_sha256: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Any | Error]:
     """Remove a dynamic-library plugin (library + manifest sidecar) from the plugins directory. A loaded
     store keeps running until the next store (re)load
@@ -190,6 +208,7 @@ async def asyncio_detailed(
     Args:
         file (str):
         expected_archive_sha256 (str | Unset):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -202,6 +221,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         file=file,
         expected_archive_sha256=expected_archive_sha256,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -214,6 +234,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
     expected_archive_sha256: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Any | Error | None:
     """Remove a dynamic-library plugin (library + manifest sidecar) from the plugins directory. A loaded
     store keeps running until the next store (re)load
@@ -221,6 +242,7 @@ async def asyncio(
     Args:
         file (str):
         expected_archive_sha256 (str | Unset):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -235,5 +257,6 @@ async def asyncio(
             file=file,
             client=client,
             expected_archive_sha256=expected_archive_sha256,
+            idempotency_key=idempotency_key,
         )
     ).parsed

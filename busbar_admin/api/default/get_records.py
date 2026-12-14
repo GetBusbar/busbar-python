@@ -1,0 +1,433 @@
+from http import HTTPStatus
+from typing import Any
+
+import httpx2
+
+from ... import errors
+from ...client import AuthenticatedClient, Client
+from ...models.error import Error
+from ...models.records_page import RecordsPage
+from ...types import UNSET, Response, Unset, _decode_json
+
+
+def _get_kwargs(
+    *,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+    wait: int | Unset = UNSET,
+    from_ms: int | Unset = UNSET,
+    to_ms: int | Unset = UNSET,
+    kind: str | Unset = UNSET,
+    instance: str | Unset = UNSET,
+    key: str | Unset = UNSET,
+    group: str | Unset = UNSET,
+    provider: str | Unset = UNSET,
+    target: str | Unset = UNSET,
+    outcome: str | Unset = UNSET,
+    reason: str | Unset = UNSET,
+    unit: str | Unset = UNSET,
+) -> dict[str, Any]:
+
+    params: dict[str, Any] = {}
+    if not isinstance(cursor, Unset) and cursor is not None:
+        params["cursor"] = cursor
+    if not isinstance(limit, Unset) and limit is not None:
+        params["limit"] = limit
+    if not isinstance(wait, Unset) and wait is not None:
+        params["wait"] = wait
+    if not isinstance(from_ms, Unset) and from_ms is not None:
+        params["from_ms"] = from_ms
+    if not isinstance(to_ms, Unset) and to_ms is not None:
+        params["to_ms"] = to_ms
+    if not isinstance(kind, Unset) and kind is not None:
+        params["kind"] = kind
+    if not isinstance(instance, Unset) and instance is not None:
+        params["instance"] = instance
+    if not isinstance(key, Unset) and key is not None:
+        params["key"] = key
+    if not isinstance(group, Unset) and group is not None:
+        params["group"] = group
+    if not isinstance(provider, Unset) and provider is not None:
+        params["provider"] = provider
+    if not isinstance(target, Unset) and target is not None:
+        params["target"] = target
+    if not isinstance(outcome, Unset) and outcome is not None:
+        params["outcome"] = outcome
+    if not isinstance(reason, Unset) and reason is not None:
+        params["reason"] = reason
+    if not isinstance(unit, Unset) and unit is not None:
+        params["unit"] = unit
+
+    _kwargs: dict[str, Any] = {
+        "method": "get",
+        "url": "/api/v1/admin/records",
+        "params": params,
+    }
+
+    return _kwargs
+
+
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | RecordsPage | None:
+    if response.status_code == 200:
+        response_200 = RecordsPage.from_dict(_decode_json(response.content))
+
+        return response_200
+    if response.status_code == 400:
+        try:
+            response_400 = Error.from_dict(_decode_json(response.content))
+
+            return response_400
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 401:
+        try:
+            response_401 = Error.from_dict(_decode_json(response.content))
+
+            return response_401
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 404:
+        try:
+            response_404 = Error.from_dict(_decode_json(response.content))
+
+            return response_404
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 410:
+        try:
+            response_410 = Error.from_dict(_decode_json(response.content))
+
+            return response_410
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 413:
+        try:
+            response_413 = Error.from_dict(_decode_json(response.content))
+
+            return response_413
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 503:
+        try:
+            response_503 = Error.from_dict(_decode_json(response.content))
+
+            return response_503
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    try:
+        response_default = Error.from_dict(_decode_json(response.content))
+
+        return response_default
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        # An intermediary may return an undocumented non-JSON or malformed body.
+        # Preserve the raw response and the caller's unexpected-status policy.
+        if client.raise_on_unexpected_status:
+            raise errors.UnexpectedStatus(response.status_code, response.content) from None
+        return None
+
+
+def _build_response(
+    *, client: AuthenticatedClient | Client, response: httpx2.Response
+) -> Response[Error | RecordsPage]:
+    return Response(
+        status_code=HTTPStatus._value2member_map_.get(response.status_code, response.status_code),
+        content=response.content,
+        headers=response.headers,
+        parsed=_parse_response(client=client, response=response),
+    )
+
+
+def sync_detailed(
+    *,
+    client: AuthenticatedClient,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+    wait: int | Unset = UNSET,
+    from_ms: int | Unset = UNSET,
+    to_ms: int | Unset = UNSET,
+    kind: str | Unset = UNSET,
+    instance: str | Unset = UNSET,
+    key: str | Unset = UNSET,
+    group: str | Unset = UNSET,
+    provider: str | Unset = UNSET,
+    target: str | Unset = UNSET,
+    outcome: str | Unset = UNSET,
+    reason: str | Unset = UNSET,
+    unit: str | Unset = UNSET,
+) -> Response[Error | RecordsPage]:
+    """Per-unit records: the sealed audit chain, one record per unit, as a feed
+
+     A read-time projection of this node's sealed per-unit audit records, oldest first. `next_cursor` is
+    always a string; `complete: true` means caught up. With no cursor the feed starts at the oldest
+    retained record. A request scans at most 10000 sealed records, so a filtered page may be short or
+    empty with a cursor that continues. Records are per node: the `core/process` view `nodes` lists
+    every node. Spend is priced at read by the rule `GET /usage` uses. A record's plane facts are its
+    `attributes`, as its kind's `/kinds` row declares them (`record_attributes`); `attr.<name>=<value>`
+    filters on one exactly, and an attribute no plane declares (or the `kind` filter's plane does not)
+    is refused. A read: it mutates nothing and is never posture-gated.
+
+    Args:
+        cursor (str | Unset):
+        limit (int | Unset):
+        wait (int | Unset):
+        from_ms (int | Unset):
+        to_ms (int | Unset):
+        kind (str | Unset):
+        instance (str | Unset):
+        key (str | Unset):
+        group (str | Unset):
+        provider (str | Unset):
+        target (str | Unset):
+        outcome (str | Unset):
+        reason (str | Unset):
+        unit (str | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+
+    Returns:
+        Response[Error | RecordsPage]
+    """
+
+    kwargs = _get_kwargs(
+        cursor=cursor,
+        limit=limit,
+        wait=wait,
+        from_ms=from_ms,
+        to_ms=to_ms,
+        kind=kind,
+        instance=instance,
+        key=key,
+        group=group,
+        provider=provider,
+        target=target,
+        outcome=outcome,
+        reason=reason,
+        unit=unit,
+    )
+
+    response = client._request(kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+def sync(
+    *,
+    client: AuthenticatedClient,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+    wait: int | Unset = UNSET,
+    from_ms: int | Unset = UNSET,
+    to_ms: int | Unset = UNSET,
+    kind: str | Unset = UNSET,
+    instance: str | Unset = UNSET,
+    key: str | Unset = UNSET,
+    group: str | Unset = UNSET,
+    provider: str | Unset = UNSET,
+    target: str | Unset = UNSET,
+    outcome: str | Unset = UNSET,
+    reason: str | Unset = UNSET,
+    unit: str | Unset = UNSET,
+) -> Error | RecordsPage | None:
+    """Per-unit records: the sealed audit chain, one record per unit, as a feed
+
+     A read-time projection of this node's sealed per-unit audit records, oldest first. `next_cursor` is
+    always a string; `complete: true` means caught up. With no cursor the feed starts at the oldest
+    retained record. A request scans at most 10000 sealed records, so a filtered page may be short or
+    empty with a cursor that continues. Records are per node: the `core/process` view `nodes` lists
+    every node. Spend is priced at read by the rule `GET /usage` uses. A record's plane facts are its
+    `attributes`, as its kind's `/kinds` row declares them (`record_attributes`); `attr.<name>=<value>`
+    filters on one exactly, and an attribute no plane declares (or the `kind` filter's plane does not)
+    is refused. A read: it mutates nothing and is never posture-gated.
+
+    Args:
+        cursor (str | Unset):
+        limit (int | Unset):
+        wait (int | Unset):
+        from_ms (int | Unset):
+        to_ms (int | Unset):
+        kind (str | Unset):
+        instance (str | Unset):
+        key (str | Unset):
+        group (str | Unset):
+        provider (str | Unset):
+        target (str | Unset):
+        outcome (str | Unset):
+        reason (str | Unset):
+        unit (str | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+
+    Returns:
+        Error | RecordsPage
+    """
+
+    return sync_detailed(
+        client=client,
+        cursor=cursor,
+        limit=limit,
+        wait=wait,
+        from_ms=from_ms,
+        to_ms=to_ms,
+        kind=kind,
+        instance=instance,
+        key=key,
+        group=group,
+        provider=provider,
+        target=target,
+        outcome=outcome,
+        reason=reason,
+        unit=unit,
+    ).parsed
+
+
+async def asyncio_detailed(
+    *,
+    client: AuthenticatedClient,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+    wait: int | Unset = UNSET,
+    from_ms: int | Unset = UNSET,
+    to_ms: int | Unset = UNSET,
+    kind: str | Unset = UNSET,
+    instance: str | Unset = UNSET,
+    key: str | Unset = UNSET,
+    group: str | Unset = UNSET,
+    provider: str | Unset = UNSET,
+    target: str | Unset = UNSET,
+    outcome: str | Unset = UNSET,
+    reason: str | Unset = UNSET,
+    unit: str | Unset = UNSET,
+) -> Response[Error | RecordsPage]:
+    """Per-unit records: the sealed audit chain, one record per unit, as a feed
+
+     A read-time projection of this node's sealed per-unit audit records, oldest first. `next_cursor` is
+    always a string; `complete: true` means caught up. With no cursor the feed starts at the oldest
+    retained record. A request scans at most 10000 sealed records, so a filtered page may be short or
+    empty with a cursor that continues. Records are per node: the `core/process` view `nodes` lists
+    every node. Spend is priced at read by the rule `GET /usage` uses. A record's plane facts are its
+    `attributes`, as its kind's `/kinds` row declares them (`record_attributes`); `attr.<name>=<value>`
+    filters on one exactly, and an attribute no plane declares (or the `kind` filter's plane does not)
+    is refused. A read: it mutates nothing and is never posture-gated.
+
+    Args:
+        cursor (str | Unset):
+        limit (int | Unset):
+        wait (int | Unset):
+        from_ms (int | Unset):
+        to_ms (int | Unset):
+        kind (str | Unset):
+        instance (str | Unset):
+        key (str | Unset):
+        group (str | Unset):
+        provider (str | Unset):
+        target (str | Unset):
+        outcome (str | Unset):
+        reason (str | Unset):
+        unit (str | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+
+    Returns:
+        Response[Error | RecordsPage]
+    """
+
+    kwargs = _get_kwargs(
+        cursor=cursor,
+        limit=limit,
+        wait=wait,
+        from_ms=from_ms,
+        to_ms=to_ms,
+        kind=kind,
+        instance=instance,
+        key=key,
+        group=group,
+        provider=provider,
+        target=target,
+        outcome=outcome,
+        reason=reason,
+        unit=unit,
+    )
+
+    response = await client._async_request(kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    *,
+    client: AuthenticatedClient,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+    wait: int | Unset = UNSET,
+    from_ms: int | Unset = UNSET,
+    to_ms: int | Unset = UNSET,
+    kind: str | Unset = UNSET,
+    instance: str | Unset = UNSET,
+    key: str | Unset = UNSET,
+    group: str | Unset = UNSET,
+    provider: str | Unset = UNSET,
+    target: str | Unset = UNSET,
+    outcome: str | Unset = UNSET,
+    reason: str | Unset = UNSET,
+    unit: str | Unset = UNSET,
+) -> Error | RecordsPage | None:
+    """Per-unit records: the sealed audit chain, one record per unit, as a feed
+
+     A read-time projection of this node's sealed per-unit audit records, oldest first. `next_cursor` is
+    always a string; `complete: true` means caught up. With no cursor the feed starts at the oldest
+    retained record. A request scans at most 10000 sealed records, so a filtered page may be short or
+    empty with a cursor that continues. Records are per node: the `core/process` view `nodes` lists
+    every node. Spend is priced at read by the rule `GET /usage` uses. A record's plane facts are its
+    `attributes`, as its kind's `/kinds` row declares them (`record_attributes`); `attr.<name>=<value>`
+    filters on one exactly, and an attribute no plane declares (or the `kind` filter's plane does not)
+    is refused. A read: it mutates nothing and is never posture-gated.
+
+    Args:
+        cursor (str | Unset):
+        limit (int | Unset):
+        wait (int | Unset):
+        from_ms (int | Unset):
+        to_ms (int | Unset):
+        kind (str | Unset):
+        instance (str | Unset):
+        key (str | Unset):
+        group (str | Unset):
+        provider (str | Unset):
+        target (str | Unset):
+        outcome (str | Unset):
+        reason (str | Unset):
+        unit (str | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+
+    Returns:
+        Error | RecordsPage
+    """
+
+    return (
+        await asyncio_detailed(
+            client=client,
+            cursor=cursor,
+            limit=limit,
+            wait=wait,
+            from_ms=from_ms,
+            to_ms=to_ms,
+            kind=kind,
+            instance=instance,
+            key=key,
+            group=group,
+            provider=provider,
+            target=target,
+            outcome=outcome,
+            reason=reason,
+            unit=unit,
+        )
+    ).parsed

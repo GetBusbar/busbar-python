@@ -7,14 +7,25 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.trust_list_view import TrustListView
-from ...types import Response, _decode_json
+from ...types import UNSET, Response, Unset, _decode_json
 
 
-def _get_kwargs() -> dict[str, Any]:
+def _get_kwargs(
+    *,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+) -> dict[str, Any]:
+
+    params: dict[str, Any] = {}
+    if not isinstance(cursor, Unset) and cursor is not None:
+        params["cursor"] = cursor
+    if not isinstance(limit, Unset) and limit is not None:
+        params["limit"] = limit
 
     _kwargs: dict[str, Any] = {
         "method": "get",
         "url": "/api/v1/admin/trust",
+        "params": params,
     }
 
     return _kwargs
@@ -25,6 +36,13 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
         response_200 = TrustListView.from_dict(_decode_json(response.content))
 
         return response_200
+    if response.status_code == 400:
+        try:
+            response_400 = Error.from_dict(_decode_json(response.content))
+
+            return response_400
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
     if response.status_code == 401:
         try:
             response_401 = Error.from_dict(_decode_json(response.content))
@@ -72,12 +90,21 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
 ) -> Response[Error | TrustListView]:
     """Every trust key of the kernel's trust book and its state
 
      The counterparties every plane instance this node serves declares, and the items sighted or approved
-    at each: its key, state, what it is approved at and what it was last sighted at. A read: it mutates
-    nothing and needs `read-only`.
+    at each: its key, state, what it is approved at and what it was last sighted at. Pages with `cursor`
+    and `limit` like every admin list (`{items, next_cursor}`, ordered by instance, counterparty and
+    item, each counterparty before its items); follow `next_cursor` until null to read all of it. The
+    same projection as the `core/trust` `subjects` and `items` views. A read: it mutates nothing and
+    needs `read-only`.
+
+    Args:
+        cursor (str | Unset):
+        limit (int | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -87,7 +114,10 @@ def sync_detailed(
         Response[Error | TrustListView]
     """
 
-    kwargs = _get_kwargs()
+    kwargs = _get_kwargs(
+        cursor=cursor,
+        limit=limit,
+    )
 
     response = client._request(kwargs)
 
@@ -97,12 +127,21 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
 ) -> Error | TrustListView | None:
     """Every trust key of the kernel's trust book and its state
 
      The counterparties every plane instance this node serves declares, and the items sighted or approved
-    at each: its key, state, what it is approved at and what it was last sighted at. A read: it mutates
-    nothing and needs `read-only`.
+    at each: its key, state, what it is approved at and what it was last sighted at. Pages with `cursor`
+    and `limit` like every admin list (`{items, next_cursor}`, ordered by instance, counterparty and
+    item, each counterparty before its items); follow `next_cursor` until null to read all of it. The
+    same projection as the `core/trust` `subjects` and `items` views. A read: it mutates nothing and
+    needs `read-only`.
+
+    Args:
+        cursor (str | Unset):
+        limit (int | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -114,18 +153,29 @@ def sync(
 
     return sync_detailed(
         client=client,
+        cursor=cursor,
+        limit=limit,
     ).parsed
 
 
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
 ) -> Response[Error | TrustListView]:
     """Every trust key of the kernel's trust book and its state
 
      The counterparties every plane instance this node serves declares, and the items sighted or approved
-    at each: its key, state, what it is approved at and what it was last sighted at. A read: it mutates
-    nothing and needs `read-only`.
+    at each: its key, state, what it is approved at and what it was last sighted at. Pages with `cursor`
+    and `limit` like every admin list (`{items, next_cursor}`, ordered by instance, counterparty and
+    item, each counterparty before its items); follow `next_cursor` until null to read all of it. The
+    same projection as the `core/trust` `subjects` and `items` views. A read: it mutates nothing and
+    needs `read-only`.
+
+    Args:
+        cursor (str | Unset):
+        limit (int | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -135,7 +185,10 @@ async def asyncio_detailed(
         Response[Error | TrustListView]
     """
 
-    kwargs = _get_kwargs()
+    kwargs = _get_kwargs(
+        cursor=cursor,
+        limit=limit,
+    )
 
     response = await client._async_request(kwargs)
 
@@ -145,12 +198,21 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
 ) -> Error | TrustListView | None:
     """Every trust key of the kernel's trust book and its state
 
      The counterparties every plane instance this node serves declares, and the items sighted or approved
-    at each: its key, state, what it is approved at and what it was last sighted at. A read: it mutates
-    nothing and needs `read-only`.
+    at each: its key, state, what it is approved at and what it was last sighted at. Pages with `cursor`
+    and `limit` like every admin list (`{items, next_cursor}`, ordered by instance, counterparty and
+    item, each counterparty before its items); follow `next_cursor` until null to read all of it. The
+    same projection as the `core/trust` `subjects` and `items` views. A read: it mutates nothing and
+    needs `read-only`.
+
+    Args:
+        cursor (str | Unset):
+        limit (int | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -163,5 +225,7 @@ async def asyncio(
     return (
         await asyncio_detailed(
             client=client,
+            cursor=cursor,
+            limit=limit,
         )
     ).parsed

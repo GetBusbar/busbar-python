@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.config_settings_view_desired_status import ConfigSettingsViewDesiredStatus
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -14,6 +13,26 @@ if TYPE_CHECKING:
 
 
 T = TypeVar("T", bound="ConfigSettingsView")
+
+
+def _parse_desired_revision(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for desired_revision")
+    return cast("None | str | Unset", data)
+
+
+def _parse_note(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for note")
+    return cast("None | str | Unset", data)
 
 
 @_attrs_define(repr=False)
@@ -32,17 +51,12 @@ class ConfigSettingsView:
     `POST /config/reload`: a reload re-reads disk and rebuilds the `App` but does not rebind sockets,
     rebuild the TLS acceptor, or re-open the store. It is always EMPTY when nothing was durably stored
     (no overlay); `note` names the affected fields instead. Everything else
-    (`rate_card`/`per_request_fee`/`security`/`health`/`routing`) is LIVE on the swap;
+    (`security`/`health`/`routing`) is LIVE on the swap;
     `limits` is live EXCEPT four boot-scoped fields (see `reload_to_apply_fields`):
-    `upstream_request_timeout_secs`/`pool_max_idle_per_host`/`pool_idle_timeout_secs`, which the
+    `upstream_request_timeout_secs` and the two upstream connection-reuse idle fields, which the
     reused `UpstreamClients` only reads once at boot, and `max_inbound_concurrent`, which is baked
     once into the data router's `GlobalConcurrencyLimitLayer` at process start (a config apply swaps
     only `Arc<App>`, never the router): two independent freezing mechanisms.
-    The optional `limits.datagram_line_memory_bytes` setting is off by default. Setting it to
-    a positive integer enables a retained-capacity limit for new datagram LINE pairings; null
-    disables it. Existing connections retain their chosen limit. Exhaustion closes the affected
-    connection. The limit counts retained requested capacity across both directions, queued output
-    ownership and metadata, not process RSS or allocator overhead.
     There is NO
     `observability` section here, and no `metrics` one either: 1.5.3 DELETED both from the config
     grammar, and `RootSettings` (what this endpoint projects) carries neither field: a PUT naming
@@ -51,36 +65,38 @@ class ConfigSettingsView:
     are authored through the named exporter routes or source-fenced configuration document edits.
     Module-carried streams, produced fields and required pinned fields are published in the export
     form schema; lifecycle and restart requirements remain explicit in mutation responses.
-    `advanced` is live EXCEPT `response_headers`: `response_headers.server_timing` is
+    The settings endpoint exposes only the patchable advanced fields. The document-only
+    `shutdown.deregister_delay` is captured at boot and requires restart.
+    Within these settings, `advanced` is live EXCEPT `response_headers` (an old key whose home is
+    `telemetry.response_headers`; a PUT naming it is carried there): `response_headers.server_timing` is
     baked into router middleware state at boot (same "config apply swaps `Arc<App>`, never the
-    router" freezing as `max_inbound_concurrent`) and `response_headers.route_policy` seeds a
-    process-global `OnceLock`; neither is rebuilt by an apply.
+    router" freezing as `max_inbound_concurrent`) and is not rebuilt by an apply.
 
         Attributes:
             applied (bool): `true` on a PUT that stored + swapped; `false` on a GET (a pure read).
             config_version (int):
             settings (Any): The current effective root-section overlay (only the fields the operator has set; base
                 `config.yaml` stands for the rest). An arbitrary JSON object (the `RootSettings` projection),
-                REDACTED by `service::redact_settings_bags`: every opaque `settings:` bag inside it (today
-                `store.settings`, whose `url` is a credential in busbar's own docs) appears as
-                `settings_keys`: sorted key names, no values. Same on the GET and on the PUT echo.
+                PROJECTED by `service::redact_settings_bags` through the secret rule (`v1/secret_rule.rs`): every
+                secret position (a secret-named field, an undeclared key of a `settings:` bag) is
+                `{set, secret_ref}`, never a value or a hash. Same on the GET and on the PUT echo.
 
                 This field NAME is frozen wire and is the response ENVELOPE member, not a plugin settings
                 bag; the redaction applies to the bags nested INSIDE it.
+            configuration (ConfigSettingsViewConfiguration | Unset): Sanitized values captured from the installed config
+                generation, bound to the response ETag; configured does not mean physically active.
+            desired_revision (None | str | Unset): SHA256 content revision of the exact verified desired Store document;
+                independent of the process-local config_version.
+            desired_status (str | Unset):
+            note (None | str | Unset): A human note describing the live-vs-reload split (absent on a GET).
             reload_to_apply (list[str] | Unset): Fields that were stored durably but are RESTART-TO-APPLY: a socket rebind,
                 a TLS acceptor
                 build and a store open all happen once at process start, so a `POST /config/reload` does NOT
                 make them live; `POST /restart` (or a supervisor restart) does. Empty when the PUT touched
                 only live-swappable fields (or on a GET). The field NAME is frozen wire; only this description
                 changed.
-            note (None | str | Unset): A human note describing the live-vs-reload split (absent on a GET).
-            configuration (ConfigSettingsViewConfiguration | Unset): Sanitized values captured from the installed config
-                generation, bound to the response ETag; configured does not mean physically active.
             settings_source (str | Unset): desired_root_overlay on GET; settings never represents the full applied
                 configuration.
-            desired_revision (None | str | Unset): SHA256 content revision of the exact verified desired Store document;
-                independent of the process-local config_version.
-            desired_status (ConfigSettingsViewDesiredStatus | Unset):
     """
 
     applied: bool
@@ -89,17 +105,17 @@ class ConfigSettingsView:
 
     settings: Any
 
-    reload_to_apply: list[str] | Unset = UNSET
-
-    note: None | str | Unset = UNSET
-
     configuration: ConfigSettingsViewConfiguration | Unset = UNSET
-
-    settings_source: str | Unset = UNSET
 
     desired_revision: None | str | Unset = UNSET
 
-    desired_status: ConfigSettingsViewDesiredStatus | Unset = UNSET
+    desired_status: str | Unset = UNSET
+
+    note: None | str | Unset = UNSET
+
+    reload_to_apply: list[str] | Unset = UNSET
+
+    settings_source: str | Unset = UNSET
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -110,21 +126,9 @@ class ConfigSettingsView:
 
         settings = self.settings
 
-        reload_to_apply: list[str] | Unset = UNSET
-        if not isinstance(self.reload_to_apply, Unset):
-            reload_to_apply = self.reload_to_apply
-
-        note: None | str | Unset
-        if isinstance(self.note, Unset):
-            note = UNSET
-        else:
-            note = self.note
-
         configuration: dict[str, Any] | Unset = UNSET
         if not isinstance(self.configuration, Unset):
             configuration = self.configuration.to_dict()
-
-        settings_source = self.settings_source
 
         desired_revision: None | str | Unset
         if isinstance(self.desired_revision, Unset):
@@ -132,26 +136,36 @@ class ConfigSettingsView:
         else:
             desired_revision = self.desired_revision
 
-        desired_status: str | Unset = UNSET
-        if not isinstance(self.desired_status, Unset):
-            desired_status = self.desired_status.value
+        desired_status = self.desired_status
+
+        note: None | str | Unset
+        if isinstance(self.note, Unset):
+            note = UNSET
+        else:
+            note = self.note
+
+        reload_to_apply: list[str] | Unset = UNSET
+        if not isinstance(self.reload_to_apply, Unset):
+            reload_to_apply = self.reload_to_apply
+
+        settings_source = self.settings_source
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["applied"] = applied
         field_dict["config_version"] = config_version
         field_dict["settings"] = settings
-        if not isinstance(reload_to_apply, Unset):
-            field_dict["reload_to_apply"] = reload_to_apply
-        if not isinstance(note, Unset):
-            field_dict["note"] = note
         if not isinstance(configuration, Unset):
             field_dict["configuration"] = configuration
-        if not isinstance(settings_source, Unset):
-            field_dict["settings_source"] = settings_source
         if not isinstance(desired_revision, Unset):
             field_dict["desired_revision"] = desired_revision
         if not isinstance(desired_status, Unset):
             field_dict["desired_status"] = desired_status
+        if not isinstance(note, Unset):
+            field_dict["note"] = note
+        if not isinstance(reload_to_apply, Unset):
+            field_dict["reload_to_apply"] = reload_to_apply
+        if not isinstance(settings_source, Unset):
+            field_dict["settings_source"] = settings_source
 
         return field_dict
 
@@ -161,14 +175,14 @@ class ConfigSettingsView:
             raise TypeError("ConfigSettingsView.from_dict requires a mapping")
         d = dict(src_dict)
         applied = d.pop("applied")
+        if not isinstance(applied, bool):
+            raise TypeError("Expected a boolean for applied")
 
         config_version = d.pop("config_version")
+        if not isinstance(config_version, int) or isinstance(config_version, bool):
+            raise TypeError("Expected an integer for config_version")
 
         settings = d.pop("settings")
-
-        reload_to_apply = cast("list[str]", d.pop("reload_to_apply", UNSET))
-
-        note = cast("None | str | Unset", d.pop("note", UNSET))
 
         _configuration = d.pop("configuration", UNSET)
         configuration: ConfigSettingsViewConfiguration | Unset
@@ -177,16 +191,26 @@ class ConfigSettingsView:
         else:
             configuration = ConfigSettingsViewConfiguration.from_dict(_configuration)
 
+        desired_revision = _parse_desired_revision(d.pop("desired_revision", UNSET))
+
+        desired_status = d.pop("desired_status", UNSET)
+        if not isinstance(desired_status, Unset) and (not isinstance(desired_status, str)):
+            raise TypeError("Expected a string for desired_status")
+
+        note = _parse_note(d.pop("note", UNSET))
+
+        _reload_to_apply = d.pop("reload_to_apply", UNSET)
+        reload_to_apply: list[str] | Unset = UNSET
+        if _reload_to_apply is not UNSET:
+            if not isinstance(_reload_to_apply, list):
+                raise TypeError("Expected a list for reload_to_apply")
+            if not all(isinstance(item, str) for item in _reload_to_apply):
+                raise TypeError("Invalid list element for reload_to_apply")
+            reload_to_apply = cast("list[str]", _reload_to_apply)
+
         settings_source = d.pop("settings_source", UNSET)
-
-        desired_revision = cast("None | str | Unset", d.pop("desired_revision", UNSET))
-
-        _desired_status = d.pop("desired_status", UNSET)
-        desired_status: ConfigSettingsViewDesiredStatus | Unset
-        if isinstance(_desired_status, Unset):
-            desired_status = UNSET
-        else:
-            desired_status = ConfigSettingsViewDesiredStatus(_desired_status)
+        if not isinstance(settings_source, Unset) and (not isinstance(settings_source, str)):
+            raise TypeError("Expected a string for settings_source")
 
         if cls is ConfigSettingsView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -196,24 +220,24 @@ class ConfigSettingsView:
                 applied,
                 config_version,
                 settings,
-                reload_to_apply,
-                note,
                 configuration,
-                settings_source,
                 desired_revision,
                 desired_status,
+                note,
+                reload_to_apply,
+                settings_source,
             )
         else:
             config_settings_view = cls(
                 applied=applied,
                 config_version=config_version,
                 settings=settings,
-                reload_to_apply=reload_to_apply,
-                note=note,
                 configuration=configuration,
-                settings_source=settings_source,
                 desired_revision=desired_revision,
                 desired_status=desired_status,
+                note=note,
+                reload_to_apply=reload_to_apply,
+                settings_source=settings_source,
             )
 
         if d or cls is not ConfigSettingsView:

@@ -11,28 +11,28 @@ T = TypeVar("T", bound="ProviderView")
 
 @_attrs_define(repr=False)
 class ProviderView:
-    """A provider in the topology read (`GET /api/v1/admin/providers`): the provider name + how many model
+    """A provider in the topology read (`GET /api/v1/admin/providers`): the provider name + how many member
     lanes route through it.
 
         Attributes:
+            member_count (int):
             provider (str):
-            model_count (int):
     """
 
-    provider: str
+    member_count: int
 
-    model_count: int
+    provider: str
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        member_count = self.member_count
+
         provider = self.provider
 
-        model_count = self.model_count
-
         field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["member_count"] = member_count
         field_dict["provider"] = provider
-        field_dict["model_count"] = model_count
 
         return field_dict
 
@@ -41,22 +41,26 @@ class ProviderView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("ProviderView.from_dict requires a mapping")
         d = dict(src_dict)
-        provider = d.pop("provider")
+        member_count = d.pop("member_count")
+        if not isinstance(member_count, int) or isinstance(member_count, bool):
+            raise TypeError("Expected an integer for member_count")
 
-        model_count = d.pop("model_count")
+        provider = d.pop("provider")
+        if not isinstance(provider, str):
+            raise TypeError("Expected a string for provider")
 
         if cls is ProviderView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             provider_view = cls(
+                member_count,
                 provider,
-                model_count,
             )
         else:
             provider_view = cls(
+                member_count=member_count,
                 provider=provider,
-                model_count=model_count,
             )
 
         if d or cls is not ProviderView:

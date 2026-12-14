@@ -20,6 +20,7 @@ from hoist_parsers import hoist  # noqa: E402
 from busbar_admin import Client, models  # noqa: E402
 from busbar_admin.api.default import get_api_v1_admin_openapi_json  # noqa: E402
 from busbar_admin.models import KeyView  # noqa: E402
+from tests.wire_fixtures import key_metadata  # noqa: E402
 
 MODELS = ROOT / "busbar_admin/models"
 
@@ -53,20 +54,10 @@ class PositionalConstruction(unittest.TestCase):
 
     def test_subclass_keeps_keyword_construction(self):
         class Reordered(KeyView):
-            def __init__(self, *, state, labels, created_at, enabled, group, allowed_pools, name, id):
-                super().__init__(id, name, allowed_pools, group, enabled, created_at, labels, state)
+            def __init__(self, *, state, **kwargs):
+                super().__init__(state=state, **kwargs)
 
-        data = {
-            "id": "k",
-            "name": "n",
-            "allowed_pools": None,
-            "group": "g",
-            "enabled": True,
-            "created_at": 1,
-            "labels": {},
-            "state": "active",
-            "extra": 1,
-        }
+        data = {**key_metadata(), "allowed_llm": ["gpt-4"]}
         parsed = Reordered.from_dict(data)
         self.assertIs(type(parsed), Reordered)
         self.assertEqual(parsed.to_dict(), data)

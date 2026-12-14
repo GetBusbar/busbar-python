@@ -28,6 +28,9 @@ class ObservationUsageViewCounts:
         d = dict(src_dict)
         observation_usage_view_counts = cls()
 
+        for prop in d.values():
+            if not isinstance(prop, str):
+                raise TypeError("Expected a string for additional property")
         observation_usage_view_counts.additional_properties = d
         return observation_usage_view_counts
 

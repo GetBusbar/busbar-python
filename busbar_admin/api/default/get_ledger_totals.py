@@ -77,8 +77,10 @@ def sync_detailed(
 
      Each key's usage counts priced by the one function against the rate card each era was earned under —
     the figure `GET /keys/{id}/usage` derives. A key whose counts the rate card refused to price is
-    withheld and named under `refused`; every other key with anything counted is served. A read: it
-    mutates nothing, is never posture-gated, and needs no more authority than `GET /usage`.
+    withheld and named under `refused`; every other key whose counts come to a figure, or that carries a
+    billable request, is served: a key whose counts all read at nothing (a plugin's ledger thing no
+    entry prices bills nothing) and that has no billable request is not a row. A read: it mutates
+    nothing, is never posture-gated, and needs no more authority than `GET /usage`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -103,8 +105,10 @@ def sync(
 
      Each key's usage counts priced by the one function against the rate card each era was earned under —
     the figure `GET /keys/{id}/usage` derives. A key whose counts the rate card refused to price is
-    withheld and named under `refused`; every other key with anything counted is served. A read: it
-    mutates nothing, is never posture-gated, and needs no more authority than `GET /usage`.
+    withheld and named under `refused`; every other key whose counts come to a figure, or that carries a
+    billable request, is served: a key whose counts all read at nothing (a plugin's ledger thing no
+    entry prices bills nothing) and that has no billable request is not a row. A read: it mutates
+    nothing, is never posture-gated, and needs no more authority than `GET /usage`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -127,8 +131,10 @@ async def asyncio_detailed(
 
      Each key's usage counts priced by the one function against the rate card each era was earned under —
     the figure `GET /keys/{id}/usage` derives. A key whose counts the rate card refused to price is
-    withheld and named under `refused`; every other key with anything counted is served. A read: it
-    mutates nothing, is never posture-gated, and needs no more authority than `GET /usage`.
+    withheld and named under `refused`; every other key whose counts come to a figure, or that carries a
+    billable request, is served: a key whose counts all read at nothing (a plugin's ledger thing no
+    entry prices bills nothing) and that has no billable request is not a row. A read: it mutates
+    nothing, is never posture-gated, and needs no more authority than `GET /usage`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -153,8 +159,10 @@ async def asyncio(
 
      Each key's usage counts priced by the one function against the rate card each era was earned under —
     the figure `GET /keys/{id}/usage` derives. A key whose counts the rate card refused to price is
-    withheld and named under `refused`; every other key with anything counted is served. A read: it
-    mutates nothing, is never posture-gated, and needs no more authority than `GET /usage`.
+    withheld and named under `refused`; every other key whose counts come to a figure, or that carries a
+    billable request, is served: a key whose counts all read at nothing (a plugin's ledger thing no
+    entry prices bills nothing) and that has no billable request is not a row. A read: it mutates
+    nothing, is never posture-gated, and needs no more authority than `GET /usage`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.

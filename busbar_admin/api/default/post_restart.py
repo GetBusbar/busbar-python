@@ -15,10 +15,14 @@ def _get_kwargs(
     *,
     body: RestartReq | Unset = UNSET,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(if_match, Unset):
         headers["If-Match"] = if_match
+
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -28,7 +32,8 @@ def _get_kwargs(
     if not isinstance(body, Unset):
         _kwargs["json"] = body.to_dict()
 
-    headers["Content-Type"] = "application/json"
+    if not isinstance(body, Unset):
+        headers["Content-Type"] = "application/json"
 
     _kwargs["headers"] = headers
     return _kwargs
@@ -123,12 +128,14 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: RestartReq | Unset = UNSET,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | RestartView]:
     """Restart busbar to apply the restart-scoped settings (listen, admin_listen, tls, admin_tls,
     admin_require_mtls, store). Drains first; the supervisor brings it back
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (RestartReq | Unset): The `POST /api/v1/admin/restart` body. Absent is the same as
             `{}`.
 
@@ -143,6 +150,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -155,12 +163,14 @@ def sync(
     client: AuthenticatedClient,
     body: RestartReq | Unset = UNSET,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | RestartView | None:
     """Restart busbar to apply the restart-scoped settings (listen, admin_listen, tls, admin_tls,
     admin_require_mtls, store). Drains first; the supervisor brings it back
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (RestartReq | Unset): The `POST /api/v1/admin/restart` body. Absent is the same as
             `{}`.
 
@@ -176,6 +186,7 @@ def sync(
         client=client,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -184,12 +195,14 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: RestartReq | Unset = UNSET,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | RestartView]:
     """Restart busbar to apply the restart-scoped settings (listen, admin_listen, tls, admin_tls,
     admin_require_mtls, store). Drains first; the supervisor brings it back
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (RestartReq | Unset): The `POST /api/v1/admin/restart` body. Absent is the same as
             `{}`.
 
@@ -204,6 +217,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -216,12 +230,14 @@ async def asyncio(
     client: AuthenticatedClient,
     body: RestartReq | Unset = UNSET,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | RestartView | None:
     """Restart busbar to apply the restart-scoped settings (listen, admin_listen, tls, admin_tls,
     admin_require_mtls, store). Drains first; the supervisor brings it back
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (RestartReq | Unset): The `POST /api/v1/admin/restart` body. Absent is the same as
             `{}`.
 
@@ -238,5 +254,6 @@ async def asyncio(
             client=client,
             body=body,
             if_match=if_match,
+            idempotency_key=idempotency_key,
         )
     ).parsed

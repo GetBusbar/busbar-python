@@ -47,10 +47,16 @@ class VerifySince:
             raise TypeError("VerifySince.from_dict requires a mapping")
         d = dict(src_dict)
         checkpoint_seq = d.pop("checkpoint_seq")
+        if not isinstance(checkpoint_seq, int) or isinstance(checkpoint_seq, bool):
+            raise TypeError("Expected an integer for checkpoint_seq")
 
         node = d.pop("node")
+        if not isinstance(node, int) or isinstance(node, bool):
+            raise TypeError("Expected an integer for node")
 
         wall = d.pop("wall")
+        if not isinstance(wall, int) or isinstance(wall, bool):
+            raise TypeError("Expected an integer for wall")
 
         if cls is VerifySince:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

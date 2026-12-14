@@ -1,0 +1,78 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any, TypeVar
+
+from attrs import define as _attrs_define
+
+from ..models.config_input_limit_type_35_per import ConfigInputLimitType35Per
+from ..types import UNSET, Unset
+
+T = TypeVar("T", bound="ConfigInputLimitType35")
+
+
+@_attrs_define(repr=False)
+class ConfigInputLimitType35:
+    """
+    Attributes:
+        image_tool_cached_input_tokens (int):
+        per (ConfigInputLimitType35Per):
+        pool (str | Unset):
+    """
+
+    image_tool_cached_input_tokens: int
+
+    per: ConfigInputLimitType35Per
+
+    pool: str | Unset = UNSET
+
+    def to_dict(self) -> dict[str, Any]:
+        image_tool_cached_input_tokens = self.image_tool_cached_input_tokens
+
+        per = self.per.value
+
+        pool = self.pool
+
+        field_dict: dict[str, Any] = {
+            "image_tool_cached_input_tokens": image_tool_cached_input_tokens,
+            "per": per,
+        }
+        if not isinstance(pool, Unset):
+            field_dict["pool"] = pool
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("ConfigInputLimitType35.from_dict requires a mapping")
+        d = dict(src_dict)
+        image_tool_cached_input_tokens = d.pop("image_tool_cached_input_tokens")
+        if not isinstance(image_tool_cached_input_tokens, int) or isinstance(image_tool_cached_input_tokens, bool):
+            raise TypeError("Expected an integer for image_tool_cached_input_tokens")
+
+        per = ConfigInputLimitType35Per(d.pop("per"))
+
+        pool = d.pop("pool", UNSET)
+        if not isinstance(pool, Unset) and (not isinstance(pool, str)):
+            raise TypeError("Expected a string for pool")
+
+        if d:
+            raise ValueError("Unexpected fields for ConfigInputLimitType35")
+        if cls is ConfigInputLimitType35:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_input_limit_type_35 = cls(
+                image_tool_cached_input_tokens,
+                per,
+                pool,
+            )
+        else:
+            config_input_limit_type_35 = cls(
+                image_tool_cached_input_tokens=image_tool_cached_input_tokens,
+                per=per,
+                pool=pool,
+            )
+
+        return config_input_limit_type_35

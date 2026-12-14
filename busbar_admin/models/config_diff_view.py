@@ -38,18 +38,18 @@ class ConfigDiffView:
 
         Attributes:
             from_ (int):
-            to (int):
             hooks (ConfigDiffHooks): The `hooks` object of a `GET /config/diff`: hook names added / removed / changed
                 between the two
                 versions.
+            to (int):
             global_hooks (ConfigDiffGlobalHooks | None | Unset):
     """
 
     from_: int
 
-    to: int
-
     hooks: ConfigDiffHooks
+
+    to: int
 
     global_hooks: ConfigDiffGlobalHooks | None | Unset = UNSET
 
@@ -58,9 +58,9 @@ class ConfigDiffView:
     def to_dict(self) -> dict[str, Any]:
         from_ = self.from_
 
-        to = self.to
-
         hooks = self.hooks.to_dict()
+
+        to = self.to
 
         global_hooks: dict[str, Any] | None | Unset
         if isinstance(self.global_hooks, Unset):
@@ -72,8 +72,8 @@ class ConfigDiffView:
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["from"] = from_
-        field_dict["to"] = to
         field_dict["hooks"] = hooks
+        field_dict["to"] = to
         if not isinstance(global_hooks, Unset):
             field_dict["global_hooks"] = global_hooks
 
@@ -85,10 +85,14 @@ class ConfigDiffView:
             raise TypeError("ConfigDiffView.from_dict requires a mapping")
         d = dict(src_dict)
         from_ = d.pop("from")
-
-        to = d.pop("to")
+        if not isinstance(from_, int) or isinstance(from_, bool):
+            raise TypeError("Expected an integer for from")
 
         hooks = ConfigDiffHooks.from_dict(d.pop("hooks"))
+
+        to = d.pop("to")
+        if not isinstance(to, int) or isinstance(to, bool):
+            raise TypeError("Expected an integer for to")
 
         global_hooks = _parse_global_hooks(d.pop("global_hooks", UNSET))
 
@@ -98,15 +102,15 @@ class ConfigDiffView:
             # so it keeps the keyword call.
             config_diff_view = cls(
                 from_,
-                to,
                 hooks,
+                to,
                 global_hooks,
             )
         else:
             config_diff_view = cls(
                 from_=from_,
-                to=to,
                 hooks=hooks,
+                to=to,
                 global_hooks=global_hooks,
             )
 

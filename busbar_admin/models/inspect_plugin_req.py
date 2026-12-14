@@ -44,8 +44,12 @@ class InspectPluginReq:
             raise TypeError("InspectPluginReq.from_dict requires a mapping")
         d = dict(src_dict)
         file = d.pop("file")
+        if not isinstance(file, str):
+            raise TypeError("Expected a string for file")
 
         tarball_b64 = d.pop("tarball_b64")
+        if not isinstance(tarball_b64, str):
+            raise TypeError("Expected a string for tarball_b64")
 
         if cls is InspectPluginReq:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

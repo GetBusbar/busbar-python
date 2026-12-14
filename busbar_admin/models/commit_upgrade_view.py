@@ -16,17 +16,17 @@ class CommitUpgradeView:
     Attributes:
         committed (str):
         committed_at (int): The arrival second.
-        seq (int): The record's position on the node journal.
         hash_ (str): The record's chain hash.
+        seq (int): The record's position on the node journal.
     """
 
     committed: str
 
     committed_at: int
 
-    seq: int
-
     hash_: str
+
+    seq: int
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -35,15 +35,15 @@ class CommitUpgradeView:
 
         committed_at = self.committed_at
 
-        seq = self.seq
-
         hash_ = self.hash_
+
+        seq = self.seq
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["committed"] = committed
         field_dict["committed_at"] = committed_at
-        field_dict["seq"] = seq
         field_dict["hash"] = hash_
+        field_dict["seq"] = seq
 
         return field_dict
 
@@ -53,12 +53,20 @@ class CommitUpgradeView:
             raise TypeError("CommitUpgradeView.from_dict requires a mapping")
         d = dict(src_dict)
         committed = d.pop("committed")
+        if not isinstance(committed, str):
+            raise TypeError("Expected a string for committed")
 
         committed_at = d.pop("committed_at")
-
-        seq = d.pop("seq")
+        if not isinstance(committed_at, int) or isinstance(committed_at, bool):
+            raise TypeError("Expected an integer for committed_at")
 
         hash_ = d.pop("hash")
+        if not isinstance(hash_, str):
+            raise TypeError("Expected a string for hash")
+
+        seq = d.pop("seq")
+        if not isinstance(seq, int) or isinstance(seq, bool):
+            raise TypeError("Expected an integer for seq")
 
         if cls is CommitUpgradeView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -67,15 +75,15 @@ class CommitUpgradeView:
             commit_upgrade_view = cls(
                 committed,
                 committed_at,
-                seq,
                 hash_,
+                seq,
             )
         else:
             commit_upgrade_view = cls(
                 committed=committed,
                 committed_at=committed_at,
-                seq=seq,
                 hash_=hash_,
+                seq=seq,
             )
 
         if d or cls is not CommitUpgradeView:

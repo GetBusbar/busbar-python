@@ -7,7 +7,8 @@ enclosing function behaves identically at module level, where it is built once a
 
 The rewrite is textual (the helper's lines are moved and dedented), so formatting and comments
 are kept. A helper is moved only when it has no defaults, ``symtable`` reports no free variables,
-and its annotations use no local of an enclosing function. A clash with an existing
+its name has no other binding in that scope, and its annotations use no local of an
+enclosing function. A clash with an existing
 module-level name stops generation instead of shadowing it.
 """
 
@@ -43,6 +44,26 @@ def _annotation_names(node: ast.FunctionDef) -> set[str]:
     return {name.id for part in parts for name in ast.walk(part) if isinstance(name, ast.Name)}
 
 
+def _has_other_binding(source: str, path: Path, owner: ast.AST, helper: ast.FunctionDef) -> bool:
+    # Ask Python to classify names after removing this definition. This also
+    # handles bindings that do not appear as Name(Store), such as imports and
+    # pattern captures, and respects the scope of comprehensions and functions.
+    lines = source.splitlines(keepends=True)
+    start = helper.lineno - 1
+    indent = lines[start][:len(lines[start]) - len(lines[start].lstrip())]
+    lines[start:helper.end_lineno] = [indent + "pass\n", *["\n"] * (helper.end_lineno - helper.lineno)]
+    try:
+        scopes = _scopes(symtable.symtable("".join(lines), str(path), "exec"))
+    except SyntaxError:
+        # Removing the binding can invalidate a nonlocal declaration.
+        return True
+    scope = scopes[(owner.name, owner.lineno)]
+    if helper.name not in scope.get_identifiers():
+        return False
+    symbol = scope.lookup(helper.name)
+    return symbol.is_local() or symbol.is_assigned() or symbol.is_declared_global() or symbol.is_nonlocal()
+
+
 def _candidate(source: str, path: Path) -> tuple[ast.stmt, ast.FunctionDef] | None:
     """The first nested helper that can move to module level, with its top-level statement."""
     tree = ast.parse(source)
@@ -73,7 +94,11 @@ def _candidate(source: str, path: Path) -> tuple[ast.stmt, ast.FunctionDef] | No
                         outer = scopes[(owner.name, owner.lineno)]
                         outer_locals |= {s.get_name() for s in outer.get_symbols() if s.is_local()}
                     outer_locals.discard(child.name)
-                    if not scope.get_frees() and not (_annotation_names(child) & outer_locals):
+                    if (
+                        not scope.get_frees()
+                        and not (_annotation_names(child) & outer_locals)
+                        and not _has_other_binding(source, path, enclosing[-1], child)
+                    ):
                         return child
                 if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     enclosing.append(child)

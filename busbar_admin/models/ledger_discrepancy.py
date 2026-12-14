@@ -15,17 +15,17 @@ T = TypeVar("T", bound="LedgerDiscrepancy")
 
 @_attrs_define(repr=False)
 class LedgerDiscrepancy:
-    """One row on which the identity does not hold. Spend and fee count are checked separately
-    because they fail separately.
+    """The shape of a row on which an identity would not hold, kept for clients that read it. This node
+    never serves one: `discrepancies` is always empty.
 
         Attributes:
             bucket (str):
             day (int):
             lane (str):
-            provider (str):
-            residual (LedgerResidual): The spend residual of one row.
             ledger_fee_count (int): What the ledger's postings charged fees for on this row.
             legacy_billable_requests (int): What the previous release's row says was billable.
+            provider (str):
+            residual (LedgerResidual): The spend residual of one row.
     """
 
     bucket: str
@@ -34,13 +34,13 @@ class LedgerDiscrepancy:
 
     lane: str
 
-    provider: str
-
-    residual: LedgerResidual
-
     ledger_fee_count: int
 
     legacy_billable_requests: int
+
+    provider: str
+
+    residual: LedgerResidual
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -51,22 +51,22 @@ class LedgerDiscrepancy:
 
         lane = self.lane
 
-        provider = self.provider
-
-        residual = self.residual.to_dict()
-
         ledger_fee_count = self.ledger_fee_count
 
         legacy_billable_requests = self.legacy_billable_requests
+
+        provider = self.provider
+
+        residual = self.residual.to_dict()
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["bucket"] = bucket
         field_dict["day"] = day
         field_dict["lane"] = lane
-        field_dict["provider"] = provider
-        field_dict["residual"] = residual
         field_dict["ledger_fee_count"] = ledger_fee_count
         field_dict["legacy_billable_requests"] = legacy_billable_requests
+        field_dict["provider"] = provider
+        field_dict["residual"] = residual
 
         return field_dict
 
@@ -76,18 +76,30 @@ class LedgerDiscrepancy:
             raise TypeError("LedgerDiscrepancy.from_dict requires a mapping")
         d = dict(src_dict)
         bucket = d.pop("bucket")
+        if not isinstance(bucket, str):
+            raise TypeError("Expected a string for bucket")
 
         day = d.pop("day")
+        if not isinstance(day, int) or isinstance(day, bool):
+            raise TypeError("Expected an integer for day")
 
         lane = d.pop("lane")
-
-        provider = d.pop("provider")
-
-        residual = LedgerResidual.from_dict(d.pop("residual"))
+        if not isinstance(lane, str):
+            raise TypeError("Expected a string for lane")
 
         ledger_fee_count = d.pop("ledger_fee_count")
+        if not isinstance(ledger_fee_count, int) or isinstance(ledger_fee_count, bool):
+            raise TypeError("Expected an integer for ledger_fee_count")
 
         legacy_billable_requests = d.pop("legacy_billable_requests")
+        if not isinstance(legacy_billable_requests, int) or isinstance(legacy_billable_requests, bool):
+            raise TypeError("Expected an integer for legacy_billable_requests")
+
+        provider = d.pop("provider")
+        if not isinstance(provider, str):
+            raise TypeError("Expected a string for provider")
+
+        residual = LedgerResidual.from_dict(d.pop("residual"))
 
         if cls is LedgerDiscrepancy:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -97,20 +109,20 @@ class LedgerDiscrepancy:
                 bucket,
                 day,
                 lane,
-                provider,
-                residual,
                 ledger_fee_count,
                 legacy_billable_requests,
+                provider,
+                residual,
             )
         else:
             ledger_discrepancy = cls(
                 bucket=bucket,
                 day=day,
                 lane=lane,
-                provider=provider,
-                residual=residual,
                 ledger_fee_count=ledger_fee_count,
                 legacy_billable_requests=legacy_billable_requests,
+                provider=provider,
+                residual=residual,
             )
 
         if d or cls is not LedgerDiscrepancy:

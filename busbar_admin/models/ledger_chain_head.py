@@ -11,33 +11,34 @@ T = TypeVar("T", bound="LedgerChainHead")
 
 @_attrs_define(repr=False)
 class LedgerChainHead:
-    """One node's journal head, as a checkpoint sealed it.
+    """One node's journal head, as a checkpoint would carry it. This node never serves one: no checkpoint
+    is sealed.
 
-    Attributes:
-        node (int):
-        node_seq (int):
-        hash_ (str): A 32-byte digest as 64 lower-case hex characters.
+        Attributes:
+            hash_ (str): A 32-byte digest as 64 lower-case hex characters.
+            node (int):
+            node_seq (int):
     """
+
+    hash_: str
 
     node: int
 
     node_seq: int
 
-    hash_: str
-
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        hash_ = self.hash_
+
         node = self.node
 
         node_seq = self.node_seq
 
-        hash_ = self.hash_
-
         field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["hash"] = hash_
         field_dict["node"] = node
         field_dict["node_seq"] = node_seq
-        field_dict["hash"] = hash_
 
         return field_dict
 
@@ -46,26 +47,32 @@ class LedgerChainHead:
         if not isinstance(src_dict, Mapping):
             raise TypeError("LedgerChainHead.from_dict requires a mapping")
         d = dict(src_dict)
+        hash_ = d.pop("hash")
+        if not isinstance(hash_, str):
+            raise TypeError("Expected a string for hash")
+
         node = d.pop("node")
+        if not isinstance(node, int) or isinstance(node, bool):
+            raise TypeError("Expected an integer for node")
 
         node_seq = d.pop("node_seq")
-
-        hash_ = d.pop("hash")
+        if not isinstance(node_seq, int) or isinstance(node_seq, bool):
+            raise TypeError("Expected an integer for node_seq")
 
         if cls is LedgerChainHead:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             ledger_chain_head = cls(
+                hash_,
                 node,
                 node_seq,
-                hash_,
             )
         else:
             ledger_chain_head = cls(
+                hash_=hash_,
                 node=node,
                 node_seq=node_seq,
-                hash_=hash_,
             )
 
         if d or cls is not LedgerChainHead:

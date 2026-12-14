@@ -17,15 +17,25 @@ def _get_kwargs(
     *,
     body: PutGroupsNameBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(if_match, Unset):
         headers["If-Match"] = if_match
 
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
+
+    if not isinstance(name, str):
+        raise TypeError("path parameter name must be a string")
+    if name == "":
+        raise ValueError("path parameter name must not be empty")
+    _path_name = str.__str__(name)
+
     _kwargs: dict[str, Any] = {
         "method": "put",
         "url": "/api/v1/admin/groups/{name}".format(
-            name=quote(str(name), safe="").replace(".", "%2E"),
+            name=quote(_path_name, safe="").replace(".", "%2E"),
         ),
     }
 
@@ -132,12 +142,14 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: PutGroupsNameBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | GroupView]:
     """Replace an overlay group definition, live immediately (limits rebuilt)
 
     Args:
         name (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PutGroupsNameBody):
 
     Raises:
@@ -152,6 +164,7 @@ def sync_detailed(
         name=name,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -165,12 +178,14 @@ def sync(
     client: AuthenticatedClient,
     body: PutGroupsNameBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | GroupView | None:
     """Replace an overlay group definition, live immediately (limits rebuilt)
 
     Args:
         name (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PutGroupsNameBody):
 
     Raises:
@@ -186,6 +201,7 @@ def sync(
         client=client,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -195,12 +211,14 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: PutGroupsNameBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | GroupView]:
     """Replace an overlay group definition, live immediately (limits rebuilt)
 
     Args:
         name (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PutGroupsNameBody):
 
     Raises:
@@ -215,6 +233,7 @@ async def asyncio_detailed(
         name=name,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -228,12 +247,14 @@ async def asyncio(
     client: AuthenticatedClient,
     body: PutGroupsNameBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | GroupView | None:
     """Replace an overlay group definition, live immediately (limits rebuilt)
 
     Args:
         name (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PutGroupsNameBody):
 
     Raises:
@@ -250,5 +271,6 @@ async def asyncio(
             client=client,
             body=body,
             if_match=if_match,
+            idempotency_key=idempotency_key,
         )
     ).parsed

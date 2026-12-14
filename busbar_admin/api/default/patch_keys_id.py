@@ -18,15 +18,25 @@ def _get_kwargs(
     *,
     body: UpdateKeyReq,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(if_match, Unset):
         headers["If-Match"] = if_match
 
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
+
+    if not isinstance(id, str):
+        raise TypeError("path parameter id must be a string")
+    if id == "":
+        raise ValueError("path parameter id must not be empty")
+    _path_id = str.__str__(id)
+
     _kwargs: dict[str, Any] = {
         "method": "patch",
         "url": "/api/v1/admin/keys/{id}".format(
-            id=quote(str(id), safe="").replace(".", "%2E"),
+            id=quote(_path_id, safe="").replace(".", "%2E"),
         ),
     }
 
@@ -153,17 +163,20 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: UpdateKeyReq,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | Error | MutationAppliedError | KeyView]:
     """Enable/disable a key or rebind its group. Optional `If-Match` for optimistic concurrency
 
     Args:
         id (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (UpdateKeyReq): Partial update to an existing key. Keys are PURE AUTH (1.5.0), so the
             mutable surface is
-            auth-shaped only. Every field is optional; only the present ones change. The credential,
-            name,
-            allowed-pools, and labels are immutable here (rotate/recreate for those).
+            auth-shaped only. Every field is optional; only the present ones change. The credential
+            and name are
+            immutable here (rotate/recreate for those); grants, labels and expiry are replaced in
+            place.
 
             `group` is THREE-STATE via serde double-option (`Option<Option<String>>`):
             - absent (`#[serde(default)]` -> outer `None`): leave the binding unchanged.
@@ -173,8 +186,19 @@ def sync_detailed(
             A single `Option<T>` could not tell absent from present-null, so a binding could never be
             cleared once set. `enabled` is a plain `Option<bool>` (a bool has no clear state). The
             1.4.x
-            cap fields (`rpm_limit`/`tpm_limit`/`max_budget_cents`) are GONE: limits live on the
-            group.
+            per-key budget and rate cap fields are GONE: limits live on the group.
+
+            Grants are each loaded plane's `allowed_<root term>` (a plane's member sets among the
+            kinds it
+            grants), lifted from the body before it is read here: each stated field replaces the key's
+            grant
+            of every kind its plane declares, by the mint's rules (a list = those items, `["*"]` alone
+            = every
+            item, `[]` = none); a kind not stated keeps its grant, except on a key minted with no
+            grant at
+            all, which is then held deny-by-default like a mint stating only these kinds. A field
+            naming no
+            loaded plane's grant is an unknown member and refuses the body.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -188,6 +212,7 @@ def sync_detailed(
         id=id,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -201,17 +226,20 @@ def sync(
     client: AuthenticatedClient,
     body: UpdateKeyReq,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | Error | MutationAppliedError | KeyView | None:
     """Enable/disable a key or rebind its group. Optional `If-Match` for optimistic concurrency
 
     Args:
         id (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (UpdateKeyReq): Partial update to an existing key. Keys are PURE AUTH (1.5.0), so the
             mutable surface is
-            auth-shaped only. Every field is optional; only the present ones change. The credential,
-            name,
-            allowed-pools, and labels are immutable here (rotate/recreate for those).
+            auth-shaped only. Every field is optional; only the present ones change. The credential
+            and name are
+            immutable here (rotate/recreate for those); grants, labels and expiry are replaced in
+            place.
 
             `group` is THREE-STATE via serde double-option (`Option<Option<String>>`):
             - absent (`#[serde(default)]` -> outer `None`): leave the binding unchanged.
@@ -221,8 +249,19 @@ def sync(
             A single `Option<T>` could not tell absent from present-null, so a binding could never be
             cleared once set. `enabled` is a plain `Option<bool>` (a bool has no clear state). The
             1.4.x
-            cap fields (`rpm_limit`/`tpm_limit`/`max_budget_cents`) are GONE: limits live on the
-            group.
+            per-key budget and rate cap fields are GONE: limits live on the group.
+
+            Grants are each loaded plane's `allowed_<root term>` (a plane's member sets among the
+            kinds it
+            grants), lifted from the body before it is read here: each stated field replaces the key's
+            grant
+            of every kind its plane declares, by the mint's rules (a list = those items, `["*"]` alone
+            = every
+            item, `[]` = none); a kind not stated keeps its grant, except on a key minted with no
+            grant at
+            all, which is then held deny-by-default like a mint stating only these kinds. A field
+            naming no
+            loaded plane's grant is an unknown member and refuses the body.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -237,6 +276,7 @@ def sync(
         client=client,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -246,17 +286,20 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: UpdateKeyReq,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | Error | MutationAppliedError | KeyView]:
     """Enable/disable a key or rebind its group. Optional `If-Match` for optimistic concurrency
 
     Args:
         id (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (UpdateKeyReq): Partial update to an existing key. Keys are PURE AUTH (1.5.0), so the
             mutable surface is
-            auth-shaped only. Every field is optional; only the present ones change. The credential,
-            name,
-            allowed-pools, and labels are immutable here (rotate/recreate for those).
+            auth-shaped only. Every field is optional; only the present ones change. The credential
+            and name are
+            immutable here (rotate/recreate for those); grants, labels and expiry are replaced in
+            place.
 
             `group` is THREE-STATE via serde double-option (`Option<Option<String>>`):
             - absent (`#[serde(default)]` -> outer `None`): leave the binding unchanged.
@@ -266,8 +309,19 @@ async def asyncio_detailed(
             A single `Option<T>` could not tell absent from present-null, so a binding could never be
             cleared once set. `enabled` is a plain `Option<bool>` (a bool has no clear state). The
             1.4.x
-            cap fields (`rpm_limit`/`tpm_limit`/`max_budget_cents`) are GONE: limits live on the
-            group.
+            per-key budget and rate cap fields are GONE: limits live on the group.
+
+            Grants are each loaded plane's `allowed_<root term>` (a plane's member sets among the
+            kinds it
+            grants), lifted from the body before it is read here: each stated field replaces the key's
+            grant
+            of every kind its plane declares, by the mint's rules (a list = those items, `["*"]` alone
+            = every
+            item, `[]` = none); a kind not stated keeps its grant, except on a key minted with no
+            grant at
+            all, which is then held deny-by-default like a mint stating only these kinds. A field
+            naming no
+            loaded plane's grant is an unknown member and refuses the body.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -281,6 +335,7 @@ async def asyncio_detailed(
         id=id,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -294,17 +349,20 @@ async def asyncio(
     client: AuthenticatedClient,
     body: UpdateKeyReq,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | Error | MutationAppliedError | KeyView | None:
     """Enable/disable a key or rebind its group. Optional `If-Match` for optimistic concurrency
 
     Args:
         id (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (UpdateKeyReq): Partial update to an existing key. Keys are PURE AUTH (1.5.0), so the
             mutable surface is
-            auth-shaped only. Every field is optional; only the present ones change. The credential,
-            name,
-            allowed-pools, and labels are immutable here (rotate/recreate for those).
+            auth-shaped only. Every field is optional; only the present ones change. The credential
+            and name are
+            immutable here (rotate/recreate for those); grants, labels and expiry are replaced in
+            place.
 
             `group` is THREE-STATE via serde double-option (`Option<Option<String>>`):
             - absent (`#[serde(default)]` -> outer `None`): leave the binding unchanged.
@@ -314,8 +372,19 @@ async def asyncio(
             A single `Option<T>` could not tell absent from present-null, so a binding could never be
             cleared once set. `enabled` is a plain `Option<bool>` (a bool has no clear state). The
             1.4.x
-            cap fields (`rpm_limit`/`tpm_limit`/`max_budget_cents`) are GONE: limits live on the
-            group.
+            per-key budget and rate cap fields are GONE: limits live on the group.
+
+            Grants are each loaded plane's `allowed_<root term>` (a plane's member sets among the
+            kinds it
+            grants), lifted from the body before it is read here: each stated field replaces the key's
+            grant
+            of every kind its plane declares, by the mint's rules (a list = those items, `["*"]` alone
+            = every
+            item, `[]` = none); a kind not stated keeps its grant, except on a key minted with no
+            grant at
+            all, which is then held deny-by-default like a mint stating only these kinds. A field
+            naming no
+            loaded plane's grant is an unknown member and refuses the body.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -331,5 +400,6 @@ async def asyncio(
             client=client,
             body=body,
             if_match=if_match,
+            idempotency_key=idempotency_key,
         )
     ).parsed

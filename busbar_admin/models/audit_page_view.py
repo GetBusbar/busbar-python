@@ -9,10 +9,51 @@ from attrs import field as _attrs_field
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.audit_chain_span import AuditChainSpan
     from ..models.audit_entry import AuditEntry
 
 
 T = TypeVar("T", bound="AuditPageView")
+
+
+def _parse_next_cursor(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for next_cursor")
+    return cast("None | str", data)
+
+
+def _parse_retained_from(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for retained_from")
+    return cast("None | str", data)
+
+
+def _parse_retained_to(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for retained_to")
+    return cast("None | str", data)
+
+
+def _parse_returned_from(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for returned_from")
+    return cast("None | str", data)
+
+
+def _parse_returned_to(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for returned_to")
+    return cast("None | str", data)
 
 
 @_attrs_define(repr=False)
@@ -21,23 +62,52 @@ class AuditPageView:
     audit handler).
 
         Attributes:
+            chains (list[AuditChainSpan]): Every chain the unfiltered view holds (one per node that wrote, plus `admin` when
+                the
+                deployment's single pre-node chain is retained), by chain id.
+            complete (bool): Always false: this live filtered inventory does not prove complete audit coverage.
             items (list[AuditEntry]):
-            returned_from (None | str): Actual lowest/highest returned sequence, null for an empty page.
-            returned_to (None | str):
-            retained_from (None | str): Lowest/highest sequence in the unfiltered ring under the same lock as items.
+            late (bool): The page serves rows that arrived behind the cursor after it was handed out (a fork of a
+                `seq` already read, a node's row stamped below the cursor, a chain new to the reader): they
+                are the first `late_rows` items, before any row past the cursor, in chain then `(seq, hash)`
+                order, so out of time order. The chain they belong to is re-read: rows the reader already
+                holds may repeat, byte-identical; none is skipped.
+            late_rows (str): How many of `items`, from the first, are such late rows, as a decimal string.
+            missing (bool): Rows of ended chains the reader was already handed are no longer held (removed by retention
+                or deleted) since its last page. Nothing unread is skipped; the ended chains still held are
+                re-read, flagged `late`.
+            next_cursor (None | str):
+            overflow (bool): A re-read chain holds more forks than a reader is re-read past one by one (32): it is
+                served complete, its line too, in `(seq, hash)` order, so the reader can rebuild it whole.
+            retained_from (None | str): The `seq` of the oldest/newest record of the unfiltered view (in its own chain),
+                observed
+                with the items. Per-chain bounds are in `chains`.
             retained_to (None | str):
             retention_limit (str):
-            semantics (str): `live_offset`: concurrent appends/evictions may duplicate or skip rows across pages.
-            complete (bool): Always false: this live filtered inventory does not prove complete audit coverage.
+            returned_from (None | str): The `seq` of the first/last returned record (in its own chain), null for an empty
+                page.
+            returned_to (None | str):
+            semantics (str): `live_offset` (legacy): concurrent appends/evictions may duplicate or skip rows across pages.
+                `keyset`: a page resumes strictly after the last row's position (its `seq` when one `chain`
+                is read, its fleet position otherwise), so no retained row is duplicated.
             truncated (bool): More matching rows existed in this observation.
-            next_cursor (None | str):
     """
+
+    chains: list[AuditChainSpan]
+
+    complete: bool | Unset
 
     items: list[AuditEntry]
 
-    returned_from: None | str | Unset
+    late: bool
 
-    returned_to: None | str | Unset
+    late_rows: str
+
+    missing: bool
+
+    next_cursor: None | str
+
+    overflow: bool
 
     retained_from: None | str | Unset
 
@@ -45,30 +115,36 @@ class AuditPageView:
 
     retention_limit: str | Unset
 
+    returned_from: None | str | Unset
+
+    returned_to: None | str | Unset
+
     semantics: str | Unset
 
-    complete: bool | Unset
-
     truncated: bool | Unset
-
-    next_cursor: None | str
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        chains = [chains_item_data.to_dict() for chains_item_data in self.chains]
+
+        if isinstance(self.complete, Unset):
+            complete = UNSET
+        else:
+            complete = self.complete
+
         items = [items_item_data.to_dict() for items_item_data in self.items]
 
-        if isinstance(self.returned_from, Unset):
-            returned_from = UNSET
-        else:
-            returned_from: None | str
-            returned_from = self.returned_from
+        late = self.late
 
-        if isinstance(self.returned_to, Unset):
-            returned_to = UNSET
-        else:
-            returned_to: None | str
-            returned_to = self.returned_to
+        late_rows = self.late_rows
+
+        missing = self.missing
+
+        next_cursor: None | str
+        next_cursor = self.next_cursor
+
+        overflow = self.overflow
 
         if isinstance(self.retained_from, Unset):
             retained_from = UNSET
@@ -87,41 +163,50 @@ class AuditPageView:
         else:
             retention_limit = self.retention_limit
 
+        if isinstance(self.returned_from, Unset):
+            returned_from = UNSET
+        else:
+            returned_from: None | str
+            returned_from = self.returned_from
+
+        if isinstance(self.returned_to, Unset):
+            returned_to = UNSET
+        else:
+            returned_to: None | str
+            returned_to = self.returned_to
+
         if isinstance(self.semantics, Unset):
             semantics = UNSET
         else:
             semantics = self.semantics
-
-        if isinstance(self.complete, Unset):
-            complete = UNSET
-        else:
-            complete = self.complete
 
         if isinstance(self.truncated, Unset):
             truncated = UNSET
         else:
             truncated = self.truncated
 
-        next_cursor: None | str
-        next_cursor = self.next_cursor
-
         field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["chains"] = chains
         field_dict["items"] = items
+        field_dict["late"] = late
+        field_dict["late_rows"] = late_rows
+        field_dict["missing"] = missing
         field_dict["next_cursor"] = next_cursor
-        if not isinstance(returned_from, Unset):
-            field_dict["returned_from"] = returned_from
-        if not isinstance(returned_to, Unset):
-            field_dict["returned_to"] = returned_to
+        field_dict["overflow"] = overflow
+        if not isinstance(complete, Unset):
+            field_dict["complete"] = complete
         if not isinstance(retained_from, Unset):
             field_dict["retained_from"] = retained_from
         if not isinstance(retained_to, Unset):
             field_dict["retained_to"] = retained_to
         if not isinstance(retention_limit, Unset):
             field_dict["retention_limit"] = retention_limit
+        if not isinstance(returned_from, Unset):
+            field_dict["returned_from"] = returned_from
+        if not isinstance(returned_to, Unset):
+            field_dict["returned_to"] = returned_to
         if not isinstance(semantics, Unset):
             field_dict["semantics"] = semantics
-        if not isinstance(complete, Unset):
-            field_dict["complete"] = complete
         if not isinstance(truncated, Unset):
             field_dict["truncated"] = truncated
 
@@ -132,78 +217,120 @@ class AuditPageView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("AuditPageView.from_dict requires a mapping")
         d = dict(src_dict)
-        items = [AuditEntry.from_dict(items_item_data) for items_item_data in d.pop("items")]
-
-        if "returned_from" not in d:
-            returned_from = UNSET
-        else:
-            returned_from = cast("None | str", d.pop("returned_from"))
-
-        if "returned_to" not in d:
-            returned_to = UNSET
-        else:
-            returned_to = cast("None | str", d.pop("returned_to"))
-
-        if "retained_from" not in d:
-            retained_from = UNSET
-        else:
-            retained_from = cast("None | str", d.pop("retained_from"))
-
-        if "retained_to" not in d:
-            retained_to = UNSET
-        else:
-            retained_to = cast("None | str", d.pop("retained_to"))
-
-        if "retention_limit" not in d:
-            retention_limit = UNSET
-        else:
-            retention_limit = d.pop("retention_limit")
-
-        if "semantics" not in d:
-            semantics = UNSET
-        else:
-            semantics = d.pop("semantics")
+        _chains = d.pop("chains")
+        if not isinstance(_chains, list):
+            raise TypeError("Expected a list for chains")
+        chains = [AuditChainSpan.from_dict(chains_item_data) for chains_item_data in _chains]
 
         if "complete" not in d:
             complete = UNSET
         else:
             complete = d.pop("complete")
+        if complete is not UNSET and (not isinstance(complete, bool)):
+            raise TypeError("Expected a boolean for complete")
+
+        _items = d.pop("items")
+        if not isinstance(_items, list):
+            raise TypeError("Expected a list for items")
+        items = [AuditEntry.from_dict(items_item_data) for items_item_data in _items]
+
+        late = d.pop("late")
+        if not isinstance(late, bool):
+            raise TypeError("Expected a boolean for late")
+
+        late_rows = d.pop("late_rows")
+        if not isinstance(late_rows, str):
+            raise TypeError("Expected a string for late_rows")
+
+        missing = d.pop("missing")
+        if not isinstance(missing, bool):
+            raise TypeError("Expected a boolean for missing")
+
+        next_cursor = _parse_next_cursor(d.pop("next_cursor"))
+
+        overflow = d.pop("overflow")
+        if not isinstance(overflow, bool):
+            raise TypeError("Expected a boolean for overflow")
+
+        if "retained_from" not in d:
+            retained_from = UNSET
+        else:
+            retained_from = _parse_retained_from(d.pop("retained_from"))
+
+        if "retained_to" not in d:
+            retained_to = UNSET
+        else:
+            retained_to = _parse_retained_to(d.pop("retained_to"))
+
+        if "retention_limit" not in d:
+            retention_limit = UNSET
+        else:
+            retention_limit = d.pop("retention_limit")
+        if retention_limit is not UNSET and (not isinstance(retention_limit, str)):
+            raise TypeError("Expected a string for retention_limit")
+
+        if "returned_from" not in d:
+            returned_from = UNSET
+        else:
+            returned_from = _parse_returned_from(d.pop("returned_from"))
+
+        if "returned_to" not in d:
+            returned_to = UNSET
+        else:
+            returned_to = _parse_returned_to(d.pop("returned_to"))
+
+        if "semantics" not in d:
+            semantics = UNSET
+        else:
+            semantics = d.pop("semantics")
+        if semantics is not UNSET and (not isinstance(semantics, str)):
+            raise TypeError("Expected a string for semantics")
 
         if "truncated" not in d:
             truncated = UNSET
         else:
             truncated = d.pop("truncated")
-
-        next_cursor = cast("None | str", d.pop("next_cursor"))
+        if truncated is not UNSET and (not isinstance(truncated, bool)):
+            raise TypeError("Expected a boolean for truncated")
 
         if cls is AuditPageView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             audit_page_view = cls(
+                chains,
+                complete,
                 items,
-                returned_from,
-                returned_to,
+                late,
+                late_rows,
+                missing,
+                next_cursor,
+                overflow,
                 retained_from,
                 retained_to,
                 retention_limit,
+                returned_from,
+                returned_to,
                 semantics,
-                complete,
                 truncated,
-                next_cursor,
             )
         else:
             audit_page_view = cls(
+                chains=chains,
+                complete=complete,
                 items=items,
-                returned_from=returned_from,
-                returned_to=returned_to,
+                late=late,
+                late_rows=late_rows,
+                missing=missing,
+                next_cursor=next_cursor,
+                overflow=overflow,
                 retained_from=retained_from,
                 retained_to=retained_to,
                 retention_limit=retention_limit,
+                returned_from=returned_from,
+                returned_to=returned_to,
                 semantics=semantics,
-                complete=complete,
                 truncated=truncated,
-                next_cursor=next_cursor,
             )
 
         if d or cls is not AuditPageView:
@@ -229,4 +356,5 @@ class AuditPageView:
 
 # Model imports run once, here, after this class exists (so import cycles between models
 # resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.audit_chain_span import AuditChainSpan
 from ..models.audit_entry import AuditEntry

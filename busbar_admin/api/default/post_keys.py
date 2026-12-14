@@ -126,17 +126,18 @@ def sync_detailed(
     idempotency_key: str | Unset = UNSET,
 ) -> Response[CreatedKeyView | Error]:
     """Mint a virtual key. The secret is returned EXACTLY once. Honors an `Idempotency-Key` header (per-
-    principal ~10min replay)
+    principal ~10min replay of a settled answer; a retry whose first attempt never settled is refused in
+    flight, never minted again; a malformed header is refused, never ignored)
 
     Args:
         idempotency_key (str | Unset):
         body (CreateKeyReq): `POST /keys` body (1.5.0 signed-token keys): PURE AUTH + a signed
             expiring token. A minted
-            key is a busbar-signed `{sub, exp, kid}` token, returned ONCE. No rpm/tpm/budget on a key
-            - all
+            key is a busbar-signed `{sub, exp, kid}` token, returned ONCE. No rate/budget cap on a
+            key: all
             enforcement flows through the bound `group`. `#[serde(deny_unknown_fields)]` so the
             removed
-            1.4.x fields (max_budget_cents/rpm_limit/tpm_limit/budget_period) fail loudly.
+            1.4.x fields (per-key budget, rate caps, budget_period) fail loudly.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -163,17 +164,18 @@ def sync(
     idempotency_key: str | Unset = UNSET,
 ) -> CreatedKeyView | Error | None:
     """Mint a virtual key. The secret is returned EXACTLY once. Honors an `Idempotency-Key` header (per-
-    principal ~10min replay)
+    principal ~10min replay of a settled answer; a retry whose first attempt never settled is refused in
+    flight, never minted again; a malformed header is refused, never ignored)
 
     Args:
         idempotency_key (str | Unset):
         body (CreateKeyReq): `POST /keys` body (1.5.0 signed-token keys): PURE AUTH + a signed
             expiring token. A minted
-            key is a busbar-signed `{sub, exp, kid}` token, returned ONCE. No rpm/tpm/budget on a key
-            - all
+            key is a busbar-signed `{sub, exp, kid}` token, returned ONCE. No rate/budget cap on a
+            key: all
             enforcement flows through the bound `group`. `#[serde(deny_unknown_fields)]` so the
             removed
-            1.4.x fields (max_budget_cents/rpm_limit/tpm_limit/budget_period) fail loudly.
+            1.4.x fields (per-key budget, rate caps, budget_period) fail loudly.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -197,17 +199,18 @@ async def asyncio_detailed(
     idempotency_key: str | Unset = UNSET,
 ) -> Response[CreatedKeyView | Error]:
     """Mint a virtual key. The secret is returned EXACTLY once. Honors an `Idempotency-Key` header (per-
-    principal ~10min replay)
+    principal ~10min replay of a settled answer; a retry whose first attempt never settled is refused in
+    flight, never minted again; a malformed header is refused, never ignored)
 
     Args:
         idempotency_key (str | Unset):
         body (CreateKeyReq): `POST /keys` body (1.5.0 signed-token keys): PURE AUTH + a signed
             expiring token. A minted
-            key is a busbar-signed `{sub, exp, kid}` token, returned ONCE. No rpm/tpm/budget on a key
-            - all
+            key is a busbar-signed `{sub, exp, kid}` token, returned ONCE. No rate/budget cap on a
+            key: all
             enforcement flows through the bound `group`. `#[serde(deny_unknown_fields)]` so the
             removed
-            1.4.x fields (max_budget_cents/rpm_limit/tpm_limit/budget_period) fail loudly.
+            1.4.x fields (per-key budget, rate caps, budget_period) fail loudly.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -234,17 +237,18 @@ async def asyncio(
     idempotency_key: str | Unset = UNSET,
 ) -> CreatedKeyView | Error | None:
     """Mint a virtual key. The secret is returned EXACTLY once. Honors an `Idempotency-Key` header (per-
-    principal ~10min replay)
+    principal ~10min replay of a settled answer; a retry whose first attempt never settled is refused in
+    flight, never minted again; a malformed header is refused, never ignored)
 
     Args:
         idempotency_key (str | Unset):
         body (CreateKeyReq): `POST /keys` body (1.5.0 signed-token keys): PURE AUTH + a signed
             expiring token. A minted
-            key is a busbar-signed `{sub, exp, kid}` token, returned ONCE. No rpm/tpm/budget on a key
-            - all
+            key is a busbar-signed `{sub, exp, kid}` token, returned ONCE. No rate/budget cap on a
+            key: all
             enforcement flows through the bound `group`. `#[serde(deny_unknown_fields)]` so the
             removed
-            1.4.x fields (max_budget_cents/rpm_limit/tpm_limit/budget_period) fail loudly.
+            1.4.x fields (per-key budget, rate caps, budget_period) fail loudly.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.

@@ -9,6 +9,7 @@ from attrs import field as _attrs_field
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.group_usage_view import GroupUsageView
     from ..models.limit_view import LimitView
 
 
@@ -22,14 +23,43 @@ def _parse_child_default(data: object) -> list[LimitView] | None | Unset:
         return data
     try:
         if isinstance(data, list):
+            _child_default_type_0 = data
+            if not isinstance(_child_default_type_0, list):
+                raise TypeError("Expected a list for child_default_type_0")
             child_default_type_0 = [
-                LimitView.from_dict(child_default_type_0_item_data) for child_default_type_0_item_data in data
+                LimitView.from_dict(child_default_type_0_item_data)
+                for child_default_type_0_item_data in _child_default_type_0
             ]
 
             return child_default_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for child_default")
+
+
+def _parse_parent(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for parent")
+    return cast("None | str | Unset", data)
+
+
+def _parse_usage(data: object) -> GroupUsageView | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if isinstance(data, dict):
+            usage_type_0 = GroupUsageView.from_dict(data)
+
+            return usage_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for usage")
 
 
 @_attrs_define(repr=False)
@@ -41,41 +71,39 @@ class GroupView:
     WRITE verbs accept a `GroupCfg` verbatim (paste a config.yaml group block). Additive-only.
 
         Attributes:
-            name (str):
             enabled (bool): `false` FREEZES the group (every request charging through it is rejected; history kept).
             limits (list[LimitView]): The group's own limits, enforced together (AND). Order preserved from config.
-            parent (None | str | Unset): The parent group whose limits this one is ANDed under (the enforcement chain).
-                `None` = a
-                root group. Skipped from the body when absent.
+            name (str):
             child_default (list[LimitView] | None | Unset): The limit template stamped onto children auto-provisioned under
                 this group (e.g. a
                 `user:<sub>` leaf on first self-mint). Skipped from the body when the group sets none.
+            parent (None | str | Unset): The parent group whose limits this one is ANDed under (the enforcement chain).
+                `None` = a
+                root group. Skipped from the body when absent.
+            usage (GroupUsageView | None | Unset): `GET /groups?include=usage`: this group's `GET /groups/{name}/usage`
+                body. Absent unless asked.
     """
-
-    name: str
 
     enabled: bool
 
     limits: list[LimitView]
 
-    parent: None | str | Unset = UNSET
+    name: str
 
     child_default: list[LimitView] | None | Unset = UNSET
+
+    parent: None | str | Unset = UNSET
+
+    usage: GroupUsageView | None | Unset = UNSET
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        name = self.name
-
         enabled = self.enabled
 
         limits = [limits_item_data.to_dict() for limits_item_data in self.limits]
 
-        parent: None | str | Unset
-        if isinstance(self.parent, Unset):
-            parent = UNSET
-        else:
-            parent = self.parent
+        name = self.name
 
         child_default: list[dict[str, Any]] | None | Unset
         if isinstance(self.child_default, Unset):
@@ -88,14 +116,30 @@ class GroupView:
         else:
             child_default = self.child_default
 
+        parent: None | str | Unset
+        if isinstance(self.parent, Unset):
+            parent = UNSET
+        else:
+            parent = self.parent
+
+        usage: dict[str, Any] | None | Unset
+        if isinstance(self.usage, Unset):
+            usage = UNSET
+        elif isinstance(self.usage, GroupUsageView):
+            usage = self.usage.to_dict()
+        else:
+            usage = self.usage
+
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["name"] = name
         field_dict["enabled"] = enabled
         field_dict["limits"] = limits
-        if not isinstance(parent, Unset):
-            field_dict["parent"] = parent
+        field_dict["name"] = name
         if not isinstance(child_default, Unset):
             field_dict["child_default"] = child_default
+        if not isinstance(parent, Unset):
+            field_dict["parent"] = parent
+        if not isinstance(usage, Unset):
+            field_dict["usage"] = usage
 
         return field_dict
 
@@ -104,34 +148,45 @@ class GroupView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("GroupView.from_dict requires a mapping")
         d = dict(src_dict)
-        name = d.pop("name")
-
         enabled = d.pop("enabled")
+        if not isinstance(enabled, bool):
+            raise TypeError("Expected a boolean for enabled")
 
-        limits = [LimitView.from_dict(limits_item_data) for limits_item_data in d.pop("limits")]
+        _limits = d.pop("limits")
+        if not isinstance(_limits, list):
+            raise TypeError("Expected a list for limits")
+        limits = [LimitView.from_dict(limits_item_data) for limits_item_data in _limits]
 
-        parent = cast("None | str | Unset", d.pop("parent", UNSET))
+        name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         child_default = _parse_child_default(d.pop("child_default", UNSET))
+
+        parent = _parse_parent(d.pop("parent", UNSET))
+
+        usage = _parse_usage(d.pop("usage", UNSET))
 
         if cls is GroupView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             group_view = cls(
-                name,
                 enabled,
                 limits,
-                parent,
+                name,
                 child_default,
+                parent,
+                usage,
             )
         else:
             group_view = cls(
-                name=name,
                 enabled=enabled,
                 limits=limits,
-                parent=parent,
+                name=name,
                 child_default=child_default,
+                parent=parent,
+                usage=usage,
             )
 
         if d or cls is not GroupView:
@@ -157,4 +212,5 @@ class GroupView:
 
 # Model imports run once, here, after this class exists (so import cycles between models
 # resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.group_usage_view import GroupUsageView
 from ..models.limit_view import LimitView

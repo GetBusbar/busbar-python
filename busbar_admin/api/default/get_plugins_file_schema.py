@@ -29,10 +29,16 @@ def _get_kwargs(
     if not isinstance(expected_archive_sha256, Unset) and expected_archive_sha256 is not None:
         params["expected_archive_sha256"] = expected_archive_sha256
 
+    if not isinstance(file, str):
+        raise TypeError("path parameter file must be a string")
+    if file == "":
+        raise ValueError("path parameter file must not be empty")
+    _path_file = str.__str__(file)
+
     _kwargs: dict[str, Any] = {
         "method": "get",
         "url": "/api/v1/admin/plugins/{file}/schema".format(
-            file=quote(str(file), safe="").replace(".", "%2E"),
+            file=quote(_path_file, safe="").replace(".", "%2E"),
         ),
         "params": params,
     }
@@ -133,15 +139,9 @@ def sync_detailed(
     source: GetPluginsFileSchemaSource | Unset = UNSET,
     expected_archive_sha256: str | Unset = UNSET,
 ) -> Response[Error | PluginSchemaView]:
-    """The plugin settings JSON Schema for every kind. source=installed_archive reads the named disk
-    artifact, optionally fenced by expected_archive_sha256; it never substitutes a loaded generation.
-    source=linked_statement reads a linked plane/transport declaration cached during startup. Without
-    source, resolve the loaded module by name or alias, then the linked declaration cache. Canonical
-    Statement first, legacy manifest field only when the Statement carries no schema. Dropped plugins
-    are read from the signed manifest without opening the library; linked plugins publish their
-    Statement. `hook` plugins keep the live describe-proxy behavior when describe answers (source:
-    describe); a loaded hook whose describe answers null falls back server-side to the manifest baseline
-    (source: manifest)
+    """Read the settings JSON Schema for a module or configured hook from the current registry. An
+    installed_archive lookup reads the named disk artifact and accepts an optional
+    expected_archive_sha256 fence. The linked_statement selector returns 404.
 
     Args:
         file (str):
@@ -174,15 +174,9 @@ def sync(
     source: GetPluginsFileSchemaSource | Unset = UNSET,
     expected_archive_sha256: str | Unset = UNSET,
 ) -> Error | PluginSchemaView | None:
-    """The plugin settings JSON Schema for every kind. source=installed_archive reads the named disk
-    artifact, optionally fenced by expected_archive_sha256; it never substitutes a loaded generation.
-    source=linked_statement reads a linked plane/transport declaration cached during startup. Without
-    source, resolve the loaded module by name or alias, then the linked declaration cache. Canonical
-    Statement first, legacy manifest field only when the Statement carries no schema. Dropped plugins
-    are read from the signed manifest without opening the library; linked plugins publish their
-    Statement. `hook` plugins keep the live describe-proxy behavior when describe answers (source:
-    describe); a loaded hook whose describe answers null falls back server-side to the manifest baseline
-    (source: manifest)
+    """Read the settings JSON Schema for a module or configured hook from the current registry. An
+    installed_archive lookup reads the named disk artifact and accepts an optional
+    expected_archive_sha256 fence. The linked_statement selector returns 404.
 
     Args:
         file (str):
@@ -212,15 +206,9 @@ async def asyncio_detailed(
     source: GetPluginsFileSchemaSource | Unset = UNSET,
     expected_archive_sha256: str | Unset = UNSET,
 ) -> Response[Error | PluginSchemaView]:
-    """The plugin settings JSON Schema for every kind. source=installed_archive reads the named disk
-    artifact, optionally fenced by expected_archive_sha256; it never substitutes a loaded generation.
-    source=linked_statement reads a linked plane/transport declaration cached during startup. Without
-    source, resolve the loaded module by name or alias, then the linked declaration cache. Canonical
-    Statement first, legacy manifest field only when the Statement carries no schema. Dropped plugins
-    are read from the signed manifest without opening the library; linked plugins publish their
-    Statement. `hook` plugins keep the live describe-proxy behavior when describe answers (source:
-    describe); a loaded hook whose describe answers null falls back server-side to the manifest baseline
-    (source: manifest)
+    """Read the settings JSON Schema for a module or configured hook from the current registry. An
+    installed_archive lookup reads the named disk artifact and accepts an optional
+    expected_archive_sha256 fence. The linked_statement selector returns 404.
 
     Args:
         file (str):
@@ -253,15 +241,9 @@ async def asyncio(
     source: GetPluginsFileSchemaSource | Unset = UNSET,
     expected_archive_sha256: str | Unset = UNSET,
 ) -> Error | PluginSchemaView | None:
-    """The plugin settings JSON Schema for every kind. source=installed_archive reads the named disk
-    artifact, optionally fenced by expected_archive_sha256; it never substitutes a loaded generation.
-    source=linked_statement reads a linked plane/transport declaration cached during startup. Without
-    source, resolve the loaded module by name or alias, then the linked declaration cache. Canonical
-    Statement first, legacy manifest field only when the Statement carries no schema. Dropped plugins
-    are read from the signed manifest without opening the library; linked plugins publish their
-    Statement. `hook` plugins keep the live describe-proxy behavior when describe answers (source:
-    describe); a loaded hook whose describe answers null falls back server-side to the manifest baseline
-    (source: manifest)
+    """Read the settings JSON Schema for a module or configured hook from the current registry. An
+    installed_archive lookup reads the named disk artifact and accepts an optional
+    expected_archive_sha256 fence. The linked_statement selector returns 404.
 
     Args:
         file (str):

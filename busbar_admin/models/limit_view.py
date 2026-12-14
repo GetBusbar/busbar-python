@@ -6,79 +6,122 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.limit_view_admission import LimitViewAdmission
-from ..models.limit_view_on_exhaustion import LimitViewOnExhaustion
 from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="LimitView")
 
 
+def _parse_downgrade_to(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for downgrade_to")
+    return cast("None | str | Unset", data)
+
+
+def _parse_member_set(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for member_set")
+    return cast("None | str | Unset", data)
+
+
+def _parse_of(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for of")
+    return cast("None | str | Unset", data)
+
+
+def _parse_on_exhaust(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for on_exhaust")
+    return cast("None | str | Unset", data)
+
+
+def _parse_on_exhaustion(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for on_exhaustion")
+    return cast("None | str | Unset", data)
+
+
+def _parse_per(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for per")
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class LimitView:
-    """One limit inside a `GroupView`: an explicit `{ metric, amount, per, pool }` projection of a
+    """One limit inside a `GroupView`: an explicit metric, amount, window and scope projection of a
     config `LimitCfg`. The config file's compact `{ budget: 3000, per: month }` form is
     deserialize-only sugar; the read API projects it explicitly so a consumer never has to know
     the metric is the map key. `per` is `None` only for `concurrent` (an instantaneous gauge, no
-    window); `pool` is present only on a pool-scoped limit.
+    window); the scope is present only on a member-set-scoped limit.
 
         Attributes:
-            metric (str): One of `requests` | `tokens` | `budget` | `concurrent`.
-            amount (int): The cap amount (requests/tokens/cents, or the in-flight gauge for `concurrent`).
-            per (None | str | Unset): The accounting window: `minute` | `hour` | `day` | `month` | `total`. Absent for
-                `concurrent`.
-            pool (None | str | Unset): The pool scope: present when the limit carries `pool: <name>` (it accounts and
-                enforces
-                only that pool's traffic, per `(group, pool)`); absent for a group-wide limit.
-            on_exhaust (None | str | Unset): The budget-exhaustion behavior: `block` or `downgrade`. Absent = block (the
-                default).
+            amount (int): The cap amount (requests, the named unit's count, minor units of the cost unit for a money
+                `budget`, whole units of `of` for a budget of a unit, or the in-flight gauge for
+                `concurrent`).
+            metric (str): `requests`, the name of a unit of the one list of units, `budget` or `concurrent`.
             downgrade_to (None | str | Unset): Where `on_exhaust: downgrade` sends exhausted traffic. Present iff
                 downgrading.
-            admission (LimitViewAdmission | Unset): Authored budget admission policy: exact (default when absent) or
-                estimate.
-            on_exhaustion (LimitViewOnExhaustion | Unset): Authored in-flight exhaustion policy: finish-unit (default when
-                absent) or cut-stream.
+            member_set (None | str | Unset): The member-set scope: present when the limit is scoped to one member set (it
+                accounts and
+                enforces only that set's traffic, per `(group, set)`); absent for a group-wide limit.
+            of (None | str | Unset): The unit a `budget` counts, as the one list of units names it: present only beside
+                `budget`, on a budget of a unit. Absent on a money budget and on every other metric.
+            on_exhaust (None | str | Unset): The budget-exhaustion behavior: `block` or `downgrade`. Absent = block (the
+                default).
+            on_exhaustion (None | str | Unset): What this budget running dry does to a live session or stream unit: `finish`
+                lets it
+                finish. Absent = the unit is cut at the usage checkpoint (the default).
+            per (None | str | Unset): The accounting window: `minute` | `hour` | `day` | `month` | `total`. Absent for
+                `concurrent`.
     """
-
-    metric: str
 
     amount: int
 
-    per: None | str | Unset = UNSET
-
-    pool: None | str | Unset = UNSET
-
-    on_exhaust: None | str | Unset = UNSET
+    metric: str
 
     downgrade_to: None | str | Unset = UNSET
 
-    admission: LimitViewAdmission | Unset = UNSET
+    member_set: None | str | Unset = UNSET
 
-    on_exhaustion: LimitViewOnExhaustion | Unset = UNSET
+    of: None | str | Unset = UNSET
+
+    on_exhaust: None | str | Unset = UNSET
+
+    on_exhaustion: None | str | Unset = UNSET
+
+    per: None | str | Unset = UNSET
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        metric = self.metric
-
         amount = self.amount
 
-        per: None | str | Unset
-        if isinstance(self.per, Unset):
-            per = UNSET
-        else:
-            per = self.per
-
-        pool: None | str | Unset
-        if isinstance(self.pool, Unset):
-            pool = UNSET
-        else:
-            pool = self.pool
-
-        on_exhaust: None | str | Unset
-        if isinstance(self.on_exhaust, Unset):
-            on_exhaust = UNSET
-        else:
-            on_exhaust = self.on_exhaust
+        metric = self.metric
 
         downgrade_to: None | str | Unset
         if isinstance(self.downgrade_to, Unset):
@@ -86,29 +129,51 @@ class LimitView:
         else:
             downgrade_to = self.downgrade_to
 
-        admission: str | Unset = UNSET
-        if not isinstance(self.admission, Unset):
-            admission = self.admission.value
+        member_set: None | str | Unset
+        if isinstance(self.member_set, Unset):
+            member_set = UNSET
+        else:
+            member_set = self.member_set
 
-        on_exhaustion: str | Unset = UNSET
-        if not isinstance(self.on_exhaustion, Unset):
-            on_exhaustion = self.on_exhaustion.value
+        of: None | str | Unset
+        if isinstance(self.of, Unset):
+            of = UNSET
+        else:
+            of = self.of
+
+        on_exhaust: None | str | Unset
+        if isinstance(self.on_exhaust, Unset):
+            on_exhaust = UNSET
+        else:
+            on_exhaust = self.on_exhaust
+
+        on_exhaustion: None | str | Unset
+        if isinstance(self.on_exhaustion, Unset):
+            on_exhaustion = UNSET
+        else:
+            on_exhaustion = self.on_exhaustion
+
+        per: None | str | Unset
+        if isinstance(self.per, Unset):
+            per = UNSET
+        else:
+            per = self.per
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["metric"] = metric
         field_dict["amount"] = amount
-        if not isinstance(per, Unset):
-            field_dict["per"] = per
-        if not isinstance(pool, Unset):
-            field_dict["pool"] = pool
-        if not isinstance(on_exhaust, Unset):
-            field_dict["on_exhaust"] = on_exhaust
+        field_dict["metric"] = metric
         if not isinstance(downgrade_to, Unset):
             field_dict["downgrade_to"] = downgrade_to
-        if not isinstance(admission, Unset):
-            field_dict["admission"] = admission
+        if not isinstance(member_set, Unset):
+            field_dict["member_set"] = member_set
+        if not isinstance(of, Unset):
+            field_dict["of"] = of
+        if not isinstance(on_exhaust, Unset):
+            field_dict["on_exhaust"] = on_exhaust
         if not isinstance(on_exhaustion, Unset):
             field_dict["on_exhaustion"] = on_exhaustion
+        if not isinstance(per, Unset):
+            field_dict["per"] = per
 
         return field_dict
 
@@ -117,56 +182,50 @@ class LimitView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("LimitView.from_dict requires a mapping")
         d = dict(src_dict)
-        metric = d.pop("metric")
-
         amount = d.pop("amount")
+        if not isinstance(amount, int) or isinstance(amount, bool):
+            raise TypeError("Expected an integer for amount")
 
-        per = cast("None | str | Unset", d.pop("per", UNSET))
+        metric = d.pop("metric")
+        if not isinstance(metric, str):
+            raise TypeError("Expected a string for metric")
 
-        pool = cast("None | str | Unset", d.pop("pool", UNSET))
+        downgrade_to = _parse_downgrade_to(d.pop("downgrade_to", UNSET))
 
-        on_exhaust = cast("None | str | Unset", d.pop("on_exhaust", UNSET))
+        member_set = _parse_member_set(d.pop("member_set", UNSET))
 
-        downgrade_to = cast("None | str | Unset", d.pop("downgrade_to", UNSET))
+        of = _parse_of(d.pop("of", UNSET))
 
-        _admission = d.pop("admission", UNSET)
-        admission: LimitViewAdmission | Unset
-        if isinstance(_admission, Unset):
-            admission = UNSET
-        else:
-            admission = LimitViewAdmission(_admission)
+        on_exhaust = _parse_on_exhaust(d.pop("on_exhaust", UNSET))
 
-        _on_exhaustion = d.pop("on_exhaustion", UNSET)
-        on_exhaustion: LimitViewOnExhaustion | Unset
-        if isinstance(_on_exhaustion, Unset):
-            on_exhaustion = UNSET
-        else:
-            on_exhaustion = LimitViewOnExhaustion(_on_exhaustion)
+        on_exhaustion = _parse_on_exhaustion(d.pop("on_exhaustion", UNSET))
+
+        per = _parse_per(d.pop("per", UNSET))
 
         if cls is LimitView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             limit_view = cls(
-                metric,
                 amount,
-                per,
-                pool,
-                on_exhaust,
+                metric,
                 downgrade_to,
-                admission,
+                member_set,
+                of,
+                on_exhaust,
                 on_exhaustion,
+                per,
             )
         else:
             limit_view = cls(
-                metric=metric,
                 amount=amount,
-                per=per,
-                pool=pool,
-                on_exhaust=on_exhaust,
+                metric=metric,
                 downgrade_to=downgrade_to,
-                admission=admission,
+                member_set=member_set,
+                of=of,
+                on_exhaust=on_exhaust,
                 on_exhaustion=on_exhaustion,
+                per=per,
             )
 
         if d or cls is not LimitView:

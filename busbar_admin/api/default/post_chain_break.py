@@ -6,16 +6,23 @@ import httpx2
 from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
-from ...types import Response, _decode_json
+from ...types import UNSET, Response, Unset, _decode_json
 
 
-def _get_kwargs() -> dict[str, Any]:
+def _get_kwargs(
+    *,
+    idempotency_key: str | Unset = UNSET,
+) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
         "url": "/api/v1/admin/chain-break",
     }
 
+    _kwargs["headers"] = headers
     return _kwargs
 
 
@@ -89,11 +96,16 @@ def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 def sync_detailed(
     *,
     client: AuthenticatedClient,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Any | Error]:
     """Deliberately break the journal chain (disaster recovery)
 
      Admitted through the same gates as every other new verb, then handed to the store. The request body
-    is not read.
+    is not read. With `Idempotency-Key`, a retry is answered the first answer and breaks the chain no
+    second time.
+
+    Args:
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -103,7 +115,9 @@ def sync_detailed(
         Response[Any | Error]
     """
 
-    kwargs = _get_kwargs()
+    kwargs = _get_kwargs(
+        idempotency_key=idempotency_key,
+    )
 
     response = client._request(kwargs)
 
@@ -113,11 +127,16 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient,
+    idempotency_key: str | Unset = UNSET,
 ) -> Any | Error | None:
     """Deliberately break the journal chain (disaster recovery)
 
      Admitted through the same gates as every other new verb, then handed to the store. The request body
-    is not read.
+    is not read. With `Idempotency-Key`, a retry is answered the first answer and breaks the chain no
+    second time.
+
+    Args:
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -129,17 +148,23 @@ def sync(
 
     return sync_detailed(
         client=client,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Any | Error]:
     """Deliberately break the journal chain (disaster recovery)
 
      Admitted through the same gates as every other new verb, then handed to the store. The request body
-    is not read.
+    is not read. With `Idempotency-Key`, a retry is answered the first answer and breaks the chain no
+    second time.
+
+    Args:
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -149,7 +174,9 @@ async def asyncio_detailed(
         Response[Any | Error]
     """
 
-    kwargs = _get_kwargs()
+    kwargs = _get_kwargs(
+        idempotency_key=idempotency_key,
+    )
 
     response = await client._async_request(kwargs)
 
@@ -159,11 +186,16 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient,
+    idempotency_key: str | Unset = UNSET,
 ) -> Any | Error | None:
     """Deliberately break the journal chain (disaster recovery)
 
      Admitted through the same gates as every other new verb, then handed to the store. The request body
-    is not read.
+    is not read. With `Idempotency-Key`, a retry is answered the first answer and breaks the chain no
+    second time.
+
+    Args:
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -176,5 +208,6 @@ async def asyncio(
     return (
         await asyncio_detailed(
             client=client,
+            idempotency_key=idempotency_key,
         )
     ).parsed

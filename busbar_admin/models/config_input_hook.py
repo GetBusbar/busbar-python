@@ -35,6 +35,16 @@ def _parse_on_empty(data: object) -> ConfigInputHookOnEmptyType0 | None | Unset:
     raise ValueError("Invalid value for on_empty")
 
 
+def _parse_output_window_bytes(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, int) and not isinstance(data, bool)):
+        raise TypeError("Invalid value for output_window_bytes")
+    return cast("int | None | Unset", data)
+
+
 @_attrs_define(repr=False)
 class ConfigInputHook:
     """Admin hook POST/PUT input. module and phase are the canonical names; use phase:[stage] for a single stage. This
@@ -44,66 +54,66 @@ class ConfigInputHook:
         Attributes:
             kind (ConfigInputHookKind):
             module (str):
-            timeout_ms (int | Unset):  Default: 1.
-            on_error (str | Unset):  Default: 'nothing'.
-            prompt (ConfigInputHookPrompt | Unset):  Default: ConfigInputHookPrompt.NO.
-            user (ConfigInputHookUser | Unset):  Default: ConfigInputHookUser.NO.
-            priority (int | Unset):  Default: 0.
-            on_empty (ConfigInputHookOnEmptyType0 | None | Unset):
-            settings (ConfigInputHookSettings | Unset):
-            signals (list[ConfigInputHookSignalsItem] | Unset):
-            global_ (bool | Unset):  Default: False.
             default (bool | Unset):  Default: False.
+            global_ (bool | Unset):  Default: False.
             groups (list[str] | Unset):
+            on_empty (ConfigInputHookOnEmptyType0 | None | Unset):
+            on_error (str | Unset): Gate failure posture. Absent: reject for a prompt: rw hook (a rewrite must not fail
+                open), nothing for every other grant.
+            output_window_bytes (int | None | Unset):
             phase (list[ConfigInputHookPhaseItem] | Unset):
+            priority (int | Unset):  Default: 0.
+            prompt (ConfigInputHookPrompt | Unset):  Default: ConfigInputHookPrompt.NO.
+            settings (ConfigInputHookSettings | Unset):
+            signals (list[ConfigInputHookSignalsItem] | Unset): Signals the hook asks for. Retired (hook 2.0 sends them to
+                no hook): `request_message_count`, `request_system_chars`, `response_units_out`; a config that still names one
+                loads with a warning and the name is dropped.
+            timeout_ms (int | Unset):  Default: 1.
+            user (ConfigInputHookUser | Unset):  Default: ConfigInputHookUser.NO.
     """
 
     kind: ConfigInputHookKind
 
     module: str
 
-    timeout_ms: int | Unset = 1
+    default: bool | Unset = False
 
-    on_error: str | Unset = "nothing"
+    global_: bool | Unset = False
 
-    prompt: ConfigInputHookPrompt | Unset = ConfigInputHookPrompt.NO
+    groups: list[str] | Unset = UNSET
 
-    user: ConfigInputHookUser | Unset = ConfigInputHookUser.NO
+    on_empty: ConfigInputHookOnEmptyType0 | None | Unset = UNSET
+
+    on_error: str | Unset = UNSET
+
+    output_window_bytes: int | None | Unset = UNSET
+
+    phase: list[ConfigInputHookPhaseItem] | Unset = UNSET
 
     priority: int | Unset = 0
 
-    on_empty: ConfigInputHookOnEmptyType0 | None | Unset = UNSET
+    prompt: ConfigInputHookPrompt | Unset = ConfigInputHookPrompt.NO
 
     settings: ConfigInputHookSettings | Unset = UNSET
 
     signals: list[ConfigInputHookSignalsItem] | Unset = UNSET
 
-    global_: bool | Unset = False
+    timeout_ms: int | Unset = 1
 
-    default: bool | Unset = False
-
-    groups: list[str] | Unset = UNSET
-
-    phase: list[ConfigInputHookPhaseItem] | Unset = UNSET
+    user: ConfigInputHookUser | Unset = ConfigInputHookUser.NO
 
     def to_dict(self) -> dict[str, Any]:
         kind = self.kind.value
 
         module = self.module
 
-        timeout_ms = self.timeout_ms
+        default = self.default
 
-        on_error = self.on_error
+        global_ = self.global_
 
-        prompt: str | Unset = UNSET
-        if not isinstance(self.prompt, Unset):
-            prompt = self.prompt.value
-
-        user: str | Unset = UNSET
-        if not isinstance(self.user, Unset):
-            user = self.user.value
-
-        priority = self.priority
+        groups: list[str] | Unset = UNSET
+        if not isinstance(self.groups, Unset):
+            groups = self.groups
 
         on_empty: None | str | Unset
         if isinstance(self.on_empty, Unset):
@@ -112,6 +122,27 @@ class ConfigInputHook:
             on_empty = self.on_empty.value
         else:
             on_empty = self.on_empty
+
+        on_error = self.on_error
+
+        output_window_bytes: int | None | Unset
+        if isinstance(self.output_window_bytes, Unset):
+            output_window_bytes = UNSET
+        else:
+            output_window_bytes = self.output_window_bytes
+
+        phase: list[str] | Unset = UNSET
+        if not isinstance(self.phase, Unset):
+            phase = []
+            for phase_item_data in self.phase:
+                phase_item = phase_item_data.value
+                phase.append(phase_item)
+
+        priority = self.priority
+
+        prompt: str | Unset = UNSET
+        if not isinstance(self.prompt, Unset):
+            prompt = self.prompt.value
 
         settings: dict[str, Any] | Unset = UNSET
         if not isinstance(self.settings, Unset):
@@ -124,49 +155,42 @@ class ConfigInputHook:
                 signals_item = signals_item_data.value
                 signals.append(signals_item)
 
-        global_ = self.global_
+        timeout_ms = self.timeout_ms
 
-        default = self.default
-
-        groups: list[str] | Unset = UNSET
-        if not isinstance(self.groups, Unset):
-            groups = self.groups
-
-        phase: list[str] | Unset = UNSET
-        if not isinstance(self.phase, Unset):
-            phase = []
-            for phase_item_data in self.phase:
-                phase_item = phase_item_data.value
-                phase.append(phase_item)
+        user: str | Unset = UNSET
+        if not isinstance(self.user, Unset):
+            user = self.user.value
 
         field_dict: dict[str, Any] = {
             "kind": kind,
             "module": module,
         }
-        if not isinstance(timeout_ms, Unset):
-            field_dict["timeout_ms"] = timeout_ms
-        if not isinstance(on_error, Unset):
-            field_dict["on_error"] = on_error
-        if not isinstance(prompt, Unset):
-            field_dict["prompt"] = prompt
-        if not isinstance(user, Unset):
-            field_dict["user"] = user
-        if not isinstance(priority, Unset):
-            field_dict["priority"] = priority
+        if not isinstance(default, Unset):
+            field_dict["default"] = default
+        if not isinstance(global_, Unset):
+            field_dict["global"] = global_
+        if not isinstance(groups, Unset):
+            field_dict["groups"] = groups
         if not isinstance(on_empty, Unset):
             field_dict["on_empty"] = on_empty
+        if not isinstance(on_error, Unset):
+            field_dict["on_error"] = on_error
+        if not isinstance(output_window_bytes, Unset):
+            field_dict["output_window_bytes"] = output_window_bytes
+        if not isinstance(phase, Unset):
+            field_dict["phase"] = phase
+        if not isinstance(priority, Unset):
+            field_dict["priority"] = priority
+        if not isinstance(prompt, Unset):
+            field_dict["prompt"] = prompt
         if not isinstance(settings, Unset):
             field_dict["settings"] = settings
         if not isinstance(signals, Unset):
             field_dict["signals"] = signals
-        if not isinstance(global_, Unset):
-            field_dict["global"] = global_
-        if not isinstance(default, Unset):
-            field_dict["default"] = default
-        if not isinstance(groups, Unset):
-            field_dict["groups"] = groups
-        if not isinstance(phase, Unset):
-            field_dict["phase"] = phase
+        if not isinstance(timeout_ms, Unset):
+            field_dict["timeout_ms"] = timeout_ms
+        if not isinstance(user, Unset):
+            field_dict["user"] = user
 
         return field_dict
 
@@ -178,10 +202,44 @@ class ConfigInputHook:
         kind = ConfigInputHookKind(d.pop("kind"))
 
         module = d.pop("module")
+        if not isinstance(module, str):
+            raise TypeError("Expected a string for module")
 
-        timeout_ms = d.pop("timeout_ms", UNSET)
+        default = d.pop("default", UNSET)
+        if not isinstance(default, Unset) and (not isinstance(default, bool)):
+            raise TypeError("Expected a boolean for default")
+
+        global_ = d.pop("global", UNSET)
+        if not isinstance(global_, Unset) and (not isinstance(global_, bool)):
+            raise TypeError("Expected a boolean for global")
+
+        _groups = d.pop("groups", UNSET)
+        groups: list[str] | Unset = UNSET
+        if _groups is not UNSET:
+            if not isinstance(_groups, list):
+                raise TypeError("Expected a list for groups")
+            if not all(isinstance(item, str) for item in _groups):
+                raise TypeError("Invalid list element for groups")
+            groups = cast("list[str]", _groups)
+
+        on_empty = _parse_on_empty(d.pop("on_empty", UNSET))
 
         on_error = d.pop("on_error", UNSET)
+        if not isinstance(on_error, Unset) and (not isinstance(on_error, str)):
+            raise TypeError("Expected a string for on_error")
+
+        output_window_bytes = _parse_output_window_bytes(d.pop("output_window_bytes", UNSET))
+
+        _phase = d.pop("phase", UNSET)
+        phase: list[ConfigInputHookPhaseItem] | Unset = UNSET
+        if _phase is not UNSET:
+            if not isinstance(_phase, list):
+                raise TypeError("Expected a list for phase")
+            phase = [ConfigInputHookPhaseItem(phase_item_data) for phase_item_data in _phase]
+
+        priority = d.pop("priority", UNSET)
+        if not isinstance(priority, Unset) and (not isinstance(priority, int) or isinstance(priority, bool)):
+            raise TypeError("Expected an integer for priority")
 
         _prompt = d.pop("prompt", UNSET)
         prompt: ConfigInputHookPrompt | Unset
@@ -189,17 +247,6 @@ class ConfigInputHook:
             prompt = UNSET
         else:
             prompt = ConfigInputHookPrompt(_prompt)
-
-        _user = d.pop("user", UNSET)
-        user: ConfigInputHookUser | Unset
-        if isinstance(_user, Unset):
-            user = UNSET
-        else:
-            user = ConfigInputHookUser(_user)
-
-        priority = d.pop("priority", UNSET)
-
-        on_empty = _parse_on_empty(d.pop("on_empty", UNSET))
 
         _settings = d.pop("settings", UNSET)
         settings: ConfigInputHookSettings | Unset
@@ -211,18 +258,20 @@ class ConfigInputHook:
         _signals = d.pop("signals", UNSET)
         signals: list[ConfigInputHookSignalsItem] | Unset = UNSET
         if _signals is not UNSET:
+            if not isinstance(_signals, list):
+                raise TypeError("Expected a list for signals")
             signals = [ConfigInputHookSignalsItem(signals_item_data) for signals_item_data in _signals]
 
-        global_ = d.pop("global", UNSET)
+        timeout_ms = d.pop("timeout_ms", UNSET)
+        if not isinstance(timeout_ms, Unset) and (not isinstance(timeout_ms, int) or isinstance(timeout_ms, bool)):
+            raise TypeError("Expected an integer for timeout_ms")
 
-        default = d.pop("default", UNSET)
-
-        groups = cast("list[str]", d.pop("groups", UNSET))
-
-        _phase = d.pop("phase", UNSET)
-        phase: list[ConfigInputHookPhaseItem] | Unset = UNSET
-        if _phase is not UNSET:
-            phase = [ConfigInputHookPhaseItem(phase_item_data) for phase_item_data in _phase]
+        _user = d.pop("user", UNSET)
+        user: ConfigInputHookUser | Unset
+        if isinstance(_user, Unset):
+            user = UNSET
+        else:
+            user = ConfigInputHookUser(_user)
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputHook")
@@ -233,35 +282,37 @@ class ConfigInputHook:
             config_input_hook = cls(
                 kind,
                 module,
-                timeout_ms,
-                on_error,
-                prompt,
-                user,
-                priority,
+                default,
+                global_,
+                groups,
                 on_empty,
+                on_error,
+                output_window_bytes,
+                phase,
+                priority,
+                prompt,
                 settings,
                 signals,
-                global_,
-                default,
-                groups,
-                phase,
+                timeout_ms,
+                user,
             )
         else:
             config_input_hook = cls(
                 kind=kind,
                 module=module,
-                timeout_ms=timeout_ms,
-                on_error=on_error,
-                prompt=prompt,
-                user=user,
-                priority=priority,
+                default=default,
+                global_=global_,
+                groups=groups,
                 on_empty=on_empty,
+                on_error=on_error,
+                output_window_bytes=output_window_bytes,
+                phase=phase,
+                priority=priority,
+                prompt=prompt,
                 settings=settings,
                 signals=signals,
-                global_=global_,
-                default=default,
-                groups=groups,
-                phase=phase,
+                timeout_ms=timeout_ms,
+                user=user,
             )
 
         return config_input_hook

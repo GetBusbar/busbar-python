@@ -1,3 +1,4 @@
+import hashlib
 import subprocess
 import tempfile
 import unittest
@@ -16,6 +17,9 @@ class GeneratedDrift(unittest.TestCase):
             (package / "client.py").write_text("original\n")
             (root / "setup.py").write_text("original\n")
             (root / "GENERATED_CLIENT.md").write_text("original\n")
+            spec = b"{}\n"
+            (root / "openapi.json").write_bytes(spec)
+            (root / ".busbar-openapi-sha256").write_text(hashlib.sha256(spec).hexdigest() + "\n")
             subprocess.run(["git", "-C", directory, "add", "."], check=True)
             subprocess.run(
                 ["git", "-C", directory, "-c", "core.hooksPath=/dev/null",

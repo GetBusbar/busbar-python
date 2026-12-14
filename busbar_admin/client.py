@@ -1,20 +1,23 @@
 import asyncio
+import logging
 import ssl
-import sys
 import warnings
 from _thread import LockType
 from collections.abc import AsyncGenerator, Generator
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from datetime import timedelta
 from threading import Lock
 from time import perf_counter
-from types import SimpleNamespace
 from typing import Any, TypeVar
+from weakref import WeakSet
 
 import httpx2
 from attrs import define, evolve, field
 
 from .types import _encode_json
+
+logger = logging.getLogger(__name__)
+
 
 _ClientT = TypeVar("_ClientT", bound="Client | AuthenticatedClient")
 
@@ -29,6 +32,7 @@ def _validate_response_limit(instance: Any, attribute: Any, value: int) -> None:
 @define
 class _ResponseBudget:
     remaining: int
+    stream_success: bool = False
     active: bool = True
 
 
@@ -89,6 +93,8 @@ def _response_budget(response: httpx2.Response) -> _ResponseBudget | None:
     budget = response.request.extensions.get(_RESPONSE_BUDGET)
     if budget is None or not budget.active or response.extensions.get(_RESPONSE_COUNTED) is budget:
         return None
+    if budget.stream_success and response.status_code == 200:
+        return None
     return budget
 
 
@@ -98,10 +104,29 @@ def _consume_response_bytes(budget: _ResponseBudget, size: int) -> None:
     budget.remaining -= size
 
 
+def _require_private_attribute(obj, name):
+    try:
+        return getattr(obj, name)
+    except AttributeError as exc:
+        raise RuntimeError(f"Unsupported httpx2 version: missing private attribute {name}") from exc
+
+
+# A streaming response only acquires _content when buffered.
+_HAS_RESPONSE_CONTENT_CACHE = hasattr(httpx2.Response(200, content=b""), "_content")
+
+
+def _check_response_content_cache(response: httpx2.Response) -> None:
+    if response.is_stream_consumed:
+        _require_private_attribute(response, "_content")
+    elif not _HAS_RESPONSE_CONTENT_CACHE:
+        raise RuntimeError("Unsupported httpx2 version: missing private attribute _content")
+
+
 def _limit_response(response: httpx2.Response) -> None:
     budget = _response_budget(response)
     if budget is None:
         return
+    _check_response_content_cache(response)
     if response.is_stream_consumed:
         _consume_response_bytes(budget, len(response.content))
     else:
@@ -140,6 +165,7 @@ async def _limit_async_response(response: httpx2.Response) -> None:
     budget = _response_budget(response)
     if budget is None:
         return
+    _check_response_content_cache(response)
     if response.is_stream_consumed:
         _consume_response_bytes(budget, len(response.content))
     else:
@@ -188,6 +214,7 @@ class _TransportGuard:
             return
         if self.header_name is not None:
             request.headers.pop(self.header_name, None)
+        request.headers.pop("Authorization", None)
         request.headers.pop("x-admin-token", None)
         # Redirect requests reuse the stream without retaining Request.content.
         # ByteStream is replayable. Other streams cannot be proven empty here.
@@ -273,18 +300,26 @@ def _wrap_transports(client, wrapper_type, *, managed=False, header_name=None):
                 wrappers[key] = wrapper_type(transport, client.base_url, header_name, managed=managed)
             return wrappers[key]
 
-        client._transport = wrap(client._transport)
-        client._mounts = {pattern: wrap(transport) for pattern, transport in client._mounts.items()}
+        primary = _require_private_attribute(client, "_transport")
+        mounts = _require_private_attribute(client, "_mounts")
+        client._transport = wrap(primary)
+        client._mounts = {pattern: wrap(transport) for pattern, transport in mounts.items()}
+
+
+def _configured_transports(args):
+    return (args.get("transport"), *(args.get("mounts") or {}).values())
 
 
 def _detach_shared_transports(client, args, empty_transport):
-    # A client that lost publication owns only the transports HTTPX2 constructed for it.
-    shared = (args.get("transport"), *(args.get("mounts") or {}).values())
-    if any(client._transport.transport is transport for transport in shared):
+    # An unpublished client owns only the transports HTTPX2 constructed for it.
+    shared = _configured_transports(args)
+    primary = _require_private_attribute(client, "_transport")
+    mounts = _require_private_attribute(client, "_mounts")
+    if any(primary.transport is transport for transport in shared):
         client._transport = empty_transport()
     client._mounts = {
         pattern: wrapper
-        for pattern, wrapper in client._mounts.items()
+        for pattern, wrapper in mounts.items()
         if wrapper is None or not any(wrapper.transport is transport for transport in shared)
     }
 
@@ -294,6 +329,12 @@ class _TransportClose:
         self.transport = transport
         self.attempted = False
         self.completed = False
+
+    def handle_request(self, request: httpx2.Request) -> httpx2.Response:
+        raise RuntimeError("Cannot send request on a closing httpx client")
+
+    async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
+        raise RuntimeError("Cannot send request on a closing httpx client")
 
     def close(self) -> None:
         if not self.attempted:
@@ -305,6 +346,18 @@ class _TransportClose:
         if not self.attempted:
             self.attempted = True
             await self.transport.aclose()
+            self.completed = True
+
+    def __exit__(self, *args) -> None:
+        if not self.attempted:
+            self.attempted = True
+            self.transport.__exit__(*args)
+            self.completed = True
+
+    async def __aexit__(self, *args) -> None:
+        if not self.attempted:
+            self.attempted = True
+            await self.transport.__aexit__(*args)
             self.completed = True
 
 
@@ -350,40 +403,60 @@ class _ClientShutdown:
                 close.attempted = False
                 yield close
 
-    def close(self) -> None:
+    def close(self, *, exit_args=None) -> None:
         pending = list(self._pending_transports())
         first_error = None
         if not self.client_close_attempted or not self.transports:
             self.client_close_attempted = True
             try:
                 with self._track_client_close():
-                    self.client.close()
+                    if exit_args is None:
+                        self.client.close()
+                    else:
+                        self.client.__exit__(*exit_args)
                 self.client_closed = True
             except Exception as exc:
                 first_error = exc
         for close in pending:
             try:
-                close.close()
+                if exit_args is None:
+                    close.close()
+                else:
+                    close.__exit__(*exit_args)
             except Exception as exc:
                 if first_error is None:
                     first_error = exc
         if first_error is not None:
             raise first_error
 
-    async def aclose(self) -> None:
+    async def aclose(self, *, exit_args=None) -> None:
         pending = list(self._pending_transports())
         first_error = None
         if not self.client_close_attempted or not self.transports:
             self.client_close_attempted = True
             try:
                 with self._track_client_close():
-                    await self.client.aclose()
+                    if exit_args is None:
+                        await self.client.aclose()
+                    else:
+                        await self.client.__aexit__(*exit_args)
                 self.client_closed = True
+            except asyncio.CancelledError as exc:
+                if exit_args is None:
+                    raise
+                first_error = exc
             except Exception as exc:
                 first_error = exc
         for close in pending:
             try:
-                await close.aclose()
+                if exit_args is None:
+                    await close.aclose()
+                else:
+                    await close.__aexit__(*exit_args)
+            except asyncio.CancelledError as exc:
+                if first_error is None or exit_args is None:
+                    raise
+                raise first_error from exc
             except Exception as exc:
                 if first_error is None:
                     first_error = exc
@@ -391,33 +464,11 @@ class _ClientShutdown:
             raise first_error
 
 
-def _warn_displaced_close_failure(close_err: Exception, client) -> None:
+def _warn_displaced_close_failure(close_err: Exception) -> None:
     try:
         warnings.warn(f"Failed to close displaced httpx client: {close_err}", ResourceWarning, stacklevel=3)
-    except Warning as warn_exc:
-        try:
-            sys.unraisablehook(
-                SimpleNamespace(
-                    exc_type=type(warn_exc),
-                    exc_value=warn_exc,
-                    exc_traceback=warn_exc.__traceback__,
-                    err_msg="Exception ignored while reporting displaced client close failure",
-                    object=client,
-                )
-            )
-        except Exception:
-            pass
-
-
-def _close_async_duplicate(client: httpx2.AsyncClient) -> None:
-    try:
-        loop = asyncio.get_running_loop()
-    except RuntimeError:
-        asyncio.run(client.aclose())
-    else:
-        task = loop.create_task(client.aclose())
-        _PENDING_CLOSES.add(task)
-        task.add_done_callback(_PENDING_CLOSES.discard)
+    except Warning:
+        logger.warning("Failed to close displaced httpx client: %s", close_err)
 
 
 def _encode_request(request_kwargs: dict[str, Any]) -> dict[str, Any]:
@@ -429,6 +480,13 @@ def _encode_request(request_kwargs: dict[str, Any]) -> dict[str, Any]:
     headers.setdefault("Content-Type", "application/json")
     kwargs["headers"] = headers
     return kwargs
+
+
+def _stream_timeout(timeout: httpx2.Timeout | None) -> httpx2.Timeout | None:
+    if timeout is None:
+        return None
+    read = None if timeout.read is None else max(timeout.read, 90.0)
+    return httpx2.Timeout(connect=timeout.connect, read=read, write=timeout.write, pool=timeout.pool)
 
 
 @define
@@ -443,8 +501,8 @@ class Client:
 
         ``headers``: A dictionary of headers to be sent with every request
 
-        ``timeout``: Connect, read, write, and pool timeout settings. An exceeded limit raises
-        httpx2.TimeoutException.
+        ``timeout``: Connect, read, write, and pool timeout settings (30 seconds each by default).
+        Pass None to disable timeouts. An exceeded limit raises httpx2.TimeoutException.
 
         ``verify_ssl``: Whether or not to verify the SSL certificate of the API server. This should be True in production,
         but can be set to False for testing purposes.
@@ -468,7 +526,7 @@ class Client:
     _base_url: str = field(alias="base_url", repr=False)
     _cookies: dict[str, str] = field(factory=dict, kw_only=True, alias="cookies", repr=False, converter=dict)
     _headers: dict[str, str] = field(factory=dict, kw_only=True, alias="headers", repr=False, converter=dict)
-    _timeout: httpx2.Timeout | None = field(default=None, kw_only=True, alias="timeout")
+    _timeout: httpx2.Timeout | None = field(factory=lambda: httpx2.Timeout(30.0), kw_only=True, alias="timeout")
     _verify_ssl: str | bool | ssl.SSLContext = field(default=True, kw_only=True, alias="verify_ssl")
     _follow_redirects: bool = field(default=False, kw_only=True, alias="follow_redirects")
     _httpx_args: dict[str, Any] = field(factory=dict, kw_only=True, alias="httpx_args", repr=False, converter=dict)
@@ -485,23 +543,40 @@ class Client:
     _active_sync_requests: dict[httpx2.Client, int] = field(factory=dict, init=False, repr=False, eq=False)
     _active_async_requests: dict[httpx2.AsyncClient, int] = field(factory=dict, init=False, repr=False, eq=False)
     _has_manual_client: bool = field(default=False, init=False, repr=False)
+    _retired_transports: WeakSet[Any] = field(factory=WeakSet, init=False, repr=False, eq=False)
+    _retired_transport_ids: set[int] = field(factory=set, init=False, repr=False, eq=False)
+    _retired_transports_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _sync_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _async_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _context_client: httpx2.Client | None = field(default=None, init=False, repr=False, eq=False)
+    _context_client_owned: bool = field(default=False, init=False, repr=False, eq=False)
     _async_context_client: httpx2.AsyncClient | None = field(default=None, init=False, repr=False, eq=False)
+    _async_context_client_owned: bool = field(default=False, init=False, repr=False, eq=False)
 
     def _request(self, request_kwargs: dict[str, Any]) -> httpx2.Response:
-        budget = _ResponseBudget(self.max_response_bytes)
-        self.get_httpx_client()
-        with self._sync_client_lock:
-            client = self._client
-            assert client is not None
-            self._active_sync_requests[client] = self._active_sync_requests.get(client, 0) + 1
+        with self._stream_request(request_kwargs, stream_success=False) as response:
+            return response
+
+    @contextmanager
+    def _stream_request(
+        self, request_kwargs: dict[str, Any], *, stream_success: bool = True
+    ) -> Generator[httpx2.Response, None, None]:
+        budget = _ResponseBudget(self.max_response_bytes, stream_success=stream_success)
+        while True:
+            with self._sync_client_lock:
+                client = self._client
+                if client is not None:
+                    self._active_sync_requests[client] = self._active_sync_requests.get(client, 0) + 1
+                    break
+            self.get_httpx_client()
         primary: BaseException | None = None
         try:
-            with client.stream(auth=_BudgetAuth(client.auth, budget), **_encode_request(request_kwargs)) as response:
+            kwargs = _encode_request(request_kwargs)
+            if stream_success:
+                kwargs = {**kwargs, "timeout": _stream_timeout(client.timeout)}
+            with client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs) as response:
                 _limit_response(response)
-                return response
+                yield response
         except BaseException as exc:
             primary = exc
             raise
@@ -522,24 +597,34 @@ class Client:
                     self._close_displaced_client(client)
                 except Exception as close_err:
                     if primary is None:
-                        _warn_displaced_close_failure(close_err, client)
+                        _warn_displaced_close_failure(close_err)
                     elif primary.__cause__ is None and close_err is not primary:
                         primary.__cause__ = close_err
 
     async def _async_request(self, request_kwargs: dict[str, Any]) -> httpx2.Response:
-        budget = _ResponseBudget(self.max_response_bytes)
-        self.get_async_httpx_client()
-        with self._async_client_lock:
-            client = self._async_client
-            assert client is not None
-            self._active_async_requests[client] = self._active_async_requests.get(client, 0) + 1
+        async with self._async_stream_request(request_kwargs, stream_success=False) as response:
+            return response
+
+    @asynccontextmanager
+    async def _async_stream_request(
+        self, request_kwargs: dict[str, Any], *, stream_success: bool = True
+    ) -> AsyncGenerator[httpx2.Response, None]:
+        budget = _ResponseBudget(self.max_response_bytes, stream_success=stream_success)
+        while True:
+            with self._async_client_lock:
+                client = self._async_client
+                if client is not None:
+                    self._active_async_requests[client] = self._active_async_requests.get(client, 0) + 1
+                    break
+            self.get_async_httpx_client()
         primary: BaseException | None = None
         try:
-            async with client.stream(
-                auth=_BudgetAuth(client.auth, budget), **_encode_request(request_kwargs)
-            ) as response:
+            kwargs = _encode_request(request_kwargs)
+            if stream_success:
+                kwargs = {**kwargs, "timeout": _stream_timeout(client.timeout)}
+            async with client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs) as response:
                 await _limit_async_response(response)
-                return response
+                yield response
         except BaseException as exc:
             primary = exc
             raise
@@ -560,7 +645,7 @@ class Client:
                     await self._close_displaced_async_client(client)
                 except Exception as close_err:
                     if primary is None:
-                        _warn_displaced_close_failure(close_err, client)
+                        _warn_displaced_close_failure(close_err)
                     elif primary.__cause__ is None and close_err is not primary:
                         primary.__cause__ = close_err
 
@@ -569,6 +654,23 @@ class Client:
 
     def _sdk_auth_header(self) -> str | None:
         return None
+
+    def _retire_transports(self, client: httpx2.Client | httpx2.AsyncClient) -> None:
+        # Read the transports installed on the failed client, since httpx_args may have changed.
+        with self._retired_transports_lock:
+            for wrapper in (client._transport, *client._mounts.values()):
+                if wrapper is not None:
+                    transport = wrapper.transport
+                    try:
+                        self._retired_transports.add(transport)
+                    except TypeError:
+                        self._retired_transport_ids.add(id(transport))
+
+    def _uses_retired_transport(self, args: dict[str, Any]) -> bool:
+        return any(
+            id(transport) in self._retired_transport_ids or transport in self._retired_transports
+            for transport in _configured_transports(args)
+        )
 
     def _ensure_copyable(self) -> None:
         if self._has_manual_client:
@@ -615,8 +717,9 @@ class Client:
 
     def _schedule_displaced_sync_close(self, client: httpx2.Client) -> bool:
         """Mark a displaced client under the sync lock and return whether to close it now."""
-        self._displaced_clients[client] = _ClientShutdown(client)
-        if self._active_sync_requests.get(client, 0):
+        if client not in self._displaced_clients:
+            self._displaced_clients[client] = _ClientShutdown(client)
+        if client in self._closing_clients or self._active_sync_requests.get(client, 0):
             return False
         self._closing_clients.add(client)
         return True
@@ -636,6 +739,7 @@ class Client:
         """Retry closing replaced SDK-owned clients outside a client context."""
         with self._sync_client_lock:
             displaced = list(self._displaced_clients)
+        first_error: Exception | None = None
         for client in displaced:
             with self._sync_client_lock:
                 if (
@@ -645,7 +749,13 @@ class Client:
                 ):
                     continue
                 self._closing_clients.add(client)
-            self._close_displaced_client(client)
+            try:
+                self._close_displaced_client(client)
+            except Exception as exc:
+                if first_error is None:
+                    first_error = exc
+        if first_error is not None:
+            raise first_error
 
     def get_httpx_client(self) -> httpx2.Client:
         """Get the underlying httpx2.Client, constructing it on first use."""
@@ -656,6 +766,9 @@ class Client:
         args = dict(self._httpx_args)
         if args.get("mounts") is not None:
             args["mounts"] = dict(args["mounts"])
+        with self._retired_transports_lock:
+            if self._uses_retired_transport(args):
+                raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         candidate = httpx2.Client(
             base_url=self._base_url,
             cookies=self._cookies,
@@ -666,31 +779,38 @@ class Client:
             **args,
         )
         _wrap_transports(candidate, _SyncTransport, managed=True, header_name=self._sdk_auth_header())
-        with self._sync_client_lock:
+        with self._sync_client_lock, self._retired_transports_lock:
             published = self._client
-            if published is None:
+            if published is None and not self._uses_retired_transport(args):
                 self._client = candidate
                 self._owns_client = True
                 return candidate
         _detach_shared_transports(candidate, args, httpx2.BaseTransport)
         candidate.close()
+        if published is None:
+            raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         return published
 
     def __enter__(self: _ClientT) -> _ClientT:
         """Enter a context manager for self.client—you cannot enter twice (see httpx docs)"""
-        self.get_httpx_client()
-        with self._sync_client_lock:
-            if self._context_client is not None:
-                raise RuntimeError("Cannot enter the client context twice")
-            client = self._client
-            assert client is not None
-            self._context_client = client
-            owned = self._owns_client
+        while True:
+            with self._sync_client_lock:
+                if self._context_client is not None:
+                    raise RuntimeError("Cannot enter the client context twice")
+                client = self._client
+                if client is not None:
+                    self._context_client = client
+                    owned = self._owns_client
+                    self._context_client_owned = owned
+                    break
+            self.get_httpx_client()
         try:
             client.__enter__()
         except BaseException as entry_exc:
             with self._sync_client_lock:
                 self._context_client = None
+                if owned:
+                    self._retire_transports(client)
                 if owned and client is self._client:
                     self._client = None
                     self._owns_client = False
@@ -708,24 +828,33 @@ class Client:
         """Exit a context manager for internal httpx2.Client (see httpx docs)"""
         with self._sync_client_lock:
             client = self._context_client
+            owned = self._context_client_owned
         if client is None:
             raise RuntimeError("Cannot exit a client context that has not been entered")
+        shutdown = _ClientShutdown(client) if owned else None
         primary = exc_val
         try:
-            client.__exit__(exc_type, exc_val, exc_tb)
+            if shutdown is None:
+                client.__exit__(exc_type, exc_val, exc_tb)
+            else:
+                shutdown.close(exit_args=(exc_type, exc_val, exc_tb))
         except BaseException as client_exc:
             primary = client_exc
             raise
         finally:
-            with self._sync_client_lock:
-                self._context_client = None
             try:
                 self.close_displaced_clients()
-            except Exception as close_err:
+            except BaseException as close_err:
                 if primary is None:
                     raise
                 if primary.__cause__ is None and close_err is not primary:
                     primary.__cause__ = close_err
+            finally:
+                with self._sync_client_lock:
+                    if shutdown is not None and not shutdown.completed:
+                        self._displaced_clients[client] = shutdown
+                    self._context_client = None
+                    self._context_client_owned = False
 
     def set_async_httpx_client(self: _ClientT, async_client: httpx2.AsyncClient) -> _ClientT:
         """Manually set the underlying httpx2.AsyncClient
@@ -746,7 +875,12 @@ class Client:
             previous = self._async_client
             if async_client is not previous:
                 self._displaced_async_clients.pop(async_client, None)
-                if self._owns_async_client and previous is not None and previous is not self._async_context_client:
+                if (
+                    self._owns_async_client
+                    and previous is not None
+                    and previous is not self._async_context_client
+                    and previous not in self._displaced_async_clients
+                ):
                     self._displaced_async_clients[previous] = _ClientShutdown(previous)
                 self._async_client = async_client
                 self._owns_async_client = False
@@ -757,6 +891,7 @@ class Client:
         """Close replaced SDK-owned async clients outside a client context."""
         with self._async_client_lock:
             displaced = list(self._displaced_async_clients)
+        first_error: Exception | None = None
         for client in displaced:
             with self._async_client_lock:
                 if (
@@ -766,7 +901,13 @@ class Client:
                 ):
                     continue
                 self._closing_async_clients.add(client)
-            await self._close_displaced_async_client(client)
+            try:
+                await self._close_displaced_async_client(client)
+            except Exception as exc:
+                if first_error is None:
+                    first_error = exc
+        if first_error is not None:
+            raise first_error
 
     async def _close_displaced_async_client(self, client: httpx2.AsyncClient) -> None:
         with self._async_client_lock:
@@ -788,6 +929,9 @@ class Client:
         args = dict(self._httpx_args)
         if args.get("mounts") is not None:
             args["mounts"] = dict(args["mounts"])
+        with self._retired_transports_lock:
+            if self._uses_retired_transport(args):
+                raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         candidate = httpx2.AsyncClient(
             base_url=self._base_url,
             cookies=self._cookies,
@@ -798,31 +942,70 @@ class Client:
             **args,
         )
         _wrap_transports(candidate, _AsyncTransport, managed=True, header_name=self._sdk_auth_header())
-        with self._async_client_lock:
+        with self._async_client_lock, self._retired_transports_lock:
             published = self._async_client
-            if published is None:
+            if published is None and not self._uses_retired_transport(args):
                 self._async_client = candidate
                 self._owns_async_client = True
                 return candidate
         _detach_shared_transports(candidate, args, httpx2.AsyncBaseTransport)
-        _close_async_duplicate(candidate)
+        self._close_async_duplicate(candidate)
+        if published is None:
+            raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         return published
+
+    def _close_async_duplicate(self, client: httpx2.AsyncClient) -> None:
+        shutdown = _ClientShutdown(client)
+        with self._async_client_lock:
+            self._displaced_async_clients[client] = shutdown
+            self._closing_async_clients.add(client)
+
+        def release() -> None:
+            with self._async_client_lock:
+                self._closing_async_clients.remove(client)
+                if shutdown.completed:
+                    del self._displaced_async_clients[client]
+
+        def done(task: asyncio.Task[None]) -> None:
+            _PENDING_CLOSES.discard(task)
+            release()
+            if not task.cancelled() and (error := task.exception()) is not None:
+                _warn_displaced_close_failure(error)
+
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            try:
+                asyncio.run(shutdown.aclose())
+            except Exception as exc:
+                _warn_displaced_close_failure(exc)
+            finally:
+                release()
+        else:
+            task = loop.create_task(shutdown.aclose())
+            _PENDING_CLOSES.add(task)
+            task.add_done_callback(done)
 
     async def __aenter__(self: _ClientT) -> _ClientT:
         """Enter a context manager for underlying httpx2.AsyncClient—you cannot enter twice (see httpx docs)"""
-        self.get_async_httpx_client()
-        with self._async_client_lock:
-            if self._async_context_client is not None:
-                raise RuntimeError("Cannot enter the async client context twice")
-            client = self._async_client
-            assert client is not None
-            self._async_context_client = client
-            owned = self._owns_async_client
+        while True:
+            with self._async_client_lock:
+                if self._async_context_client is not None:
+                    raise RuntimeError("Cannot enter the async client context twice")
+                client = self._async_client
+                if client is not None:
+                    self._async_context_client = client
+                    owned = self._owns_async_client
+                    self._async_context_client_owned = owned
+                    break
+            self.get_async_httpx_client()
         try:
             await client.__aenter__()
         except BaseException as entry_exc:
             with self._async_client_lock:
                 self._async_context_client = None
+                if owned:
+                    self._retire_transports(client)
                 if owned and client is self._async_client:
                     self._async_client = None
                     self._owns_async_client = False
@@ -844,24 +1027,33 @@ class Client:
         """Exit a context manager for underlying httpx2.AsyncClient (see httpx docs)"""
         with self._async_client_lock:
             client = self._async_context_client
+            owned = self._async_context_client_owned
         if client is None:
             raise RuntimeError("Cannot exit an async client context that has not been entered")
+        shutdown = _ClientShutdown(client) if owned else None
         primary = exc_val
         try:
-            await client.__aexit__(exc_type, exc_val, exc_tb)
+            if shutdown is None:
+                await client.__aexit__(exc_type, exc_val, exc_tb)
+            else:
+                await shutdown.aclose(exit_args=(exc_type, exc_val, exc_tb))
         except BaseException as client_exc:
             primary = client_exc
             raise
         finally:
-            with self._async_client_lock:
-                self._async_context_client = None
             try:
                 await self.aclose_displaced_clients()
-            except Exception as close_err:
+            except BaseException as close_err:
                 if primary is None:
                     raise
                 if primary.__cause__ is None and close_err is not primary:
                     primary.__cause__ = close_err
+            finally:
+                with self._async_client_lock:
+                    if shutdown is not None and not shutdown.completed:
+                        self._displaced_async_clients[client] = shutdown
+                    self._async_context_client = None
+                    self._async_context_client_owned = False
 
 
 @define
@@ -876,8 +1068,8 @@ class AuthenticatedClient:
 
         ``headers``: A dictionary of headers to be sent with every request
 
-        ``timeout``: Connect, read, write, and pool timeout settings. An exceeded limit raises
-        httpx2.TimeoutException.
+        ``timeout``: Connect, read, write, and pool timeout settings (30 seconds each by default).
+        Pass None to disable timeouts. An exceeded limit raises httpx2.TimeoutException.
 
         ``verify_ssl``: Whether or not to verify the SSL certificate of the API server. This should be True in production,
         but can be set to False for testing purposes.
@@ -904,7 +1096,7 @@ class AuthenticatedClient:
     _base_url: str = field(alias="base_url", repr=False)
     _cookies: dict[str, str] = field(factory=dict, kw_only=True, alias="cookies", repr=False, converter=dict)
     _headers: dict[str, str] = field(factory=dict, kw_only=True, alias="headers", repr=False, converter=dict)
-    _timeout: httpx2.Timeout | None = field(default=None, kw_only=True, alias="timeout")
+    _timeout: httpx2.Timeout | None = field(factory=lambda: httpx2.Timeout(30.0), kw_only=True, alias="timeout")
     _verify_ssl: str | bool | ssl.SSLContext = field(default=True, kw_only=True, alias="verify_ssl")
     _follow_redirects: bool = field(default=False, kw_only=True, alias="follow_redirects")
     _httpx_args: dict[str, Any] = field(factory=dict, kw_only=True, alias="httpx_args", repr=False, converter=dict)
@@ -921,27 +1113,44 @@ class AuthenticatedClient:
     _active_sync_requests: dict[httpx2.Client, int] = field(factory=dict, init=False, repr=False, eq=False)
     _active_async_requests: dict[httpx2.AsyncClient, int] = field(factory=dict, init=False, repr=False, eq=False)
     _has_manual_client: bool = field(default=False, init=False, repr=False)
+    _retired_transports: WeakSet[Any] = field(factory=WeakSet, init=False, repr=False, eq=False)
+    _retired_transport_ids: set[int] = field(factory=set, init=False, repr=False, eq=False)
+    _retired_transports_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _sync_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _async_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _context_client: httpx2.Client | None = field(default=None, init=False, repr=False, eq=False)
+    _context_client_owned: bool = field(default=False, init=False, repr=False, eq=False)
     _async_context_client: httpx2.AsyncClient | None = field(default=None, init=False, repr=False, eq=False)
+    _async_context_client_owned: bool = field(default=False, init=False, repr=False, eq=False)
 
     token: str = field(repr=False)
     prefix: str = "Bearer"
     auth_header_name: str = "Authorization"
 
     def _request(self, request_kwargs: dict[str, Any]) -> httpx2.Response:
-        budget = _ResponseBudget(self.max_response_bytes)
-        self.get_httpx_client()
-        with self._sync_client_lock:
-            client = self._client
-            assert client is not None
-            self._active_sync_requests[client] = self._active_sync_requests.get(client, 0) + 1
+        with self._stream_request(request_kwargs, stream_success=False) as response:
+            return response
+
+    @contextmanager
+    def _stream_request(
+        self, request_kwargs: dict[str, Any], *, stream_success: bool = True
+    ) -> Generator[httpx2.Response, None, None]:
+        budget = _ResponseBudget(self.max_response_bytes, stream_success=stream_success)
+        while True:
+            with self._sync_client_lock:
+                client = self._client
+                if client is not None:
+                    self._active_sync_requests[client] = self._active_sync_requests.get(client, 0) + 1
+                    break
+            self.get_httpx_client()
         primary: BaseException | None = None
         try:
-            with client.stream(auth=_BudgetAuth(client.auth, budget), **_encode_request(request_kwargs)) as response:
+            kwargs = _encode_request(request_kwargs)
+            if stream_success:
+                kwargs = {**kwargs, "timeout": _stream_timeout(client.timeout)}
+            with client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs) as response:
                 _limit_response(response)
-                return response
+                yield response
         except BaseException as exc:
             primary = exc
             raise
@@ -962,24 +1171,34 @@ class AuthenticatedClient:
                     self._close_displaced_client(client)
                 except Exception as close_err:
                     if primary is None:
-                        _warn_displaced_close_failure(close_err, client)
+                        _warn_displaced_close_failure(close_err)
                     elif primary.__cause__ is None and close_err is not primary:
                         primary.__cause__ = close_err
 
     async def _async_request(self, request_kwargs: dict[str, Any]) -> httpx2.Response:
-        budget = _ResponseBudget(self.max_response_bytes)
-        self.get_async_httpx_client()
-        with self._async_client_lock:
-            client = self._async_client
-            assert client is not None
-            self._active_async_requests[client] = self._active_async_requests.get(client, 0) + 1
+        async with self._async_stream_request(request_kwargs, stream_success=False) as response:
+            return response
+
+    @asynccontextmanager
+    async def _async_stream_request(
+        self, request_kwargs: dict[str, Any], *, stream_success: bool = True
+    ) -> AsyncGenerator[httpx2.Response, None]:
+        budget = _ResponseBudget(self.max_response_bytes, stream_success=stream_success)
+        while True:
+            with self._async_client_lock:
+                client = self._async_client
+                if client is not None:
+                    self._active_async_requests[client] = self._active_async_requests.get(client, 0) + 1
+                    break
+            self.get_async_httpx_client()
         primary: BaseException | None = None
         try:
-            async with client.stream(
-                auth=_BudgetAuth(client.auth, budget), **_encode_request(request_kwargs)
-            ) as response:
+            kwargs = _encode_request(request_kwargs)
+            if stream_success:
+                kwargs = {**kwargs, "timeout": _stream_timeout(client.timeout)}
+            async with client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs) as response:
                 await _limit_async_response(response)
-                return response
+                yield response
         except BaseException as exc:
             primary = exc
             raise
@@ -1000,7 +1219,7 @@ class AuthenticatedClient:
                     await self._close_displaced_async_client(client)
                 except Exception as close_err:
                     if primary is None:
-                        _warn_displaced_close_failure(close_err, client)
+                        _warn_displaced_close_failure(close_err)
                     elif primary.__cause__ is None and close_err is not primary:
                         primary.__cause__ = close_err
 
@@ -1022,6 +1241,23 @@ class AuthenticatedClient:
 
     def _sdk_auth_header(self) -> str | None:
         return self.auth_header_name
+
+    def _retire_transports(self, client: httpx2.Client | httpx2.AsyncClient) -> None:
+        # Read the transports installed on the failed client, since httpx_args may have changed.
+        with self._retired_transports_lock:
+            for wrapper in (client._transport, *client._mounts.values()):
+                if wrapper is not None:
+                    transport = wrapper.transport
+                    try:
+                        self._retired_transports.add(transport)
+                    except TypeError:
+                        self._retired_transport_ids.add(id(transport))
+
+    def _uses_retired_transport(self, args: dict[str, Any]) -> bool:
+        return any(
+            id(transport) in self._retired_transport_ids or transport in self._retired_transports
+            for transport in _configured_transports(args)
+        )
 
     def _ensure_copyable(self) -> None:
         if self._has_manual_client:
@@ -1068,8 +1304,9 @@ class AuthenticatedClient:
 
     def _schedule_displaced_sync_close(self, client: httpx2.Client) -> bool:
         """Mark a displaced client under the sync lock and return whether to close it now."""
-        self._displaced_clients[client] = _ClientShutdown(client)
-        if self._active_sync_requests.get(client, 0):
+        if client not in self._displaced_clients:
+            self._displaced_clients[client] = _ClientShutdown(client)
+        if client in self._closing_clients or self._active_sync_requests.get(client, 0):
             return False
         self._closing_clients.add(client)
         return True
@@ -1089,6 +1326,7 @@ class AuthenticatedClient:
         """Retry closing replaced SDK-owned clients outside a client context."""
         with self._sync_client_lock:
             displaced = list(self._displaced_clients)
+        first_error: Exception | None = None
         for client in displaced:
             with self._sync_client_lock:
                 if (
@@ -1098,7 +1336,13 @@ class AuthenticatedClient:
                 ):
                     continue
                 self._closing_clients.add(client)
-            self._close_displaced_client(client)
+            try:
+                self._close_displaced_client(client)
+            except Exception as exc:
+                if first_error is None:
+                    first_error = exc
+        if first_error is not None:
+            raise first_error
 
     def get_httpx_client(self) -> httpx2.Client:
         """Get the underlying httpx2.Client, constructing it on first use."""
@@ -1109,6 +1353,9 @@ class AuthenticatedClient:
         args = dict(self._httpx_args)
         if args.get("mounts") is not None:
             args["mounts"] = dict(args["mounts"])
+        with self._retired_transports_lock:
+            if self._uses_retired_transport(args):
+                raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         candidate = httpx2.Client(
             base_url=self._base_url,
             cookies=self._cookies,
@@ -1119,31 +1366,38 @@ class AuthenticatedClient:
             **args,
         )
         _wrap_transports(candidate, _SyncTransport, managed=True, header_name=self._sdk_auth_header())
-        with self._sync_client_lock:
+        with self._sync_client_lock, self._retired_transports_lock:
             published = self._client
-            if published is None:
+            if published is None and not self._uses_retired_transport(args):
                 self._client = candidate
                 self._owns_client = True
                 return candidate
         _detach_shared_transports(candidate, args, httpx2.BaseTransport)
         candidate.close()
+        if published is None:
+            raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         return published
 
     def __enter__(self: _ClientT) -> _ClientT:
         """Enter a context manager for self.client—you cannot enter twice (see httpx docs)"""
-        self.get_httpx_client()
-        with self._sync_client_lock:
-            if self._context_client is not None:
-                raise RuntimeError("Cannot enter the client context twice")
-            client = self._client
-            assert client is not None
-            self._context_client = client
-            owned = self._owns_client
+        while True:
+            with self._sync_client_lock:
+                if self._context_client is not None:
+                    raise RuntimeError("Cannot enter the client context twice")
+                client = self._client
+                if client is not None:
+                    self._context_client = client
+                    owned = self._owns_client
+                    self._context_client_owned = owned
+                    break
+            self.get_httpx_client()
         try:
             client.__enter__()
         except BaseException as entry_exc:
             with self._sync_client_lock:
                 self._context_client = None
+                if owned:
+                    self._retire_transports(client)
                 if owned and client is self._client:
                     self._client = None
                     self._owns_client = False
@@ -1161,24 +1415,33 @@ class AuthenticatedClient:
         """Exit a context manager for internal httpx2.Client (see httpx docs)"""
         with self._sync_client_lock:
             client = self._context_client
+            owned = self._context_client_owned
         if client is None:
             raise RuntimeError("Cannot exit a client context that has not been entered")
+        shutdown = _ClientShutdown(client) if owned else None
         primary = exc_val
         try:
-            client.__exit__(exc_type, exc_val, exc_tb)
+            if shutdown is None:
+                client.__exit__(exc_type, exc_val, exc_tb)
+            else:
+                shutdown.close(exit_args=(exc_type, exc_val, exc_tb))
         except BaseException as client_exc:
             primary = client_exc
             raise
         finally:
-            with self._sync_client_lock:
-                self._context_client = None
             try:
                 self.close_displaced_clients()
-            except Exception as close_err:
+            except BaseException as close_err:
                 if primary is None:
                     raise
                 if primary.__cause__ is None and close_err is not primary:
                     primary.__cause__ = close_err
+            finally:
+                with self._sync_client_lock:
+                    if shutdown is not None and not shutdown.completed:
+                        self._displaced_clients[client] = shutdown
+                    self._context_client = None
+                    self._context_client_owned = False
 
     def set_async_httpx_client(self: _ClientT, async_client: httpx2.AsyncClient) -> _ClientT:
         """Manually set the underlying httpx2.AsyncClient
@@ -1199,7 +1462,12 @@ class AuthenticatedClient:
             previous = self._async_client
             if async_client is not previous:
                 self._displaced_async_clients.pop(async_client, None)
-                if self._owns_async_client and previous is not None and previous is not self._async_context_client:
+                if (
+                    self._owns_async_client
+                    and previous is not None
+                    and previous is not self._async_context_client
+                    and previous not in self._displaced_async_clients
+                ):
                     self._displaced_async_clients[previous] = _ClientShutdown(previous)
                 self._async_client = async_client
                 self._owns_async_client = False
@@ -1210,6 +1478,7 @@ class AuthenticatedClient:
         """Close replaced SDK-owned async clients outside a client context."""
         with self._async_client_lock:
             displaced = list(self._displaced_async_clients)
+        first_error: Exception | None = None
         for client in displaced:
             with self._async_client_lock:
                 if (
@@ -1219,7 +1488,13 @@ class AuthenticatedClient:
                 ):
                     continue
                 self._closing_async_clients.add(client)
-            await self._close_displaced_async_client(client)
+            try:
+                await self._close_displaced_async_client(client)
+            except Exception as exc:
+                if first_error is None:
+                    first_error = exc
+        if first_error is not None:
+            raise first_error
 
     async def _close_displaced_async_client(self, client: httpx2.AsyncClient) -> None:
         with self._async_client_lock:
@@ -1241,6 +1516,9 @@ class AuthenticatedClient:
         args = dict(self._httpx_args)
         if args.get("mounts") is not None:
             args["mounts"] = dict(args["mounts"])
+        with self._retired_transports_lock:
+            if self._uses_retired_transport(args):
+                raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         candidate = httpx2.AsyncClient(
             base_url=self._base_url,
             cookies=self._cookies,
@@ -1251,31 +1529,70 @@ class AuthenticatedClient:
             **args,
         )
         _wrap_transports(candidate, _AsyncTransport, managed=True, header_name=self._sdk_auth_header())
-        with self._async_client_lock:
+        with self._async_client_lock, self._retired_transports_lock:
             published = self._async_client
-            if published is None:
+            if published is None and not self._uses_retired_transport(args):
                 self._async_client = candidate
                 self._owns_async_client = True
                 return candidate
         _detach_shared_transports(candidate, args, httpx2.AsyncBaseTransport)
-        _close_async_duplicate(candidate)
+        self._close_async_duplicate(candidate)
+        if published is None:
+            raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         return published
+
+    def _close_async_duplicate(self, client: httpx2.AsyncClient) -> None:
+        shutdown = _ClientShutdown(client)
+        with self._async_client_lock:
+            self._displaced_async_clients[client] = shutdown
+            self._closing_async_clients.add(client)
+
+        def release() -> None:
+            with self._async_client_lock:
+                self._closing_async_clients.remove(client)
+                if shutdown.completed:
+                    del self._displaced_async_clients[client]
+
+        def done(task: asyncio.Task[None]) -> None:
+            _PENDING_CLOSES.discard(task)
+            release()
+            if not task.cancelled() and (error := task.exception()) is not None:
+                _warn_displaced_close_failure(error)
+
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            try:
+                asyncio.run(shutdown.aclose())
+            except Exception as exc:
+                _warn_displaced_close_failure(exc)
+            finally:
+                release()
+        else:
+            task = loop.create_task(shutdown.aclose())
+            _PENDING_CLOSES.add(task)
+            task.add_done_callback(done)
 
     async def __aenter__(self: _ClientT) -> _ClientT:
         """Enter a context manager for underlying httpx2.AsyncClient—you cannot enter twice (see httpx docs)"""
-        self.get_async_httpx_client()
-        with self._async_client_lock:
-            if self._async_context_client is not None:
-                raise RuntimeError("Cannot enter the async client context twice")
-            client = self._async_client
-            assert client is not None
-            self._async_context_client = client
-            owned = self._owns_async_client
+        while True:
+            with self._async_client_lock:
+                if self._async_context_client is not None:
+                    raise RuntimeError("Cannot enter the async client context twice")
+                client = self._async_client
+                if client is not None:
+                    self._async_context_client = client
+                    owned = self._owns_async_client
+                    self._async_context_client_owned = owned
+                    break
+            self.get_async_httpx_client()
         try:
             await client.__aenter__()
         except BaseException as entry_exc:
             with self._async_client_lock:
                 self._async_context_client = None
+                if owned:
+                    self._retire_transports(client)
                 if owned and client is self._async_client:
                     self._async_client = None
                     self._owns_async_client = False
@@ -1297,21 +1614,30 @@ class AuthenticatedClient:
         """Exit a context manager for underlying httpx2.AsyncClient (see httpx docs)"""
         with self._async_client_lock:
             client = self._async_context_client
+            owned = self._async_context_client_owned
         if client is None:
             raise RuntimeError("Cannot exit an async client context that has not been entered")
+        shutdown = _ClientShutdown(client) if owned else None
         primary = exc_val
         try:
-            await client.__aexit__(exc_type, exc_val, exc_tb)
+            if shutdown is None:
+                await client.__aexit__(exc_type, exc_val, exc_tb)
+            else:
+                await shutdown.aclose(exit_args=(exc_type, exc_val, exc_tb))
         except BaseException as client_exc:
             primary = client_exc
             raise
         finally:
-            with self._async_client_lock:
-                self._async_context_client = None
             try:
                 await self.aclose_displaced_clients()
-            except Exception as close_err:
+            except BaseException as close_err:
                 if primary is None:
                     raise
                 if primary.__cause__ is None and close_err is not primary:
                     primary.__cause__ = close_err
+            finally:
+                with self._async_client_lock:
+                    if shutdown is not None and not shutdown.completed:
+                        self._displaced_async_clients[client] = shutdown
+                    self._async_context_client = None
+                    self._async_context_client_owned = False

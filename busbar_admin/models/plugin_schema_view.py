@@ -10,9 +10,28 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.plugin_configuration import PluginConfiguration
+    from ..models.plugin_trust_view import PluginTrustView
 
 
 T = TypeVar("T", bound="PluginSchemaView")
+
+
+def _parse_schema_error(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for schema_error")
+    return cast("None | str", data)
+
+
+def _parse_archive_sha256(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for archive_sha256")
+    return cast("None | str | Unset", data)
 
 
 def _parse_configuration(data: object) -> None | PluginConfiguration | Unset:
@@ -30,12 +49,60 @@ def _parse_configuration(data: object) -> None | PluginConfiguration | Unset:
     raise ValueError("Invalid value for configuration")
 
 
+def _parse_file(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for file")
+    return cast("None | str | Unset", data)
+
+
+def _parse_kind(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for kind")
+    return cast("None | str | Unset", data)
+
+
+def _parse_restart_required_default(data: object) -> bool | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, bool)):
+        raise TypeError("Invalid value for restart_required_default")
+    return cast("bool | None | Unset", data)
+
+
+def _parse_schema_state(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for schema_state")
+    return cast("None | str | Unset", data)
+
+
+def _parse_version(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for version")
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class PluginSchemaView:
-    """`GET /plugins/{name}/schema`: the generalized, all-kinds sibling of [`HookSchemaView`].
-    Carries `trust`/`source`/`schema_error` on top of
-    `{name, schema}` so busbar-ui never has to infer trust state or the describe/manifest
-    precedence rule from context; the server always picks exactly one source and reports which.
+    """`GET /plugins/{file}/schema` returns a settings schema from the current registry or a named
+    installed archive. It also reports schema errors, trust, and the source of the response.
 
         Attributes:
             name (str):
@@ -47,25 +114,15 @@ class PluginSchemaView:
                 `null` for a manifest that genuinely never set the field. Never collapsed into a bare
                 `schema: null`: a present-but-corrupt schema is a real
                 authoring/packaging bug, not "this plugin simply has none."
-            trust (str): `"trusted" | "unverified" | "rejected"`: the same vocabulary the plugin catalog already
-                uses (never `"verified"`).
-            source (str): `"describe"` when a currently-loaded `kind: hook` answered its live `describe` wire
-                message; `"statement"` for a linked plugin; `"manifest"` for a dropped-in plugin
-                (its signed Statement schema, or the legacy manifest fallback); "installed_archive" for
-                an explicit archive lookup bound to the returned archive_sha256. source=linked_statement
-                requests read the startup cache and return "statement" here. Lets
-                busbar-ui explain "why does this form look different from what I expected" without
-                implementing the describe/manifest precedence rule itself.
+            source (str): `"statement"` for a linked registry entry, `"manifest"` for a dropped-in registry entry
+                or manifest inspection, and `"installed_archive"` for an explicit archive lookup
+                bound to the returned archive_sha256. A configured hook uses its module’s registry entry.
+            trust (PluginTrustView): Signed admin image trust evidence (ADMIN-API-1.6.r5 §16.3). Signature presence
+                is informational; only a satisfying verifier result supplies a fingerprint.
+            archive_sha256 (None | str | Unset): Digest of the same complete archive bytes inspected for this schema.
             configuration (None | PluginConfiguration | Unset): Ownership metadata; lifecycle settings schemas do not
                 replace authored input grammar.
-            version (None | str | Unset): The plugin's semantic version from its manifest. Present on `POST
-                /plugins/inspect` (which
-                previews an on-disk candidate's manifest) and installed_archive schema reads; absent on
-                legacy loaded-registry schema reads. Declared here so a codegen'd client keeps the field the inspect
-                handler always sends, rather than silently dropping it.
             file (None | str | Unset): Present for explicit installed_archive lookup; a bare archive filename.
-            archive_sha256 (None | str | Unset): Digest of the same complete archive bytes inspected for this schema.
-            schema_state (None | str | Unset): installed_archive lookup: present, absent, or invalid legacy schema.
             kind (None | str | Unset): The plugin's `kind` (`hook` | `secret` | …) from its manifest. Both `GET
                 /plugins/{file}/schema`
                 and `POST /plugins/inspect` emit it (`null` only when the plugin cannot be resolved to a
@@ -74,6 +131,12 @@ class PluginSchemaView:
                 (`busbar_plugin_sign::kind_restart_default`), so
                 busbar-ui need not hardcode the kind→default table. Emitted by both schema endpoints (`null`
                 only when the plugin has no resolvable manifest/kind). Declared so codegen'd clients keep it.
+            schema_state (None | str | Unset): installed_archive lookup: present, absent, or invalid legacy schema.
+            version (None | str | Unset): The plugin's semantic version from its manifest. Present on `POST
+                /plugins/inspect` (which
+                previews an on-disk candidate's manifest) and installed_archive schema reads; absent on
+                legacy loaded-registry schema reads. Declared here so a codegen'd client keeps the field the inspect
+                handler always sends, rather than silently dropping it.
     """
 
     name: str
@@ -82,23 +145,23 @@ class PluginSchemaView:
 
     schema_error: None | str
 
-    trust: str
-
     source: str
 
-    configuration: None | PluginConfiguration | Unset = UNSET
-
-    version: None | str | Unset = UNSET
-
-    file: None | str | Unset = UNSET
+    trust: PluginTrustView
 
     archive_sha256: None | str | Unset = UNSET
 
-    schema_state: None | str | Unset = UNSET
+    configuration: None | PluginConfiguration | Unset = UNSET
+
+    file: None | str | Unset = UNSET
 
     kind: None | str | Unset = UNSET
 
     restart_required_default: bool | None | Unset = UNSET
+
+    schema_state: None | str | Unset = UNSET
+
+    version: None | str | Unset = UNSET
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -110,9 +173,15 @@ class PluginSchemaView:
         schema_error: None | str
         schema_error = self.schema_error
 
-        trust = self.trust
-
         source = self.source
+
+        trust = self.trust.to_dict()
+
+        archive_sha256: None | str | Unset
+        if isinstance(self.archive_sha256, Unset):
+            archive_sha256 = UNSET
+        else:
+            archive_sha256 = self.archive_sha256
 
         configuration: dict[str, Any] | None | Unset
         if isinstance(self.configuration, Unset):
@@ -122,29 +191,11 @@ class PluginSchemaView:
         else:
             configuration = self.configuration
 
-        version: None | str | Unset
-        if isinstance(self.version, Unset):
-            version = UNSET
-        else:
-            version = self.version
-
         file: None | str | Unset
         if isinstance(self.file, Unset):
             file = UNSET
         else:
             file = self.file
-
-        archive_sha256: None | str | Unset
-        if isinstance(self.archive_sha256, Unset):
-            archive_sha256 = UNSET
-        else:
-            archive_sha256 = self.archive_sha256
-
-        schema_state: None | str | Unset
-        if isinstance(self.schema_state, Unset):
-            schema_state = UNSET
-        else:
-            schema_state = self.schema_state
 
         kind: None | str | Unset
         if isinstance(self.kind, Unset):
@@ -158,26 +209,38 @@ class PluginSchemaView:
         else:
             restart_required_default = self.restart_required_default
 
+        schema_state: None | str | Unset
+        if isinstance(self.schema_state, Unset):
+            schema_state = UNSET
+        else:
+            schema_state = self.schema_state
+
+        version: None | str | Unset
+        if isinstance(self.version, Unset):
+            version = UNSET
+        else:
+            version = self.version
+
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["name"] = name
         field_dict["schema"] = schema
         field_dict["schema_error"] = schema_error
-        field_dict["trust"] = trust
         field_dict["source"] = source
-        if not isinstance(configuration, Unset):
-            field_dict["configuration"] = configuration
-        if not isinstance(version, Unset):
-            field_dict["version"] = version
-        if not isinstance(file, Unset):
-            field_dict["file"] = file
+        field_dict["trust"] = trust
         if not isinstance(archive_sha256, Unset):
             field_dict["archive_sha256"] = archive_sha256
-        if not isinstance(schema_state, Unset):
-            field_dict["schema_state"] = schema_state
+        if not isinstance(configuration, Unset):
+            field_dict["configuration"] = configuration
+        if not isinstance(file, Unset):
+            field_dict["file"] = file
         if not isinstance(kind, Unset):
             field_dict["kind"] = kind
         if not isinstance(restart_required_default, Unset):
             field_dict["restart_required_default"] = restart_required_default
+        if not isinstance(schema_state, Unset):
+            field_dict["schema_state"] = schema_state
+        if not isinstance(version, Unset):
+            field_dict["version"] = version
 
         return field_dict
 
@@ -187,28 +250,32 @@ class PluginSchemaView:
             raise TypeError("PluginSchemaView.from_dict requires a mapping")
         d = dict(src_dict)
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         schema = d.pop("schema")
 
-        schema_error = cast("None | str", d.pop("schema_error"))
-
-        trust = d.pop("trust")
+        schema_error = _parse_schema_error(d.pop("schema_error"))
 
         source = d.pop("source")
+        if not isinstance(source, str):
+            raise TypeError("Expected a string for source")
+
+        trust = PluginTrustView.from_dict(d.pop("trust"))
+
+        archive_sha256 = _parse_archive_sha256(d.pop("archive_sha256", UNSET))
 
         configuration = _parse_configuration(d.pop("configuration", UNSET))
 
-        version = cast("None | str | Unset", d.pop("version", UNSET))
+        file = _parse_file(d.pop("file", UNSET))
 
-        file = cast("None | str | Unset", d.pop("file", UNSET))
+        kind = _parse_kind(d.pop("kind", UNSET))
 
-        archive_sha256 = cast("None | str | Unset", d.pop("archive_sha256", UNSET))
+        restart_required_default = _parse_restart_required_default(d.pop("restart_required_default", UNSET))
 
-        schema_state = cast("None | str | Unset", d.pop("schema_state", UNSET))
+        schema_state = _parse_schema_state(d.pop("schema_state", UNSET))
 
-        kind = cast("None | str | Unset", d.pop("kind", UNSET))
-
-        restart_required_default = cast("bool | None | Unset", d.pop("restart_required_default", UNSET))
+        version = _parse_version(d.pop("version", UNSET))
 
         if cls is PluginSchemaView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -218,30 +285,30 @@ class PluginSchemaView:
                 name,
                 schema,
                 schema_error,
-                trust,
                 source,
-                configuration,
-                version,
-                file,
+                trust,
                 archive_sha256,
-                schema_state,
+                configuration,
+                file,
                 kind,
                 restart_required_default,
+                schema_state,
+                version,
             )
         else:
             plugin_schema_view = cls(
                 name=name,
                 schema=schema,
                 schema_error=schema_error,
-                trust=trust,
                 source=source,
-                configuration=configuration,
-                version=version,
-                file=file,
+                trust=trust,
                 archive_sha256=archive_sha256,
-                schema_state=schema_state,
+                configuration=configuration,
+                file=file,
                 kind=kind,
                 restart_required_default=restart_required_default,
+                schema_state=schema_state,
+                version=version,
             )
 
         if d or cls is not PluginSchemaView:
@@ -268,3 +335,4 @@ class PluginSchemaView:
 # Model imports run once, here, after this class exists (so import cycles between models
 # resolve), instead of as a function-level import on every to_dict/from_dict call.
 from ..models.plugin_configuration import PluginConfiguration
+from ..models.plugin_trust_view import PluginTrustView

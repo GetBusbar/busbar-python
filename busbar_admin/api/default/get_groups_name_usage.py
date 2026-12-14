@@ -15,10 +15,16 @@ def _get_kwargs(
     name: str,
 ) -> dict[str, Any]:
 
+    if not isinstance(name, str):
+        raise TypeError("path parameter name must be a string")
+    if name == "":
+        raise ValueError("path parameter name must not be empty")
+    _path_name = str.__str__(name)
+
     _kwargs: dict[str, Any] = {
         "method": "get",
         "url": "/api/v1/admin/groups/{name}/usage".format(
-            name=quote(str(name), safe="").replace(".", "%2E"),
+            name=quote(_path_name, safe="").replace(".", "%2E"),
         ),
     }
 
@@ -116,8 +122,8 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[Error | GroupUsageView]:
-    """The group's derived current-window usage per (window, pool) enforcement bucket vs its caps: the
-    self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read
+    """The group's derived current-window usage per (window, member set) enforcement bucket vs its caps:
+    the self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read
     time)
 
     Args:
@@ -145,8 +151,8 @@ def sync(
     *,
     client: AuthenticatedClient,
 ) -> Error | GroupUsageView | None:
-    """The group's derived current-window usage per (window, pool) enforcement bucket vs its caps: the
-    self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read
+    """The group's derived current-window usage per (window, member set) enforcement bucket vs its caps:
+    the self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read
     time)
 
     Args:
@@ -171,8 +177,8 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[Error | GroupUsageView]:
-    """The group's derived current-window usage per (window, pool) enforcement bucket vs its caps: the
-    self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read
+    """The group's derived current-window usage per (window, member set) enforcement bucket vs its caps:
+    the self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read
     time)
 
     Args:
@@ -200,8 +206,8 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
 ) -> Error | GroupUsageView | None:
-    """The group's derived current-window usage per (window, pool) enforcement bucket vs its caps: the
-    self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read
+    """The group's derived current-window usage per (window, member set) enforcement bucket vs its caps:
+    the self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read
     time)
 
     Args:

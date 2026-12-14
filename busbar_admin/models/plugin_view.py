@@ -10,9 +10,37 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.plugin_configuration import PluginConfiguration
+    from ..models.plugin_fips_view import PluginFipsView
+    from ..models.plugin_trust_view import PluginTrustView
 
 
 T = TypeVar("T", bound="PluginView")
+
+
+def _parse_active(data: object) -> bool | None:
+    if data is None:
+        return data
+    if not (isinstance(data, bool)):
+        raise TypeError("Invalid value for active")
+    return cast("bool | None", data)
+
+
+def _parse_target(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for target")
+    return cast("None | str", data)
+
+
+def _parse_archive_sha256(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for archive_sha256")
+    return cast("None | str | Unset", data)
 
 
 def _parse_configuration(data: object) -> None | PluginConfiguration | Unset:
@@ -30,6 +58,116 @@ def _parse_configuration(data: object) -> None | PluginConfiguration | Unset:
     raise ValueError("Invalid value for configuration")
 
 
+def _parse_error(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for error")
+    return cast("None | str | Unset", data)
+
+
+def _parse_file(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for file")
+    return cast("None | str | Unset", data)
+
+
+def _parse_fips(data: object) -> None | PluginFipsView | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if isinstance(data, dict):
+            fips_type_0 = PluginFipsView.from_dict(data)
+
+            return fips_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for fips")
+
+
+def _parse_interface_version(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, int) and not isinstance(data, bool)):
+        raise TypeError("Invalid value for interface_version")
+    return cast("int | None | Unset", data)
+
+
+def _parse_publisher(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for publisher")
+    return cast("None | str | Unset", data)
+
+
+def _parse_schema_error(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for schema_error")
+    return cast("None | str | Unset", data)
+
+
+def _parse_schema_url(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for schema_url")
+    return cast("None | str | Unset", data)
+
+
+def _parse_trust(data: object) -> None | PluginTrustView | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if isinstance(data, dict):
+            trust_type_0 = PluginTrustView.from_dict(data)
+
+            return trust_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for trust")
+
+
+def _parse_valid(data: object) -> bool | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, bool)):
+        raise TypeError("Invalid value for valid")
+    return cast("bool | None | Unset", data)
+
+
+def _parse_version(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for version")
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class PluginView:
     """One plugin in the plugin catalog (`GET /api/v1/admin/plugins?type=`). A plugin is either
@@ -38,166 +176,119 @@ class PluginView:
     plugin ABI; this covers `auth`, `hooks`, and `store` plugin kinds alike as of 1.5.0; the
     retired 1.4.x socket/webhook "external" transport is gone). `active` is `Some(true/false)`
     where activation is tracked (auth modules: in the chain?; hook plugins: configured = true;
-    dynamic store: the configured `store.module`) and `None` where it is a per-pool concern not
-    summarized here (compiled-in ranking policies). Additive-only.
+    dynamic store: the configured `store.module`) and `None` where it is a per-member-group concern not
+    summarized here (compiled-in routing policies). Additive-only.
 
         Attributes:
-            name (str):
-            type_ (str): Plugin kind: `auth`, `hooks`/`hook`, `store`, `secret`, `export`, `plane`, or `transport`.
-            loader (str): `"compiled-in"` or `"plugin"` (a dlopen'd dynamic-library plugin: auth, hook, and store
-                kinds alike as of 1.5.0's signed plugin ABI).
             active (bool | None): Whether the plugin is currently active, where tracked; `None` when activation is not
                 summarized
                 at this level.
-            target (None | str): For a dynamic-library plugin, its NAME (not a socket path or URL, the retired 1.4.x
-                transport target). `None` for compiled-in.
             has_schema (bool): Whether the plugin publishes a schema at `schema_url`. The canonical Statement schema
                 takes precedence over the legacy manifest field. Linked plugins can publish schemas too.
                 Malformed legacy schema text reports `schema_error`; an unreadable installed archive
                 instead reports unavailable and cannot publish a verifiable URL.
+            loader (str): `"compiled-in"` or `"plugin"` (a dlopen'd dynamic-library plugin: auth, hook, and store
+                kinds alike as of 1.5.0's signed plugin ABI). The operator credential's auth row reads
+                `"installed"`: it is an admitted plugin row, linked or dropped, never a built-in.
+            name (str):
+            target (None | str): For a dynamic-library plugin, its NAME (not a socket path or URL, the retired 1.4.x
+                transport target). `None` for compiled-in.
+            type_ (str): Plugin kind: `auth`, `hooks`/`hook`, `store`, `secret`, `export`, `plane`, or `transport`.
+            archive_sha256 (None | str | Unset): SHA-256 of the complete on-disk archive bytes, not the library inside it.
+                Absent for rows without a readable backing archive. Use as an optional mutation preimage.
+            configuration (None | PluginConfiguration | Unset): Configuration ownership and declaration availability; no
+                plugin settings values.
+            error (None | str | Unset): Why a dynamic-library plugin did not validate (`valid: false`): a short, secret-free
+                reason.
             file (None | str | Unset): The artifact FILENAME in `plugins.dir`: the `{file}` path segment `DELETE
                 /plugins/{file}` and `GET /plugins/{file}/schema` key off (a list row previously
                 carried no field a client could feed straight back into either sibling endpoint; `target`
                 is documented as the manifest NAME, not necessarily the on-disk filename, and is not a
                 reliable substitute). `None` for compiled-in/external rows, which have no backing artifact
                 to name. Additive; existing consumers reading only the pre-1.5.1 fields are unaffected.
-            archive_sha256 (None | str | Unset): SHA-256 of the complete on-disk archive bytes, not the library inside it.
-                Absent for rows without a readable backing archive. Use as an optional mutation preimage.
-            version (None | str | Unset): The registered plugin version, or the signed manifest version for a dropped-in
-                artifact.
-            publisher (None | str | Unset): The manifest's declared publisher (dynamic-library plugins with a manifest).
+            fips (None | PluginFipsView | Unset): FIPS compliance classification under a FIPS crypto backend (`None` on non-
+                FIPS builds).
             interface_version (int | None | Unset): The store C-ABI (`interface_version`) the manifest declares (dynamic-
                 library plugins with a
                 manifest). Operator-facing name for the "ABI" the engine speaks.
-            trust (None | str | Unset): The server-side trust verdict for a dynamic-library plugin, re-evaluated against the
-                running
-                `plugins.trust` posture: `"trusted"` (signed by an allowlisted publisher), `"unverified"`
-                (loaded but not verified, the posture permits it), or `"rejected"` (the `halt` posture would
-                refuse it). `None` for compiled-in/external.
-            valid (bool | None | Unset): For a dynamic-library plugin: whether the library validated as a busbar store
-                plugin the engine
-                can load (ABI handshake). `None` for compiled-in/external.
-            error (None | str | Unset): Why a dynamic-library plugin did not validate (`valid: false`): a short, secret-free
-                reason.
+            publisher (None | str | Unset): The manifest's declared publisher (dynamic-library plugins with a manifest).
+            schema_error (None | str | Unset): A malformed legacy schema, or an unavailable installed-archive schema.
+                Distinct from
+                an absent schema. Malformed legacy schema text keeps its URL; an unreadable archive
+                omits the URL because the engine cannot bind a schema lookup to its bytes.
             schema_url (None | str | Unset): Relative schema URL under the admin origin. Artifact URLs include
                 source=installed_archive
                 and expected_archive_sha256 to inspect the exact disk bytes, not an older loaded generation.
                 A malformed legacy schema keeps a URL and reports schema_error. Absent when no schema
                 is published, or the archive cannot be read within the admission cap (an unavailable error).
-                Linked rows use their registered name and do not need a backing file. Cached linked
-                plane/transport URLs specify source=linked_statement to avoid archive/name shadowing.
-            configuration (None | PluginConfiguration | Unset): Configuration ownership and declaration availability; no
-                plugin settings values.
-            schema_error (None | str | Unset): A malformed legacy schema, or an unavailable installed-archive schema.
-                Distinct from
-                an absent schema. Malformed legacy schema text keeps its URL; an unreadable archive
-                omits the URL because the engine cannot bind a schema lookup to its bytes.
+                Linked rows use their registered name in the current registry and need no backing file.
+            trust (None | PluginTrustView | Unset): Image trust evidence for the represented generation; declared publisher
+                names are not proof.
+            valid (bool | None | Unset): For a dynamic-library plugin: whether the library validated as a busbar store
+                plugin the engine
+                can load (ABI handshake). `None` for compiled-in/external.
+            version (None | str | Unset): The registered plugin version, or the signed manifest version for a dropped-in
+                artifact.
     """
-
-    name: str
-
-    type_: str
-
-    loader: str
 
     active: bool | None
 
-    target: None | str
-
     has_schema: bool
 
-    file: None | str | Unset = UNSET
+    loader: str
+
+    name: str
+
+    target: None | str
+
+    type_: str
 
     archive_sha256: None | str | Unset = UNSET
 
-    version: None | str | Unset = UNSET
-
-    publisher: None | str | Unset = UNSET
-
-    interface_version: int | None | Unset = UNSET
-
-    trust: None | str | Unset = UNSET
-
-    valid: bool | None | Unset = UNSET
+    configuration: None | PluginConfiguration | Unset = UNSET
 
     error: None | str | Unset = UNSET
 
-    schema_url: None | str | Unset = UNSET
+    file: None | str | Unset = UNSET
 
-    configuration: None | PluginConfiguration | Unset = UNSET
+    fips: None | PluginFipsView | Unset = UNSET
+
+    interface_version: int | None | Unset = UNSET
+
+    publisher: None | str | Unset = UNSET
 
     schema_error: None | str | Unset = UNSET
+
+    schema_url: None | str | Unset = UNSET
+
+    trust: None | PluginTrustView | Unset = UNSET
+
+    valid: bool | None | Unset = UNSET
+
+    version: None | str | Unset = UNSET
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        name = self.name
+        active: bool | None
+        active = self.active
 
-        type_ = self.type_
+        has_schema = self.has_schema
 
         loader = self.loader
 
-        active: bool | None
-        active = self.active
+        name = self.name
 
         target: None | str
         target = self.target
 
-        has_schema = self.has_schema
-
-        file: None | str | Unset
-        if isinstance(self.file, Unset):
-            file = UNSET
-        else:
-            file = self.file
+        type_ = self.type_
 
         archive_sha256: None | str | Unset
         if isinstance(self.archive_sha256, Unset):
             archive_sha256 = UNSET
         else:
             archive_sha256 = self.archive_sha256
-
-        version: None | str | Unset
-        if isinstance(self.version, Unset):
-            version = UNSET
-        else:
-            version = self.version
-
-        publisher: None | str | Unset
-        if isinstance(self.publisher, Unset):
-            publisher = UNSET
-        else:
-            publisher = self.publisher
-
-        interface_version: int | None | Unset
-        if isinstance(self.interface_version, Unset):
-            interface_version = UNSET
-        else:
-            interface_version = self.interface_version
-
-        trust: None | str | Unset
-        if isinstance(self.trust, Unset):
-            trust = UNSET
-        else:
-            trust = self.trust
-
-        valid: bool | None | Unset
-        if isinstance(self.valid, Unset):
-            valid = UNSET
-        else:
-            valid = self.valid
-
-        error: None | str | Unset
-        if isinstance(self.error, Unset):
-            error = UNSET
-        else:
-            error = self.error
-
-        schema_url: None | str | Unset
-        if isinstance(self.schema_url, Unset):
-            schema_url = UNSET
-        else:
-            schema_url = self.schema_url
 
         configuration: dict[str, Any] | None | Unset
         if isinstance(self.configuration, Unset):
@@ -207,41 +298,101 @@ class PluginView:
         else:
             configuration = self.configuration
 
+        error: None | str | Unset
+        if isinstance(self.error, Unset):
+            error = UNSET
+        else:
+            error = self.error
+
+        file: None | str | Unset
+        if isinstance(self.file, Unset):
+            file = UNSET
+        else:
+            file = self.file
+
+        fips: dict[str, Any] | None | Unset
+        if isinstance(self.fips, Unset):
+            fips = UNSET
+        elif isinstance(self.fips, PluginFipsView):
+            fips = self.fips.to_dict()
+        else:
+            fips = self.fips
+
+        interface_version: int | None | Unset
+        if isinstance(self.interface_version, Unset):
+            interface_version = UNSET
+        else:
+            interface_version = self.interface_version
+
+        publisher: None | str | Unset
+        if isinstance(self.publisher, Unset):
+            publisher = UNSET
+        else:
+            publisher = self.publisher
+
         schema_error: None | str | Unset
         if isinstance(self.schema_error, Unset):
             schema_error = UNSET
         else:
             schema_error = self.schema_error
 
+        schema_url: None | str | Unset
+        if isinstance(self.schema_url, Unset):
+            schema_url = UNSET
+        else:
+            schema_url = self.schema_url
+
+        trust: dict[str, Any] | None | Unset
+        if isinstance(self.trust, Unset):
+            trust = UNSET
+        elif isinstance(self.trust, PluginTrustView):
+            trust = self.trust.to_dict()
+        else:
+            trust = self.trust
+
+        valid: bool | None | Unset
+        if isinstance(self.valid, Unset):
+            valid = UNSET
+        else:
+            valid = self.valid
+
+        version: None | str | Unset
+        if isinstance(self.version, Unset):
+            version = UNSET
+        else:
+            version = self.version
+
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["name"] = name
-        field_dict["type"] = type_
-        field_dict["loader"] = loader
         field_dict["active"] = active
-        field_dict["target"] = target
         field_dict["has_schema"] = has_schema
-        if not isinstance(file, Unset):
-            field_dict["file"] = file
+        field_dict["loader"] = loader
+        field_dict["name"] = name
+        field_dict["target"] = target
+        field_dict["type"] = type_
         if not isinstance(archive_sha256, Unset):
             field_dict["archive_sha256"] = archive_sha256
-        if not isinstance(version, Unset):
-            field_dict["version"] = version
-        if not isinstance(publisher, Unset):
-            field_dict["publisher"] = publisher
+        if not isinstance(configuration, Unset):
+            field_dict["configuration"] = configuration
+        if not isinstance(error, Unset):
+            field_dict["error"] = error
+        if not isinstance(file, Unset):
+            field_dict["file"] = file
+        if not isinstance(fips, Unset):
+            field_dict["fips"] = fips
         if not isinstance(interface_version, Unset):
             field_dict["interface_version"] = interface_version
+        if not isinstance(publisher, Unset):
+            field_dict["publisher"] = publisher
+        if not isinstance(schema_error, Unset):
+            field_dict["schema_error"] = schema_error
+        if not isinstance(schema_url, Unset):
+            field_dict["schema_url"] = schema_url
         if not isinstance(trust, Unset):
             field_dict["trust"] = trust
         if not isinstance(valid, Unset):
             field_dict["valid"] = valid
-        if not isinstance(error, Unset):
-            field_dict["error"] = error
-        if not isinstance(schema_url, Unset):
-            field_dict["schema_url"] = schema_url
-        if not isinstance(configuration, Unset):
-            field_dict["configuration"] = configuration
-        if not isinstance(schema_error, Unset):
-            field_dict["schema_error"] = schema_error
+        if not isinstance(version, Unset):
+            field_dict["version"] = version
 
         return field_dict
 
@@ -250,82 +401,95 @@ class PluginView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("PluginView.from_dict requires a mapping")
         d = dict(src_dict)
-        name = d.pop("name")
 
-        type_ = d.pop("type")
-
-        loader = d.pop("loader")
-
-        active = cast("bool | None", d.pop("active"))
-
-        target = cast("None | str", d.pop("target"))
+        active = _parse_active(d.pop("active"))
 
         has_schema = d.pop("has_schema")
+        if not isinstance(has_schema, bool):
+            raise TypeError("Expected a boolean for has_schema")
 
-        file = cast("None | str | Unset", d.pop("file", UNSET))
+        loader = d.pop("loader")
+        if not isinstance(loader, str):
+            raise TypeError("Expected a string for loader")
 
-        archive_sha256 = cast("None | str | Unset", d.pop("archive_sha256", UNSET))
+        name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
-        version = cast("None | str | Unset", d.pop("version", UNSET))
+        target = _parse_target(d.pop("target"))
 
-        publisher = cast("None | str | Unset", d.pop("publisher", UNSET))
+        type_ = d.pop("type")
+        if not isinstance(type_, str):
+            raise TypeError("Expected a string for type")
 
-        interface_version = cast("int | None | Unset", d.pop("interface_version", UNSET))
-
-        trust = cast("None | str | Unset", d.pop("trust", UNSET))
-
-        valid = cast("bool | None | Unset", d.pop("valid", UNSET))
-
-        error = cast("None | str | Unset", d.pop("error", UNSET))
-
-        schema_url = cast("None | str | Unset", d.pop("schema_url", UNSET))
+        archive_sha256 = _parse_archive_sha256(d.pop("archive_sha256", UNSET))
 
         configuration = _parse_configuration(d.pop("configuration", UNSET))
 
-        schema_error = cast("None | str | Unset", d.pop("schema_error", UNSET))
+        error = _parse_error(d.pop("error", UNSET))
+
+        file = _parse_file(d.pop("file", UNSET))
+
+        fips = _parse_fips(d.pop("fips", UNSET))
+
+        interface_version = _parse_interface_version(d.pop("interface_version", UNSET))
+
+        publisher = _parse_publisher(d.pop("publisher", UNSET))
+
+        schema_error = _parse_schema_error(d.pop("schema_error", UNSET))
+
+        schema_url = _parse_schema_url(d.pop("schema_url", UNSET))
+
+        trust = _parse_trust(d.pop("trust", UNSET))
+
+        valid = _parse_valid(d.pop("valid", UNSET))
+
+        version = _parse_version(d.pop("version", UNSET))
 
         if cls is PluginView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             plugin_view = cls(
-                name,
-                type_,
-                loader,
                 active,
-                target,
                 has_schema,
-                file,
+                loader,
+                name,
+                target,
+                type_,
                 archive_sha256,
-                version,
-                publisher,
+                configuration,
+                error,
+                file,
+                fips,
                 interface_version,
+                publisher,
+                schema_error,
+                schema_url,
                 trust,
                 valid,
-                error,
-                schema_url,
-                configuration,
-                schema_error,
+                version,
             )
         else:
             plugin_view = cls(
-                name=name,
-                type_=type_,
-                loader=loader,
                 active=active,
-                target=target,
                 has_schema=has_schema,
-                file=file,
+                loader=loader,
+                name=name,
+                target=target,
+                type_=type_,
                 archive_sha256=archive_sha256,
-                version=version,
-                publisher=publisher,
+                configuration=configuration,
+                error=error,
+                file=file,
+                fips=fips,
                 interface_version=interface_version,
+                publisher=publisher,
+                schema_error=schema_error,
+                schema_url=schema_url,
                 trust=trust,
                 valid=valid,
-                error=error,
-                schema_url=schema_url,
-                configuration=configuration,
-                schema_error=schema_error,
+                version=version,
             )
 
         if d or cls is not PluginView:
@@ -352,3 +516,5 @@ class PluginView:
 # Model imports run once, here, after this class exists (so import cycles between models
 # resolve), instead of as a function-level import on every to_dict/from_dict call.
 from ..models.plugin_configuration import PluginConfiguration
+from ..models.plugin_fips_view import PluginFipsView
+from ..models.plugin_trust_view import PluginTrustView

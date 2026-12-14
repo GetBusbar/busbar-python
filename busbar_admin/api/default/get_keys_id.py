@@ -15,10 +15,16 @@ def _get_kwargs(
     id: str,
 ) -> dict[str, Any]:
 
+    if not isinstance(id, str):
+        raise TypeError("path parameter id must be a string")
+    if id == "":
+        raise ValueError("path parameter id must not be empty")
+    _path_id = str.__str__(id)
+
     _kwargs: dict[str, Any] = {
         "method": "get",
         "url": "/api/v1/admin/keys/{id}".format(
-            id=quote(str(id), safe="").replace(".", "%2E"),
+            id=quote(_path_id, safe="").replace(".", "%2E"),
         ),
     }
 

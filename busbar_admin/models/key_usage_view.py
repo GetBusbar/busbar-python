@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from decimal import Decimal
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
@@ -16,6 +15,14 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="KeyUsageView")
 
 
+def _parse_name(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for name")
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class KeyUsageView:
     """One key's row of the per-key aggregation: the key id/name (never the secret) + its counts.
@@ -24,33 +31,24 @@ class KeyUsageView:
         id (str):
         name (None | str): The key's display name; `None` when the key was deleted after metering accumulated (history
             outlives the key; the id still attributes it).
-        tokens_input (float): Uncached input tokens (normalized additive-cache convention).
-        tokens_output (float):
-        tokens_cache_read (float):
-        tokens_cache_creation (float):
         requests (int):
         spend_micros (int): Busbar's derived cost estimate in MICRO-units of the ABSTRACT cost unit (1e-6 unit -
-            integer math, sub-cent precise, no float drift), recomputed at read time from the raw token
-            split x the operator's CURRENT per-model rate card. Busbar attaches no currency - the rate
-            card's numbers are whatever unit the operator priced in; display/denomination is entirely
-            the consumer's concern. A consumer with its own per-model catalog recomputes from the raw
-            token split instead.
-        classes (KeyUsageViewClasses | Unset): Every ledgered class outside the reserved token split, keyed by class
-            name ([`ClassUsage`]).
-            Includes open classes from every provider and plane. Absent when the row carries none.
+            integer math, sub-cent precise, no float drift), recomputed at read time from the counts x
+            the dated rate-card history (each row priced at the rate card in force at its own instant, plus
+            the flat per-request fee). A JSON integer, truncated toward zero from the exact sum of the
+            rows this object covers (so the figures of `total`, `by_member[]` and `by_key[]` are each
+            truncated apart). Busbar attaches no currency - the rate card's numbers are whatever unit
+            the operator priced in; display/denomination is entirely the consumer's concern. A consumer
+            with its own price catalog recomputes from the raw class counts instead.
+        classes (KeyUsageViewClasses | Unset): Every ledgered raw class, keyed by the class name the plane declared
+            ([`ClassUsage`]), with
+            its count and its cost. Classes are disjoint; a plane's declared parent totals are not
+            repeated here. Absent when the row carries none.
     """
 
     id: str
 
     name: None | str
-
-    tokens_input: Decimal | float | int
-
-    tokens_output: Decimal | float | int
-
-    tokens_cache_read: Decimal | float | int
-
-    tokens_cache_creation: Decimal | float | int
 
     requests: int
 
@@ -66,14 +64,6 @@ class KeyUsageView:
         name: None | str
         name = self.name
 
-        tokens_input = self.tokens_input
-
-        tokens_output = self.tokens_output
-
-        tokens_cache_read = self.tokens_cache_read
-
-        tokens_cache_creation = self.tokens_cache_creation
-
         requests = self.requests
 
         spend_micros = self.spend_micros
@@ -85,10 +75,6 @@ class KeyUsageView:
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["id"] = id
         field_dict["name"] = name
-        field_dict["tokens_input"] = tokens_input
-        field_dict["tokens_output"] = tokens_output
-        field_dict["tokens_cache_read"] = tokens_cache_read
-        field_dict["tokens_cache_creation"] = tokens_cache_creation
         field_dict["requests"] = requests
         field_dict["spend_micros"] = spend_micros
         if not isinstance(classes, Unset):
@@ -102,20 +88,18 @@ class KeyUsageView:
             raise TypeError("KeyUsageView.from_dict requires a mapping")
         d = dict(src_dict)
         id = d.pop("id")
+        if not isinstance(id, str):
+            raise TypeError("Expected a string for id")
 
-        name = cast("None | str", d.pop("name"))
-
-        tokens_input = d.pop("tokens_input")
-
-        tokens_output = d.pop("tokens_output")
-
-        tokens_cache_read = d.pop("tokens_cache_read")
-
-        tokens_cache_creation = d.pop("tokens_cache_creation")
+        name = _parse_name(d.pop("name"))
 
         requests = d.pop("requests")
+        if not isinstance(requests, int) or isinstance(requests, bool):
+            raise TypeError("Expected an integer for requests")
 
         spend_micros = d.pop("spend_micros")
+        if not isinstance(spend_micros, int) or isinstance(spend_micros, bool):
+            raise TypeError("Expected an integer for spend_micros")
 
         _classes = d.pop("classes", UNSET)
         classes: KeyUsageViewClasses | Unset
@@ -131,10 +115,6 @@ class KeyUsageView:
             key_usage_view = cls(
                 id,
                 name,
-                tokens_input,
-                tokens_output,
-                tokens_cache_read,
-                tokens_cache_creation,
                 requests,
                 spend_micros,
                 classes,
@@ -143,10 +123,6 @@ class KeyUsageView:
             key_usage_view = cls(
                 id=id,
                 name=name,
-                tokens_input=tokens_input,
-                tokens_output=tokens_output,
-                tokens_cache_read=tokens_cache_read,
-                tokens_cache_creation=tokens_cache_creation,
                 requests=requests,
                 spend_micros=spend_micros,
                 classes=classes,

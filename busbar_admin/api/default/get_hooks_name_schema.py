@@ -15,10 +15,16 @@ def _get_kwargs(
     name: str,
 ) -> dict[str, Any]:
 
+    if not isinstance(name, str):
+        raise TypeError("path parameter name must be a string")
+    if name == "":
+        raise ValueError("path parameter name must not be empty")
+    _path_name = str.__str__(name)
+
     _kwargs: dict[str, Any] = {
         "method": "get",
         "url": "/api/v1/admin/hooks/{name}/schema".format(
-            name=quote(str(name), safe="").replace(".", "%2E"),
+            name=quote(_path_name, safe="").replace(".", "%2E"),
         ),
     }
 
@@ -109,7 +115,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[Error | HookSchemaView]:
-    """The hook's self-described settings JSON Schema (describe proxy)
+    """Settings JSON Schema from the configured hook's plugin registry entry
 
     Args:
         name (str):
@@ -136,7 +142,7 @@ def sync(
     *,
     client: AuthenticatedClient,
 ) -> Error | HookSchemaView | None:
-    """The hook's self-described settings JSON Schema (describe proxy)
+    """Settings JSON Schema from the configured hook's plugin registry entry
 
     Args:
         name (str):
@@ -160,7 +166,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[Error | HookSchemaView]:
-    """The hook's self-described settings JSON Schema (describe proxy)
+    """Settings JSON Schema from the configured hook's plugin registry entry
 
     Args:
         name (str):
@@ -187,7 +193,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
 ) -> Error | HookSchemaView | None:
-    """The hook's self-described settings JSON Schema (describe proxy)
+    """Settings JSON Schema from the configured hook's plugin registry entry
 
     Args:
         name (str):

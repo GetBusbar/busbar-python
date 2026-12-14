@@ -61,12 +61,25 @@ class ConfigApplyView:
             raise TypeError("ConfigApplyView.from_dict requires a mapping")
         d = dict(src_dict)
         applied = d.pop("applied")
+        if not isinstance(applied, bool):
+            raise TypeError("Expected a boolean for applied")
 
         config_version = d.pop("config_version")
+        if not isinstance(config_version, int) or isinstance(config_version, bool):
+            raise TypeError("Expected an integer for config_version")
 
         note = d.pop("note")
+        if not isinstance(note, str):
+            raise TypeError("Expected a string for note")
 
-        reload_to_apply = cast("list[str]", d.pop("reload_to_apply", UNSET))
+        _reload_to_apply = d.pop("reload_to_apply", UNSET)
+        reload_to_apply: list[str] | Unset = UNSET
+        if _reload_to_apply is not UNSET:
+            if not isinstance(_reload_to_apply, list):
+                raise TypeError("Expected a list for reload_to_apply")
+            if not all(isinstance(item, str) for item in _reload_to_apply):
+                raise TypeError("Invalid list element for reload_to_apply")
+            reload_to_apply = cast("list[str]", _reload_to_apply)
 
         if cls is ConfigApplyView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -8,17 +8,29 @@
 {% endif %}
 {% endfor %}
 {% set inner_properties = ordered.specialized + ordered.errors %}
-{% set variants = namespace(parses=false, passthrough=false) %}
+{% set variants = namespace(parses=0, fallback=[]) %}
 {% for inner_property in inner_properties %}
 {% import "property_templates/" + inner_property.template as inner_template %}
 {% if inner_template.construct %}
-{% set variants.parses = true %}
-{% elif inner_property.get_type_string() != PythonCode("None") %}
-{% set variants.passthrough = true %}
+{% set variants.parses = variants.parses + 1 %}
+{% elif inner_property.get_instance_type_string() != PythonCode("None") %}
+{% set variants.fallback = variants.fallback + [inner_property] %}
 {% endif %}
 {% endfor %}
-{# The helper would return the original value for every arm of these unions. #}
-{% if variants.passthrough and not variants.parses %}
+{% set checks = namespace(types=[], unrestricted=false) %}
+{% for branch in variants.fallback %}
+{% set kind = branch.get_instance_type_string() | as_unembedded_code %}
+{% if kind == "int" %}
+{% set checks.types = checks.types + ["(isinstance(data, int) and not isinstance(data, bool))"] %}
+{% elif kind == "float" %}
+{% set checks.types = checks.types + ["(isinstance(data, _JSON_NUMBER_TYPES) and not isinstance(data, bool))"] %}
+{% elif kind in ["str", "bool"] %}
+{% set checks.types = checks.types + ["isinstance(data, " + kind + ")"] %}
+{% else %}
+{% set checks.unrestricted = true %}
+{% endif %}
+{% endfor %}
+{% if not variants.parses and checks.unrestricted %}
 {{ property.python_name }} = cast("{{ property.get_type_string() | as_unembedded_code | in_double_quote_literal }}", {{ source }})
 {% else %}
 def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_string() | as_unembedded_code }}:
@@ -30,16 +42,19 @@ def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_stri
     if isinstance(data, Unset):
         return data
     {% endif %}
-    {% set ns = namespace(contains_unmodified_properties = false) %}
     {% for inner_property in inner_properties %}
     {% import "property_templates/" + inner_property.template as inner_template %}
         {% if not inner_template.construct %}
-            {% if inner_property.get_type_string() != PythonCode("None") %}
-            {% set ns.contains_unmodified_properties = true %}
-            {% endif %}
             {% continue %}
         {% endif %}
-    {% if inner_template.check_type_for_construct and (not loop.last or ns.contains_unmodified_properties) %}
+    {# Preserve element TypeError when a primitive list is the only non-null variant. #}
+    {% if inner_property.template == "list_property.py.jinja"
+        and (inner_property.inner_property.get_instance_type_string() | as_unembedded_code) in ["str", "int", "bool", "float"]
+        and variants.parses == 1 and not variants.fallback %}
+    if {{ inner_template.check_type_for_construct(inner_property, "data") }}:
+        {{ inner_template.construct(inner_property, "data") | indent(8) }}
+        return {{ inner_property.python_name }}
+    {% elif inner_template.check_type_for_construct and (not loop.last or variants.fallback) %}
     try:
         if {{ inner_template.check_type_for_construct(inner_property, "data") }}:
             {{ inner_template.construct(inner_property, "data") | indent(12) }}
@@ -55,7 +70,11 @@ def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_stri
     return {{ inner_property.python_name }}
     {% endif %}
     {% endfor %}
-    {% if ns.contains_unmodified_properties %}
+    {% if variants.fallback %}
+    {% if not checks.unrestricted %}
+    if not ({{ checks.types | join(" or ") }}):
+        raise TypeError("Invalid value for {{ property.python_name }}")
+    {% endif %}
     return cast("{{ property.get_type_string() | as_unembedded_code | in_double_quote_literal }}", data)
     {% else %}
     raise ValueError("Invalid value for {{ property.python_name }}")

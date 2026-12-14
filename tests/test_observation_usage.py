@@ -28,15 +28,8 @@ class ObservationUsage(unittest.TestCase):
                     "as_of": 1,
                     "currency": "USD",
                     "rate_card_version": None,
-                    "total": {
-                        "tokens_input": 0,
-                        "tokens_output": 0,
-                        "tokens_cache_read": 0,
-                        "tokens_cache_creation": 0,
-                        "requests": 0,
-                        "spend_micros": 0,
-                    },
-                    "by_model": [],
+                    "total": {"requests": 0, "spend_micros": 0},
+                    "by_member": [],
                     "by_key": [],
                     "by_key_truncated": False,
                 }

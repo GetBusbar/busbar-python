@@ -20,53 +20,53 @@ class ConfigDocumentMutationView:
     """
     Attributes:
         applied (bool):
-        persisted (bool):
         config_version (int):
         configuration (ConfigDocumentMutationViewConfiguration): Sanitized installed configuration, bound to
             config_version/ETag. Configured values are not an acknowledgement of physical listener, Store, or asynchronous
             plugin activation.
-        reload_to_apply (list[str] | Unset):
+        persisted (bool):
         note (str | Unset):
+        reload_to_apply (list[str] | Unset):
     """
 
     applied: bool
-
-    persisted: bool
 
     config_version: int
 
     configuration: ConfigDocumentMutationViewConfiguration
 
-    reload_to_apply: list[str] | Unset = UNSET
+    persisted: bool
 
     note: str | Unset = UNSET
+
+    reload_to_apply: list[str] | Unset = UNSET
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         applied = self.applied
 
-        persisted = self.persisted
-
         config_version = self.config_version
 
         configuration = self.configuration.to_dict()
+
+        persisted = self.persisted
+
+        note = self.note
 
         reload_to_apply: list[str] | Unset = UNSET
         if not isinstance(self.reload_to_apply, Unset):
             reload_to_apply = self.reload_to_apply
 
-        note = self.note
-
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["applied"] = applied
-        field_dict["persisted"] = persisted
         field_dict["config_version"] = config_version
         field_dict["configuration"] = configuration
-        if not isinstance(reload_to_apply, Unset):
-            field_dict["reload_to_apply"] = reload_to_apply
+        field_dict["persisted"] = persisted
         if not isinstance(note, Unset):
             field_dict["note"] = note
+        if not isinstance(reload_to_apply, Unset):
+            field_dict["reload_to_apply"] = reload_to_apply
 
         return field_dict
 
@@ -76,16 +76,31 @@ class ConfigDocumentMutationView:
             raise TypeError("ConfigDocumentMutationView.from_dict requires a mapping")
         d = dict(src_dict)
         applied = d.pop("applied")
-
-        persisted = d.pop("persisted")
+        if not isinstance(applied, bool):
+            raise TypeError("Expected a boolean for applied")
 
         config_version = d.pop("config_version")
+        if not isinstance(config_version, int) or isinstance(config_version, bool):
+            raise TypeError("Expected an integer for config_version")
 
         configuration = ConfigDocumentMutationViewConfiguration.from_dict(d.pop("configuration"))
 
-        reload_to_apply = cast("list[str]", d.pop("reload_to_apply", UNSET))
+        persisted = d.pop("persisted")
+        if not isinstance(persisted, bool):
+            raise TypeError("Expected a boolean for persisted")
 
         note = d.pop("note", UNSET)
+        if not isinstance(note, Unset) and (not isinstance(note, str)):
+            raise TypeError("Expected a string for note")
+
+        _reload_to_apply = d.pop("reload_to_apply", UNSET)
+        reload_to_apply: list[str] | Unset = UNSET
+        if _reload_to_apply is not UNSET:
+            if not isinstance(_reload_to_apply, list):
+                raise TypeError("Expected a list for reload_to_apply")
+            if not all(isinstance(item, str) for item in _reload_to_apply):
+                raise TypeError("Invalid list element for reload_to_apply")
+            reload_to_apply = cast("list[str]", _reload_to_apply)
 
         if cls is ConfigDocumentMutationView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -93,20 +108,20 @@ class ConfigDocumentMutationView:
             # so it keeps the keyword call.
             config_document_mutation_view = cls(
                 applied,
-                persisted,
                 config_version,
                 configuration,
-                reload_to_apply,
+                persisted,
                 note,
+                reload_to_apply,
             )
         else:
             config_document_mutation_view = cls(
                 applied=applied,
-                persisted=persisted,
                 config_version=config_version,
                 configuration=configuration,
-                reload_to_apply=reload_to_apply,
+                persisted=persisted,
                 note=note,
+                reload_to_apply=reload_to_apply,
             )
 
         if d or cls is not ConfigDocumentMutationView:

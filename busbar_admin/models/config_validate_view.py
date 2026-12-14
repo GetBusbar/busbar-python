@@ -19,24 +19,24 @@ class ConfigValidateView:
     cross-reference resolution, not runtime secret presence.
 
         Attributes:
-            ok (bool):
             errors (list[str]):
+            ok (bool):
     """
 
-    ok: bool
-
     errors: list[str]
+
+    ok: bool
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        ok = self.ok
-
         errors = self.errors
 
+        ok = self.ok
+
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["ok"] = ok
         field_dict["errors"] = errors
+        field_dict["ok"] = ok
 
         return field_dict
 
@@ -45,22 +45,29 @@ class ConfigValidateView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("ConfigValidateView.from_dict requires a mapping")
         d = dict(src_dict)
-        ok = d.pop("ok")
+        _errors = d.pop("errors")
+        if not isinstance(_errors, list):
+            raise TypeError("Expected a list for errors")
+        if not all(isinstance(item, str) for item in _errors):
+            raise TypeError("Invalid list element for errors")
+        errors = cast("list[str]", _errors)
 
-        errors = cast("list[str]", d.pop("errors"))
+        ok = d.pop("ok")
+        if not isinstance(ok, bool):
+            raise TypeError("Expected a boolean for ok")
 
         if cls is ConfigValidateView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             config_validate_view = cls(
-                ok,
                 errors,
+                ok,
             )
         else:
             config_validate_view = cls(
-                ok=ok,
                 errors=errors,
+                ok=ok,
             )
 
         if d or cls is not ConfigValidateView:

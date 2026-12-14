@@ -112,8 +112,8 @@ def sync_detailed(
     window: str | Unset = UNSET,
     as_of: str | Unset = UNSET,
 ) -> Response[Error | UsageView]:
-    """Metering: current UTC-day bucket ({window, as_of, currency, total, by_model, by_key}), raw token
-    split + derived spend_micros
+    """Metering: current UTC-day bucket ({window, as_of, currency, total, by_member, by_key}), raw class
+    counts + derived spend_micros
 
     Args:
         window (str | Unset):
@@ -143,8 +143,8 @@ def sync(
     window: str | Unset = UNSET,
     as_of: str | Unset = UNSET,
 ) -> Error | UsageView | None:
-    """Metering: current UTC-day bucket ({window, as_of, currency, total, by_model, by_key}), raw token
-    split + derived spend_micros
+    """Metering: current UTC-day bucket ({window, as_of, currency, total, by_member, by_key}), raw class
+    counts + derived spend_micros
 
     Args:
         window (str | Unset):
@@ -171,8 +171,8 @@ async def asyncio_detailed(
     window: str | Unset = UNSET,
     as_of: str | Unset = UNSET,
 ) -> Response[Error | UsageView]:
-    """Metering: current UTC-day bucket ({window, as_of, currency, total, by_model, by_key}), raw token
-    split + derived spend_micros
+    """Metering: current UTC-day bucket ({window, as_of, currency, total, by_member, by_key}), raw class
+    counts + derived spend_micros
 
     Args:
         window (str | Unset):
@@ -202,8 +202,8 @@ async def asyncio(
     window: str | Unset = UNSET,
     as_of: str | Unset = UNSET,
 ) -> Error | UsageView | None:
-    """Metering: current UTC-day bucket ({window, as_of, currency, total, by_model, by_key}), raw token
-    split + derived spend_micros
+    """Metering: current UTC-day bucket ({window, as_of, currency, total, by_member, by_key}), raw class
+    counts + derived spend_micros
 
     Args:
         window (str | Unset):

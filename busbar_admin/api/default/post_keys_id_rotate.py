@@ -21,10 +21,16 @@ def _get_kwargs(
     if not isinstance(idempotency_key, Unset):
         headers["Idempotency-Key"] = idempotency_key
 
+    if not isinstance(id, str):
+        raise TypeError("path parameter id must be a string")
+    if id == "":
+        raise ValueError("path parameter id must not be empty")
+    _path_id = str.__str__(id)
+
     _kwargs: dict[str, Any] = {
         "method": "post",
         "url": "/api/v1/admin/keys/{id}/rotate".format(
-            id=quote(str(id), safe="").replace(".", "%2E"),
+            id=quote(_path_id, safe="").replace(".", "%2E"),
         ),
     }
 
@@ -148,7 +154,9 @@ def sync_detailed(
     idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | Error | MutationAppliedError | RotatedKeyView]:
     """Mint a fresh secret in place (same id, budgets, usage). The new secret is shown once; the old stops
-    resolving. Honors an `Idempotency-Key` header (per-principal, op+id-scoped, ~10min replay)
+    resolving. Honors an `Idempotency-Key` header (per-principal, op+id-scoped, ~10min replay of a
+    settled answer; a retry whose first attempt never settled is refused in flight, never rotated again;
+    a malformed header is refused, never ignored)
 
     Args:
         id (str):
@@ -179,7 +187,9 @@ def sync(
     idempotency_key: str | Unset = UNSET,
 ) -> Error | Error | MutationAppliedError | RotatedKeyView | None:
     """Mint a fresh secret in place (same id, budgets, usage). The new secret is shown once; the old stops
-    resolving. Honors an `Idempotency-Key` header (per-principal, op+id-scoped, ~10min replay)
+    resolving. Honors an `Idempotency-Key` header (per-principal, op+id-scoped, ~10min replay of a
+    settled answer; a retry whose first attempt never settled is refused in flight, never rotated again;
+    a malformed header is refused, never ignored)
 
     Args:
         id (str):
@@ -207,7 +217,9 @@ async def asyncio_detailed(
     idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | Error | MutationAppliedError | RotatedKeyView]:
     """Mint a fresh secret in place (same id, budgets, usage). The new secret is shown once; the old stops
-    resolving. Honors an `Idempotency-Key` header (per-principal, op+id-scoped, ~10min replay)
+    resolving. Honors an `Idempotency-Key` header (per-principal, op+id-scoped, ~10min replay of a
+    settled answer; a retry whose first attempt never settled is refused in flight, never rotated again;
+    a malformed header is refused, never ignored)
 
     Args:
         id (str):
@@ -238,7 +250,9 @@ async def asyncio(
     idempotency_key: str | Unset = UNSET,
 ) -> Error | Error | MutationAppliedError | RotatedKeyView | None:
     """Mint a fresh secret in place (same id, budgets, usage). The new secret is shown once; the old stops
-    resolving. Honors an `Idempotency-Key` header (per-principal, op+id-scoped, ~10min replay)
+    resolving. Honors an `Idempotency-Key` header (per-principal, op+id-scoped, ~10min replay of a
+    settled answer; a retry whose first attempt never settled is refused in flight, never rotated again;
+    a malformed header is refused, never ignored)
 
     Args:
         id (str):

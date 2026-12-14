@@ -1,14 +1,20 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import UNSET, Unset
-
 T = TypeVar("T", bound="TrustKeyReq")
+
+
+def _parse_expected_digest(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for expected_digest")
+    return cast("None | str", data)
 
 
 @_attrs_define(repr=False)
@@ -16,29 +22,30 @@ class TrustKeyReq:
     """`POST /trust/approve` and `/trust/revoke`: the trust key decided.
 
     Attributes:
+        expected_digest (None | str): Required: the digest the operator reviewed from `GET /trust` (TRUST-ADMIN-
+            PRODUCER-DESIGN
+            r3 §4.1). Approve: exactly the key's current `seen`; `null` only while it was never
+            sighted. Revoke: the current `seen` or the current `approved`; `null` matches a null one of
+            them. Omitted: 428 `reviewed_digest_required`. Anything else: 409 `reviewed_digest_stale`,
+            and nothing changes.
         key (str): `<instance>/<counterparty>[/<item>]`, as `GET /trust` lists it.
-        expected_digest (str | Unset): Optional compare-and-set guard against this key's current `seen` digest, for both
-            approve
-            and revoke. Supply the exact digest reviewed from `GET /trust`, not `approved`. A changed
-            or absent sighting returns 409 without changing the decision. Omission keeps key-only
-            behavior; an explicitly supplied null, empty string or non-string is invalid.
     """
 
-    key: str
+    expected_digest: None | str
 
-    expected_digest: str | Unset = UNSET
+    key: str
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        key = self.key
-
+        expected_digest: None | str
         expected_digest = self.expected_digest
 
+        key = self.key
+
         field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["expected_digest"] = expected_digest
         field_dict["key"] = key
-        if not isinstance(expected_digest, Unset):
-            field_dict["expected_digest"] = expected_digest
 
         return field_dict
 
@@ -47,22 +54,25 @@ class TrustKeyReq:
         if not isinstance(src_dict, Mapping):
             raise TypeError("TrustKeyReq.from_dict requires a mapping")
         d = dict(src_dict)
-        key = d.pop("key")
 
-        expected_digest = d.pop("expected_digest", UNSET)
+        expected_digest = _parse_expected_digest(d.pop("expected_digest"))
+
+        key = d.pop("key")
+        if not isinstance(key, str):
+            raise TypeError("Expected a string for key")
 
         if cls is TrustKeyReq:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             trust_key_req = cls(
-                key,
                 expected_digest,
+                key,
             )
         else:
             trust_key_req = cls(
-                key=key,
                 expected_digest=expected_digest,
+                key=key,
             )
 
         if d or cls is not TrustKeyReq:

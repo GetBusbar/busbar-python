@@ -10,91 +10,124 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.auth_view import AuthView
+    from ..models.effective_config_view_planes import EffectiveConfigViewPlanes
     from ..models.hook_view import HookView
-    from ..models.model_view import ModelView
-    from ..models.pool_view import PoolView
+    from ..models.library_entry_view import LibraryEntryView
     from ..models.provider_view import ProviderView
 
 
 T = TypeVar("T", bound="EffectiveConfigView")
 
 
+def _parse_config_digest(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for config_digest")
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class EffectiveConfigView:
     """The EFFECTIVE config snapshot (`GET /api/v1/admin/config`): the running configuration as busbar
     resolved it, for drift detection (compare against your desired config) and one-shot inspection.
-    Composed from the same REDACTED reads as the individual endpoints (auth chain names, pool/model/
-    provider topology, hook definitions, global-hook wiring), so it carries NO secret: no client
-    tokens, no provider keys, no hook payloads. Additive-only; the source-layer annotation (base vs
-    overlay) lands with the config overlay substrate.
+    Composed from the same REDACTED reads as the individual endpoints (auth chain names, provider
+    library, hook definitions, global-hook wiring, each plane's own section), so it carries NO
+    secret: no client tokens, no provider keys, no hook payloads. Core speaks the seven kinds only:
+    what a plane configures (a plane's own member sets and members, say) rides opaque under `planes`.
+    Additive-only; the source-layer annotation (base vs overlay) lands with the config overlay
+    substrate.
 
         Attributes:
-            version (int): The monotonic config version at the time of this read (see `InfoView.config_version`), so a
-                drift-detection read gets the config AND its version in one call.
             auth (AuthView): The ingress auth chain read (`GET /api/v1/admin/auth`): the ordered module names that
                 authenticate
                 callers + the upstream-credential mode. Never a secret: module names and the mode are config
                 identifiers, not credentials. An empty `chain` is the open front door (admits every request).
-            pools (list[PoolView]):
-            models (list[ModelView]):
-            providers (list[ProviderView]):
-            hooks (list[HookView]):
-            global_hooks (list[str]): Names fired on EVERY request: the hooks attached at the reserved all-pools key
-                `pools.hooks:`
-                in `config.yaml` (the 1.5.3 replacement for the DELETED `global_hooks:` key; that key no
+            config_digest (None | str): The digest of the effective configuration of this read's generation (see
+                `InfoView.config_digest`): compare it with a desired configuration's digest to detect
+                drift. Null when the generation captured no configured view.
+            config_generation (int): The durable config generation at the time of this read (see
+                `InfoView.config_generation`):
+                the number inside the config-plane ETag, and the one to compare across reads and restarts.
+            global_hooks (list[str]): Names fired on EVERY request: the hooks attached at the reserved all-member-sets key
+                `<root term>.hooks:` in `config.yaml` (the 1.5.3 replacement for the DELETED `global_hooks:` key; that key no
                 longer parses), plus any hook this API declares with `global: true`. The response FIELD name
                 stays `global_hooks`; only the config-file spelling changed.
+            hooks (list[HookView]):
+            library (list[LibraryEntryView]): The effective connection library, one row per entry, by name: the deployed
+                entries and the
+                shipped-only catalog entries. Empty when the generation captured no configured view.
+            planes (EffectiveConfigViewPlanes): Each configured plane's own configuration, keyed by its instance id: exactly
+                the `config`
+                `GET /kinds/{kind}/instances/{id}` serves for that plane (its declared root section and the
+                sections it owns, under the secret rule). Core does not read inside it.
+            providers (list[ProviderView]):
+            version (int): The `config_version` at the time of this read: a per-process counter, `0` for the first
+                configuration a process builds and raised by one for each configuration it publishes. It is
+                lost on restart and not shared between engines; `GET /info` does not report it. To ask
+                whether the configuration changed since an earlier read, compare `config_generation`.
             reload_to_apply (list[str] | Unset): The plane sections the running configuration writes whose plane the process
                 did not open at
                 boot: a plane is opened once, at process start, when its section is configured, so each is
                 stored and validated but serves nothing until the next RESTART. Omitted when none.
     """
 
-    version: int
-
     auth: AuthView
 
-    pools: list[PoolView]
+    config_digest: None | str
 
-    models: list[ModelView]
+    config_generation: int
 
-    providers: list[ProviderView]
+    global_hooks: list[str]
 
     hooks: list[HookView]
 
-    global_hooks: list[str]
+    library: list[LibraryEntryView]
+
+    planes: EffectiveConfigViewPlanes
+
+    providers: list[ProviderView]
+
+    version: int
 
     reload_to_apply: list[str] | Unset = UNSET
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        version = self.version
-
         auth = self.auth.to_dict()
 
-        pools = [pools_item_data.to_dict() for pools_item_data in self.pools]
+        config_digest: None | str
+        config_digest = self.config_digest
 
-        models = [models_item_data.to_dict() for models_item_data in self.models]
+        config_generation = self.config_generation
 
-        providers = [providers_item_data.to_dict() for providers_item_data in self.providers]
+        global_hooks = self.global_hooks
 
         hooks = [hooks_item_data.to_dict() for hooks_item_data in self.hooks]
 
-        global_hooks = self.global_hooks
+        library = [library_item_data.to_dict() for library_item_data in self.library]
+
+        planes = self.planes.to_dict()
+
+        providers = [providers_item_data.to_dict() for providers_item_data in self.providers]
+
+        version = self.version
 
         reload_to_apply: list[str] | Unset = UNSET
         if not isinstance(self.reload_to_apply, Unset):
             reload_to_apply = self.reload_to_apply
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["version"] = version
         field_dict["auth"] = auth
-        field_dict["pools"] = pools
-        field_dict["models"] = models
-        field_dict["providers"] = providers
-        field_dict["hooks"] = hooks
+        field_dict["config_digest"] = config_digest
+        field_dict["config_generation"] = config_generation
         field_dict["global_hooks"] = global_hooks
+        field_dict["hooks"] = hooks
+        field_dict["library"] = library
+        field_dict["planes"] = planes
+        field_dict["providers"] = providers
+        field_dict["version"] = version
         if not isinstance(reload_to_apply, Unset):
             field_dict["reload_to_apply"] = reload_to_apply
 
@@ -105,45 +138,78 @@ class EffectiveConfigView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("EffectiveConfigView.from_dict requires a mapping")
         d = dict(src_dict)
-        version = d.pop("version")
-
         auth = AuthView.from_dict(d.pop("auth"))
 
-        pools = [PoolView.from_dict(pools_item_data) for pools_item_data in d.pop("pools")]
+        config_digest = _parse_config_digest(d.pop("config_digest"))
 
-        models = [ModelView.from_dict(models_item_data) for models_item_data in d.pop("models")]
+        config_generation = d.pop("config_generation")
+        if not isinstance(config_generation, int) or isinstance(config_generation, bool):
+            raise TypeError("Expected an integer for config_generation")
 
-        providers = [ProviderView.from_dict(providers_item_data) for providers_item_data in d.pop("providers")]
+        _global_hooks = d.pop("global_hooks")
+        if not isinstance(_global_hooks, list):
+            raise TypeError("Expected a list for global_hooks")
+        if not all(isinstance(item, str) for item in _global_hooks):
+            raise TypeError("Invalid list element for global_hooks")
+        global_hooks = cast("list[str]", _global_hooks)
 
-        hooks = [HookView.from_dict(hooks_item_data) for hooks_item_data in d.pop("hooks")]
+        _hooks = d.pop("hooks")
+        if not isinstance(_hooks, list):
+            raise TypeError("Expected a list for hooks")
+        hooks = [HookView.from_dict(hooks_item_data) for hooks_item_data in _hooks]
 
-        global_hooks = cast("list[str]", d.pop("global_hooks"))
+        _library = d.pop("library")
+        if not isinstance(_library, list):
+            raise TypeError("Expected a list for library")
+        library = [LibraryEntryView.from_dict(library_item_data) for library_item_data in _library]
 
-        reload_to_apply = cast("list[str]", d.pop("reload_to_apply", UNSET))
+        planes = EffectiveConfigViewPlanes.from_dict(d.pop("planes"))
+
+        _providers = d.pop("providers")
+        if not isinstance(_providers, list):
+            raise TypeError("Expected a list for providers")
+        providers = [ProviderView.from_dict(providers_item_data) for providers_item_data in _providers]
+
+        version = d.pop("version")
+        if not isinstance(version, int) or isinstance(version, bool):
+            raise TypeError("Expected an integer for version")
+
+        _reload_to_apply = d.pop("reload_to_apply", UNSET)
+        reload_to_apply: list[str] | Unset = UNSET
+        if _reload_to_apply is not UNSET:
+            if not isinstance(_reload_to_apply, list):
+                raise TypeError("Expected a list for reload_to_apply")
+            if not all(isinstance(item, str) for item in _reload_to_apply):
+                raise TypeError("Invalid list element for reload_to_apply")
+            reload_to_apply = cast("list[str]", _reload_to_apply)
 
         if cls is EffectiveConfigView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             effective_config_view = cls(
-                version,
                 auth,
-                pools,
-                models,
-                providers,
-                hooks,
+                config_digest,
+                config_generation,
                 global_hooks,
+                hooks,
+                library,
+                planes,
+                providers,
+                version,
                 reload_to_apply,
             )
         else:
             effective_config_view = cls(
-                version=version,
                 auth=auth,
-                pools=pools,
-                models=models,
-                providers=providers,
-                hooks=hooks,
+                config_digest=config_digest,
+                config_generation=config_generation,
                 global_hooks=global_hooks,
+                hooks=hooks,
+                library=library,
+                planes=planes,
+                providers=providers,
+                version=version,
                 reload_to_apply=reload_to_apply,
             )
 
@@ -171,7 +237,7 @@ class EffectiveConfigView:
 # Model imports run once, here, after this class exists (so import cycles between models
 # resolve), instead of as a function-level import on every to_dict/from_dict call.
 from ..models.auth_view import AuthView
+from ..models.effective_config_view_planes import EffectiveConfigViewPlanes
 from ..models.hook_view import HookView
-from ..models.model_view import ModelView
-from ..models.pool_view import PoolView
+from ..models.library_entry_view import LibraryEntryView
 from ..models.provider_view import ProviderView

@@ -8,20 +8,32 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.revoke_view import RevokeView
-from ...types import Response, _decode_json
+from ...types import UNSET, Response, Unset, _decode_json
 
 
 def _get_kwargs(
     id: str,
+    *,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
+
+    if not isinstance(id, str):
+        raise TypeError("path parameter id must be a string")
+    if id == "":
+        raise ValueError("path parameter id must not be empty")
+    _path_id = str.__str__(id)
 
     _kwargs: dict[str, Any] = {
         "method": "post",
         "url": "/api/v1/admin/keys/{id}/revoke".format(
-            id=quote(str(id), safe="").replace(".", "%2E"),
+            id=quote(_path_id, safe="").replace(".", "%2E"),
         ),
     }
 
+    _kwargs["headers"] = headers
     return _kwargs
 
 
@@ -118,6 +130,7 @@ def sync_detailed(
     id: str,
     *,
     client: AuthenticatedClient,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | RevokeView]:
     """REVOKE a signed-token key: denylist it durably WITHOUT deleting the binding (GET /keys/{id} still
     shows the record; verify now fails). Idempotent: revoking an already-revoked key is 200. DELETE
@@ -125,6 +138,7 @@ def sync_detailed(
 
     Args:
         id (str):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -136,6 +150,7 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         id=id,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -147,6 +162,7 @@ def sync(
     id: str,
     *,
     client: AuthenticatedClient,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | RevokeView | None:
     """REVOKE a signed-token key: denylist it durably WITHOUT deleting the binding (GET /keys/{id} still
     shows the record; verify now fails). Idempotent: revoking an already-revoked key is 200. DELETE
@@ -154,6 +170,7 @@ def sync(
 
     Args:
         id (str):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -166,6 +183,7 @@ def sync(
     return sync_detailed(
         id=id,
         client=client,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -173,6 +191,7 @@ async def asyncio_detailed(
     id: str,
     *,
     client: AuthenticatedClient,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | RevokeView]:
     """REVOKE a signed-token key: denylist it durably WITHOUT deleting the binding (GET /keys/{id} still
     shows the record; verify now fails). Idempotent: revoking an already-revoked key is 200. DELETE
@@ -180,6 +199,7 @@ async def asyncio_detailed(
 
     Args:
         id (str):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -191,6 +211,7 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         id=id,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -202,6 +223,7 @@ async def asyncio(
     id: str,
     *,
     client: AuthenticatedClient,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | RevokeView | None:
     """REVOKE a signed-token key: denylist it durably WITHOUT deleting the binding (GET /keys/{id} still
     shows the record; verify now fails). Idempotent: revoking an already-revoked key is 200. DELETE
@@ -209,6 +231,7 @@ async def asyncio(
 
     Args:
         id (str):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -222,5 +245,6 @@ async def asyncio(
         await asyncio_detailed(
             id=id,
             client=client,
+            idempotency_key=idempotency_key,
         )
     ).parsed

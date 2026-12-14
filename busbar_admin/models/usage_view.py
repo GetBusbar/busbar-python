@@ -10,13 +10,21 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.key_usage_view import KeyUsageView
-    from ..models.model_usage_view import ModelUsageView
+    from ..models.member_usage_view import MemberUsageView
     from ..models.observation_usage_view import ObservationUsageView
     from ..models.usage_breakdown import UsageBreakdown
     from ..models.usage_window import UsageWindow
 
 
 T = TypeVar("T", bound="UsageView")
+
+
+def _parse_rate_card_version(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for rate_card_version")
+    return cast("None | str", data)
 
 
 def _parse_others(data: object) -> None | Unset | UsageBreakdown:
@@ -38,8 +46,16 @@ def _parse_others(data: object) -> None | Unset | UsageBreakdown:
 class UsageView:
     """
     Attributes:
-        window (UsageWindow): A metering window: `[start, end)` epoch seconds.
         as_of (int): Freshness marker: the epoch this read was computed at (counters accumulate live).
+        by_key (list[KeyUsageView]): Per-key aggregation (same class shape). CAPPED at the top 1000 rows by spend (the
+            FinOps-relevant ordering); `by_key_truncated` says the cap fired, never a silent cut.
+        by_key_truncated (bool): True when `by_key` was truncated to the cap (a deployment with more active keys than
+            the
+            cap). `by_member` is never capped (bounded by the configured members).
+        by_member (list[MemberUsageView]): Per-(member, provider) aggregation: cost attribution by the member of the
+            plane's walk
+            kind that served (the FinOps unit). A row whose `member` is empty (`""`) is the plane's fee
+            row (the fees kept per admission: `per_request`, `per_session`, ...), not a member.
         currency (str): The denomination of every `spend_micros` in this response (`USAGE_CURRENCY`, currently
             `"USD"`). A single-const source of truth so removal is one line. Emitted only here.
         rate_card_version (None | str): The highest history entry key used to price this read, as 40 lowercase
@@ -48,27 +64,28 @@ class UsageView:
             entry arrives later. Null when no row was priced through dated history.
         total (UsageBreakdown): The raw consumption counts + the derived spend estimate: the one shape shared by
             `total`,
-            `by_model` rows, and `by_key` rows, so a consumer writes ONE aggregation reader.
-        by_model (list[ModelUsageView]): Per-(model, provider) aggregation: cost attribution by model (the FinOps unit).
-        by_key (list[KeyUsageView]): Per-key aggregation (same raw-split shape). CAPPED at the top 1000 rows by spend
-            (the
-            FinOps-relevant ordering); `by_key_truncated` says the cap fired, never a silent cut.
-        by_key_truncated (bool): True when `by_key` was truncated to the cap (a deployment with more active keys than
-            the
-            cap). `by_model` is never capped (bounded by the configured model fleet).
-        others (None | Unset | UsageBreakdown): The summed remainder BEYOND the `by_key` cap, present exactly when
-            `by_key_truncated`, so
-            every unit of consumption is attributable at least to "others" (FinOps completeness:
-            `total == sum(by_key) + others`).
+            `by_member` rows, and `by_key` rows, so a consumer writes ONE aggregation reader.
+
+            Every counted class is served in `classes` under the name its plane declared (D3, D4b); the
+            breakdown names no class of its own.
+        window (UsageWindow): A metering window: `[start, end)` epoch seconds.
         observations (list[ObservationUsageView] | Unset): Immutable observation accounting, already included in the
             totals above. Omitted when
             empty. These rows preserve the original serving subject separately from the priced one;
             a rate-card snapshot query never reprices their committed charges.
+        others (None | Unset | UsageBreakdown): The summed remainder BEYOND the `by_key` cap, present exactly when
+            `by_key_truncated`, so
+            every unit of consumption is attributable at least to "others" (FinOps completeness:
+            `total == sum(by_key) + others`).
     """
 
-    window: UsageWindow
-
     as_of: int
+
+    by_key: list[KeyUsageView]
+
+    by_key_truncated: bool
+
+    by_member: list[MemberUsageView]
 
     currency: str
 
@@ -76,22 +93,22 @@ class UsageView:
 
     total: UsageBreakdown
 
-    by_model: list[ModelUsageView]
-
-    by_key: list[KeyUsageView]
-
-    by_key_truncated: bool
-
-    others: None | Unset | UsageBreakdown = UNSET
+    window: UsageWindow
 
     observations: list[ObservationUsageView] | Unset = UNSET
+
+    others: None | Unset | UsageBreakdown = UNSET
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        window = self.window.to_dict()
-
         as_of = self.as_of
+
+        by_key = [by_key_item_data.to_dict() for by_key_item_data in self.by_key]
+
+        by_key_truncated = self.by_key_truncated
+
+        by_member = [by_member_item_data.to_dict() for by_member_item_data in self.by_member]
 
         currency = self.currency
 
@@ -103,11 +120,11 @@ class UsageView:
 
         total = self.total.to_dict()
 
-        by_model = [by_model_item_data.to_dict() for by_model_item_data in self.by_model]
+        window = self.window.to_dict()
 
-        by_key = [by_key_item_data.to_dict() for by_key_item_data in self.by_key]
-
-        by_key_truncated = self.by_key_truncated
+        observations: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.observations, Unset):
+            observations = [observations_item_data.to_dict() for observations_item_data in self.observations]
 
         others: dict[str, Any] | None | Unset
         if isinstance(self.others, Unset):
@@ -117,24 +134,20 @@ class UsageView:
         else:
             others = self.others
 
-        observations: list[dict[str, Any]] | Unset = UNSET
-        if not isinstance(self.observations, Unset):
-            observations = [observations_item_data.to_dict() for observations_item_data in self.observations]
-
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["window"] = window
         field_dict["as_of"] = as_of
-        field_dict["currency"] = currency
-        field_dict["total"] = total
-        field_dict["by_model"] = by_model
         field_dict["by_key"] = by_key
         field_dict["by_key_truncated"] = by_key_truncated
+        field_dict["by_member"] = by_member
+        field_dict["currency"] = currency
+        field_dict["total"] = total
+        field_dict["window"] = window
         if not isinstance(rate_card_version, Unset):
             field_dict["rate_card_version"] = rate_card_version
-        if not isinstance(others, Unset):
-            field_dict["others"] = others
         if not isinstance(observations, Unset):
             field_dict["observations"] = observations
+        if not isinstance(others, Unset):
+            field_dict["others"] = others
 
         return field_dict
 
@@ -143,62 +156,76 @@ class UsageView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("UsageView.from_dict requires a mapping")
         d = dict(src_dict)
-        window = UsageWindow.from_dict(d.pop("window"))
-
         as_of = d.pop("as_of")
+        if not isinstance(as_of, int) or isinstance(as_of, bool):
+            raise TypeError("Expected an integer for as_of")
+
+        _by_key = d.pop("by_key")
+        if not isinstance(_by_key, list):
+            raise TypeError("Expected a list for by_key")
+        by_key = [KeyUsageView.from_dict(by_key_item_data) for by_key_item_data in _by_key]
+
+        by_key_truncated = d.pop("by_key_truncated")
+        if not isinstance(by_key_truncated, bool):
+            raise TypeError("Expected a boolean for by_key_truncated")
+
+        _by_member = d.pop("by_member")
+        if not isinstance(_by_member, list):
+            raise TypeError("Expected a list for by_member")
+        by_member = [MemberUsageView.from_dict(by_member_item_data) for by_member_item_data in _by_member]
 
         currency = d.pop("currency")
+        if not isinstance(currency, str):
+            raise TypeError("Expected a string for currency")
 
         if "rate_card_version" not in d:
             rate_card_version = UNSET
         else:
-            rate_card_version = cast("None | str", d.pop("rate_card_version"))
+            rate_card_version = _parse_rate_card_version(d.pop("rate_card_version"))
 
         total = UsageBreakdown.from_dict(d.pop("total"))
 
-        by_model = [ModelUsageView.from_dict(by_model_item_data) for by_model_item_data in d.pop("by_model")]
-
-        by_key = [KeyUsageView.from_dict(by_key_item_data) for by_key_item_data in d.pop("by_key")]
-
-        by_key_truncated = d.pop("by_key_truncated")
-
-        others = _parse_others(d.pop("others", UNSET))
+        window = UsageWindow.from_dict(d.pop("window"))
 
         _observations = d.pop("observations", UNSET)
         observations: list[ObservationUsageView] | Unset = UNSET
         if _observations is not UNSET:
+            if not isinstance(_observations, list):
+                raise TypeError("Expected a list for observations")
             observations = [
                 ObservationUsageView.from_dict(observations_item_data) for observations_item_data in _observations
             ]
+
+        others = _parse_others(d.pop("others", UNSET))
 
         if cls is UsageView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             usage_view = cls(
-                window,
                 as_of,
+                by_key,
+                by_key_truncated,
+                by_member,
                 currency,
                 rate_card_version,
                 total,
-                by_model,
-                by_key,
-                by_key_truncated,
-                others,
+                window,
                 observations,
+                others,
             )
         else:
             usage_view = cls(
-                window=window,
                 as_of=as_of,
+                by_key=by_key,
+                by_key_truncated=by_key_truncated,
+                by_member=by_member,
                 currency=currency,
                 rate_card_version=rate_card_version,
                 total=total,
-                by_model=by_model,
-                by_key=by_key,
-                by_key_truncated=by_key_truncated,
-                others=others,
+                window=window,
                 observations=observations,
+                others=others,
             )
 
         if d or cls is not UsageView:
@@ -225,7 +252,7 @@ class UsageView:
 # Model imports run once, here, after this class exists (so import cycles between models
 # resolve), instead of as a function-level import on every to_dict/from_dict call.
 from ..models.key_usage_view import KeyUsageView
-from ..models.model_usage_view import ModelUsageView
+from ..models.member_usage_view import MemberUsageView
 from ..models.observation_usage_view import ObservationUsageView
 from ..models.usage_breakdown import UsageBreakdown
 from ..models.usage_window import UsageWindow

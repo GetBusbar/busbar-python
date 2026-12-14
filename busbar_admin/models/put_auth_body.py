@@ -13,7 +13,7 @@ class PutAuthBody:
     """The `PUT /api/v1/admin/admin-auth` body: the replacement admin auth chain.
 
     Attributes:
-        admin_auth (list[str]): The ordered admin auth module chain. Empty is the explicit open dev posture.
+        admin_auth (list[str]): The ordered admin auth module chain. An empty chain is refused.
     """
 
     admin_auth: list[str]
@@ -32,7 +32,12 @@ class PutAuthBody:
         if not isinstance(src_dict, Mapping):
             raise TypeError("PutAuthBody.from_dict requires a mapping")
         d = dict(src_dict)
-        admin_auth = cast("list[str]", d.pop("admin_auth"))
+        _admin_auth = d.pop("admin_auth")
+        if not isinstance(_admin_auth, list):
+            raise TypeError("Expected a list for admin_auth")
+        if not all(isinstance(item, str) for item in _admin_auth):
+            raise TypeError("Invalid list element for admin_auth")
+        admin_auth = cast("list[str]", _admin_auth)
 
         if d:
             raise ValueError("Unexpected fields for PutAuthBody")

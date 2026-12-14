@@ -75,7 +75,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[Error | LedgerCheckpoints]:
-    """The sealed checkpoint figures
+    """The sealed checkpoint figures: always an empty list
 
      Money is the one ledger's counts x the rate card, recomputed on every read, so no balance checkpoint
     is sealed and the list is empty. The shape is kept for clients that read it. A read: it mutates
@@ -100,7 +100,7 @@ def sync(
     *,
     client: AuthenticatedClient,
 ) -> Error | LedgerCheckpoints | None:
-    """The sealed checkpoint figures
+    """The sealed checkpoint figures: always an empty list
 
      Money is the one ledger's counts x the rate card, recomputed on every read, so no balance checkpoint
     is sealed and the list is empty. The shape is kept for clients that read it. A read: it mutates
@@ -123,7 +123,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[Error | LedgerCheckpoints]:
-    """The sealed checkpoint figures
+    """The sealed checkpoint figures: always an empty list
 
      Money is the one ledger's counts x the rate card, recomputed on every read, so no balance checkpoint
     is sealed and the list is empty. The shape is kept for clients that read it. A read: it mutates
@@ -148,7 +148,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
 ) -> Error | LedgerCheckpoints | None:
-    """The sealed checkpoint figures
+    """The sealed checkpoint figures: always an empty list
 
      Money is the one ledger's counts x the rate card, recomputed on every read, so no balance checkpoint
     is sealed and the list is empty. The shape is kept for clients that read it. A read: it mutates

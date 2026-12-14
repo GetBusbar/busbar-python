@@ -5,6 +5,7 @@ from ..types import StrEnum
 
 class ConfigInputHookPhaseItem(StrEnum):
     CANDIDATE = "candidate"
+    OUTPUT = "output"
     REQUEST = "request"
     RESPONSE = "response"
     ROUTING = "routing"

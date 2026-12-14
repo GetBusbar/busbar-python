@@ -8,6 +8,7 @@ from ...client import AuthenticatedClient, Client
 from ...models.config_document_mutation_view import ConfigDocumentMutationView
 from ...models.config_settings_view import ConfigSettingsView
 from ...models.error import Error
+from ...models.put_config_settings_body_type_2 import PutConfigSettingsBodyType2
 from ...models.put_config_settings_config_document_modification import PutConfigSettingsConfigDocumentModification
 from ...models.put_config_settings_config_settings_replacement import PutConfigSettingsConfigSettingsReplacement
 from ...types import UNSET, Response, Unset, _decode_json
@@ -15,12 +16,18 @@ from ...types import UNSET, Response, Unset, _decode_json
 
 def _get_kwargs(
     *,
-    body: PutConfigSettingsConfigDocumentModification | PutConfigSettingsConfigSettingsReplacement,
+    body: PutConfigSettingsBodyType2
+    | PutConfigSettingsConfigDocumentModification
+    | PutConfigSettingsConfigSettingsReplacement,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(if_match, Unset):
         headers["If-Match"] = if_match
+
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "put",
@@ -28,6 +35,8 @@ def _get_kwargs(
     }
 
     if isinstance(body, PutConfigSettingsConfigSettingsReplacement):
+        _kwargs["json"] = body.to_dict()
+    elif isinstance(body, PutConfigSettingsConfigDocumentModification):
         _kwargs["json"] = body.to_dict()
     else:
         _kwargs["json"] = body.to_dict()
@@ -80,6 +89,13 @@ def _parse_response(
             response_403 = Error.from_dict(_decode_json(response.content))
 
             return response_403
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 404:
+        try:
+            response_404 = Error.from_dict(_decode_json(response.content))
+
+            return response_404
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     if response.status_code == 409:
@@ -143,18 +159,21 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient,
-    body: PutConfigSettingsConfigDocumentModification | PutConfigSettingsConfigSettingsReplacement,
+    body: PutConfigSettingsBodyType2
+    | PutConfigSettingsConfigDocumentModification
+    | PutConfigSettingsConfigSettingsReplacement,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[ConfigDocumentMutationView | ConfigSettingsView | Error]:
     """SET any single-value config section durably (1.5.0 full-config coverage): partial RootSettings
-    merged onto the overlay, re-resolved + validated, swapped in.
-    rate_card/per_request_fee/security/limits/… go live;
+    merged onto the overlay, re-resolved + validated, swapped in. security/limits/… go live;
     listen/tls/admin_listen/admin_tls/admin_require_mtls/store are stored + flagged restart-to-apply
     (bound once at start / store reused across a hot reload). NEVER writes config.yaml
 
     Args:
         if_match (str | Unset):
-        body (PutConfigSettingsConfigDocumentModification |
+        idempotency_key (str | Unset):
+        body (PutConfigSettingsBodyType2 | PutConfigSettingsConfigDocumentModification |
             PutConfigSettingsConfigSettingsReplacement):
 
     Raises:
@@ -168,6 +187,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -178,18 +198,21 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient,
-    body: PutConfigSettingsConfigDocumentModification | PutConfigSettingsConfigSettingsReplacement,
+    body: PutConfigSettingsBodyType2
+    | PutConfigSettingsConfigDocumentModification
+    | PutConfigSettingsConfigSettingsReplacement,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> ConfigDocumentMutationView | ConfigSettingsView | Error | None:
     """SET any single-value config section durably (1.5.0 full-config coverage): partial RootSettings
-    merged onto the overlay, re-resolved + validated, swapped in.
-    rate_card/per_request_fee/security/limits/… go live;
+    merged onto the overlay, re-resolved + validated, swapped in. security/limits/… go live;
     listen/tls/admin_listen/admin_tls/admin_require_mtls/store are stored + flagged restart-to-apply
     (bound once at start / store reused across a hot reload). NEVER writes config.yaml
 
     Args:
         if_match (str | Unset):
-        body (PutConfigSettingsConfigDocumentModification |
+        idempotency_key (str | Unset):
+        body (PutConfigSettingsBodyType2 | PutConfigSettingsConfigDocumentModification |
             PutConfigSettingsConfigSettingsReplacement):
 
     Raises:
@@ -204,24 +227,28 @@ def sync(
         client=client,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
-    body: PutConfigSettingsConfigDocumentModification | PutConfigSettingsConfigSettingsReplacement,
+    body: PutConfigSettingsBodyType2
+    | PutConfigSettingsConfigDocumentModification
+    | PutConfigSettingsConfigSettingsReplacement,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[ConfigDocumentMutationView | ConfigSettingsView | Error]:
     """SET any single-value config section durably (1.5.0 full-config coverage): partial RootSettings
-    merged onto the overlay, re-resolved + validated, swapped in.
-    rate_card/per_request_fee/security/limits/… go live;
+    merged onto the overlay, re-resolved + validated, swapped in. security/limits/… go live;
     listen/tls/admin_listen/admin_tls/admin_require_mtls/store are stored + flagged restart-to-apply
     (bound once at start / store reused across a hot reload). NEVER writes config.yaml
 
     Args:
         if_match (str | Unset):
-        body (PutConfigSettingsConfigDocumentModification |
+        idempotency_key (str | Unset):
+        body (PutConfigSettingsBodyType2 | PutConfigSettingsConfigDocumentModification |
             PutConfigSettingsConfigSettingsReplacement):
 
     Raises:
@@ -235,6 +262,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -245,18 +273,21 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient,
-    body: PutConfigSettingsConfigDocumentModification | PutConfigSettingsConfigSettingsReplacement,
+    body: PutConfigSettingsBodyType2
+    | PutConfigSettingsConfigDocumentModification
+    | PutConfigSettingsConfigSettingsReplacement,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> ConfigDocumentMutationView | ConfigSettingsView | Error | None:
     """SET any single-value config section durably (1.5.0 full-config coverage): partial RootSettings
-    merged onto the overlay, re-resolved + validated, swapped in.
-    rate_card/per_request_fee/security/limits/… go live;
+    merged onto the overlay, re-resolved + validated, swapped in. security/limits/… go live;
     listen/tls/admin_listen/admin_tls/admin_require_mtls/store are stored + flagged restart-to-apply
     (bound once at start / store reused across a hot reload). NEVER writes config.yaml
 
     Args:
         if_match (str | Unset):
-        body (PutConfigSettingsConfigDocumentModification |
+        idempotency_key (str | Unset):
+        body (PutConfigSettingsBodyType2 | PutConfigSettingsConfigDocumentModification |
             PutConfigSettingsConfigSettingsReplacement):
 
     Raises:
@@ -272,5 +303,6 @@ async def asyncio(
             client=client,
             body=body,
             if_match=if_match,
+            idempotency_key=idempotency_key,
         )
     ).parsed

@@ -15,26 +15,26 @@ T = TypeVar("T", bound="ConfigInputLimitType4")
 class ConfigInputLimitType4:
     """
     Attributes:
-        tokens_cache_read (int):
+        input_tokens (int):
         per (ConfigInputLimitType4Per):
         pool (str | Unset):
     """
 
-    tokens_cache_read: int
+    input_tokens: int
 
     per: ConfigInputLimitType4Per
 
     pool: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
-        tokens_cache_read = self.tokens_cache_read
+        input_tokens = self.input_tokens
 
         per = self.per.value
 
         pool = self.pool
 
         field_dict: dict[str, Any] = {
-            "tokens_cache_read": tokens_cache_read,
+            "input_tokens": input_tokens,
             "per": per,
         }
         if not isinstance(pool, Unset):
@@ -47,11 +47,15 @@ class ConfigInputLimitType4:
         if not isinstance(src_dict, Mapping):
             raise TypeError("ConfigInputLimitType4.from_dict requires a mapping")
         d = dict(src_dict)
-        tokens_cache_read = d.pop("tokens_cache_read")
+        input_tokens = d.pop("input_tokens")
+        if not isinstance(input_tokens, int) or isinstance(input_tokens, bool):
+            raise TypeError("Expected an integer for input_tokens")
 
         per = ConfigInputLimitType4Per(d.pop("per"))
 
         pool = d.pop("pool", UNSET)
+        if not isinstance(pool, Unset) and (not isinstance(pool, str)):
+            raise TypeError("Expected a string for pool")
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputLimitType4")
@@ -60,13 +64,13 @@ class ConfigInputLimitType4:
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             config_input_limit_type_4 = cls(
-                tokens_cache_read,
+                input_tokens,
                 per,
                 pool,
             )
         else:
             config_input_limit_type_4 = cls(
-                tokens_cache_read=tokens_cache_read,
+                input_tokens=input_tokens,
                 per=per,
                 pool=pool,
             )

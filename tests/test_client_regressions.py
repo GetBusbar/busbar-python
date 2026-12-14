@@ -1,4 +1,5 @@
 import asyncio
+import pickle
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
@@ -7,10 +8,17 @@ from unittest.mock import patch
 import httpx2
 
 from busbar_admin import AuthenticatedClient, Client
-from busbar_admin.api.default import delete_api_v1_admin_hooks_name, get_api_v1_admin_info
+from busbar_admin.api.default import (
+    delete_api_v1_admin_hooks_name,
+    delete_groups_name,
+    get_api_v1_admin_info,
+    get_config_versions_v,
+    post_auth_cache_flush,
+)
 from busbar_admin.errors import UnexpectedStatus
 from busbar_admin.models.rotated_key_view import RotatedKeyView
 from busbar_admin.types import Response
+from tests.wire_fixtures import error_body, key_metadata
 
 
 class ClientRegressions(unittest.TestCase):
@@ -23,21 +31,9 @@ class ClientRegressions(unittest.TestCase):
         )
         for secret in ("private-token", "private-header", "private-cookie"):
             self.assertNotIn(secret, repr(client))
-        key = RotatedKeyView.from_dict(
-            {
-                "allowed_pools": None,
-                "created_at": 0,
-                "enabled": True,
-                "group": None,
-                "id": "id",
-                "labels": {},
-                "name": "name",
-                "state": "active",
-                "secret": "private-key",
-            }
-        )
+        key = RotatedKeyView.from_dict({**key_metadata(), "token": "private-key"})
         self.assertNotIn("private-key", repr(key))
-        self.assertEqual(key.to_dict()["secret"], "private-key")
+        self.assertEqual(key.to_dict()["token"], "private-key")
         response = Response(200, b"private-body", {"x-key": "private-header"}, key)
         for secret in ("private-body", "private-header", "private-key"):
             self.assertNotIn(secret, repr(response))
@@ -72,6 +68,19 @@ class ClientRegressions(unittest.TestCase):
             sync.close()
             asyncio.run(async_client.aclose())
 
+    def test_default_timeout_and_explicit_disable(self):
+        for cls in (Client, AuthenticatedClient):
+            auth = {"token": "token"} if cls is AuthenticatedClient else {}
+            for options, expected in (({}, httpx2.Timeout(30.0)), ({"timeout": None}, httpx2.Timeout(None))):
+                with self.subTest(client=cls, options=options):
+                    client = cls(base_url="https://example.test", **auth, **options)
+                    sync = client.get_httpx_client()
+                    async_client = client.get_async_httpx_client()
+                    self.addCleanup(sync.close)
+                    self.addCleanup(lambda transport=async_client: asyncio.run(transport.aclose()))
+                    self.assertEqual(sync.timeout, expected)
+                    self.assertEqual(async_client.timeout, expected)
+
     def test_timeout_docstrings_describe_transport_timeout_phases(self):
         for documented in (
             Client, AuthenticatedClient, get_api_v1_admin_info.sync,
@@ -83,6 +92,13 @@ class ClientRegressions(unittest.TestCase):
                 for phase in ("connect", "read", "write", "pool"):
                     self.assertIn(phase, doc)
                 self.assertNotIn("longer than client.timeout", doc)
+
+    def test_unexpected_status_pickle_round_trip(self):
+        err = UnexpectedStatus(599, b"private-body")
+        restored = pickle.loads(pickle.dumps(err))
+        self.assertIsInstance(restored, UnexpectedStatus)
+        self.assertEqual((restored.status_code, restored.content), (err.status_code, err.content))
+        self.assertEqual(str(restored), str(err))
 
     def test_nonstandard_status_obeys_error_policy(self):
         response = httpx2.Response(599, content=b"private-body")
@@ -97,7 +113,7 @@ class ClientRegressions(unittest.TestCase):
         self.assertNotIn("private-body", str(raised.exception))
 
     def test_nonstandard_status_preserves_a_valid_default_error(self):
-        response = httpx2.Response(599, json={"error": {"code": "future_code", "message": "Unavailable"}})
+        response = httpx2.Response(599, json=error_body("future_code", "Unavailable"))
         for strict in (False, True):
             client = Client(base_url="https://example.test", raise_on_unexpected_status=strict)
             result = get_api_v1_admin_info._build_response(client=client, response=response)
@@ -105,7 +121,7 @@ class ClientRegressions(unittest.TestCase):
             self.assertEqual(result.parsed.error.code, "future_code")
 
     def test_nonstandard_status_malformed_default_obeys_error_policy(self):
-        for body in ({"error": {}}, [], None):
+        for body in ({"error": {}}, error_body(42, "invalid code"), [], None):
             response = httpx2.Response(599, json=body)
             client = Client(base_url="https://example.test")
             self.assertIsNone(get_api_v1_admin_info._build_response(client=client, response=response).parsed)
@@ -118,6 +134,60 @@ class ClientRegressions(unittest.TestCase):
             kwargs = delete_api_v1_admin_hooks_name._get_kwargs(name)
             request = httpx2.Request(kwargs["method"], "https://example.test" + kwargs["url"])
             self.assertEqual(request.url.raw_path, b"/api/v1/admin/hooks/" + b"%2E" * len(name))
+
+    def test_required_path_parameter_cannot_be_empty(self):
+        def handle(request):
+            self.fail("An empty path parameter must be rejected before sending a request")
+
+        client = AuthenticatedClient(
+            base_url="https://example.test",
+            token="token",
+            httpx_args={"transport": httpx2.MockTransport(handle)},
+        )
+        with self.assertRaisesRegex(ValueError, "^path parameter name must not be empty$"):
+            delete_api_v1_admin_hooks_name.sync_detailed("", client=client)
+        with self.assertRaisesRegex(ValueError, "^path parameter name must not be empty$"):
+            asyncio.run(delete_api_v1_admin_hooks_name.asyncio_detailed("", client=client))
+
+    def test_invalid_path_parameter_types_are_rejected_before_transport(self):
+        def handle(request):
+            self.fail("An invalid path parameter must be rejected before sending a request")
+
+        with AuthenticatedClient(
+            base_url="https://admin.test", token="secret", httpx_args={"transport": httpx2.MockTransport(handle)}
+        ) as client:
+            with self.assertRaisesRegex(TypeError, "path parameter name must be a string"):
+                delete_groups_name.sync(client=client, name=None)
+            for value in (True, "1", None):
+                with self.subTest(value=value), self.assertRaisesRegex(TypeError, "path parameter v must be an integer"):
+                    get_config_versions_v.sync(client=client, v=value)
+
+    def test_bodyless_cache_flush_omits_content_type(self):
+        def handle(request):
+            self.assertNotIn("content-type", request.headers)
+            self.assertEqual(request.content, b"")
+            return httpx2.Response(400, json=error_body("invalid_request", "flush rejected"))
+
+        with AuthenticatedClient(
+            base_url="https://admin.test", token="secret", httpx_args={"transport": httpx2.MockTransport(handle)}
+        ) as client:
+            self.assertIsNotNone(post_auth_cache_flush.sync(client=client))
+
+    def test_authorization_is_stripped_on_same_host_scheme_change(self):
+        def handle(request):
+            if request.url.scheme == "http":
+                self.assertEqual(request.headers["Authorization"], "Bearer token")
+                return httpx2.Response(302, headers={"Location": "https://example.test/"})
+            self.assertNotIn("Authorization", request.headers)
+            return httpx2.Response(204)
+
+        with Client(
+            base_url="http://example.test",
+            headers={"Authorization": "Bearer token"},
+            follow_redirects=True,
+            httpx_args={"transport": httpx2.MockTransport(handle)},
+        ) as client:
+            self.assertEqual(client.get_httpx_client().get("/").status_code, 204)
 
     def test_invalid_credentials_are_rejected_without_echo(self):
         for token in ("", "secret\nvalue", "secret\x00value", "secret\x7fvalue", "secret-trailing ", "secret token"):

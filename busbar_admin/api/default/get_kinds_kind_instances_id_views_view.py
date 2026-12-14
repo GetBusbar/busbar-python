@@ -1,0 +1,355 @@
+from http import HTTPStatus
+from typing import Any
+from urllib.parse import quote
+
+import httpx2
+
+from ... import errors
+from ...client import AuthenticatedClient, Client
+from ...models.error import Error
+from ...models.view_page import ViewPage
+from ...types import UNSET, Response, Unset, _decode_json
+
+
+def _get_kwargs(
+    kind: str,
+    id: str,
+    view: str,
+    *,
+    from_ms: int | Unset = UNSET,
+    to_ms: int | Unset = UNSET,
+    step_s: int | Unset = UNSET,
+    filter_: str | Unset = UNSET,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+) -> dict[str, Any]:
+
+    params: dict[str, Any] = {}
+    if not isinstance(from_ms, Unset) and from_ms is not None:
+        params["from_ms"] = from_ms
+    if not isinstance(to_ms, Unset) and to_ms is not None:
+        params["to_ms"] = to_ms
+    if not isinstance(step_s, Unset) and step_s is not None:
+        params["step_s"] = step_s
+    if not isinstance(filter_, Unset) and filter_ is not None:
+        params["filter"] = filter_
+    if not isinstance(cursor, Unset) and cursor is not None:
+        params["cursor"] = cursor
+    if not isinstance(limit, Unset) and limit is not None:
+        params["limit"] = limit
+
+    if not isinstance(kind, str):
+        raise TypeError("path parameter kind must be a string")
+    if kind == "":
+        raise ValueError("path parameter kind must not be empty")
+    _path_kind = str.__str__(kind)
+    if not isinstance(id, str):
+        raise TypeError("path parameter id must be a string")
+    if id == "":
+        raise ValueError("path parameter id must not be empty")
+    _path_id = str.__str__(id)
+    if not isinstance(view, str):
+        raise TypeError("path parameter view must be a string")
+    if view == "":
+        raise ValueError("path parameter view must not be empty")
+    _path_view = str.__str__(view)
+
+    _kwargs: dict[str, Any] = {
+        "method": "get",
+        "url": "/api/v1/admin/kinds/{kind}/instances/{id}/views/{view}".format(
+            kind=quote(_path_kind, safe="").replace(".", "%2E"),
+            id=quote(_path_id, safe="").replace(".", "%2E"),
+            view=quote(_path_view, safe="").replace(".", "%2E"),
+        ),
+        "params": params,
+    }
+
+    return _kwargs
+
+
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | ViewPage | None:
+    if response.status_code == 200:
+        response_200 = ViewPage.from_dict(_decode_json(response.content))
+
+        return response_200
+    if response.status_code == 400:
+        try:
+            response_400 = Error.from_dict(_decode_json(response.content))
+
+            return response_400
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 401:
+        try:
+            response_401 = Error.from_dict(_decode_json(response.content))
+
+            return response_401
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 404:
+        try:
+            response_404 = Error.from_dict(_decode_json(response.content))
+
+            return response_404
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 410:
+        try:
+            response_410 = Error.from_dict(_decode_json(response.content))
+
+            return response_410
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 413:
+        try:
+            response_413 = Error.from_dict(_decode_json(response.content))
+
+            return response_413
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 503:
+        try:
+            response_503 = Error.from_dict(_decode_json(response.content))
+
+            return response_503
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    try:
+        response_default = Error.from_dict(_decode_json(response.content))
+
+        return response_default
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        # An intermediary may return an undocumented non-JSON or malformed body.
+        # Preserve the raw response and the caller's unexpected-status policy.
+        if client.raise_on_unexpected_status:
+            raise errors.UnexpectedStatus(response.status_code, response.content) from None
+        return None
+
+
+def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Response[Error | ViewPage]:
+    return Response(
+        status_code=HTTPStatus._value2member_map_.get(response.status_code, response.status_code),
+        content=response.content,
+        headers=response.headers,
+        parsed=_parse_response(client=client, response=response),
+    )
+
+
+def sync_detailed(
+    kind: str,
+    id: str,
+    view: str,
+    *,
+    client: AuthenticatedClient,
+    from_ms: int | Unset = UNSET,
+    to_ms: int | Unset = UNSET,
+    step_s: int | Unset = UNSET,
+    filter_: str | Unset = UNSET,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+) -> Response[Error | ViewPage]:
+    """One view of an instance: generic rows
+
+     `{fields, rows, next_cursor, as_of}`: each row a positional array in `fields` order, each cell in
+    its type's one wire encoding. `filter=<field>:<value>` (repeatable) is an exact match on a dimension
+    or id field. Times are in milliseconds, steps in seconds. The cursor is valid while the ordered
+    filtered rows and fields are unchanged. On 410, restart without a cursor.
+
+    Args:
+        kind (str):
+        id (str):
+        view (str):
+        from_ms (int | Unset):
+        to_ms (int | Unset):
+        step_s (int | Unset):
+        filter_ (str | Unset):
+        cursor (str | Unset):
+        limit (int | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+
+    Returns:
+        Response[Error | ViewPage]
+    """
+
+    kwargs = _get_kwargs(
+        kind=kind,
+        id=id,
+        view=view,
+        from_ms=from_ms,
+        to_ms=to_ms,
+        step_s=step_s,
+        filter_=filter_,
+        cursor=cursor,
+        limit=limit,
+    )
+
+    response = client._request(kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+def sync(
+    kind: str,
+    id: str,
+    view: str,
+    *,
+    client: AuthenticatedClient,
+    from_ms: int | Unset = UNSET,
+    to_ms: int | Unset = UNSET,
+    step_s: int | Unset = UNSET,
+    filter_: str | Unset = UNSET,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+) -> Error | ViewPage | None:
+    """One view of an instance: generic rows
+
+     `{fields, rows, next_cursor, as_of}`: each row a positional array in `fields` order, each cell in
+    its type's one wire encoding. `filter=<field>:<value>` (repeatable) is an exact match on a dimension
+    or id field. Times are in milliseconds, steps in seconds. The cursor is valid while the ordered
+    filtered rows and fields are unchanged. On 410, restart without a cursor.
+
+    Args:
+        kind (str):
+        id (str):
+        view (str):
+        from_ms (int | Unset):
+        to_ms (int | Unset):
+        step_s (int | Unset):
+        filter_ (str | Unset):
+        cursor (str | Unset):
+        limit (int | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+
+    Returns:
+        Error | ViewPage
+    """
+
+    return sync_detailed(
+        kind=kind,
+        id=id,
+        view=view,
+        client=client,
+        from_ms=from_ms,
+        to_ms=to_ms,
+        step_s=step_s,
+        filter_=filter_,
+        cursor=cursor,
+        limit=limit,
+    ).parsed
+
+
+async def asyncio_detailed(
+    kind: str,
+    id: str,
+    view: str,
+    *,
+    client: AuthenticatedClient,
+    from_ms: int | Unset = UNSET,
+    to_ms: int | Unset = UNSET,
+    step_s: int | Unset = UNSET,
+    filter_: str | Unset = UNSET,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+) -> Response[Error | ViewPage]:
+    """One view of an instance: generic rows
+
+     `{fields, rows, next_cursor, as_of}`: each row a positional array in `fields` order, each cell in
+    its type's one wire encoding. `filter=<field>:<value>` (repeatable) is an exact match on a dimension
+    or id field. Times are in milliseconds, steps in seconds. The cursor is valid while the ordered
+    filtered rows and fields are unchanged. On 410, restart without a cursor.
+
+    Args:
+        kind (str):
+        id (str):
+        view (str):
+        from_ms (int | Unset):
+        to_ms (int | Unset):
+        step_s (int | Unset):
+        filter_ (str | Unset):
+        cursor (str | Unset):
+        limit (int | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+
+    Returns:
+        Response[Error | ViewPage]
+    """
+
+    kwargs = _get_kwargs(
+        kind=kind,
+        id=id,
+        view=view,
+        from_ms=from_ms,
+        to_ms=to_ms,
+        step_s=step_s,
+        filter_=filter_,
+        cursor=cursor,
+        limit=limit,
+    )
+
+    response = await client._async_request(kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    kind: str,
+    id: str,
+    view: str,
+    *,
+    client: AuthenticatedClient,
+    from_ms: int | Unset = UNSET,
+    to_ms: int | Unset = UNSET,
+    step_s: int | Unset = UNSET,
+    filter_: str | Unset = UNSET,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+) -> Error | ViewPage | None:
+    """One view of an instance: generic rows
+
+     `{fields, rows, next_cursor, as_of}`: each row a positional array in `fields` order, each cell in
+    its type's one wire encoding. `filter=<field>:<value>` (repeatable) is an exact match on a dimension
+    or id field. Times are in milliseconds, steps in seconds. The cursor is valid while the ordered
+    filtered rows and fields are unchanged. On 410, restart without a cursor.
+
+    Args:
+        kind (str):
+        id (str):
+        view (str):
+        from_ms (int | Unset):
+        to_ms (int | Unset):
+        step_s (int | Unset):
+        filter_ (str | Unset):
+        cursor (str | Unset):
+        limit (int | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+
+    Returns:
+        Error | ViewPage
+    """
+
+    return (
+        await asyncio_detailed(
+            kind=kind,
+            id=id,
+            view=view,
+            client=client,
+            from_ms=from_ms,
+            to_ms=to_ms,
+            step_s=step_s,
+            filter_=filter_,
+            cursor=cursor,
+            limit=limit,
+        )
+    ).parsed

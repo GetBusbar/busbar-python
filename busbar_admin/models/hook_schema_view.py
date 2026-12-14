@@ -11,12 +11,12 @@ T = TypeVar("T", bound="HookSchemaView")
 
 @_attrs_define(repr=False)
 class HookSchemaView:
-    """`GET /hooks/{name}/schema`: the hook's self-described settings JSON Schema (proxied over the
-    `describe` wire message), or `null` when the hook/transport does not answer.
+    """`GET /hooks/{name}/schema` returns the settings JSON Schema from the configured hook's plugin
+    registry entry. The schema is null when no usable declaration is available.
 
         Attributes:
             name (str):
-            schema (Any): The hook's settings JSON Schema verbatim (an arbitrary JSON object), or `null`.
+            schema (Any): The settings JSON Schema as stored in the registry, or null.
     """
 
     name: str
@@ -42,6 +42,8 @@ class HookSchemaView:
             raise TypeError("HookSchemaView.from_dict requires a mapping")
         d = dict(src_dict)
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         schema = d.pop("schema")
 

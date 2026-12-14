@@ -3,6 +3,7 @@
 # The client under busbar_admin/ is generated from openapi.json and committed so
 # consumers install without regenerating. `make generate` re-derives it.
 
+PYTHON ?= python
 GENERATOR_VERSION := 0.30.0
 CONFIG := openapi-python-client.yaml
 SPEC := openapi.json
@@ -20,15 +21,20 @@ generate: check-generator
 	stage=$$(mktemp -d .sdk-generation.XXXXXXXX); \
 	trap 'if [ -e "$$stage/recovery-needed" ]; then echo "Backups retained in $$stage" >&2; else rm -rf "$$stage"; fi' EXIT; \
 	trap 'exit 1' HUP INT TERM; \
-	openapi-python-client generate \
-		--path $(SPEC) \
+	cp "$(SPEC)" "$$stage/canonical-openapi.json"; \
+	sh scripts/check-openapi-sha256.sh "$$stage/canonical-openapi.json"; \
+	$(PYTHON) scripts/prepare_spec.py "$$stage/canonical-openapi.json" "$$stage/openapi.json"; \
+	$(PYTHON) -m openapi_python_client generate \
+		--path "$$stage/openapi.json" \
 		--meta setup \
 		--config $(CONFIG) \
 		--custom-template-path templates \
 		--output-path "$$stage/project"; \
-	python scripts/generate_compatibility.py "$$stage/project/$(PACKAGE)" "$(SPEC)"; \
-	python scripts/hoist_parsers.py "$$stage/project/$(PACKAGE)"; \
-	python scripts/publish_generated.py "$$stage" "$(PACKAGE)"
+	$(PYTHON) -m ruff check --fix-only --quiet "$$stage/project"; \
+	$(PYTHON) -m ruff format --quiet "$$stage/project"; \
+	$(PYTHON) scripts/generate_compatibility.py "$$stage/project/$(PACKAGE)" "$$stage/canonical-openapi.json"; \
+	$(PYTHON) scripts/hoist_parsers.py "$$stage/project/$(PACKAGE)"; \
+	$(PYTHON) scripts/publish_generated.py "$$stage" "$(PACKAGE)"
 	@echo "Generated $(PACKAGE)/ from $(SPEC)."
 	@git status --porcelain=v1 --untracked-files=all -- $(GENERATED) | head -50
 	@git --no-pager diff --stat HEAD -- $(GENERATED) | tail -30
@@ -36,16 +42,16 @@ generate: check-generator
 
 # Refuse toolchain drift before touching generated sources.
 check-generator:
-	@test "$$(openapi-python-client --version)" = "openapi-python-client version: $(GENERATOR_VERSION)" || { echo "Install the pinned generator with 'make install-generator'." >&2; exit 1; }
+	@test "$$($(PYTHON) -m openapi_python_client --version)" = "openapi-python-client version: $(GENERATOR_VERSION)" || { echo "Install the pinned generator with 'make install-generator'." >&2; exit 1; }
 
 # Pin the generator (used by CI + `make generate`).
 install-generator:
-	pip install "openapi-python-client==$(GENERATOR_VERSION)"
+	$(PYTHON) -m pip install -r requirements-dev.txt
 
 # Editable install + import smoke test.
 verify:
-	pip install -e .
-	python -c "from busbar_admin.api.default import get_api_v1_admin_info; from busbar_admin.models import InfoView; print('import OK; typed InfoView =', InfoView)"
+	$(PYTHON) -m pip install -e .
+	$(PYTHON) -c "from busbar_admin.api.default import get_api_v1_admin_info; from busbar_admin.models import InfoView; print('import OK; typed InfoView =', InfoView)"
 
 clean:
 	rm -rf build dist *.egg-info

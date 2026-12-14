@@ -15,26 +15,26 @@ T = TypeVar("T", bound="ConfigInputLimitType5")
 class ConfigInputLimitType5:
     """
     Attributes:
-        tokens_cache_write (int):
+        output_tokens (int):
         per (ConfigInputLimitType5Per):
         pool (str | Unset):
     """
 
-    tokens_cache_write: int
+    output_tokens: int
 
     per: ConfigInputLimitType5Per
 
     pool: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
-        tokens_cache_write = self.tokens_cache_write
+        output_tokens = self.output_tokens
 
         per = self.per.value
 
         pool = self.pool
 
         field_dict: dict[str, Any] = {
-            "tokens_cache_write": tokens_cache_write,
+            "output_tokens": output_tokens,
             "per": per,
         }
         if not isinstance(pool, Unset):
@@ -47,11 +47,15 @@ class ConfigInputLimitType5:
         if not isinstance(src_dict, Mapping):
             raise TypeError("ConfigInputLimitType5.from_dict requires a mapping")
         d = dict(src_dict)
-        tokens_cache_write = d.pop("tokens_cache_write")
+        output_tokens = d.pop("output_tokens")
+        if not isinstance(output_tokens, int) or isinstance(output_tokens, bool):
+            raise TypeError("Expected an integer for output_tokens")
 
         per = ConfigInputLimitType5Per(d.pop("per"))
 
         pool = d.pop("pool", UNSET)
+        if not isinstance(pool, Unset) and (not isinstance(pool, str)):
+            raise TypeError("Expected a string for pool")
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputLimitType5")
@@ -60,13 +64,13 @@ class ConfigInputLimitType5:
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             config_input_limit_type_5 = cls(
-                tokens_cache_write,
+                output_tokens,
                 per,
                 pool,
             )
         else:
             config_input_limit_type_5 = cls(
-                tokens_cache_write=tokens_cache_write,
+                output_tokens=output_tokens,
                 per=per,
                 pool=pool,
             )

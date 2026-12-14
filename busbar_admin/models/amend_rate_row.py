@@ -7,6 +7,8 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import _JSON_NUMBER_TYPES
+
 T = TypeVar("T", bound="AmendRateRow")
 
 
@@ -15,29 +17,29 @@ class AmendRateRow:
     """One corrected rate.
 
     Attributes:
-        lane (str): The lane the rate is written against.
         class_ (str): The billable class.
+        lane (str): The lane the rate is written against.
         micro_per_unit (float): The rate, in micro-units per unit. Finite and non-negative.
     """
 
-    lane: str
-
     class_: str
+
+    lane: str
 
     micro_per_unit: Decimal | float | int
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        lane = self.lane
-
         class_ = self.class_
+
+        lane = self.lane
 
         micro_per_unit = self.micro_per_unit
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["lane"] = lane
         field_dict["class"] = class_
+        field_dict["lane"] = lane
         field_dict["micro_per_unit"] = micro_per_unit
 
         return field_dict
@@ -47,25 +49,31 @@ class AmendRateRow:
         if not isinstance(src_dict, Mapping):
             raise TypeError("AmendRateRow.from_dict requires a mapping")
         d = dict(src_dict)
-        lane = d.pop("lane")
-
         class_ = d.pop("class")
+        if not isinstance(class_, str):
+            raise TypeError("Expected a string for class")
+
+        lane = d.pop("lane")
+        if not isinstance(lane, str):
+            raise TypeError("Expected a string for lane")
 
         micro_per_unit = d.pop("micro_per_unit")
+        if not isinstance(micro_per_unit, _JSON_NUMBER_TYPES) or isinstance(micro_per_unit, bool):
+            raise TypeError("Expected a number for micro_per_unit")
 
         if cls is AmendRateRow:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             amend_rate_row = cls(
-                lane,
                 class_,
+                lane,
                 micro_per_unit,
             )
         else:
             amend_rate_row = cls(
-                lane=lane,
                 class_=class_,
+                lane=lane,
                 micro_per_unit=micro_per_unit,
             )
 

@@ -14,8 +14,11 @@ from ...types import UNSET, Response, Unset, _decode_json
 def _get_kwargs(
     *,
     body: FlushCacheReq | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -25,7 +28,8 @@ def _get_kwargs(
     if not isinstance(body, Unset):
         _kwargs["json"] = body.to_dict()
 
-    headers["Content-Type"] = "application/json"
+    if not isinstance(body, Unset):
+        headers["Content-Type"] = "application/json"
 
     _kwargs["headers"] = headers
     return _kwargs
@@ -114,11 +118,13 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
     body: FlushCacheReq | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[CacheFlushView | Error]:
     """Flush the credential cache: one module's partition (`{module}`) or everything (empty body). Instant
     revocation of the cached-allow window
 
     Args:
+        idempotency_key (str | Unset):
         body (FlushCacheReq | Unset): The `POST /api/v1/admin/auth/cache/flush` body. An absent
             body (or an absent `module`) flushes
             every partition. Deliberately NOT `deny_unknown_fields`: the endpoint has always ignored
@@ -135,6 +141,7 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         body=body,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -146,11 +153,13 @@ def sync(
     *,
     client: AuthenticatedClient,
     body: FlushCacheReq | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> CacheFlushView | Error | None:
     """Flush the credential cache: one module's partition (`{module}`) or everything (empty body). Instant
     revocation of the cached-allow window
 
     Args:
+        idempotency_key (str | Unset):
         body (FlushCacheReq | Unset): The `POST /api/v1/admin/auth/cache/flush` body. An absent
             body (or an absent `module`) flushes
             every partition. Deliberately NOT `deny_unknown_fields`: the endpoint has always ignored
@@ -168,6 +177,7 @@ def sync(
     return sync_detailed(
         client=client,
         body=body,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -175,11 +185,13 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
     body: FlushCacheReq | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[CacheFlushView | Error]:
     """Flush the credential cache: one module's partition (`{module}`) or everything (empty body). Instant
     revocation of the cached-allow window
 
     Args:
+        idempotency_key (str | Unset):
         body (FlushCacheReq | Unset): The `POST /api/v1/admin/auth/cache/flush` body. An absent
             body (or an absent `module`) flushes
             every partition. Deliberately NOT `deny_unknown_fields`: the endpoint has always ignored
@@ -196,6 +208,7 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         body=body,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -207,11 +220,13 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
     body: FlushCacheReq | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> CacheFlushView | Error | None:
     """Flush the credential cache: one module's partition (`{module}`) or everything (empty body). Instant
     revocation of the cached-allow window
 
     Args:
+        idempotency_key (str | Unset):
         body (FlushCacheReq | Unset): The `POST /api/v1/admin/auth/cache/flush` body. An absent
             body (or an absent `module`) flushes
             every partition. Deliberately NOT `deny_unknown_fields`: the endpoint has always ignored
@@ -230,5 +245,6 @@ async def asyncio(
         await asyncio_detailed(
             client=client,
             body=body,
+            idempotency_key=idempotency_key,
         )
     ).parsed

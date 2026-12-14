@@ -19,48 +19,48 @@ class PluginRollbackView:
     audited action lowered the floor). Additive-only; never a secret.
 
         Attributes:
-            name (str): The plugin's canonical manifest name that was pinned.
-            file (str): The library FILENAME the rollback selected in the plugins directory.
-            version (str): The version the plugin was pinned DOWN to (now serving), from the target artifact's manifest.
-            publisher (str): The manifest publisher of the pinned artifact (`busbar` = first-party).
             config_version (int): The now-live config version after the hot swap (the ETag the response also carries).
+            file (str): The library FILENAME the rollback selected in the plugins directory.
+            name (str): The plugin's canonical manifest name that was pinned.
             note (str): A human note on the rollback's semantics + durability.
+            publisher (str): The manifest publisher of the pinned artifact (`busbar` = first-party).
+            version (str): The version the plugin was pinned DOWN to (now serving), from the target artifact's manifest.
     """
-
-    name: str
-
-    file: str
-
-    version: str
-
-    publisher: str
 
     config_version: int
 
+    file: str
+
+    name: str
+
     note: str
+
+    publisher: str
+
+    version: str
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        name = self.name
+        config_version = self.config_version
 
         file = self.file
 
-        version = self.version
-
-        publisher = self.publisher
-
-        config_version = self.config_version
+        name = self.name
 
         note = self.note
 
+        publisher = self.publisher
+
+        version = self.version
+
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["name"] = name
-        field_dict["file"] = file
-        field_dict["version"] = version
-        field_dict["publisher"] = publisher
         field_dict["config_version"] = config_version
+        field_dict["file"] = file
+        field_dict["name"] = name
         field_dict["note"] = note
+        field_dict["publisher"] = publisher
+        field_dict["version"] = version
 
         return field_dict
 
@@ -69,38 +69,50 @@ class PluginRollbackView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("PluginRollbackView.from_dict requires a mapping")
         d = dict(src_dict)
-        name = d.pop("name")
+        config_version = d.pop("config_version")
+        if not isinstance(config_version, int) or isinstance(config_version, bool):
+            raise TypeError("Expected an integer for config_version")
 
         file = d.pop("file")
+        if not isinstance(file, str):
+            raise TypeError("Expected a string for file")
 
-        version = d.pop("version")
-
-        publisher = d.pop("publisher")
-
-        config_version = d.pop("config_version")
+        name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         note = d.pop("note")
+        if not isinstance(note, str):
+            raise TypeError("Expected a string for note")
+
+        publisher = d.pop("publisher")
+        if not isinstance(publisher, str):
+            raise TypeError("Expected a string for publisher")
+
+        version = d.pop("version")
+        if not isinstance(version, str):
+            raise TypeError("Expected a string for version")
 
         if cls is PluginRollbackView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             plugin_rollback_view = cls(
-                name,
-                file,
-                version,
-                publisher,
                 config_version,
+                file,
+                name,
                 note,
+                publisher,
+                version,
             )
         else:
             plugin_rollback_view = cls(
-                name=name,
-                file=file,
-                version=version,
-                publisher=publisher,
                 config_version=config_version,
+                file=file,
+                name=name,
                 note=note,
+                publisher=publisher,
+                version=version,
             )
 
         if d or cls is not PluginRollbackView:

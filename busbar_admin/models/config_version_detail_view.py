@@ -19,48 +19,48 @@ class ConfigVersionDetailView:
     (projected through the wire `HookView`, keyed by hook name) and the global wiring at that version.
 
         Attributes:
-            version (int):
-            ts (int):
+            global_hooks (list[str]):
+            hooks (ConfigVersionDetailViewHooks):
             principal (str):
             summary (str):
-            hooks (ConfigVersionDetailViewHooks):
-            global_hooks (list[str]):
+            ts (int):
+            version (int):
     """
 
-    version: int
+    global_hooks: list[str]
 
-    ts: int
+    hooks: ConfigVersionDetailViewHooks
 
     principal: str
 
     summary: str
 
-    hooks: ConfigVersionDetailViewHooks
+    ts: int
 
-    global_hooks: list[str]
+    version: int
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        version = self.version
+        global_hooks = self.global_hooks
 
-        ts = self.ts
+        hooks = self.hooks.to_dict()
 
         principal = self.principal
 
         summary = self.summary
 
-        hooks = self.hooks.to_dict()
+        ts = self.ts
 
-        global_hooks = self.global_hooks
+        version = self.version
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["version"] = version
-        field_dict["ts"] = ts
+        field_dict["global_hooks"] = global_hooks
+        field_dict["hooks"] = hooks
         field_dict["principal"] = principal
         field_dict["summary"] = summary
-        field_dict["hooks"] = hooks
-        field_dict["global_hooks"] = global_hooks
+        field_dict["ts"] = ts
+        field_dict["version"] = version
 
         return field_dict
 
@@ -69,38 +69,51 @@ class ConfigVersionDetailView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("ConfigVersionDetailView.from_dict requires a mapping")
         d = dict(src_dict)
-        version = d.pop("version")
-
-        ts = d.pop("ts")
-
-        principal = d.pop("principal")
-
-        summary = d.pop("summary")
+        _global_hooks = d.pop("global_hooks")
+        if not isinstance(_global_hooks, list):
+            raise TypeError("Expected a list for global_hooks")
+        if not all(isinstance(item, str) for item in _global_hooks):
+            raise TypeError("Invalid list element for global_hooks")
+        global_hooks = cast("list[str]", _global_hooks)
 
         hooks = ConfigVersionDetailViewHooks.from_dict(d.pop("hooks"))
 
-        global_hooks = cast("list[str]", d.pop("global_hooks"))
+        principal = d.pop("principal")
+        if not isinstance(principal, str):
+            raise TypeError("Expected a string for principal")
+
+        summary = d.pop("summary")
+        if not isinstance(summary, str):
+            raise TypeError("Expected a string for summary")
+
+        ts = d.pop("ts")
+        if not isinstance(ts, int) or isinstance(ts, bool):
+            raise TypeError("Expected an integer for ts")
+
+        version = d.pop("version")
+        if not isinstance(version, int) or isinstance(version, bool):
+            raise TypeError("Expected an integer for version")
 
         if cls is ConfigVersionDetailView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             config_version_detail_view = cls(
-                version,
-                ts,
+                global_hooks,
+                hooks,
                 principal,
                 summary,
-                hooks,
-                global_hooks,
+                ts,
+                version,
             )
         else:
             config_version_detail_view = cls(
-                version=version,
-                ts=ts,
+                global_hooks=global_hooks,
+                hooks=hooks,
                 principal=principal,
                 summary=summary,
-                hooks=hooks,
-                global_hooks=global_hooks,
+                ts=ts,
+                version=version,
             )
 
         if d or cls is not ConfigVersionDetailView:

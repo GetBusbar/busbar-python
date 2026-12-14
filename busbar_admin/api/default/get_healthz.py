@@ -1,0 +1,129 @@
+from http import HTTPStatus
+from typing import Any, Literal, cast
+
+import httpx2
+
+from ... import errors
+from ...client import AuthenticatedClient, Client
+from ...types import Response
+
+
+def _get_kwargs() -> dict[str, Any]:
+
+    _kwargs: dict[str, Any] = {
+        "method": "get",
+        "url": "/healthz",
+    }
+
+    return _kwargs
+
+
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Literal["ok"] | str | None:
+    if response.status_code == 200:
+        response_200 = cast("Literal['ok']", response.text)
+        if response_200 != "ok":
+            raise ValueError(f"response_200 must match const 'ok', got '{response_200}'")
+        return response_200
+    if response.status_code == 503:
+        try:
+            response_503 = response.text
+            return response_503
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if client.raise_on_unexpected_status:
+        raise errors.UnexpectedStatus(response.status_code, response.content)
+    else:
+        return None
+
+
+def _build_response(
+    *, client: AuthenticatedClient | Client, response: httpx2.Response
+) -> Response[Literal["ok"] | str]:
+    return Response(
+        status_code=HTTPStatus._value2member_map_.get(response.status_code, response.status_code),
+        content=response.content,
+        headers=response.headers,
+        parsed=_parse_response(client=client, response=response),
+    )
+
+
+def sync_detailed(
+    *,
+    client: AuthenticatedClient | Client,
+) -> Response[Literal["ok"] | str]:
+    """Serving health: judged from the live seats of this generation, every plane alike. No credential
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+
+    Returns:
+        Response[Literal['ok'] | str]
+    """
+
+    kwargs = _get_kwargs()
+
+    response = client._request(kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+def sync(
+    *,
+    client: AuthenticatedClient | Client,
+) -> Literal["ok"] | str | None:
+    """Serving health: judged from the live seats of this generation, every plane alike. No credential
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+
+    Returns:
+        Literal['ok'] | str
+    """
+
+    return sync_detailed(
+        client=client,
+    ).parsed
+
+
+async def asyncio_detailed(
+    *,
+    client: AuthenticatedClient | Client,
+) -> Response[Literal["ok"] | str]:
+    """Serving health: judged from the live seats of this generation, every plane alike. No credential
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+
+    Returns:
+        Response[Literal['ok'] | str]
+    """
+
+    kwargs = _get_kwargs()
+
+    response = await client._async_request(kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    *,
+    client: AuthenticatedClient | Client,
+) -> Literal["ok"] | str | None:
+    """Serving health: judged from the live seats of this generation, every plane alike. No credential
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+
+    Returns:
+        Literal['ok'] | str
+    """
+
+    return (
+        await asyncio_detailed(
+            client=client,
+        )
+    ).parsed

@@ -8,14 +8,17 @@ from ...client import AuthenticatedClient, Client
 from ...models.config_validate_view import ConfigValidateView
 from ...models.error import Error
 from ...models.post_config_validate_body import PostConfigValidateBody
-from ...types import Response, _decode_json
+from ...types import UNSET, Response, Unset, _decode_json
 
 
 def _get_kwargs(
     *,
     body: PostConfigValidateBody,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -56,6 +59,13 @@ def _parse_response(
             response_403 = Error.from_dict(_decode_json(response.content))
 
             return response_403
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 409:
+        try:
+            response_409 = Error.from_dict(_decode_json(response.content))
+
+            return response_409
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     if response.status_code == 413:
@@ -113,10 +123,12 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
     body: PostConfigValidateBody,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[ConfigValidateView | Error]:
     """Dry-run validate a proposed config
 
     Args:
+        idempotency_key (str | Unset):
         body (PostConfigValidateBody): Validate a configuration without applying it.
 
     Raises:
@@ -129,6 +141,7 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         body=body,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -140,10 +153,12 @@ def sync(
     *,
     client: AuthenticatedClient,
     body: PostConfigValidateBody,
+    idempotency_key: str | Unset = UNSET,
 ) -> ConfigValidateView | Error | None:
     """Dry-run validate a proposed config
 
     Args:
+        idempotency_key (str | Unset):
         body (PostConfigValidateBody): Validate a configuration without applying it.
 
     Raises:
@@ -157,6 +172,7 @@ def sync(
     return sync_detailed(
         client=client,
         body=body,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -164,10 +180,12 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
     body: PostConfigValidateBody,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[ConfigValidateView | Error]:
     """Dry-run validate a proposed config
 
     Args:
+        idempotency_key (str | Unset):
         body (PostConfigValidateBody): Validate a configuration without applying it.
 
     Raises:
@@ -180,6 +198,7 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         body=body,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -191,10 +210,12 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
     body: PostConfigValidateBody,
+    idempotency_key: str | Unset = UNSET,
 ) -> ConfigValidateView | Error | None:
     """Dry-run validate a proposed config
 
     Args:
+        idempotency_key (str | Unset):
         body (PostConfigValidateBody): Validate a configuration without applying it.
 
     Raises:
@@ -209,5 +230,6 @@ async def asyncio(
         await asyncio_detailed(
             client=client,
             body=body,
+            idempotency_key=idempotency_key,
         )
     ).parsed

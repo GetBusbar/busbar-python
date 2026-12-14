@@ -15,10 +15,14 @@ def _get_kwargs(
     *,
     body: RollbackReq,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(if_match, Unset):
         headers["If-Match"] = if_match
+
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -131,11 +135,13 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: RollbackReq,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[ConfigRollbackView | Error]:
     """Restore a retained version's hook surface (re-validated; a NEW version)
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (RollbackReq): The `POST /api/v1/admin/config/rollback` request body. Optimistic
             concurrency rides `If-Match`.
 
@@ -150,6 +156,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -162,11 +169,13 @@ def sync(
     client: AuthenticatedClient,
     body: RollbackReq,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> ConfigRollbackView | Error | None:
     """Restore a retained version's hook surface (re-validated; a NEW version)
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (RollbackReq): The `POST /api/v1/admin/config/rollback` request body. Optimistic
             concurrency rides `If-Match`.
 
@@ -182,6 +191,7 @@ def sync(
         client=client,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -190,11 +200,13 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: RollbackReq,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[ConfigRollbackView | Error]:
     """Restore a retained version's hook surface (re-validated; a NEW version)
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (RollbackReq): The `POST /api/v1/admin/config/rollback` request body. Optimistic
             concurrency rides `If-Match`.
 
@@ -209,6 +221,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -221,11 +234,13 @@ async def asyncio(
     client: AuthenticatedClient,
     body: RollbackReq,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> ConfigRollbackView | Error | None:
     """Restore a retained version's hook surface (re-validated; a NEW version)
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (RollbackReq): The `POST /api/v1/admin/config/rollback` request body. Optimistic
             concurrency rides `If-Match`.
 
@@ -242,5 +257,6 @@ async def asyncio(
             client=client,
             body=body,
             if_match=if_match,
+            idempotency_key=idempotency_key,
         )
     ).parsed

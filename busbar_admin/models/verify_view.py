@@ -32,37 +32,51 @@ class VerifyView:
     verification is still a `200`; `ok` is the answer.
 
         Attributes:
-            checkpoints (int): How many sealed checkpoints the node holds.
-            since (None | VerifySince): The checkpoint the book was verified against (the last sealed one); null when none
-                is sealed.
-            book_verified (bool): Whether the book as it stands was measured against `since` (false with no checkpoint, or a
-                node that binds no book).
-            findings (list[str]): Each thing verification found, in words: a checkpoint edited after it was sealed, a node
-                sequence that went backwards, a balance out of identity, a sealed balance no longer in the
-                book, a closed window that moved, a balance whose counts the rate card refused to price.
+            book_verified (bool): Not applicable on this release: no book is measured against a checkpoint, so always
+                false. Kept for API stability.
+            checkpoints (int): Not applicable on this release: no balance checkpoints are sealed (money is computed on
+                every read as rate card x ledger), so always 0. Kept for API stability.
+            discrepancies (int): Not applicable on this release: no rows are reconciled against a checkpoint, so always 0
+                (`GET /ledger/reconciliation` lists none). Kept for API stability.
+            findings (list[str]): Each thing verification found, in words: a ledger bucket whose counts the rate card
+                refused
+                to price, a journal record that did not verify at restart, a break in the amendment chain,
+                or a retained or stored audit chain whose links, sequence or signatures do not verify.
             identity_holds (bool): Whether the ledger's postings reconcile with the previous release's rows.
-            discrepancies (int): How many rows do not reconcile (`GET /ledger/reconciliation` names them).
             ok (bool): True when there is no finding and the identity holds.
+            since (None | VerifySince): Not applicable on this release: no balance checkpoint is sealed to verify against,
+                so
+                always null. Kept for API stability.
     """
+
+    book_verified: bool
 
     checkpoints: int
 
-    since: None | VerifySince
-
-    book_verified: bool
+    discrepancies: int
 
     findings: list[str]
 
     identity_holds: bool
 
-    discrepancies: int
-
     ok: bool
+
+    since: None | VerifySince
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        book_verified = self.book_verified
+
         checkpoints = self.checkpoints
+
+        discrepancies = self.discrepancies
+
+        findings = self.findings
+
+        identity_holds = self.identity_holds
+
+        ok = self.ok
 
         since: dict[str, Any] | None
         if isinstance(self.since, VerifySince):
@@ -70,24 +84,14 @@ class VerifyView:
         else:
             since = self.since
 
-        book_verified = self.book_verified
-
-        findings = self.findings
-
-        identity_holds = self.identity_holds
-
-        discrepancies = self.discrepancies
-
-        ok = self.ok
-
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["checkpoints"] = checkpoints
-        field_dict["since"] = since
         field_dict["book_verified"] = book_verified
+        field_dict["checkpoints"] = checkpoints
+        field_dict["discrepancies"] = discrepancies
         field_dict["findings"] = findings
         field_dict["identity_holds"] = identity_holds
-        field_dict["discrepancies"] = discrepancies
         field_dict["ok"] = ok
+        field_dict["since"] = since
 
         return field_dict
 
@@ -96,42 +100,57 @@ class VerifyView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("VerifyView.from_dict requires a mapping")
         d = dict(src_dict)
-        checkpoints = d.pop("checkpoints")
-
-        since = _parse_since(d.pop("since"))
-
         book_verified = d.pop("book_verified")
+        if not isinstance(book_verified, bool):
+            raise TypeError("Expected a boolean for book_verified")
 
-        findings = cast("list[str]", d.pop("findings"))
-
-        identity_holds = d.pop("identity_holds")
+        checkpoints = d.pop("checkpoints")
+        if not isinstance(checkpoints, int) or isinstance(checkpoints, bool):
+            raise TypeError("Expected an integer for checkpoints")
 
         discrepancies = d.pop("discrepancies")
+        if not isinstance(discrepancies, int) or isinstance(discrepancies, bool):
+            raise TypeError("Expected an integer for discrepancies")
+
+        _findings = d.pop("findings")
+        if not isinstance(_findings, list):
+            raise TypeError("Expected a list for findings")
+        if not all(isinstance(item, str) for item in _findings):
+            raise TypeError("Invalid list element for findings")
+        findings = cast("list[str]", _findings)
+
+        identity_holds = d.pop("identity_holds")
+        if not isinstance(identity_holds, bool):
+            raise TypeError("Expected a boolean for identity_holds")
 
         ok = d.pop("ok")
+        if not isinstance(ok, bool):
+            raise TypeError("Expected a boolean for ok")
+
+        since = _parse_since(d.pop("since"))
 
         if cls is VerifyView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             verify_view = cls(
-                checkpoints,
-                since,
                 book_verified,
+                checkpoints,
+                discrepancies,
                 findings,
                 identity_holds,
-                discrepancies,
                 ok,
+                since,
             )
         else:
             verify_view = cls(
-                checkpoints=checkpoints,
-                since=since,
                 book_verified=book_verified,
+                checkpoints=checkpoints,
+                discrepancies=discrepancies,
                 findings=findings,
                 identity_holds=identity_holds,
-                discrepancies=discrepancies,
                 ok=ok,
+                since=since,
             )
 
         if d or cls is not VerifyView:

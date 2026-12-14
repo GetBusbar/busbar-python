@@ -17,17 +17,24 @@ T = TypeVar("T", bound="Error")
 class Error:
     """
     Attributes:
+        code (str): The catalog code of this refusal; its page is
+            https://getbusbar.com/docs/<major.minor>/errors/<code>.
         error (ErrorError):
     """
+
+    code: str
 
     error: ErrorError
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        code = self.code
+
         error = self.error.to_dict()
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["code"] = code
         field_dict["error"] = error
 
         return field_dict
@@ -37,11 +44,25 @@ class Error:
         if not isinstance(src_dict, Mapping):
             raise TypeError("Error.from_dict requires a mapping")
         d = dict(src_dict)
+        code = d.pop("code")
+        if not isinstance(code, str):
+            raise TypeError("Expected a string for code")
+
         error = ErrorError.from_dict(d.pop("error"))
 
-        error = cls(
-            error=error,
-        )
+        if cls is Error:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            error = cls(
+                code,
+                error,
+            )
+        else:
+            error = cls(
+                code=code,
+                error=error,
+            )
 
         if d or cls is not Error:
             error.additional_properties = d

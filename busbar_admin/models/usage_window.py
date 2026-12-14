@@ -14,24 +14,24 @@ class UsageWindow:
     """A metering window: `[start, end)` epoch seconds.
 
     Attributes:
-        start (int):
         end (int):
+        start (int):
     """
 
-    start: int
-
     end: int
+
+    start: int
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        start = self.start
-
         end = self.end
 
+        start = self.start
+
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["start"] = start
         field_dict["end"] = end
+        field_dict["start"] = start
 
         return field_dict
 
@@ -40,22 +40,26 @@ class UsageWindow:
         if not isinstance(src_dict, Mapping):
             raise TypeError("UsageWindow.from_dict requires a mapping")
         d = dict(src_dict)
-        start = d.pop("start")
-
         end = d.pop("end")
+        if not isinstance(end, int) or isinstance(end, bool):
+            raise TypeError("Expected an integer for end")
+
+        start = d.pop("start")
+        if not isinstance(start, int) or isinstance(start, bool):
+            raise TypeError("Expected an integer for start")
 
         if cls is UsageWindow:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             usage_window = cls(
-                start,
                 end,
+                start,
             )
         else:
             usage_window = cls(
-                start=start,
                 end=end,
+                start=start,
             )
 
         if d or cls is not UsageWindow:

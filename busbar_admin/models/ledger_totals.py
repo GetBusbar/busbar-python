@@ -16,31 +16,32 @@ T = TypeVar("T", bound="LedgerTotals")
 
 @_attrs_define(repr=False)
 class LedgerTotals:
-    """`GET /ledger/totals`: what the ledger's lines come to, per bucket, day, lane and provider.
+    """`GET /ledger/totals`: what the ledger's counts come to, per key: each row is one key's all-time
+    bucket (`lane` and `provider` are empty strings).
 
-    Attributes:
-        rows (list[LedgerTotalsRow]): The rows, in bucket, day, lane and provider order. A row a `refused` entry names
-            is absent.
-        refused (list[LedgerRefusedBalance]): Every balance whose counts a present rate card refused to price: its row
-            has no figure, so
-            it is withheld from `rows` rather than served as the priced remainder. Empty is the good
-            answer.
+        Attributes:
+            refused (list[LedgerRefusedBalance]): Every balance whose counts a present rate card refused to price: its row
+                has no figure, so
+                it is withheld from `rows` rather than served as the priced remainder. Empty is the good
+                answer.
+            rows (list[LedgerTotalsRow]): The rows, in bucket, day, lane and provider order. A row a `refused` entry names
+                is absent.
     """
 
-    rows: list[LedgerTotalsRow]
-
     refused: list[LedgerRefusedBalance]
+
+    rows: list[LedgerTotalsRow]
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        rows = [rows_item_data.to_dict() for rows_item_data in self.rows]
-
         refused = [refused_item_data.to_dict() for refused_item_data in self.refused]
 
+        rows = [rows_item_data.to_dict() for rows_item_data in self.rows]
+
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["rows"] = rows
         field_dict["refused"] = refused
+        field_dict["rows"] = rows
 
         return field_dict
 
@@ -49,22 +50,28 @@ class LedgerTotals:
         if not isinstance(src_dict, Mapping):
             raise TypeError("LedgerTotals.from_dict requires a mapping")
         d = dict(src_dict)
-        rows = [LedgerTotalsRow.from_dict(rows_item_data) for rows_item_data in d.pop("rows")]
+        _refused = d.pop("refused")
+        if not isinstance(_refused, list):
+            raise TypeError("Expected a list for refused")
+        refused = [LedgerRefusedBalance.from_dict(refused_item_data) for refused_item_data in _refused]
 
-        refused = [LedgerRefusedBalance.from_dict(refused_item_data) for refused_item_data in d.pop("refused")]
+        _rows = d.pop("rows")
+        if not isinstance(_rows, list):
+            raise TypeError("Expected a list for rows")
+        rows = [LedgerTotalsRow.from_dict(rows_item_data) for rows_item_data in _rows]
 
         if cls is LedgerTotals:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             ledger_totals = cls(
-                rows,
                 refused,
+                rows,
             )
         else:
             ledger_totals = cls(
-                rows=rows,
                 refused=refused,
+                rows=rows,
             )
 
         if d or cls is not LedgerTotals:

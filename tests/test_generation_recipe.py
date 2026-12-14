@@ -1,10 +1,16 @@
+import hashlib
 import os
+import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
+if sys.platform == "win32":
+    raise unittest.SkipTest("The generation publisher requires POSIX directory operations and locking")
 
 from scripts.publish_generated import _swap_directories, publish
 
@@ -29,6 +35,12 @@ class GenerationRecipe(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(value)
         shutil.copyfile(ROOT / "Makefile", self.root / "Makefile")
+        (self.root / "scripts").mkdir(exist_ok=True)
+        shutil.copyfile(ROOT / "scripts/prepare_spec.py", self.root / "scripts/prepare_spec.py")
+        (self.root / "openapi.json").write_text("{}\n", encoding="utf-8")
+        shutil.copyfile(ROOT / "scripts/check-openapi-sha256.sh", self.root / "scripts/check-openapi-sha256.sh")
+        digest = hashlib.sha256((self.root / "openapi.json").read_bytes()).hexdigest()
+        (self.root / ".busbar-openapi-sha256").write_text(digest + "\n")
         self.staging_root = self.root / "staging"
         self.staging_root.mkdir()
 
@@ -37,9 +49,14 @@ class GenerationRecipe(unittest.TestCase):
             self.assertEqual((self.root / name).read_text(), value)
 
     def make(self, generator_version, generator_body):
-        binary = self.root / "openapi-python-client"
+        binary = self.root / "recipe-python"
         binary.write_text(
             "#!/bin/sh\n"
+            'if [ "$1" = "-m" ] && [ "$2" = "ruff" ]; then exit 0; fi\n'
+            'if [ "$1" != "-m" ] || [ "$2" != "openapi_python_client" ]; then\n'
+            f'    exec {shlex.quote(sys.executable)} "$@"\n'
+            'fi\n'
+            'shift 2\n'
             'if [ "$1" = "--version" ]; then\n'
             f'    echo "openapi-python-client version: {generator_version}"\n'
             "    exit 0\n"
@@ -49,9 +66,8 @@ class GenerationRecipe(unittest.TestCase):
         )
         binary.chmod(0o755)
         return subprocess.run(
-            ["make", "generate", "GENERATOR_VERSION=test-fixture"],
+            ["make", "generate", "GENERATOR_VERSION=test-fixture", f"PYTHON={binary}"],
             cwd=self.root,
-            env={**os.environ, "PATH": f"{self.root}:{os.environ['PATH']}"},
             capture_output=True,
         )
 
@@ -71,17 +87,41 @@ class GenerationRecipe(unittest.TestCase):
 
     def test_compatibility_failure_preserves_installed_sources(self):
         scripts = self.root / "scripts"
-        scripts.mkdir()
-        shutil.copyfile(ROOT / "scripts/generate_compatibility.py", scripts / "generate_compatibility.py")
+        scripts.mkdir(exist_ok=True)
+        shutil.copyfile(ROOT / "scripts/generate_compatibility.py", scripts / "compatibility.py")
+        (scripts / "generate_compatibility.py").write_text(
+            "from pathlib import Path\n"
+            "from sys import argv\n"
+            "from compatibility import main\n"
+            "package, spec = map(Path, argv[1:])\n"
+            "assert spec.name == 'canonical-openapi.json'\n"
+            "try:\n"
+            "    main(package, spec)\n"
+            "finally:\n"
+            "    alias = package / 'api/default/delete_api_v1_admin_hooks_name.py'\n"
+            "    if alias.is_file():\n"
+            "        Path('first-staged-alias.py').write_bytes(alias.read_bytes())\n"
+        )
         shutil.copyfile(ROOT / "openapi.json", self.root / "openapi.json")
+        shutil.copyfile(ROOT / ".busbar-openapi-sha256", self.root / ".busbar-openapi-sha256")
+        installed_alias = self.root / "busbar_admin/api/default/delete_api_v1_admin_hooks_name.py"
+        installed_alias.parent.mkdir(parents=True)
+        original_alias = b"# installed compatibility wrapper\r\n"
+        installed_alias.write_bytes(original_alias)
         result = self.make("test-fixture", (
+            'echo "{}" > openapi.json\n'
             'while [ "$1" != "--output-path" ]; do shift; done\n'
             'mkdir -p "$2/busbar_admin/api/default"\n'
+            'touch "$2/busbar_admin/api/default/delete_hooks_name.py"\n'
             'echo "# new setup" > "$2/setup.py"\n'
             'echo "new readme" > "$2/README.md"\n'
         ))
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn(b"Missing generated compatibility target", result.stderr)
+        # The missing target follows delete_hooks_name, whose wrapper was already written.
+        self.assertIn(b"Missing generated compatibility target: delete_keys_id", result.stderr)
+        self.assertIn(b"from .delete_hooks_name import sync as sync",
+                      (self.root / "first-staged-alias.py").read_bytes())
+        self.assertEqual(installed_alias.read_bytes(), original_alias)
         self.assert_original_sources()
         self.assertEqual(list(self.root.glob(".sdk-generation.*")), [])
 

@@ -15,10 +15,11 @@ T = TypeVar("T", bound="LedgerCheckpoints")
 
 @_attrs_define(repr=False)
 class LedgerCheckpoints:
-    """`GET /ledger/checkpoints`: the sealed checkpoint figures, oldest first.
+    """`GET /ledger/checkpoints`: always an empty list. Money is the ledger's counts x the rate card,
+    computed on every read, so no balance checkpoint is sealed; the shape is kept for clients that read it.
 
-    Attributes:
-        checkpoints (list[LedgerCheckpoint]):
+        Attributes:
+            checkpoints (list[LedgerCheckpoint]):
     """
 
     checkpoints: list[LedgerCheckpoint]
@@ -38,9 +39,10 @@ class LedgerCheckpoints:
         if not isinstance(src_dict, Mapping):
             raise TypeError("LedgerCheckpoints.from_dict requires a mapping")
         d = dict(src_dict)
-        checkpoints = [
-            LedgerCheckpoint.from_dict(checkpoints_item_data) for checkpoints_item_data in d.pop("checkpoints")
-        ]
+        _checkpoints = d.pop("checkpoints")
+        if not isinstance(_checkpoints, list):
+            raise TypeError("Expected a list for checkpoints")
+        checkpoints = [LedgerCheckpoint.from_dict(checkpoints_item_data) for checkpoints_item_data in _checkpoints]
 
         ledger_checkpoints = cls(
             checkpoints=checkpoints,

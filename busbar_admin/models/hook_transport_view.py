@@ -9,6 +9,14 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="HookTransportView")
 
 
+def _parse_target(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for target")
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class HookTransportView:
     """The transport half of a `HookView`. As of 1.5.0 a hook is EITHER a compiled-in kind (no
@@ -45,8 +53,10 @@ class HookTransportView:
             raise TypeError("HookTransportView.from_dict requires a mapping")
         d = dict(src_dict)
         kind = d.pop("kind")
+        if not isinstance(kind, str):
+            raise TypeError("Expected a string for kind")
 
-        target = cast("None | str", d.pop("target"))
+        target = _parse_target(d.pop("target"))
 
         if cls is HookTransportView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

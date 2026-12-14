@@ -15,10 +15,16 @@ def _get_kwargs(
     name: str,
 ) -> dict[str, Any]:
 
+    if not isinstance(name, str):
+        raise TypeError("path parameter name must be a string")
+    if name == "":
+        raise ValueError("path parameter name must not be empty")
+    _path_name = str.__str__(name)
+
     _kwargs: dict[str, Any] = {
         "method": "get",
         "url": "/api/v1/admin/hooks/{name}/status".format(
-            name=quote(str(name), safe="").replace(".", "%2E"),
+            name=quote(_path_name, safe="").replace(".", "%2E"),
         ),
     }
 
@@ -109,8 +115,8 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[Error | HookStatusView]:
-    """The hook's OBSERVED state, live-queried: running settings + version (vs busbar's desired copy, with
-    a drift verdict) and self-reported metrics. reported=null when the hook doesn't answer (fail-open)
+    """The hook's desired settings metadata and recorded metrics. Running settings and drift are
+    unavailable.
 
     Args:
         name (str):
@@ -137,8 +143,8 @@ def sync(
     *,
     client: AuthenticatedClient,
 ) -> Error | HookStatusView | None:
-    """The hook's OBSERVED state, live-queried: running settings + version (vs busbar's desired copy, with
-    a drift verdict) and self-reported metrics. reported=null when the hook doesn't answer (fail-open)
+    """The hook's desired settings metadata and recorded metrics. Running settings and drift are
+    unavailable.
 
     Args:
         name (str):
@@ -162,8 +168,8 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[Error | HookStatusView]:
-    """The hook's OBSERVED state, live-queried: running settings + version (vs busbar's desired copy, with
-    a drift verdict) and self-reported metrics. reported=null when the hook doesn't answer (fail-open)
+    """The hook's desired settings metadata and recorded metrics. Running settings and drift are
+    unavailable.
 
     Args:
         name (str):
@@ -190,8 +196,8 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
 ) -> Error | HookStatusView | None:
-    """The hook's OBSERVED state, live-queried: running settings + version (vs busbar's desired copy, with
-    a drift verdict) and self-reported metrics. reported=null when the hook doesn't answer (fail-open)
+    """The hook's desired settings metadata and recorded metrics. Running settings and drift are
+    unavailable.
 
     Args:
         name (str):
