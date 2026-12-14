@@ -1246,8 +1246,11 @@ class Client:
                     primary.__cause__ = close_err
             finally:
                 with self._sync_client_lock:
-                    if shutdown is not None and not shutdown.completed:
-                        self._displaced_clients[client] = shutdown
+                    if shutdown is not None:
+                        if not shutdown.completed:
+                            self._displaced_clients[client] = shutdown
+                        elif self._client is client:
+                            self._owns_client = False
                     self._context_client = None
                     self._context_client_owned = False
 
@@ -1526,8 +1529,11 @@ class Client:
                     primary.__cause__ = close_err
             finally:
                 with self._async_client_lock:
-                    if shutdown is not None and not shutdown.completed:
-                        self._displaced_async_clients[client] = shutdown
+                    if shutdown is not None:
+                        if not shutdown.completed:
+                            self._displaced_async_clients[client] = shutdown
+                        elif self._async_client is client:
+                            self._owns_async_client = False
                     self._async_context_client = None
                     self._async_context_client_owned = False
 
@@ -2077,8 +2083,11 @@ class AuthenticatedClient:
                     primary.__cause__ = close_err
             finally:
                 with self._sync_client_lock:
-                    if shutdown is not None and not shutdown.completed:
-                        self._displaced_clients[client] = shutdown
+                    if shutdown is not None:
+                        if not shutdown.completed:
+                            self._displaced_clients[client] = shutdown
+                        elif self._client is client:
+                            self._owns_client = False
                     self._context_client = None
                     self._context_client_owned = False
 
@@ -2357,7 +2366,10 @@ class AuthenticatedClient:
                     primary.__cause__ = close_err
             finally:
                 with self._async_client_lock:
-                    if shutdown is not None and not shutdown.completed:
-                        self._displaced_async_clients[client] = shutdown
+                    if shutdown is not None:
+                        if not shutdown.completed:
+                            self._displaced_async_clients[client] = shutdown
+                        elif self._async_client is client:
+                            self._owns_async_client = False
                     self._async_context_client = None
                     self._async_context_client_owned = False

@@ -959,3 +959,56 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(asyncio.CancelledError) as raised:
             await task
         self.assertIs(raised.exception.__cause__, primary_err)
+
+    def test_replacing_sync_client_after_context_exit_does_not_close_transport_twice(self):
+        class SingleCloseTransport(httpx2.BaseTransport):
+            def __init__(self):
+                self.closes = 0
+
+            def handle_request(self, request):
+                return httpx2.Response(200)
+
+            def __exit__(self, *args):
+                self.closes += 1
+
+            def close(self):
+                self.closes += 1
+                if self.closes > 1:
+                    raise RuntimeError("transport closed twice")
+
+        transport = SingleCloseTransport()
+        client = Client(base_url="https://example.test", httpx_args={"transport": transport})
+        with client:
+            pass
+        self.assertEqual(transport.closes, 1)
+        replacement = httpx2.Client(transport=httpx2.MockTransport(lambda r: httpx2.Response(200)))
+        self.addCleanup(replacement.close)
+        client.set_httpx_client(replacement)
+        self.assertEqual(transport.closes, 1)
+
+    async def test_replacing_async_client_after_context_exit_does_not_close_transport_twice(self):
+        class SingleCloseAsyncTransport(httpx2.AsyncBaseTransport):
+            def __init__(self):
+                self.closes = 0
+
+            async def handle_async_request(self, request):
+                return httpx2.Response(200)
+
+            async def __aexit__(self, *args):
+                self.closes += 1
+
+            async def aclose(self):
+                self.closes += 1
+                if self.closes > 1:
+                    raise RuntimeError("async transport closed twice")
+
+        transport = SingleCloseAsyncTransport()
+        client = Client(base_url="https://example.test", httpx_args={"transport": transport})
+        async with client:
+            pass
+        self.assertEqual(transport.closes, 1)
+        replacement = httpx2.AsyncClient(transport=httpx2.MockTransport(lambda r: httpx2.Response(200)))
+        self.addAsyncCleanup(replacement.aclose)
+        client.set_async_httpx_client(replacement)
+        await client.aclose_displaced_clients()
+        self.assertEqual(transport.closes, 1)
