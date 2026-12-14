@@ -452,7 +452,41 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                 pass
 
         task = asyncio.create_task(run())
-        await closing.wait()
+        await asyncio.wait_for(closing.wait(), timeout=5)
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+
+    async def test_async_sse_propagates_cancellation_during_normal_early_close(self):
+        from busbar_admin.types import _aiter_sse
+
+        closing = asyncio.Event()
+
+        class BlockingCloseChunks:
+            def __init__(self):
+                self.sent = False
+
+            def __aiter__(self):
+                return self
+
+            async def __anext__(self):
+                if not self.sent:
+                    self.sent = True
+                    return b"data: hello\n\n"
+                raise StopAsyncIteration
+
+            async def aclose(self):
+                closing.set()
+                await asyncio.Future()
+
+        async def run():
+            stream = _aiter_sse(BlockingCloseChunks(), limit=1024)
+            event = await anext(stream)
+            self.assertEqual(event, "data: hello\n\n")
+            await stream.aclose()
+
+        task = asyncio.create_task(run())
+        await asyncio.wait_for(closing.wait(), timeout=5)
         task.cancel()
         with self.assertRaises(asyncio.CancelledError):
             await task
