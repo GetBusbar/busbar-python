@@ -96,6 +96,8 @@ client = Client(
 # Or get the underlying httpx client to modify directly with client.get_httpx_client() or client.get_async_httpx_client()
 ```
 
+Note: For buffered SDK calls, the SDK enforces `max_response_bytes` inside its transport wrapper before response hooks run so oversized responses never reach user hooks. Inside `event_hooks["response"]`, inspect the decoded body via `response.content`, `response.read()` / `await response.aread()`, or `response.iter_bytes()` / `response.aiter_bytes()` (the raw unbuffered stream `iter_raw()` / `aiter_raw()` is already consumed).
+
 You can even set the httpx client directly, but beware that this will override any existing settings (e.g., base_url):
 
 ```python

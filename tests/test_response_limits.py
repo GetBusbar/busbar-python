@@ -296,6 +296,46 @@ class ResponseLimits(unittest.TestCase):
                             get_api_v1_admin_openapi_json.sync_detailed(client=client)
                 self.assertEqual(seen, ["/api/v1/admin/openapi.json"])
 
+    def test_response_hook_can_read_buffered_body_under_budget(self):
+        for asynchronous in (False, True):
+            with self.subTest(asynchronous=asynchronous):
+                observed = []
+
+                def handle(request):
+                    return httpx2.Response(200, json={"ok": True})
+
+                def sync_hook(response):
+                    observed.append((response.read(), b"".join(response.iter_bytes())))
+
+                async def async_hook(response):
+                    data = await response.aread()
+                    chunks = [chunk async for chunk in response.aiter_bytes()]
+                    observed.append((data, b"".join(chunks)))
+
+                if asynchronous:
+                    async def run():
+                        async with Client(
+                            base_url="https://example.test",
+                            httpx_args={
+                                "transport": httpx2.MockTransport(handle),
+                                "event_hooks": {"response": [async_hook]},
+                            },
+                        ) as client:
+                            return await get_api_v1_admin_openapi_json.asyncio_detailed(client=client)
+
+                    res = asyncio.run(run())
+                else:
+                    with Client(
+                        base_url="https://example.test",
+                        httpx_args={
+                            "transport": httpx2.MockTransport(handle),
+                            "event_hooks": {"response": [sync_hook]},
+                        },
+                    ) as client:
+                        res = get_api_v1_admin_openapi_json.sync_detailed(client=client)
+                self.assertEqual(res.status_code, 200)
+                self.assertEqual(observed, [(b'{"ok":true}', b'{"ok":true}')])
+
     def test_manual_client_budget_is_per_sdk_request(self):
         transport = httpx2.MockTransport(lambda request: httpx2.Response(200, json={"padding": "x" * 20}))
         with httpx2.Client(base_url="https://example.test", transport=transport) as underlying:
