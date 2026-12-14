@@ -2,7 +2,12 @@
 
 
 class UnexpectedStatus(Exception):
-    """Raised by api functions when the response status an undocumented status and Client.raise_on_unexpected_status is True"""
+    """Raised for undocumented status codes when raise_on_unexpected_status is True.
+
+    A declared default response parser handles undocumented status codes when
+    parsing succeeds. This exception is raised if no default parser is declared
+    or if the default parser fails.
+    """
 
     def __init__(self, status_code: int, content: bytes):
         self.status_code = status_code

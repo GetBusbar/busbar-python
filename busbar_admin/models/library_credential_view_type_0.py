@@ -36,7 +36,7 @@ class LibraryCredentialViewType0:
         d = dict(src_dict)
         binding = cast("Literal['none']", d.pop("binding"))
         if binding != "none":
-            raise ValueError(f"binding must match const 'none', got '{binding}'")
+            raise ValueError("binding must match const 'none'")
 
         library_credential_view_type_0 = cls(
             binding=binding,

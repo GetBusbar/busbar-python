@@ -15,6 +15,11 @@ HEARTBEAT = b": keepalive\n\n"
 CLIENT_TIMEOUT = httpx2.Timeout(connect=1, read=30, write=2, pool=3)
 STREAM_TIMEOUT = {"connect": 1, "read": 90.0, "write": 2, "pool": 3}
 
+STREAM_QUERIES = (
+    (get_audit_stream, {"chain": "main", "action": "key.rotate", "severity": "warning", "limit": 12}),
+    (get_records_stream, {"cursor": "cursor+/=", "limit": 7, "from_ms": 1000, "provider": "test provider"}),
+)
+
 
 class LiveSyncStream(httpx2.SyncByteStream):
     closed = False
@@ -72,18 +77,22 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(list(_iter_sse(iter(chunks), max_response_bytes)), [FRAME.decode()])
 
     def test_sync_delivers_before_eof_and_closes_on_exit(self):
-        for endpoint in (get_audit_stream, get_records_stream):
+        for endpoint, query in STREAM_QUERIES:
             with self.subTest(endpoint=endpoint.__name__):
                 stream = LiveSyncStream()
 
                 def handle(request):
                     self.assertEqual(request.headers["accept"], "text/event-stream")
                     self.assertEqual(request.headers["last-event-id"], "previous-event")
+                    self.assertEqual(
+                        sorted(request.url.params.multi_items()),
+                        sorted((key, str(value)) for key, value in query.items()),
+                    )
                     self.assertEqual(request.extensions["timeout"], STREAM_TIMEOUT)
                     return httpx2.Response(200, stream=stream)
 
                 with self.client(handle, max_response_bytes=len(FRAME), timeout=CLIENT_TIMEOUT) as client:
-                    with endpoint.stream_sync(client=client, last_event_id="previous-event") as events:
+                    with endpoint.stream_sync(client=client, last_event_id="previous-event", **query) as events:
                         for frame in events:
                             self.assertEqual(frame, FRAME.decode())
                             self.assertFalse(stream.closed)
@@ -93,19 +102,23 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                     self.assertTrue(stream.closed)
 
     async def test_async_delivers_before_eof_and_closes_on_exit(self):
-        for endpoint in (get_audit_stream, get_records_stream):
+        for endpoint, query in STREAM_QUERIES:
             with self.subTest(endpoint=endpoint.__name__):
                 stream = LiveAsyncStream()
 
                 async def handle(request):
                     self.assertEqual(request.headers.get("accept"), "text/event-stream")
                     self.assertEqual(request.headers["last-event-id"], "previous-event")
+                    self.assertEqual(
+                        sorted(request.url.params.multi_items()),
+                        sorted((key, str(value)) for key, value in query.items()),
+                    )
                     self.assertEqual(request.extensions["timeout"], STREAM_TIMEOUT)
                     return httpx2.Response(200, stream=stream)
 
                 async def consume():
                     async with self.client(handle, max_response_bytes=len(FRAME), timeout=CLIENT_TIMEOUT) as client:
-                        async with endpoint.stream_asyncio(client=client, last_event_id="previous-event") as events:
+                        async with endpoint.stream_asyncio(client=client, last_event_id="previous-event", **query) as events:
                             async for frame in events:
                                 self.assertEqual(frame, FRAME.decode())
                                 self.assertFalse(stream.closed)

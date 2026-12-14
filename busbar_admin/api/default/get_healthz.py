@@ -22,7 +22,7 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
     if response.status_code == 200:
         response_200 = cast("Literal['ok']", response.text)
         if response_200 != "ok":
-            raise ValueError(f"response_200 must match const 'ok', got '{response_200}'")
+            raise ValueError("response_200 must match const 'ok'")
         return response_200
     if response.status_code == 503:
         try:

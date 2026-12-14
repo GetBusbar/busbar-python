@@ -42,7 +42,7 @@ class LibraryCredentialViewType2:
         d = dict(src_dict)
         binding = cast("Literal['instance']", d.pop("binding"))
         if binding != "instance":
-            raise ValueError(f"binding must match const 'instance', got '{binding}'")
+            raise ValueError("binding must match const 'instance'")
 
         instance = d.pop("instance")
         if not isinstance(instance, str):

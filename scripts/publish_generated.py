@@ -4,6 +4,7 @@ import ast
 import ctypes
 import errno
 import fcntl
+import hashlib
 import os
 import shutil
 import signal
@@ -45,6 +46,19 @@ def publish(stage: Path, package: str, root: Path) -> None:
     for path in [setup, *sorted((project / package).rglob("*.py"))]:
         ast.parse(path.read_bytes(), filename=str(path), feature_version=(3, 10))
 
+    # Keep the lock file in place so concurrent regenerations lock the same inode.
+    with (root / ".sdk-generation.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        canonical = (root / "openapi.json").read_bytes()
+        if (stage / "canonical-openapi.json").read_bytes() != canonical:
+            raise RuntimeError("Staged canonical OpenAPI snapshot differs from current openapi.json")
+        expected = (root / ".busbar-openapi-sha256").read_text().strip()
+        if hashlib.sha256(canonical).hexdigest() != expected:
+            raise RuntimeError("openapi.json SHA-256 does not match .busbar-openapi-sha256")
+        _replace_artifacts(stage, package, root, project, setup, readme)
+
+
+def _replace_artifacts(stage: Path, package: str, root: Path, project: Path, setup: Path, readme: Path) -> None:
     artifacts = ((project / package, package), (setup, "setup.py"), (readme, "GENERATED_CLIENT.md"))
     backup = stage / "backup"
     backup.mkdir()
@@ -97,7 +111,4 @@ def _interrupt(signum, frame):
 if __name__ == "__main__":
     for signum in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, _interrupt)
-    # Keep the lock file in place so concurrent regenerations lock the same inode.
-    with Path(".sdk-generation.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        publish(Path(sys.argv[1]), sys.argv[2], Path.cwd())
+    publish(Path(sys.argv[1]), sys.argv[2], Path.cwd())

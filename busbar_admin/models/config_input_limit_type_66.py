@@ -107,7 +107,7 @@ class ConfigInputLimitType66:
 
         on_exhaustion = cast("Literal['finish'] | Unset", d.pop("on_exhaustion", UNSET))
         if on_exhaustion != "finish" and not isinstance(on_exhaustion, Unset):
-            raise ValueError(f"on_exhaustion must match const 'finish', got '{on_exhaustion}'")
+            raise ValueError("on_exhaustion must match const 'finish'")
 
         pool = d.pop("pool", UNSET)
         if not isinstance(pool, Unset) and (not isinstance(pool, str)):

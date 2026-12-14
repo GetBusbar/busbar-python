@@ -47,11 +47,11 @@ class DescribeActionsItemSource:
         d = dict(src_dict)
         authority = cast("Literal['kind_root']", d.pop("authority"))
         if authority != "kind_root":
-            raise ValueError(f"authority must match const 'kind_root', got '{authority}'")
+            raise ValueError("authority must match const 'kind_root'")
 
         document = cast("Literal['config']", d.pop("document"))
         if document != "config":
-            raise ValueError(f"document must match const 'config', got '{document}'")
+            raise ValueError("document must match const 'config'")
 
         pointer = d.pop("pointer")
         if not isinstance(pointer, str):

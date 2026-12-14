@@ -24,13 +24,13 @@ def _parse_response(
     if response.status_code == 200:
         response_200 = cast("Literal['ok']", response.text)
         if response_200 != "ok":
-            raise ValueError(f"response_200 must match const 'ok', got '{response_200}'")
+            raise ValueError("response_200 must match const 'ok'")
         return response_200
     if response.status_code == 503:
         try:
             response_503 = cast("Literal['not ready']", response.text)
             if response_503 != "not ready":
-                raise ValueError(f"response_503 must match const 'not ready', got '{response_503}'")
+                raise ValueError("response_503 must match const 'not ready'")
             return response_503
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
