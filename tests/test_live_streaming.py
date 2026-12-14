@@ -201,3 +201,65 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
             for endpoint in (get_metrics, get_metrics_hooks):
                 with self.subTest(endpoint=endpoint.__name__):
                     self.assertIsInstance(endpoint.sync(client=client), MetricsDocument)
+
+    def test_live_stream_bounds_intermediate_auth_200_sync(self):
+        class TwoStepAuth(httpx2.Auth):
+            def sync_auth_flow(self, request):
+                response = yield request
+                response.read()
+                retry = httpx2.Request(request.method, request.url, headers=request.headers)
+                yield retry
+
+        for prebuffered in (False, True):
+            with self.subTest(prebuffered=prebuffered):
+                calls = 0
+
+                def handle(request):
+                    nonlocal calls
+                    calls += 1
+                    if calls == 1:
+                        if prebuffered:
+                            return httpx2.Response(200, content=b"x" * 100)
+                        return httpx2.Response(200, stream=httpx2.ByteStream(b"x" * 100))
+                    return httpx2.Response(401, json=error_body("unauthorized", "denied"))
+
+                with AuthenticatedClient(
+                    base_url="https://admin.test",
+                    token="secret",
+                    max_response_bytes=10,
+                    httpx_args={"transport": httpx2.MockTransport(handle), "auth": TwoStepAuth()},
+                ) as client:
+                    with self.assertRaisesRegex(ValueError, "exceeds configured size limit"):
+                        with get_audit_stream.stream_sync(client=client):
+                            self.fail("intermediate auth 200 must not bypass response budget")
+
+    async def test_live_stream_bounds_intermediate_auth_200_async(self):
+        class TwoStepAuth(httpx2.Auth):
+            async def async_auth_flow(self, request):
+                response = yield request
+                await response.aread()
+                retry = httpx2.Request(request.method, request.url, headers=request.headers)
+                yield retry
+
+        for prebuffered in (False, True):
+            with self.subTest(prebuffered=prebuffered):
+                calls = 0
+
+                async def handle(request):
+                    nonlocal calls
+                    calls += 1
+                    if calls == 1:
+                        if prebuffered:
+                            return httpx2.Response(200, content=b"x" * 100)
+                        return httpx2.Response(200, stream=httpx2.ByteStream(b"x" * 100))
+                    return httpx2.Response(401, json=error_body("unauthorized", "denied"))
+
+                async with AuthenticatedClient(
+                    base_url="https://admin.test",
+                    token="secret",
+                    max_response_bytes=10,
+                    httpx_args={"transport": httpx2.MockTransport(handle), "auth": TwoStepAuth()},
+                ) as client:
+                    with self.assertRaisesRegex(ValueError, "exceeds configured size limit"):
+                        async with get_audit_stream.stream_asyncio(client=client):
+                            self.fail("intermediate auth 200 must not bypass response budget")

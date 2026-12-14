@@ -1,7 +1,5 @@
 # busbar-admin (Python SDK)
 
-[![Coverage](https://codecov.io/gh/GetBusbar/busbar-python/branch/dev/graph/badge.svg)](https://codecov.io/gh/GetBusbar/busbar-python)
-
 A typed Python client for the **Busbar Admin API** (`/api/v1/admin`).
 
 The client is generated from the typed OpenAPI 3.1 schema in
@@ -73,12 +71,10 @@ a specific interpreter. `make generate` requires macOS or Linux and a filesystem
 directory exchange (`renamex_np` with `RENAME_SWAP` on macOS or
 `renameat2` with `RENAME_EXCHANGE` on Linux).
 
-CI regenerates on every PR/push and checks `git status --porcelain` for
-modified or untracked generated files.
-
-## License
-
-Apache-2.0 © Busbar, Inc.
+GitLab CI runs via the external project `ci_config_path`
+(`templates/sdk.yml@example-private/busbar-ci:main`), which verifies `openapi.json`
+against `.busbar-engine-rev`, runs `make generate` and `make test`, and fails
+on any modified or untracked generated files (`git status --porcelain`).
 
 ## Client safety and customization
 
@@ -131,3 +127,7 @@ a parsing error; a genuine JSON `null` remains accepted.
 
 The response budget also applies to SDK calls made through a manually supplied
 HTTPX client. Other calls through that HTTPX client keep their existing behavior.
+
+## License
+
+Apache-2.0 © Busbar, Inc.
