@@ -29,6 +29,8 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
             response_503 = response.text
             return response_503
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            if client.raise_on_unexpected_status:
+                raise errors.UnexpectedStatus(response.status_code, response.content) from None
             return None
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)

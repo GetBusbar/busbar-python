@@ -3,7 +3,7 @@ import logging
 import ssl
 import warnings
 from _thread import LockType, RLock
-from collections.abc import AsyncGenerator, Generator
+from collections.abc import AsyncGenerator, Callable, Generator
 from contextlib import asynccontextmanager, contextmanager
 from datetime import timedelta
 from threading import Lock
@@ -421,22 +421,25 @@ def _transport_excluded(transport: Any, excluded: tuple[Any, ...]) -> bool:
 
 
 class _TransportClose:
-    def __init__(self, transport, *, skip_close: bool = False, is_excluded=None):
+    def __init__(self, transport, *, skip_close: bool = False, claim_close=None):
         self.transport = transport
         self.skip_close = skip_close
-        self.is_excluded = is_excluded
+        self.claim_close = claim_close
         self.attempted = skip_close
         self.completed = skip_close
 
-    def _check_excluded(self) -> bool:
+    def _claim(self):
         if self.skip_close:
-            return True
-        if self.is_excluded is not None and self.is_excluded(self.transport):
+            return None
+        if self.claim_close is None:
+            return lambda closed=False: None
+        release = self.claim_close(self.transport)
+        if release is None:
             self.skip_close = True
             self.attempted = True
             self.completed = True
-            return True
-        return False
+            return None
+        return release
 
     def handle_request(self, request: httpx2.Request) -> httpx2.Response:
         raise RuntimeError("Cannot send request on a closing httpx client")
@@ -445,28 +448,60 @@ class _TransportClose:
         raise RuntimeError("Cannot send request on a closing httpx client")
 
     def close(self) -> None:
-        if not self.attempted and not self._check_excluded():
+        if not self.attempted:
+            release = self._claim()
+            if release is None:
+                return
             self.attempted = True
-            self.transport.close()
-            self.completed = True
+            closed = False
+            try:
+                self.transport.close()
+                self.completed = True
+                closed = True
+            finally:
+                release(closed)
 
     async def aclose(self) -> None:
-        if not self.attempted and not self._check_excluded():
+        if not self.attempted:
+            release = self._claim()
+            if release is None:
+                return
             self.attempted = True
-            await self.transport.aclose()
-            self.completed = True
+            closed = False
+            try:
+                await self.transport.aclose()
+                self.completed = True
+                closed = True
+            finally:
+                release(closed)
 
     def __exit__(self, *args) -> None:
-        if not self.attempted and not self._check_excluded():
+        if not self.attempted:
+            release = self._claim()
+            if release is None:
+                return
             self.attempted = True
-            self.transport.__exit__(*args)
-            self.completed = True
+            closed = False
+            try:
+                self.transport.__exit__(*args)
+                self.completed = True
+                closed = True
+            finally:
+                release(closed)
 
     async def __aexit__(self, *args) -> None:
-        if not self.attempted and not self._check_excluded():
+        if not self.attempted:
+            release = self._claim()
+            if release is None:
+                return
             self.attempted = True
-            await self.transport.__aexit__(*args)
-            self.completed = True
+            closed = False
+            try:
+                await self.transport.__aexit__(*args)
+                self.completed = True
+                closed = True
+            finally:
+                release(closed)
 
 
 class _ClientShutdown:
@@ -543,10 +578,10 @@ class _ClientShutdown:
             if for_exit:
                 self._sync_exit_completion()
 
-    def _apply_exclusions(self, exclude: tuple[Any, ...], is_excluded=None) -> None:
+    def _apply_exclusions(self, exclude: tuple[Any, ...], claim_close=None) -> None:
         for close in (*self.transports.values(), *self.exit_slots):
-            if is_excluded is not None:
-                close.is_excluded = is_excluded
+            if claim_close is not None:
+                close.claim_close = claim_close
             if exclude and _transport_excluded(close.transport, exclude):
                 close.skip_close = True
                 close.attempted = True
@@ -559,8 +594,8 @@ class _ClientShutdown:
                 close.attempted = False
                 yield close
 
-    def close(self, *, exit_args=None, exclude: tuple[Any, ...] = (), is_excluded=None) -> None:
-        self._apply_exclusions(exclude, is_excluded=is_excluded)
+    def close(self, *, exit_args=None, exclude: tuple[Any, ...] = (), claim_close=None) -> None:
+        self._apply_exclusions(exclude, claim_close=claim_close)
         for_exit = exit_args is not None
         pending = list(self._pending_transports(for_exit=for_exit))
         first_error = None
@@ -589,8 +624,8 @@ class _ClientShutdown:
         if first_error is not None:
             raise first_error
 
-    async def aclose(self, *, exit_args=None, exclude: tuple[Any, ...] = (), is_excluded=None) -> None:
-        self._apply_exclusions(exclude, is_excluded=is_excluded)
+    async def aclose(self, *, exit_args=None, exclude: tuple[Any, ...] = (), claim_close=None) -> None:
+        self._apply_exclusions(exclude, claim_close=claim_close)
         for_exit = exit_args is not None
         pending = list(self._pending_transports(for_exit=for_exit))
         first_error = None
@@ -732,6 +767,12 @@ class Client:
     )
     _closing_clients: set[httpx2.Client] = field(factory=set, init=False, repr=False, eq=False)
     _closing_async_clients: set[httpx2.AsyncClient] = field(factory=set, init=False, repr=False, eq=False)
+    _closing_sync_transports: dict[int, tuple[Any, int]] = field(factory=dict, init=False, repr=False, eq=False)
+    _closing_async_transports: dict[int, tuple[Any, int]] = field(factory=dict, init=False, repr=False, eq=False)
+    _closed_sync_transports: dict[int, ReferenceType[Any]] = field(factory=dict, init=False, repr=False, eq=False)
+    _closed_sync_strong_transports: dict[int, Any] = field(factory=dict, init=False, repr=False, eq=False)
+    _closed_async_transports: dict[int, ReferenceType[Any]] = field(factory=dict, init=False, repr=False, eq=False)
+    _closed_async_strong_transports: dict[int, Any] = field(factory=dict, init=False, repr=False, eq=False)
     _active_sync_requests: dict[httpx2.Client, int] = field(factory=dict, init=False, repr=False, eq=False)
     _active_async_requests: dict[httpx2.AsyncClient, int] = field(factory=dict, init=False, repr=False, eq=False)
     _has_manual_client: bool = field(default=False, init=False, repr=False)
@@ -881,36 +922,51 @@ class Client:
     def _sdk_auth_header(self) -> str | None:
         return None
 
+    def _remember_transport(
+        self,
+        weak_store: dict[int, ReferenceType[Any]],
+        strong_store: dict[int, Any],
+        transport: Any,
+    ) -> None:
+        lock = self._retired_transports_lock
+        transport_id = id(transport)
+
+        def discard(dead: ReferenceType[Any], transport_id: int = transport_id) -> None:
+            # Finalizers can run on any thread, including while this lock is held.
+            with lock:
+                if weak_store.get(transport_id) is dead:
+                    del weak_store[transport_id]
+
+        with lock:
+            try:
+                weak_store[transport_id] = ref(transport, discard)
+            except TypeError:
+                strong_store[transport_id] = transport
+
+    def _has_remembered_transport(
+        self,
+        weak_store: dict[int, ReferenceType[Any]],
+        strong_store: dict[int, Any],
+        transport: Any,
+    ) -> bool:
+        transport_id = id(transport)
+        with self._retired_transports_lock:
+            stored = weak_store.get(transport_id)
+            if stored is not None and stored() is transport:
+                return True
+            return strong_store.get(transport_id) is transport
+
     def _retire_transports(self, client: httpx2.Client | httpx2.AsyncClient) -> None:
         # Read the transports installed on the failed client, since httpx_args may have changed.
-        retired = self._retired_transports
-        lock = self._retired_transports_lock
-        with lock:
-            for wrapper in (client._transport, *client._mounts.values()):
-                if wrapper is not None:
-                    transport = wrapper.transport
-                    transport_id = id(transport)
-
-                    def discard(dead: ReferenceType[Any], transport_id: int = transport_id) -> None:
-                        # Finalizers can run on any thread, including while this lock is held.
-                        with lock:
-                            if retired.get(transport_id) is dead:
-                                del retired[transport_id]
-
-                    try:
-                        retired[transport_id] = ref(transport, discard)
-                    except TypeError:
-                        self._retired_strong_transports[transport_id] = transport
+        for wrapper in (client._transport, *client._mounts.values()):
+            if wrapper is not None:
+                self._remember_transport(self._retired_transports, self._retired_strong_transports, wrapper.transport)
 
     def _uses_retired_transport(self, args: dict[str, Any]) -> bool:
         for transport in _configured_transports(args):
             if transport is None:
                 continue
-            transport_id = id(transport)
-            retired = self._retired_transports.get(transport_id)
-            if retired is not None and retired() is transport:
-                return True
-            if self._retired_strong_transports.get(transport_id) is transport:
+            if self._has_remembered_transport(self._retired_transports, self._retired_strong_transports, transport):
                 return True
         return False
 
@@ -942,7 +998,17 @@ class Client:
         **NOTE**: This will override any other settings on the client, including cookies, headers, and timeout.
         """
         with self._sync_client_lock:
-            if client in self._displaced_clients or client.is_closed:
+            if (
+                client in self._displaced_clients
+                or client.is_closed
+                or any(
+                    ((entry := self._closing_sync_transports.get(id(t))) is not None and entry[0] is t)
+                    or self._has_remembered_transport(
+                        self._closed_sync_transports, self._closed_sync_strong_transports, t
+                    )
+                    for t in _underlying_transports(client)
+                )
+            ):
                 raise RuntimeError("Cannot install a closed or closing httpx client")
             _wrap_transports(client, _SyncTransport)
             displaced = None
@@ -967,18 +1033,40 @@ class Client:
         self._closing_clients.add(client)
         return True
 
-    def _is_active_sync_transport(self, closing_client: httpx2.Client, transport: Any) -> bool:
+    def _claim_sync_transport_close(
+        self, closing_client: httpx2.Client, transport: Any
+    ) -> Callable[[bool], None] | None:
+        raw = transport.transport if isinstance(transport, _TransportGuard) else transport
+        tid = id(raw)
         with self._sync_client_lock:
             active = self._client
-            if active is None or active is closing_client:
-                return False
-            return _transport_excluded(transport, _underlying_transports(active))
+            if (
+                active is not None
+                and active is not closing_client
+                and _transport_excluded(raw, _underlying_transports(active))
+            ):
+                return None
+            _, count = self._closing_sync_transports.get(tid, (raw, 0))
+            self._closing_sync_transports[tid] = (raw, count + 1)
+
+        def release(closed: bool = False) -> None:
+            with self._sync_client_lock:
+                if closed:
+                    self._remember_transport(self._closed_sync_transports, self._closed_sync_strong_transports, raw)
+                entry = self._closing_sync_transports.get(tid)
+                if entry is not None and entry[0] is raw:
+                    if entry[1] <= 1:
+                        del self._closing_sync_transports[tid]
+                    else:
+                        self._closing_sync_transports[tid] = (raw, entry[1] - 1)
+
+        return release
 
     def _close_displaced_client(self, client: httpx2.Client) -> None:
         with self._sync_client_lock:
             shutdown = self._displaced_clients[client]
         try:
-            shutdown.close(is_excluded=lambda t: self._is_active_sync_transport(client, t))
+            shutdown.close(claim_close=lambda t: self._claim_sync_transport_close(client, t))
         finally:
             with self._sync_client_lock:
                 self._closing_clients.remove(client)
@@ -1067,15 +1155,20 @@ class Client:
                         all_ok = True
                         had_entries = wrapper._entry_count > 0
                         while wrapper._entry_count > 0:
-                            if self._is_active_sync_transport(client, wrapper):
+                            release = self._claim_sync_transport_close(client, wrapper)
+                            if release is None:
                                 wrapper._entry_count = 0
                                 break
+                            closed = False
                             try:
                                 wrapper.__exit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
+                                closed = True
                             except BaseException as exit_err:
                                 all_ok = False
                                 if entry_exc.__cause__ is None and exit_err is not entry_exc:
                                     entry_exc.__cause__ = exit_err
+                            finally:
+                                release(closed)
                         if had_entries and all_ok:
                             exited.append(wrapper.transport)
             with self._sync_client_lock:
@@ -1112,7 +1205,7 @@ class Client:
                 shutdown.close(
                     exit_args=(exc_type, exc_val, exc_tb),
                     exclude=exclude,
-                    is_excluded=lambda t: self._is_active_sync_transport(client, t),
+                    claim_close=lambda t: self._claim_sync_transport_close(client, t),
                 )
         except BaseException as client_exc:
             primary = client_exc
@@ -1145,6 +1238,13 @@ class Client:
                 async_client in self._closing_async_clients
                 or async_client.is_closed
                 or (shutdown is not None and shutdown.client_close_attempted)
+                or any(
+                    ((entry := self._closing_async_transports.get(id(t))) is not None and entry[0] is t)
+                    or self._has_remembered_transport(
+                        self._closed_async_transports, self._closed_async_strong_transports, t
+                    )
+                    for t in _underlying_transports(async_client)
+                )
             ):
                 raise RuntimeError("Cannot install a closed or closing httpx client")
             _wrap_transports(async_client, _AsyncTransport)
@@ -1187,18 +1287,40 @@ class Client:
         if first_error is not None:
             raise first_error
 
-    def _is_active_async_transport(self, closing_client: httpx2.AsyncClient, transport: Any) -> bool:
+    def _claim_async_transport_close(
+        self, closing_client: httpx2.AsyncClient, transport: Any
+    ) -> Callable[[bool], None] | None:
+        raw = transport.transport if isinstance(transport, _TransportGuard) else transport
+        tid = id(raw)
         with self._async_client_lock:
             active = self._async_client
-            if active is None or active is closing_client:
-                return False
-            return _transport_excluded(transport, _underlying_transports(active))
+            if (
+                active is not None
+                and active is not closing_client
+                and _transport_excluded(raw, _underlying_transports(active))
+            ):
+                return None
+            _, count = self._closing_async_transports.get(tid, (raw, 0))
+            self._closing_async_transports[tid] = (raw, count + 1)
+
+        def release(closed: bool = False) -> None:
+            with self._async_client_lock:
+                if closed:
+                    self._remember_transport(self._closed_async_transports, self._closed_async_strong_transports, raw)
+                entry = self._closing_async_transports.get(tid)
+                if entry is not None and entry[0] is raw:
+                    if entry[1] <= 1:
+                        del self._closing_async_transports[tid]
+                    else:
+                        self._closing_async_transports[tid] = (raw, entry[1] - 1)
+
+        return release
 
     async def _close_displaced_async_client(self, client: httpx2.AsyncClient) -> None:
         with self._async_client_lock:
             shutdown = self._displaced_async_clients[client]
         try:
-            await shutdown.aclose(is_excluded=lambda t: self._is_active_async_transport(client, t))
+            await shutdown.aclose(claim_close=lambda t: self._claim_async_transport_close(client, t))
         finally:
             with self._async_client_lock:
                 self._closing_async_clients.remove(client)
@@ -1297,15 +1419,20 @@ class Client:
                         all_ok = True
                         had_entries = wrapper._entry_count > 0
                         while wrapper._entry_count > 0:
-                            if self._is_active_async_transport(client, wrapper):
+                            release = self._claim_async_transport_close(client, wrapper)
+                            if release is None:
                                 wrapper._entry_count = 0
                                 break
+                            closed = False
                             try:
                                 await wrapper.__aexit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
+                                closed = True
                             except BaseException as exit_err:
                                 all_ok = False
                                 if entry_exc.__cause__ is None and exit_err is not entry_exc:
                                     entry_exc.__cause__ = exit_err
+                            finally:
+                                release(closed)
                         if had_entries and all_ok:
                             exited.append(wrapper.transport)
             with self._async_client_lock:
@@ -1346,7 +1473,7 @@ class Client:
                 await shutdown.aclose(
                     exit_args=(exc_type, exc_val, exc_tb),
                     exclude=exclude,
-                    is_excluded=lambda t: self._is_active_async_transport(client, t),
+                    claim_close=lambda t: self._claim_async_transport_close(client, t),
                 )
         except BaseException as client_exc:
             primary = client_exc
@@ -1421,6 +1548,12 @@ class AuthenticatedClient:
     )
     _closing_clients: set[httpx2.Client] = field(factory=set, init=False, repr=False, eq=False)
     _closing_async_clients: set[httpx2.AsyncClient] = field(factory=set, init=False, repr=False, eq=False)
+    _closing_sync_transports: dict[int, tuple[Any, int]] = field(factory=dict, init=False, repr=False, eq=False)
+    _closing_async_transports: dict[int, tuple[Any, int]] = field(factory=dict, init=False, repr=False, eq=False)
+    _closed_sync_transports: dict[int, ReferenceType[Any]] = field(factory=dict, init=False, repr=False, eq=False)
+    _closed_sync_strong_transports: dict[int, Any] = field(factory=dict, init=False, repr=False, eq=False)
+    _closed_async_transports: dict[int, ReferenceType[Any]] = field(factory=dict, init=False, repr=False, eq=False)
+    _closed_async_strong_transports: dict[int, Any] = field(factory=dict, init=False, repr=False, eq=False)
     _active_sync_requests: dict[httpx2.Client, int] = field(factory=dict, init=False, repr=False, eq=False)
     _active_async_requests: dict[httpx2.AsyncClient, int] = field(factory=dict, init=False, repr=False, eq=False)
     _has_manual_client: bool = field(default=False, init=False, repr=False)
@@ -1587,36 +1720,51 @@ class AuthenticatedClient:
     def _sdk_auth_header(self) -> str | None:
         return self.auth_header_name
 
+    def _remember_transport(
+        self,
+        weak_store: dict[int, ReferenceType[Any]],
+        strong_store: dict[int, Any],
+        transport: Any,
+    ) -> None:
+        lock = self._retired_transports_lock
+        transport_id = id(transport)
+
+        def discard(dead: ReferenceType[Any], transport_id: int = transport_id) -> None:
+            # Finalizers can run on any thread, including while this lock is held.
+            with lock:
+                if weak_store.get(transport_id) is dead:
+                    del weak_store[transport_id]
+
+        with lock:
+            try:
+                weak_store[transport_id] = ref(transport, discard)
+            except TypeError:
+                strong_store[transport_id] = transport
+
+    def _has_remembered_transport(
+        self,
+        weak_store: dict[int, ReferenceType[Any]],
+        strong_store: dict[int, Any],
+        transport: Any,
+    ) -> bool:
+        transport_id = id(transport)
+        with self._retired_transports_lock:
+            stored = weak_store.get(transport_id)
+            if stored is not None and stored() is transport:
+                return True
+            return strong_store.get(transport_id) is transport
+
     def _retire_transports(self, client: httpx2.Client | httpx2.AsyncClient) -> None:
         # Read the transports installed on the failed client, since httpx_args may have changed.
-        retired = self._retired_transports
-        lock = self._retired_transports_lock
-        with lock:
-            for wrapper in (client._transport, *client._mounts.values()):
-                if wrapper is not None:
-                    transport = wrapper.transport
-                    transport_id = id(transport)
-
-                    def discard(dead: ReferenceType[Any], transport_id: int = transport_id) -> None:
-                        # Finalizers can run on any thread, including while this lock is held.
-                        with lock:
-                            if retired.get(transport_id) is dead:
-                                del retired[transport_id]
-
-                    try:
-                        retired[transport_id] = ref(transport, discard)
-                    except TypeError:
-                        self._retired_strong_transports[transport_id] = transport
+        for wrapper in (client._transport, *client._mounts.values()):
+            if wrapper is not None:
+                self._remember_transport(self._retired_transports, self._retired_strong_transports, wrapper.transport)
 
     def _uses_retired_transport(self, args: dict[str, Any]) -> bool:
         for transport in _configured_transports(args):
             if transport is None:
                 continue
-            transport_id = id(transport)
-            retired = self._retired_transports.get(transport_id)
-            if retired is not None and retired() is transport:
-                return True
-            if self._retired_strong_transports.get(transport_id) is transport:
+            if self._has_remembered_transport(self._retired_transports, self._retired_strong_transports, transport):
                 return True
         return False
 
@@ -1648,7 +1796,17 @@ class AuthenticatedClient:
         **NOTE**: This will override any other settings on the client, including cookies, headers, and timeout.
         """
         with self._sync_client_lock:
-            if client in self._displaced_clients or client.is_closed:
+            if (
+                client in self._displaced_clients
+                or client.is_closed
+                or any(
+                    ((entry := self._closing_sync_transports.get(id(t))) is not None and entry[0] is t)
+                    or self._has_remembered_transport(
+                        self._closed_sync_transports, self._closed_sync_strong_transports, t
+                    )
+                    for t in _underlying_transports(client)
+                )
+            ):
                 raise RuntimeError("Cannot install a closed or closing httpx client")
             _wrap_transports(client, _SyncTransport)
             displaced = None
@@ -1673,18 +1831,40 @@ class AuthenticatedClient:
         self._closing_clients.add(client)
         return True
 
-    def _is_active_sync_transport(self, closing_client: httpx2.Client, transport: Any) -> bool:
+    def _claim_sync_transport_close(
+        self, closing_client: httpx2.Client, transport: Any
+    ) -> Callable[[bool], None] | None:
+        raw = transport.transport if isinstance(transport, _TransportGuard) else transport
+        tid = id(raw)
         with self._sync_client_lock:
             active = self._client
-            if active is None or active is closing_client:
-                return False
-            return _transport_excluded(transport, _underlying_transports(active))
+            if (
+                active is not None
+                and active is not closing_client
+                and _transport_excluded(raw, _underlying_transports(active))
+            ):
+                return None
+            _, count = self._closing_sync_transports.get(tid, (raw, 0))
+            self._closing_sync_transports[tid] = (raw, count + 1)
+
+        def release(closed: bool = False) -> None:
+            with self._sync_client_lock:
+                if closed:
+                    self._remember_transport(self._closed_sync_transports, self._closed_sync_strong_transports, raw)
+                entry = self._closing_sync_transports.get(tid)
+                if entry is not None and entry[0] is raw:
+                    if entry[1] <= 1:
+                        del self._closing_sync_transports[tid]
+                    else:
+                        self._closing_sync_transports[tid] = (raw, entry[1] - 1)
+
+        return release
 
     def _close_displaced_client(self, client: httpx2.Client) -> None:
         with self._sync_client_lock:
             shutdown = self._displaced_clients[client]
         try:
-            shutdown.close(is_excluded=lambda t: self._is_active_sync_transport(client, t))
+            shutdown.close(claim_close=lambda t: self._claim_sync_transport_close(client, t))
         finally:
             with self._sync_client_lock:
                 self._closing_clients.remove(client)
@@ -1773,15 +1953,20 @@ class AuthenticatedClient:
                         all_ok = True
                         had_entries = wrapper._entry_count > 0
                         while wrapper._entry_count > 0:
-                            if self._is_active_sync_transport(client, wrapper):
+                            release = self._claim_sync_transport_close(client, wrapper)
+                            if release is None:
                                 wrapper._entry_count = 0
                                 break
+                            closed = False
                             try:
                                 wrapper.__exit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
+                                closed = True
                             except BaseException as exit_err:
                                 all_ok = False
                                 if entry_exc.__cause__ is None and exit_err is not entry_exc:
                                     entry_exc.__cause__ = exit_err
+                            finally:
+                                release(closed)
                         if had_entries and all_ok:
                             exited.append(wrapper.transport)
             with self._sync_client_lock:
@@ -1818,7 +2003,7 @@ class AuthenticatedClient:
                 shutdown.close(
                     exit_args=(exc_type, exc_val, exc_tb),
                     exclude=exclude,
-                    is_excluded=lambda t: self._is_active_sync_transport(client, t),
+                    claim_close=lambda t: self._claim_sync_transport_close(client, t),
                 )
         except BaseException as client_exc:
             primary = client_exc
@@ -1851,6 +2036,13 @@ class AuthenticatedClient:
                 async_client in self._closing_async_clients
                 or async_client.is_closed
                 or (shutdown is not None and shutdown.client_close_attempted)
+                or any(
+                    ((entry := self._closing_async_transports.get(id(t))) is not None and entry[0] is t)
+                    or self._has_remembered_transport(
+                        self._closed_async_transports, self._closed_async_strong_transports, t
+                    )
+                    for t in _underlying_transports(async_client)
+                )
             ):
                 raise RuntimeError("Cannot install a closed or closing httpx client")
             _wrap_transports(async_client, _AsyncTransport)
@@ -1893,18 +2085,40 @@ class AuthenticatedClient:
         if first_error is not None:
             raise first_error
 
-    def _is_active_async_transport(self, closing_client: httpx2.AsyncClient, transport: Any) -> bool:
+    def _claim_async_transport_close(
+        self, closing_client: httpx2.AsyncClient, transport: Any
+    ) -> Callable[[bool], None] | None:
+        raw = transport.transport if isinstance(transport, _TransportGuard) else transport
+        tid = id(raw)
         with self._async_client_lock:
             active = self._async_client
-            if active is None or active is closing_client:
-                return False
-            return _transport_excluded(transport, _underlying_transports(active))
+            if (
+                active is not None
+                and active is not closing_client
+                and _transport_excluded(raw, _underlying_transports(active))
+            ):
+                return None
+            _, count = self._closing_async_transports.get(tid, (raw, 0))
+            self._closing_async_transports[tid] = (raw, count + 1)
+
+        def release(closed: bool = False) -> None:
+            with self._async_client_lock:
+                if closed:
+                    self._remember_transport(self._closed_async_transports, self._closed_async_strong_transports, raw)
+                entry = self._closing_async_transports.get(tid)
+                if entry is not None and entry[0] is raw:
+                    if entry[1] <= 1:
+                        del self._closing_async_transports[tid]
+                    else:
+                        self._closing_async_transports[tid] = (raw, entry[1] - 1)
+
+        return release
 
     async def _close_displaced_async_client(self, client: httpx2.AsyncClient) -> None:
         with self._async_client_lock:
             shutdown = self._displaced_async_clients[client]
         try:
-            await shutdown.aclose(is_excluded=lambda t: self._is_active_async_transport(client, t))
+            await shutdown.aclose(claim_close=lambda t: self._claim_async_transport_close(client, t))
         finally:
             with self._async_client_lock:
                 self._closing_async_clients.remove(client)
@@ -2003,15 +2217,20 @@ class AuthenticatedClient:
                         all_ok = True
                         had_entries = wrapper._entry_count > 0
                         while wrapper._entry_count > 0:
-                            if self._is_active_async_transport(client, wrapper):
+                            release = self._claim_async_transport_close(client, wrapper)
+                            if release is None:
                                 wrapper._entry_count = 0
                                 break
+                            closed = False
                             try:
                                 await wrapper.__aexit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
+                                closed = True
                             except BaseException as exit_err:
                                 all_ok = False
                                 if entry_exc.__cause__ is None and exit_err is not entry_exc:
                                     entry_exc.__cause__ = exit_err
+                            finally:
+                                release(closed)
                         if had_entries and all_ok:
                             exited.append(wrapper.transport)
             with self._async_client_lock:
@@ -2052,7 +2271,7 @@ class AuthenticatedClient:
                 await shutdown.aclose(
                     exit_args=(exc_type, exc_val, exc_tb),
                     exclude=exclude,
-                    is_excluded=lambda t: self._is_active_async_transport(client, t),
+                    claim_close=lambda t: self._claim_async_transport_close(client, t),
                 )
         except BaseException as client_exc:
             primary = client_exc

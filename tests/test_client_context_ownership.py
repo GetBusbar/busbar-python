@@ -731,3 +731,87 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
                 finally:
                     await original.aclose()
                     await replacement.aclose()
+
+    async def test_cannot_install_replacement_sharing_closing_or_closed_async_transport(self):
+        started = asyncio.Event()
+        release = asyncio.Event()
+
+        class BlockingAsyncTransport(httpx2.AsyncBaseTransport):
+            def __init__(self):
+                self.closed = False
+
+            async def handle_async_request(self, request):
+                if self.closed:
+                    raise OSError("transport is closed")
+                return httpx2.Response(200, content=b"{}")
+
+            async def aclose(self):
+                started.set()
+                await release.wait()
+                self.closed = True
+
+        shared = BlockingAsyncTransport()
+        client = Client(base_url="https://example.test", httpx_args={"transport": shared})
+        original = client.get_async_httpx_client()
+        other = httpx2.AsyncClient(base_url="https://example.test", transport=httpx2.MockTransport(lambda r: httpx2.Response(200, content=b"{}")))
+        self.addAsyncCleanup(other.aclose)
+        client.set_async_httpx_client(other)
+
+        closing_task = asyncio.create_task(client.aclose_displaced_clients())
+        await started.wait()
+
+        mid_close_replacement = httpx2.AsyncClient(base_url="https://example.test", transport=shared)
+        self.addAsyncCleanup(mid_close_replacement.aclose)
+        with self.assertRaisesRegex(RuntimeError, "^Cannot install a closed or closing httpx client$"):
+            client.set_async_httpx_client(mid_close_replacement)
+        self.assertIs(client.get_async_httpx_client(), other)
+
+        release.set()
+        await closing_task
+        self.assertTrue(shared.closed)
+        self.assertTrue(original.is_closed)
+
+        post_close_replacement = httpx2.AsyncClient(base_url="https://example.test", transport=shared)
+        self.addAsyncCleanup(post_close_replacement.aclose)
+        with self.assertRaisesRegex(RuntimeError, "^Cannot install a closed or closing httpx client$"):
+            client.set_async_httpx_client(post_close_replacement)
+
+    def test_cannot_install_replacement_sharing_closing_or_closed_sync_transport(self):
+        reentrant_rejected = False
+
+        class ReentrantSyncTransport(httpx2.BaseTransport):
+            def __init__(self):
+                self.closed = False
+                self.sdk_client = None
+
+            def handle_request(self, request):
+                if self.closed:
+                    raise OSError("transport is closed")
+                return httpx2.Response(200, content=b"{}")
+
+            def close(self):
+                nonlocal reentrant_rejected
+                mid_replacement = httpx2.Client(base_url="https://example.test", transport=self)
+                try:
+                    try:
+                        self.sdk_client.set_httpx_client(mid_replacement)
+                    except RuntimeError as exc:
+                        reentrant_rejected = str(exc) == "Cannot install a closed or closing httpx client"
+                finally:
+                    mid_replacement._transport = None
+                self.closed = True
+
+        shared = ReentrantSyncTransport()
+        client = Client(base_url="https://example.test", httpx_args={"transport": shared})
+        shared.sdk_client = client
+        client.get_httpx_client()
+        other = httpx2.Client(base_url="https://example.test", transport=httpx2.MockTransport(lambda r: httpx2.Response(200, content=b"{}")))
+        self.addCleanup(other.close)
+        client.set_httpx_client(other)
+        self.assertTrue(reentrant_rejected)
+        self.assertTrue(shared.closed)
+
+        post_replacement = httpx2.Client(base_url="https://example.test", transport=shared)
+        self.addCleanup(post_replacement.close)
+        with self.assertRaisesRegex(RuntimeError, "^Cannot install a closed or closing httpx client$"):
+            client.set_httpx_client(post_replacement)

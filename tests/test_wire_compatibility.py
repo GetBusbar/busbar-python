@@ -243,11 +243,11 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
                     self.assertIsNone(response.parsed)
 
     async def test_malformed_undocumented_error_raises_in_strict_mode(self):
-        for case, content in MALFORMED_ERROR_BODIES:
+        for status, (case, content) in product((502, 503, 401), MALFORMED_ERROR_BODIES):
             def handle(request):
-                return httpx2.Response(502, content=content)
+                return httpx2.Response(status, content=content)
 
-            with self.subTest(case=case):
+            with self.subTest(status=status, case=case):
                 with sdk_with_handler(handle, raise_on_unexpected_status=True) as client:
                     with self.assertRaises(UnexpectedStatus) as sync_error:
                         get_info.sync_detailed(client=client)
@@ -255,5 +255,5 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
                     with self.assertRaises(UnexpectedStatus) as async_error:
                         await get_info.asyncio_detailed(client=client)
                 for error in (sync_error.exception, async_error.exception):
-                    self.assertEqual(error.status_code, 502)
+                    self.assertEqual(error.status_code, status)
                     self.assertEqual(error.content, content)
