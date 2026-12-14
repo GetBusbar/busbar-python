@@ -191,8 +191,12 @@ class DescribeRuntimeType0PlaneType0Facts:
             raise TypeError("DescribeRuntimeType0PlaneType0Facts.from_dict requires a mapping")
         d = dict(src_dict)
         admin_noun = d.pop("admin_noun", UNSET)
+        if not isinstance(admin_noun, Unset) and (not isinstance(admin_noun, str)):
+            raise TypeError("Expected a string for admin_noun")
 
         audit_kind = d.pop("audit_kind", UNSET)
+        if not isinstance(audit_kind, Unset) and (not isinstance(audit_kind, str)):
+            raise TypeError("Expected a string for audit_kind")
 
         _billable_classes = d.pop("billable_classes", UNSET)
         billable_classes: list[DescribeRuntimeType0PlaneType0FactsBillableClassesItem] | Unset = UNSET
@@ -205,9 +209,11 @@ class DescribeRuntimeType0PlaneType0Facts:
             ]
 
         config_section = d.pop("config_section", UNSET)
+        if not isinstance(config_section, Unset) and (not isinstance(config_section, str)):
+            raise TypeError("Expected a string for config_section")
 
         fallback = d.pop("fallback", UNSET)
-        if not isinstance(fallback, (bool, Unset)):
+        if not isinstance(fallback, Unset) and (not isinstance(fallback, bool)):
             raise TypeError("Expected a boolean for fallback")
 
         _fee_units = d.pop("fee_units", UNSET)
@@ -239,6 +245,8 @@ class DescribeRuntimeType0PlaneType0Facts:
             owned_config_sections = cast("list[str]", _owned_config_sections)
 
         plane = d.pop("plane", UNSET)
+        if not isinstance(plane, Unset) and (not isinstance(plane, str)):
+            raise TypeError("Expected a string for plane")
 
         _record_kinds = d.pop("record_kinds", UNSET)
         record_kinds: list[str] | Unset = UNSET
@@ -250,6 +258,8 @@ class DescribeRuntimeType0PlaneType0Facts:
             record_kinds = cast("list[str]", _record_kinds)
 
         root_term = d.pop("root_term", UNSET)
+        if not isinstance(root_term, Unset) and (not isinstance(root_term, str)):
+            raise TypeError("Expected a string for root_term")
 
         _scope_kinds = d.pop("scope_kinds", UNSET)
         scope_kinds: list[str] | Unset = UNSET
@@ -271,10 +281,12 @@ class DescribeRuntimeType0PlaneType0Facts:
             ]
 
         signing = d.pop("signing", UNSET)
-        if not isinstance(signing, (bool, Unset)):
+        if not isinstance(signing, Unset) and (not isinstance(signing, bool)):
             raise TypeError("Expected a boolean for signing")
 
         subject_noun = d.pop("subject_noun", UNSET)
+        if not isinstance(subject_noun, Unset) and (not isinstance(subject_noun, str)):
+            raise TypeError("Expected a string for subject_noun")
 
         _unit_sums = d.pop("unit_sums", UNSET)
         unit_sums: list[DescribeRuntimeType0PlaneType0FactsUnitSumsItem] | Unset = UNSET

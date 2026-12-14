@@ -34,6 +34,9 @@ class MemberUsageViewAttributes:
         d = dict(src_dict)
         member_usage_view_attributes = cls()
 
+        for prop in d.values():
+            if not isinstance(prop, str):
+                raise TypeError("Expected a string for additional property")
         member_usage_view_attributes.additional_properties = d
         return member_usage_view_attributes
 

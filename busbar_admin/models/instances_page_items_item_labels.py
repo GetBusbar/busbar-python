@@ -26,6 +26,9 @@ class InstancesPageItemsItemLabels:
         d = dict(src_dict)
         instances_page_items_item_labels = cls()
 
+        for prop in d.values():
+            if not isinstance(prop, str):
+                raise TypeError("Expected a string for additional property")
         instances_page_items_item_labels.additional_properties = d
         return instances_page_items_item_labels
 

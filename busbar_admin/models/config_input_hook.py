@@ -206,11 +206,11 @@ class ConfigInputHook:
             raise TypeError("Expected a string for module")
 
         default = d.pop("default", UNSET)
-        if not isinstance(default, (bool, Unset)):
+        if not isinstance(default, Unset) and (not isinstance(default, bool)):
             raise TypeError("Expected a boolean for default")
 
         global_ = d.pop("global", UNSET)
-        if not isinstance(global_, (bool, Unset)):
+        if not isinstance(global_, Unset) and (not isinstance(global_, bool)):
             raise TypeError("Expected a boolean for global")
 
         _groups = d.pop("groups", UNSET)
@@ -225,6 +225,8 @@ class ConfigInputHook:
         on_empty = _parse_on_empty(d.pop("on_empty", UNSET))
 
         on_error = d.pop("on_error", UNSET)
+        if not isinstance(on_error, Unset) and (not isinstance(on_error, str)):
+            raise TypeError("Expected a string for on_error")
 
         output_window_bytes = _parse_output_window_bytes(d.pop("output_window_bytes", UNSET))
 
@@ -236,6 +238,8 @@ class ConfigInputHook:
             phase = [ConfigInputHookPhaseItem(phase_item_data) for phase_item_data in _phase]
 
         priority = d.pop("priority", UNSET)
+        if not isinstance(priority, Unset) and (not isinstance(priority, int) or isinstance(priority, bool)):
+            raise TypeError("Expected an integer for priority")
 
         _prompt = d.pop("prompt", UNSET)
         prompt: ConfigInputHookPrompt | Unset
@@ -259,6 +263,8 @@ class ConfigInputHook:
             signals = [ConfigInputHookSignalsItem(signals_item_data) for signals_item_data in _signals]
 
         timeout_ms = d.pop("timeout_ms", UNSET)
+        if not isinstance(timeout_ms, Unset) and (not isinstance(timeout_ms, int) or isinstance(timeout_ms, bool)):
+            raise TypeError("Expected an integer for timeout_ms")
 
         _user = d.pop("user", UNSET)
         user: ConfigInputHookUser | Unset

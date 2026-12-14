@@ -140,7 +140,8 @@ def sync_detailed(
 ) -> Response[Error | str]:
     """The admin audit log as a live event stream
 
-        Buffers the response until EOF. Use stream_sync or stream_asyncio for live SSE.
+        Buffers the response and returns only when the server closes the stream.
+        Prefer stream_sync or stream_asyncio to receive events as they arrive.
 
      Every row `GET /audit` serves, of one chain, in `seq` order, as each is appended: event `audit`,
     `data` an `AuditEntry`, `id` the row's position. With no `Last-Event-ID` the stream starts at the
@@ -200,7 +201,8 @@ def sync(
 ) -> Error | str | None:
     """The admin audit log as a live event stream
 
-        Buffers the response until EOF. Use stream_sync or stream_asyncio for live SSE.
+        Buffers the response and returns only when the server closes the stream.
+        Prefer stream_sync or stream_asyncio to receive events as they arrive.
 
      Every row `GET /audit` serves, of one chain, in `seq` order, as each is appended: event `audit`,
     `data` an `AuditEntry`, `id` the row's position. With no `Last-Event-ID` the stream starts at the
@@ -257,7 +259,8 @@ async def asyncio_detailed(
 ) -> Response[Error | str]:
     """The admin audit log as a live event stream
 
-        Buffers the response until EOF. Use stream_sync or stream_asyncio for live SSE.
+        Buffers the response and returns only when the server closes the stream.
+        Prefer stream_sync or stream_asyncio to receive events as they arrive.
 
      Every row `GET /audit` serves, of one chain, in `seq` order, as each is appended: event `audit`,
     `data` an `AuditEntry`, `id` the row's position. With no `Last-Event-ID` the stream starts at the
@@ -317,7 +320,8 @@ async def asyncio(
 ) -> Error | str | None:
     """The admin audit log as a live event stream
 
-        Buffers the response until EOF. Use stream_sync or stream_asyncio for live SSE.
+        Buffers the response and returns only when the server closes the stream.
+        Prefer stream_sync or stream_asyncio to receive events as they arrive.
 
      Every row `GET /audit` serves, of one chain, in `seq` order, as each is appended: event `audit`,
     `data` an `AuditEntry`, `id` the row's position. With no `Last-Event-ID` the stream starts at the

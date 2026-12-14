@@ -26,6 +26,9 @@ class KeyViewLabels:
         d = dict(src_dict)
         key_view_labels = cls()
 
+        for prop in d.values():
+            if not isinstance(prop, str):
+                raise TypeError("Expected a string for additional property")
         key_view_labels.additional_properties = d
         return key_view_labels
 

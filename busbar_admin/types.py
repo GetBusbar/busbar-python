@@ -73,6 +73,10 @@ class _SSEFrames:
             start = end + 1
             line_end = len(self.frame)
             line_start = self.line_start
+            if line_start != line_end and not self.has_field and self.frame[line_start] == ord(":"):
+                del self.frame[line_start:]
+                self.line_start = len(self.frame)
+                continue
             self._append(b"\n", 0, 1)
             if line_start == line_end:
                 frame = self.frame.decode("utf-8", errors="replace") if self.has_field else None
@@ -82,7 +86,7 @@ class _SSEFrames:
                 if frame is not None:
                     yield frame
             else:
-                self.has_field |= self.frame[line_start] != 58  # Skip comment-only frames.
+                self.has_field = True
                 self.line_start = len(self.frame)
         if start < len(chunk):
             self.after_cr = False

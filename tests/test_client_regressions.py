@@ -1,4 +1,5 @@
 import asyncio
+import pickle
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
@@ -91,6 +92,13 @@ class ClientRegressions(unittest.TestCase):
                 for phase in ("connect", "read", "write", "pool"):
                     self.assertIn(phase, doc)
                 self.assertNotIn("longer than client.timeout", doc)
+
+    def test_unexpected_status_pickle_round_trip(self):
+        err = UnexpectedStatus(599, b"private-body")
+        restored = pickle.loads(pickle.dumps(err))
+        self.assertIsInstance(restored, UnexpectedStatus)
+        self.assertEqual((restored.status_code, restored.content), (err.status_code, err.content))
+        self.assertEqual(str(restored), str(err))
 
     def test_nonstandard_status_obeys_error_policy(self):
         response = httpx2.Response(599, content=b"private-body")

@@ -194,6 +194,8 @@ class ConfigSettingsView:
         desired_revision = _parse_desired_revision(d.pop("desired_revision", UNSET))
 
         desired_status = d.pop("desired_status", UNSET)
+        if not isinstance(desired_status, Unset) and (not isinstance(desired_status, str)):
+            raise TypeError("Expected a string for desired_status")
 
         note = _parse_note(d.pop("note", UNSET))
 
@@ -207,6 +209,8 @@ class ConfigSettingsView:
             reload_to_apply = cast("list[str]", _reload_to_apply)
 
         settings_source = d.pop("settings_source", UNSET)
+        if not isinstance(settings_source, Unset) and (not isinstance(settings_source, str)):
+            raise TypeError("Expected a string for settings_source")
 
         if cls is ConfigSettingsView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

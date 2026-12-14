@@ -151,6 +151,8 @@ class ConfigTreeView:
             layers = ConfigTreeViewLayers.from_dict(_layers)
 
         meaning = d.pop("meaning", UNSET)
+        if not isinstance(meaning, Unset) and (not isinstance(meaning, str)):
+            raise TypeError("Expected a string for meaning")
 
         _reload_to_apply = d.pop("reload_to_apply", UNSET)
         reload_to_apply: list[str] | Unset = UNSET
@@ -169,6 +171,8 @@ class ConfigTreeView:
             sections = ConfigTreeViewSections.from_dict(_sections)
 
         state = d.pop("state", UNSET)
+        if not isinstance(state, Unset) and (not isinstance(state, str)):
+            raise TypeError("Expected a string for state")
 
         _unavailable_from_resolved = d.pop("unavailable_from_resolved", UNSET)
         unavailable_from_resolved: list[str] | Unset = UNSET

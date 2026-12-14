@@ -17,6 +17,7 @@ GENERATED := $(PACKAGE) setup.py GENERATED_CLIENT.md openapi.json
 # The publisher keeps its recovery marker present until publication or rollback completes.
 # Afterwards the diff against the committed client is printed (stat, then the first 200 lines), so drift is visible in the log.
 generate: check-generator
+	@sh scripts/check-openapi-sha256.sh
 	@set -eu; \
 	stage=$$(mktemp -d .sdk-generation.XXXXXXXX); \
 	trap 'if [ -e "$$stage/recovery-needed" ]; then echo "Backups retained in $$stage" >&2; else rm -rf "$$stage"; fi' EXIT; \

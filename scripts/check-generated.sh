@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+sh "$(dirname "$0")/check-openapi-sha256.sh"
+
 git diff --exit-code -- openapi.json
 
 changes=$(git status --porcelain=v1 --untracked-files=all -- openapi.json busbar_admin setup.py GENERATED_CLIENT.md)

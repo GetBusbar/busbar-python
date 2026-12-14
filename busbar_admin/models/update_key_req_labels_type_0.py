@@ -28,6 +28,9 @@ class UpdateKeyReqLabelsType0:
         d = dict(src_dict)
         update_key_req_labels_type_0 = cls()
 
+        for prop in d.values():
+            if not isinstance(prop, str):
+                raise TypeError("Expected a string for additional property")
         update_key_req_labels_type_0.additional_properties = d
         return update_key_req_labels_type_0
 

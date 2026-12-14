@@ -28,6 +28,9 @@ class MetricHistogramLabels:
         d = dict(src_dict)
         metric_histogram_labels = cls()
 
+        for prop in d.values():
+            if not isinstance(prop, str):
+                raise TypeError("Expected a string for additional property")
         metric_histogram_labels.additional_properties = d
         return metric_histogram_labels
 

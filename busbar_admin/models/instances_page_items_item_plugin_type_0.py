@@ -103,6 +103,8 @@ class InstancesPageItemsItemPluginType0:
         key_fingerprint = _parse_key_fingerprint(d.pop("key_fingerprint", UNSET))
 
         name = d.pop("name", UNSET)
+        if not isinstance(name, Unset) and (not isinstance(name, str)):
+            raise TypeError("Expected a string for name")
 
         publisher = _parse_publisher(d.pop("publisher", UNSET))
 

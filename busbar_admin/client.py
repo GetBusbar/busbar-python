@@ -9,6 +9,7 @@ from datetime import timedelta
 from threading import Lock
 from time import perf_counter
 from typing import Any, TypeVar
+from weakref import WeakSet
 
 import httpx2
 from attrs import define, evolve, field
@@ -474,7 +475,8 @@ def _encode_request(request_kwargs: dict[str, Any]) -> dict[str, Any]:
 def _stream_timeout(timeout: httpx2.Timeout | None) -> httpx2.Timeout | None:
     if timeout is None:
         return None
-    return httpx2.Timeout(connect=timeout.connect, read=None, write=timeout.write, pool=timeout.pool)
+    read = None if timeout.read is None else max(timeout.read, 90.0)
+    return httpx2.Timeout(connect=timeout.connect, read=read, write=timeout.write, pool=timeout.pool)
 
 
 @define
@@ -531,7 +533,8 @@ class Client:
     _active_sync_requests: dict[httpx2.Client, int] = field(factory=dict, init=False, repr=False, eq=False)
     _active_async_requests: dict[httpx2.AsyncClient, int] = field(factory=dict, init=False, repr=False, eq=False)
     _has_manual_client: bool = field(default=False, init=False, repr=False)
-    _retired_transports: dict[int, Any] = field(factory=dict, init=False, repr=False, eq=False)
+    _retired_transports: WeakSet[Any] = field(factory=WeakSet, init=False, repr=False, eq=False)
+    _retired_transport_ids: set[int] = field(factory=set, init=False, repr=False, eq=False)
     _retired_transports_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _sync_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _async_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
@@ -648,10 +651,16 @@ class Client:
             for wrapper in (client._transport, *client._mounts.values()):
                 if wrapper is not None:
                     transport = wrapper.transport
-                    self._retired_transports[id(transport)] = transport
+                    try:
+                        self._retired_transports.add(transport)
+                    except TypeError:
+                        self._retired_transport_ids.add(id(transport))
 
     def _uses_retired_transport(self, args: dict[str, Any]) -> bool:
-        return any(id(transport) in self._retired_transports for transport in _configured_transports(args))
+        return any(
+            id(transport) in self._retired_transport_ids or transport in self._retired_transports
+            for transport in _configured_transports(args)
+        )
 
     def _ensure_copyable(self) -> None:
         if self._has_manual_client:
@@ -720,6 +729,7 @@ class Client:
         """Retry closing replaced SDK-owned clients outside a client context."""
         with self._sync_client_lock:
             displaced = list(self._displaced_clients)
+        first_error: Exception | None = None
         for client in displaced:
             with self._sync_client_lock:
                 if (
@@ -729,7 +739,13 @@ class Client:
                 ):
                     continue
                 self._closing_clients.add(client)
-            self._close_displaced_client(client)
+            try:
+                self._close_displaced_client(client)
+            except Exception as exc:
+                if first_error is None:
+                    first_error = exc
+        if first_error is not None:
+            raise first_error
 
     def get_httpx_client(self) -> httpx2.Client:
         """Get the underlying httpx2.Client, constructing it on first use."""
@@ -865,6 +881,7 @@ class Client:
         """Close replaced SDK-owned async clients outside a client context."""
         with self._async_client_lock:
             displaced = list(self._displaced_async_clients)
+        first_error: Exception | None = None
         for client in displaced:
             with self._async_client_lock:
                 if (
@@ -874,7 +891,13 @@ class Client:
                 ):
                     continue
                 self._closing_async_clients.add(client)
-            await self._close_displaced_async_client(client)
+            try:
+                await self._close_displaced_async_client(client)
+            except Exception as exc:
+                if first_error is None:
+                    first_error = exc
+        if first_error is not None:
+            raise first_error
 
     async def _close_displaced_async_client(self, client: httpx2.AsyncClient) -> None:
         with self._async_client_lock:
@@ -1080,7 +1103,8 @@ class AuthenticatedClient:
     _active_sync_requests: dict[httpx2.Client, int] = field(factory=dict, init=False, repr=False, eq=False)
     _active_async_requests: dict[httpx2.AsyncClient, int] = field(factory=dict, init=False, repr=False, eq=False)
     _has_manual_client: bool = field(default=False, init=False, repr=False)
-    _retired_transports: dict[int, Any] = field(factory=dict, init=False, repr=False, eq=False)
+    _retired_transports: WeakSet[Any] = field(factory=WeakSet, init=False, repr=False, eq=False)
+    _retired_transport_ids: set[int] = field(factory=set, init=False, repr=False, eq=False)
     _retired_transports_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _sync_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _async_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
@@ -1214,10 +1238,16 @@ class AuthenticatedClient:
             for wrapper in (client._transport, *client._mounts.values()):
                 if wrapper is not None:
                     transport = wrapper.transport
-                    self._retired_transports[id(transport)] = transport
+                    try:
+                        self._retired_transports.add(transport)
+                    except TypeError:
+                        self._retired_transport_ids.add(id(transport))
 
     def _uses_retired_transport(self, args: dict[str, Any]) -> bool:
-        return any(id(transport) in self._retired_transports for transport in _configured_transports(args))
+        return any(
+            id(transport) in self._retired_transport_ids or transport in self._retired_transports
+            for transport in _configured_transports(args)
+        )
 
     def _ensure_copyable(self) -> None:
         if self._has_manual_client:
@@ -1286,6 +1316,7 @@ class AuthenticatedClient:
         """Retry closing replaced SDK-owned clients outside a client context."""
         with self._sync_client_lock:
             displaced = list(self._displaced_clients)
+        first_error: Exception | None = None
         for client in displaced:
             with self._sync_client_lock:
                 if (
@@ -1295,7 +1326,13 @@ class AuthenticatedClient:
                 ):
                     continue
                 self._closing_clients.add(client)
-            self._close_displaced_client(client)
+            try:
+                self._close_displaced_client(client)
+            except Exception as exc:
+                if first_error is None:
+                    first_error = exc
+        if first_error is not None:
+            raise first_error
 
     def get_httpx_client(self) -> httpx2.Client:
         """Get the underlying httpx2.Client, constructing it on first use."""
@@ -1431,6 +1468,7 @@ class AuthenticatedClient:
         """Close replaced SDK-owned async clients outside a client context."""
         with self._async_client_lock:
             displaced = list(self._displaced_async_clients)
+        first_error: Exception | None = None
         for client in displaced:
             with self._async_client_lock:
                 if (
@@ -1440,7 +1478,13 @@ class AuthenticatedClient:
                 ):
                     continue
                 self._closing_async_clients.add(client)
-            await self._close_displaced_async_client(client)
+            try:
+                await self._close_displaced_async_client(client)
+            except Exception as exc:
+                if first_error is None:
+                    first_error = exc
+        if first_error is not None:
+            raise first_error
 
     async def _close_displaced_async_client(self, client: httpx2.AsyncClient) -> None:
         with self._async_client_lock:

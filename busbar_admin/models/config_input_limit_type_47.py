@@ -56,6 +56,8 @@ class ConfigInputLimitType47:
         per = ConfigInputLimitType47Per(d.pop("per"))
 
         pool = d.pop("pool", UNSET)
+        if not isinstance(pool, Unset) and (not isinstance(pool, str)):
+            raise TypeError("Expected a string for pool")
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputLimitType47")

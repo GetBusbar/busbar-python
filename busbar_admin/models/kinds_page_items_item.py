@@ -161,11 +161,15 @@ class KindsPageItemsItem:
         grant_field = _parse_grant_field(d.pop("grant_field", UNSET))
 
         plane = d.pop("plane", UNSET)
+        if not isinstance(plane, Unset) and (not isinstance(plane, str)):
+            raise TypeError("Expected a string for plane")
 
         root_term = d.pop("root_term", UNSET)
+        if not isinstance(root_term, Unset) and (not isinstance(root_term, str)):
+            raise TypeError("Expected a string for root_term")
 
         served = d.pop("served", UNSET)
-        if not isinstance(served, (bool, Unset)):
+        if not isinstance(served, Unset) and (not isinstance(served, bool)):
             raise TypeError("Expected a boolean for served")
 
         if cls is KindsPageItemsItem:

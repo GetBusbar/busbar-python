@@ -31,6 +31,9 @@ class CreateKeyReqLabels:
         d = dict(src_dict)
         create_key_req_labels = cls()
 
+        for prop in d.values():
+            if not isinstance(prop, str):
+                raise TypeError("Expected a string for additional property")
         create_key_req_labels.additional_properties = d
         return create_key_req_labels
 

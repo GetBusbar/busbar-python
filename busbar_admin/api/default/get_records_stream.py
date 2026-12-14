@@ -164,7 +164,8 @@ def sync_detailed(
 ) -> Response[Error | str]:
     """Per-unit records as a live event stream
 
-        Buffers the response until EOF. Use stream_sync or stream_asyncio for live SSE.
+        Buffers the response and returns only when the server closes the stream.
+        Prefer stream_sync or stream_asyncio to receive events as they arrive.
 
      Every record `GET /records` serves, in chain order, as each unit is sealed: event `record`, `data` a
     `UnitRecord` priced as `GET /records` prices it, `id` the cursor that resumes after it. With no
@@ -243,7 +244,8 @@ def sync(
 ) -> Error | str | None:
     """Per-unit records as a live event stream
 
-        Buffers the response until EOF. Use stream_sync or stream_asyncio for live SSE.
+        Buffers the response and returns only when the server closes the stream.
+        Prefer stream_sync or stream_asyncio to receive events as they arrive.
 
      Every record `GET /records` serves, in chain order, as each unit is sealed: event `record`, `data` a
     `UnitRecord` priced as `GET /records` prices it, `id` the cursor that resumes after it. With no
@@ -319,7 +321,8 @@ async def asyncio_detailed(
 ) -> Response[Error | str]:
     """Per-unit records as a live event stream
 
-        Buffers the response until EOF. Use stream_sync or stream_asyncio for live SSE.
+        Buffers the response and returns only when the server closes the stream.
+        Prefer stream_sync or stream_asyncio to receive events as they arrive.
 
      Every record `GET /records` serves, in chain order, as each unit is sealed: event `record`, `data` a
     `UnitRecord` priced as `GET /records` prices it, `id` the cursor that resumes after it. With no
@@ -398,7 +401,8 @@ async def asyncio(
 ) -> Error | str | None:
     """Per-unit records as a live event stream
 
-        Buffers the response until EOF. Use stream_sync or stream_asyncio for live SSE.
+        Buffers the response and returns only when the server closes the stream.
+        Prefer stream_sync or stream_asyncio to receive events as they arrive.
 
      Every record `GET /records` serves, in chain order, as each unit is sealed: event `record`, `data` a
     `UnitRecord` priced as `GET /records` prices it, `id` the cursor that resumes after it. With no

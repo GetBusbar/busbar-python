@@ -28,6 +28,9 @@ class MetricSampleLabels:
         d = dict(src_dict)
         metric_sample_labels = cls()
 
+        for prop in d.values():
+            if not isinstance(prop, str):
+                raise TypeError("Expected a string for additional property")
         metric_sample_labels.additional_properties = d
         return metric_sample_labels
 

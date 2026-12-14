@@ -28,6 +28,9 @@ class UnitUsageClasses:
         d = dict(src_dict)
         unit_usage_classes = cls()
 
+        for prop in d.values():
+            if not isinstance(prop, str):
+                raise TypeError("Expected a string for additional property")
         unit_usage_classes.additional_properties = d
         return unit_usage_classes
 

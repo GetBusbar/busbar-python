@@ -26,6 +26,9 @@ class ConfigTreeViewDigestSections:
         d = dict(src_dict)
         config_tree_view_digest_sections = cls()
 
+        for prop in d.values():
+            if not isinstance(prop, str):
+                raise TypeError("Expected a string for additional property")
         config_tree_view_digest_sections.additional_properties = d
         return config_tree_view_digest_sections
 

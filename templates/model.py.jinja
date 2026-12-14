@@ -209,6 +209,11 @@ return field_dict
 
 {% endif %}
 
+{% set scalar_types = {"str": "a string", "int": "an integer", "float": "a number", "bool": "a boolean"} %}
+{% macro validate_scalar(value, kind, name, optional=false, legacy=false) %}
+if {% if optional %}not isinstance({{ value }}, Unset) and ({% elif legacy %}{{ value }} is not UNSET and ({% endif %}not isinstance({{ value }}, {{ "_JSON_NUMBER_TYPES" if kind == "float" else kind }}){% if kind in ["int", "float"] %} or isinstance({{ value }}, bool){% endif %}{% if optional or legacy %}){% endif %}:
+    raise TypeError("Expected {{ scalar_types[kind] }} for {{ name | in_double_quote_literal }}")
+{% endmacro %}
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -234,9 +239,8 @@ return field_dict
         {{ property.python_name }} = {{ property_source }}
     {% endif %}
     {% set kind = property.get_instance_type_string() | as_unembedded_code %}
-    {% if not prop_template.construct and (kind == "bool" or (property.required and kind in ["str", "int", "float"])) %}
-        if {% if (property.python_name | string) in legacy_omittable %}{{ property.python_name }} is not UNSET and ({% endif %}not isinstance({{ property.python_name }}, {% if not property.required %}(bool, Unset){% elif kind == "float" %}_JSON_NUMBER_TYPES{% else %}{{ kind }}{% endif %}){% if kind in ["int", "float"] %} or isinstance({{ property.python_name }}, bool){% endif %}{% if (property.python_name | string) in legacy_omittable %}){% endif %}:
-            raise TypeError("Expected {{ {"str": "a string", "int": "an integer", "float": "a number", "bool": "a boolean"}[kind] }} for {{ property.name | in_double_quote_literal }}")
+    {% if not prop_template.construct and kind in scalar_types %}
+        {{ validate_scalar(property.python_name, kind, property.name, not property.required, (property.python_name | string) in legacy_omittable) | trim | indent(8) }}
     {% endif %}
 
 {% endfor %}
@@ -283,6 +287,13 @@ return field_dict
 
     {% else %}
         {% set prop_template = None %}
+    {% endif %}
+    {% if prop_template and not prop_template.construct %}
+        {% set kind = model.additional_properties.get_instance_type_string() | as_unembedded_code %}
+        {% if kind in scalar_types %}
+        for prop in d.values():
+            {{ validate_scalar("prop", kind, "additional property") | trim | indent(12) }}
+        {% endif %}
     {% endif %}
     {% if dynamic_grants %}
         for prop_name, prop in d.items():

@@ -143,7 +143,7 @@ def _get_kwargs(
 {% if json_accept %}
 {% set operation_doc = operation_doc | replace('\n', '\n\n    Sends Accept: application/json to negotiate the typed metrics response.\n', 1) %}
 {% elif sse %}
-{% set operation_doc = operation_doc | replace('\n', '\n\n    Buffers the response until EOF. Use stream_sync or stream_asyncio for live SSE.\n', 1) %}
+{% set operation_doc = operation_doc | replace('\n', '\n\n    Buffers the response and returns only when the server closes the stream.\n    Prefer stream_sync or stream_asyncio to receive events as they arrive.\n', 1) %}
 {% endif %}
 {{ operation_doc }}
 {% endmacro %}

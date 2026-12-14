@@ -88,6 +88,8 @@ class ConfigInputLimitType66:
         per = ConfigInputLimitType66Per(d.pop("per"))
 
         downgrade_to = d.pop("downgrade_to", UNSET)
+        if not isinstance(downgrade_to, Unset) and (not isinstance(downgrade_to, str)):
+            raise TypeError("Expected a string for downgrade_to")
 
         _of = d.pop("of", UNSET)
         of: ConfigInputLimitType66Of | Unset
@@ -108,6 +110,8 @@ class ConfigInputLimitType66:
             raise ValueError(f"on_exhaustion must match const 'finish', got '{on_exhaustion}'")
 
         pool = d.pop("pool", UNSET)
+        if not isinstance(pool, Unset) and (not isinstance(pool, str)):
+            raise TypeError("Expected a string for pool")
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputLimitType66")

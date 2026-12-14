@@ -90,6 +90,8 @@ class ConfigDocumentMutationView:
             raise TypeError("Expected a boolean for persisted")
 
         note = d.pop("note", UNSET)
+        if not isinstance(note, Unset) and (not isinstance(note, str)):
+            raise TypeError("Expected a string for note")
 
         _reload_to_apply = d.pop("reload_to_apply", UNSET)
         reload_to_apply: list[str] | Unset = UNSET

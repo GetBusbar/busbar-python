@@ -5,6 +5,7 @@ import httpx2
 
 from busbar_admin import AuthenticatedClient
 from busbar_admin.api.default import get_audit_stream, get_metrics, get_metrics_hooks, get_records_stream
+from busbar_admin.client import _stream_timeout
 from busbar_admin.models import Error, MetricsDocument
 from busbar_admin.types import _iter_sse
 from tests.wire_fixtures import error_body
@@ -12,7 +13,7 @@ from tests.wire_fixtures import error_body
 FRAME = b"event: audit\ndata: {\"id\":1}\nid: 1\nretry: 500\n\n"
 HEARTBEAT = b": keepalive\n\n"
 CLIENT_TIMEOUT = httpx2.Timeout(connect=1, read=30, write=2, pool=3)
-STREAM_TIMEOUT = {"connect": 1, "read": None, "write": 2, "pool": 3}
+STREAM_TIMEOUT = {"connect": 1, "read": 90.0, "write": 2, "pool": 3}
 
 
 class LiveSyncStream(httpx2.SyncByteStream):
@@ -48,6 +49,18 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
             httpx_args={"transport": httpx2.MockTransport(handler)},
             **kwargs,
         )
+
+    def test_stream_timeout_preserves_caller_read_policy(self):
+        self.assertIsNone(_stream_timeout(None))
+        for read, expected in ((30.0, 90.0), (120.0, 120.0), (None, None)):
+            with self.subTest(read=read):
+                timeout = httpx2.Timeout(connect=1, read=read, write=2, pool=3)
+                self.assertEqual(_stream_timeout(timeout).as_dict(), {**STREAM_TIMEOUT, "read": expected})
+
+    def test_single_newline_heartbeats_do_not_count_against_frame_limit(self):
+        frame = b"event: audit\n: event comment\ndata: 1\n\n"
+        chunks = (b": keepalive\n: keep", b"alive", b"\n: keepalive\n", frame)
+        self.assertEqual(list(_iter_sse(iter(chunks), len(frame))), [frame.decode()])
 
     def test_sync_delivers_before_eof_and_closes_on_exit(self):
         for endpoint in (get_audit_stream, get_records_stream):

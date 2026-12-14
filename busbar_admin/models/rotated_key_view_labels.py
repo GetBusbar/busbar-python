@@ -26,6 +26,9 @@ class RotatedKeyViewLabels:
         d = dict(src_dict)
         rotated_key_view_labels = cls()
 
+        for prop in d.values():
+            if not isinstance(prop, str):
+                raise TypeError("Expected a string for additional property")
         rotated_key_view_labels.additional_properties = d
         return rotated_key_view_labels
 

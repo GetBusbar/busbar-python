@@ -197,6 +197,7 @@ class ClientConcurrency(unittest.TestCase):
                                 else:
                                     with client:
                                         self.fail("context entry should fail")
+                        client._httpx_args["transport"] = httpx2.MockTransport(lambda request: httpx2.Response(200))
                     finally:
                         retired.set()
                     self.assertEqual(pending.result(timeout=5).status_code, 200)

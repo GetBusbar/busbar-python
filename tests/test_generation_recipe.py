@@ -1,3 +1,4 @@
+import hashlib
 import os
 import shlex
 import shutil
@@ -37,6 +38,9 @@ class GenerationRecipe(unittest.TestCase):
         (self.root / "scripts").mkdir(exist_ok=True)
         shutil.copyfile(ROOT / "scripts/prepare_spec.py", self.root / "scripts/prepare_spec.py")
         (self.root / "openapi.json").write_text("{}\n", encoding="utf-8")
+        shutil.copyfile(ROOT / "scripts/check-openapi-sha256.sh", self.root / "scripts/check-openapi-sha256.sh")
+        digest = hashlib.sha256((self.root / "openapi.json").read_bytes()).hexdigest()
+        (self.root / ".busbar-openapi-sha256").write_text(digest + "\n")
         self.staging_root = self.root / "staging"
         self.staging_root.mkdir()
 
@@ -98,6 +102,7 @@ class GenerationRecipe(unittest.TestCase):
             "        Path('first-staged-alias.py').write_bytes(alias.read_bytes())\n"
         )
         shutil.copyfile(ROOT / "openapi.json", self.root / "openapi.json")
+        shutil.copyfile(ROOT / ".busbar-openapi-sha256", self.root / ".busbar-openapi-sha256")
         installed_alias = self.root / "busbar_admin/api/default/delete_api_v1_admin_hooks_name.py"
         installed_alias.parent.mkdir(parents=True)
         original_alias = b"# installed compatibility wrapper\r\n"

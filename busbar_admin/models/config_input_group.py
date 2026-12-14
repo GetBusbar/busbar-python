@@ -947,7 +947,7 @@ class ConfigInputGroup:
         child_default = _parse_child_default(d.pop("child_default", UNSET))
 
         enabled = d.pop("enabled", UNSET)
-        if not isinstance(enabled, (bool, Unset)):
+        if not isinstance(enabled, Unset) and (not isinstance(enabled, bool)):
             raise TypeError("Expected a boolean for enabled")
 
         _limits = d.pop("limits", UNSET)

@@ -49,6 +49,8 @@ class PluginRollbackReq:
             raise TypeError("Expected a string for file")
 
         expected_archive_sha256 = d.pop("expected_archive_sha256", UNSET)
+        if not isinstance(expected_archive_sha256, Unset) and (not isinstance(expected_archive_sha256, str)):
+            raise TypeError("Expected a string for expected_archive_sha256")
 
         if cls is PluginRollbackReq:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -51,6 +51,8 @@ class ConfigTreeViewDigest:
             raise TypeError("ConfigTreeViewDigest.from_dict requires a mapping")
         d = dict(src_dict)
         document = d.pop("document", UNSET)
+        if not isinstance(document, Unset) and (not isinstance(document, str)):
+            raise TypeError("Expected a string for document")
 
         _sections = d.pop("sections", UNSET)
         sections: ConfigTreeViewDigestSections | Unset

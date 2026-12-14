@@ -68,6 +68,8 @@ class MetricSample:
         value = _parse_value(d.pop("value"))
 
         name = d.pop("name", UNSET)
+        if not isinstance(name, Unset) and (not isinstance(name, str)):
+            raise TypeError("Expected a string for name")
 
         if cls is MetricSample:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

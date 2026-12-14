@@ -26,6 +26,9 @@ class AuditRecipeElementType1:
         d = dict(src_dict)
         audit_recipe_element_type_1 = cls()
 
+        for prop in d.values():
+            if not isinstance(prop, str):
+                raise TypeError("Expected a string for additional property")
         audit_recipe_element_type_1.additional_properties = d
         return audit_recipe_element_type_1
 

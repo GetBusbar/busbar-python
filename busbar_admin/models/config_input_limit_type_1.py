@@ -54,6 +54,8 @@ class ConfigInputLimitType1:
             raise TypeError("Expected an integer for tokens")
 
         pool = d.pop("pool", UNSET)
+        if not isinstance(pool, Unset) and (not isinstance(pool, str)):
+            raise TypeError("Expected a string for pool")
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputLimitType1")

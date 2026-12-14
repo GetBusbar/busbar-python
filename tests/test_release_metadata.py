@@ -1,4 +1,5 @@
 import ast
+import hashlib
 import json
 import unittest
 from pathlib import Path
@@ -32,6 +33,10 @@ class ReleaseMetadata(unittest.TestCase):
             {"include": ["busbar_admin", "busbar_admin.*"]},
         )
         self.assertIn("prune tests", (ROOT / "MANIFEST.in").read_text().splitlines())
+
+    def test_openapi_matches_pinned_digest(self):
+        digest = hashlib.sha256((ROOT / "openapi.json").read_bytes()).hexdigest()
+        self.assertEqual(digest, (ROOT / ".busbar-openapi-sha256").read_text().strip())
 
     def test_readme_matches_pinned_engine_snapshot(self):
         spec = json.loads((ROOT / "openapi.json").read_text())

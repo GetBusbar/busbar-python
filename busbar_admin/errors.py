@@ -10,5 +10,8 @@ class UnexpectedStatus(Exception):
 
         super().__init__(f"Unexpected status code: {status_code}")
 
+    def __reduce__(self):
+        return (self.__class__, (self.status_code, self.content))
+
 
 __all__ = ["UnexpectedStatus"]

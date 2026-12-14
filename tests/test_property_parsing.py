@@ -5,10 +5,14 @@ from busbar_admin.models import (
     AuditChainRecordView,
     BuildInfo,
     CreatedKeyView,
+    ConfigInputHook,
     CreateKeyReq,
+    CreateKeyReqLabels,
     ErrorError,
     InfoView,
     KeyView,
+    KindsPageItemsItem,
+    MetricSample,
     RotatedKeyView,
     UnitCountView,
     UpdateKeyReq,
@@ -62,6 +66,34 @@ class PropertyParsing(unittest.TestCase):
         for field, value in (("created_at", True), ("created_at", "1"), ("name", 1), ("name", None)):
             with self.subTest(field=field, value=value), self.assertRaises(TypeError):
                 KeyView.from_dict({**payload, field: value})
+
+    def test_optional_non_nullable_scalars_reject_wrong_types(self):
+        kind = {
+            "category": "plane",
+            "descriptors_uniform": True,
+            "display": {"description": "", "label": "Record", "plural": "Records"},
+            "etag": "etag",
+            "instance_count": 0,
+            "kind": "record",
+            "record_attributes": {},
+            "views": [],
+        }
+        cases = (
+            (KindsPageItemsItem, kind, "plane", "records", (1, None)),
+            (MetricSample, {"labels": {}, "value": 1}, "name", "sample", (1, None)),
+            (ConfigInputHook, {"kind": "gate", "module": "example"}, "priority", 2, (True, "2", None)),
+        )
+        for model, payload, field, valid, invalid_values in cases:
+            self.assertIs(getattr(model.from_dict(payload), field), UNSET)
+            self.assertEqual(getattr(model.from_dict({**payload, field: valid}), field), valid)
+            for value in invalid_values:
+                with self.subTest(model=model, field=field, value=value), self.assertRaisesRegex(TypeError, field):
+                    model.from_dict({**payload, field: value})
+
+    def test_scalar_additional_properties_reject_wrong_types(self):
+        self.assertEqual(CreateKeyReqLabels.from_dict({"a": "label"}).to_dict(), {"a": "label"})
+        with self.assertRaises(TypeError):
+            CreateKeyReqLabels.from_dict({"a": 1})
 
     def test_required_number_accepts_json_number_types(self):
         for value in (1, 1.5, Decimal("1.25")):
