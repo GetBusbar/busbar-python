@@ -386,3 +386,47 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
         ) as client:
             async with get_audit_stream.stream_asyncio(client=client) as events:
                 self.assertEqual(await anext(events), "data: ok\n\n")
+
+    def test_frame_limit_error_survives_stream_close_failure_sync(self):
+        class FailingCloseSyncStream(LiveSyncStream):
+            def close(self):
+                super().close()
+                raise OSError("close failed")
+
+        def handle(request):
+            return httpx2.Response(200, stream=FailingCloseSyncStream())
+
+        with self.client(handle, max_response_bytes=len(FRAME) - 1) as client:
+            with self.assertRaisesRegex(ValueError, "SSE frame exceeds") as raised:
+                with get_audit_stream.stream_sync(client=client) as events:
+                    next(events)
+            self.assertIsInstance(raised.exception.__cause__, OSError)
+
+    async def test_frame_limit_error_survives_stream_close_failure_async(self):
+        class FailingCloseAsyncStream(LiveAsyncStream):
+            async def aclose(self):
+                await super().aclose()
+                raise OSError("close failed")
+
+        async def handle(request):
+            return httpx2.Response(200, stream=FailingCloseAsyncStream())
+
+        async with self.client(handle, max_response_bytes=len(FRAME) - 1) as client:
+            with self.assertRaisesRegex(ValueError, "SSE frame exceeds") as raised:
+                async with get_audit_stream.stream_asyncio(client=client) as events:
+                    await asyncio.wait_for(anext(events), timeout=2)
+            self.assertIsInstance(raised.exception.__cause__, OSError)
+
+    def test_long_poll_wait_widens_default_read_timeout(self):
+        from busbar_admin.api.default import get_records
+
+        seen_timeouts = []
+
+        def handle(request):
+            seen_timeouts.append(request.extensions.get("timeout"))
+            return httpx2.Response(401, json=error_body("unauthorized", "denied"))
+
+        with self.client(handle) as client:
+            get_records.sync_detailed(client=client, wait=30)
+        self.assertEqual(len(seen_timeouts), 1)
+        self.assertGreaterEqual(seen_timeouts[0]["read"], 45.0)

@@ -1,4 +1,3 @@
-import fcntl
 import hashlib
 import os
 import shlex
@@ -12,6 +11,8 @@ from unittest.mock import patch
 
 if sys.platform == "win32":
     raise unittest.SkipTest("The generation publisher requires POSIX directory operations and locking")
+
+import fcntl
 
 from scripts.publish_generated import _swap_directories, publish
 
