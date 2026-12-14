@@ -494,6 +494,32 @@ class ClientRegressions(unittest.TestCase):
         client.get_httpx_client().close()
         self.assertEqual(headers, {"x-id": "original"})
 
+    def test_buffered_sse_calls_apply_stream_read_timeout(self):
+        from busbar_admin.api.default import get_audit_stream, get_records_stream
+
+        seen_timeouts = []
+
+        def handle(request):
+            seen_timeouts.append(request.extensions.get("timeout"))
+            return httpx2.Response(200, content=b":\n\n")
+
+        with Client(base_url="https://example.test", httpx_args={"transport": httpx2.MockTransport(handle)}) as client:
+            resp = get_audit_stream.sync_detailed(client=client)
+            self.assertEqual(resp.status_code, 200)
+
+        async def run():
+            async with Client(
+                base_url="https://example.test", httpx_args={"transport": httpx2.MockTransport(handle)}
+            ) as client:
+                resp = await get_records_stream.asyncio_detailed(client=client)
+                self.assertEqual(resp.status_code, 200)
+
+        asyncio.run(run())
+        self.assertEqual(len(seen_timeouts), 2)
+        for timeout in seen_timeouts:
+            self.assertIsNotNone(timeout)
+            self.assertGreaterEqual(timeout["read"], 90.0)
+
 
 if __name__ == "__main__":
     unittest.main()
