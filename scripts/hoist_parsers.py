@@ -120,12 +120,12 @@ def main(argv: list[str]) -> None:
     changed = []
     for root in argv:
         for path in sorted(Path(root).rglob("*.py")):
-            original = path.read_text()
+            original = path.read_text(encoding="utf-8")
             if PREFIX not in original:
                 continue
             updated = hoist(original, path)
             if updated != original:
-                path.write_text(updated)
+                path.write_text(updated, encoding="utf-8")
                 changed.append(str(path))
     if changed:
         subprocess.run([sys.executable, "-m", "ruff", "format", "--quiet", *changed], check=True)

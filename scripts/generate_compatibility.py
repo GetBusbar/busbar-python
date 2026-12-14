@@ -48,7 +48,7 @@ LEGACY_ENDPOINTS = {
 
 
 def main(package: Path, spec: Path) -> None:
-    schema = json.loads(spec.read_text())
+    schema = json.loads(spec.read_text(encoding="utf-8"))
     error_code = schema["components"]["schemas"]["Error"]["properties"]["error"]["properties"]["code"]
     if error_code.get("x-busbar-extensible-enum") is not True:
         raise RuntimeError("Review the ErrorErrorCode extensible-enum template against the current schema")
@@ -71,7 +71,7 @@ def main(package: Path, spec: Path) -> None:
             continue
         imports = "\n".join(f"from .{target} import {name} as {name}" for name in names)
         content = f'"""Compatibility import for `{target}`."""\n\n{imports}\n'
-        (target_dir / f"{legacy}.py").write_text(content)
+        (target_dir / f"{legacy}.py").write_text(content, encoding="utf-8")
 
 
 if __name__ == "__main__":

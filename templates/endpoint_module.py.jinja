@@ -144,8 +144,15 @@ def _parse_pool_page(response: httpx2.Response, detail: str | Unset) -> PagePool
 {% endif %}
 {% endmacro %}
 {% macro operation_docstring(endpoint, return_string, is_detailed) %}
-{{ docstring(endpoint, return_string, is_detailed=is_detailed)
-   | replace("If the request takes longer than Client.timeout.", "If a connect, read, write, or pool timeout is exceeded.") }}
+{% set operation_doc = docstring(endpoint, return_string, is_detailed=is_detailed)
+   | replace("If the request takes longer than Client.timeout.", "If a connect, read, write, or pool timeout is exceeded.") %}
+{% if endpoint.responses.default %}
+{% set operation_doc = operation_doc | replace(
+    "If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.",
+    "If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True."
+) %}
+{% endif %}
+{{ operation_doc }}
 {% endmacro %}
 
 def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response{% if pool_list %}, detail: str | Unset = UNSET{% endif %}) -> {{return_type}}:

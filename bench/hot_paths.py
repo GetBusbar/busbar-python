@@ -40,7 +40,7 @@ from busbar_admin.api.default import (  # noqa: E402
 )
 from busbar_admin.models import UpdateKeyReq  # noqa: E402
 
-SCHEMA = json.loads((ROOT / "openapi.json").read_text())
+SCHEMA = json.loads((ROOT / "openapi.json").read_text(encoding="utf-8"))
 COMPONENTS = SCHEMA["components"]["schemas"]
 
 
