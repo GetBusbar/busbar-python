@@ -17,7 +17,7 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-    if expected_archive_sha256 is not UNSET and expected_archive_sha256 is not None:
+    if not isinstance(expected_archive_sha256, Unset) and expected_archive_sha256 is not None:
         params["expected_archive_sha256"] = expected_archive_sha256
 
     _kwargs: dict[str, Any] = {

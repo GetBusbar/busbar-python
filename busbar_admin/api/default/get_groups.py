@@ -17,9 +17,9 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-    if limit is not UNSET and limit is not None:
+    if not isinstance(limit, Unset) and limit is not None:
         params["limit"] = limit
-    if cursor is not UNSET and cursor is not None:
+    if not isinstance(cursor, Unset) and cursor is not None:
         params["cursor"] = cursor
 
     _kwargs: dict[str, Any] = {

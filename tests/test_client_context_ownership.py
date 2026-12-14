@@ -4,10 +4,23 @@ from unittest.mock import patch
 import httpx2
 
 from busbar_admin import AuthenticatedClient, Client
-from busbar_admin.api.default import get_api_v1_admin_openapi_json
+from busbar_admin.api.default import get_api_v1_admin_openapi_json, get_keys
+from busbar_admin.types import Unset
 
 
 class ClientContextOwnership(unittest.TestCase):
+    def test_query_omits_unset_instance(self):
+        def handle(request):
+            self.assertEqual(dict(request.url.params), {"prefix": "example"})
+            return httpx2.Response(204)
+
+        client = Client(
+            base_url="https://example.test", httpx_args={"transport": httpx2.MockTransport(handle)}
+        )
+        with client:
+            response = get_keys.sync_detailed(client=client, prefix="example", limit=Unset())
+        self.assertEqual(response.status_code, 204)
+
     def test_replacing_sdk_client_defers_close_until_request_finishes(self):
         with httpx2.Client() as replacement:
             def handle(request):
@@ -28,6 +41,47 @@ class ClientContextOwnership(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.content, b"{}")
             self.assertTrue(original.is_closed)
+
+    def test_completed_request_returns_response_when_displaced_close_fails(self):
+        with httpx2.Client() as replacement:
+            def handle(request):
+                client.set_httpx_client(replacement)
+                return httpx2.Response(200, content=b'{"receipt":"completed"}')
+
+            client = Client(
+                base_url="https://example.test", httpx_args={"transport": httpx2.MockTransport(handle)}
+            )
+            original = client.get_httpx_client()
+            self.addCleanup(original.close)
+            with patch.object(original, "close", side_effect=OSError("close failed")) as closing:
+                with self.assertWarnsRegex(ResourceWarning, "Failed to close displaced httpx client: close failed"):
+                    response = get_api_v1_admin_openapi_json.sync_detailed(client=client)
+                closing.assert_called_once()
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.content, b'{"receipt":"completed"}')
+
+    def test_sync_context_preserves_entry_error_when_displaced_close_fails(self):
+        client = Client(base_url="https://example.test")
+        original = client.get_httpx_client()
+        self.addCleanup(original.close)
+        entry_error = ValueError("enter failed")
+        close_error = OSError("close failed")
+
+        with httpx2.Client() as replacement:
+            def enter():
+                client.set_httpx_client(replacement)
+                raise entry_error
+
+            with (
+                patch.object(original, "__enter__", side_effect=enter),
+                patch.object(original, "close", side_effect=close_error) as closing,
+            ):
+                with self.assertRaises(ValueError) as raised:
+                    with client:
+                        self.fail("context should fail to enter")
+                closing.assert_called_once()
+        self.assertIs(raised.exception, entry_error)
+        self.assertIs(raised.exception.__cause__, close_error)
 
     def test_cannot_reinstall_closing_or_closed_sync_client(self):
         for enter_fails in (False, True):
@@ -108,6 +162,24 @@ class ClientContextOwnership(unittest.TestCase):
 
 
 class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
+    async def test_completed_request_returns_response_when_displaced_close_fails(self):
+        async with httpx2.AsyncClient() as replacement:
+            async def handle(request):
+                client.set_async_httpx_client(replacement)
+                return httpx2.Response(200, content=b'{"receipt":"completed"}')
+
+            client = Client(
+                base_url="https://example.test", httpx_args={"transport": httpx2.MockTransport(handle)}
+            )
+            original = client.get_async_httpx_client()
+            self.addAsyncCleanup(original.aclose)
+            with patch.object(original, "aclose", side_effect=OSError("close failed")) as closing:
+                with self.assertWarnsRegex(ResourceWarning, "Failed to close displaced httpx client: close failed"):
+                    response = await get_api_v1_admin_openapi_json.asyncio_detailed(client=client)
+                closing.assert_awaited_once()
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.content, b'{"receipt":"completed"}')
+
     async def test_replacing_sdk_client_defers_close_until_request_finishes(self):
         async with httpx2.AsyncClient() as replacement:
             async def handle(request):

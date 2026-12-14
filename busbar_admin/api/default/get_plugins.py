@@ -7,7 +7,7 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.page_plugin_view import PagePluginView
-from ...types import UNSET, Response, _decode_json
+from ...types import Response, Unset, _decode_json
 
 
 def _get_kwargs(
@@ -16,7 +16,7 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-    if type_ is not UNSET and type_ is not None:
+    if not isinstance(type_, Unset) and type_ is not None:
         params["type"] = type_
 
     _kwargs: dict[str, Any] = {
