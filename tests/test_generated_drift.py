@@ -30,7 +30,7 @@ class GeneratedDrift(unittest.TestCase):
                 self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
 
             check(0)
-            for path in [package / "new_wrapper.py", root / "GENERATED_CLIENT.md"]:
+            for path in [package / "new_wrapper.py", root / "GENERATED_CLIENT.md", root / "setup.py"]:
                 with self.subTest(path=path.name):
                     original = path.read_bytes() if path.exists() else None
                     path.write_text("changed\n")

@@ -1,11 +1,14 @@
 import asyncio
 import ssl
+import sys
 import warnings
 from _thread import LockType
 from collections.abc import AsyncGenerator, Generator
+from contextlib import contextmanager
 from datetime import timedelta
 from threading import Lock
 from time import perf_counter
+from types import SimpleNamespace
 from typing import Any, TypeVar
 
 import httpx2
@@ -286,6 +289,126 @@ def _detach_shared_transports(client, args, empty_transport):
     }
 
 
+class _TransportClose:
+    def __init__(self, transport):
+        self.transport = transport
+        self.attempted = False
+        self.completed = False
+
+    def close(self) -> None:
+        if not self.attempted:
+            self.attempted = True
+            self.transport.close()
+            self.completed = True
+
+    async def aclose(self) -> None:
+        if not self.attempted:
+            self.attempted = True
+            await self.transport.aclose()
+            self.completed = True
+
+
+class _ClientShutdown:
+    def __init__(self, client):
+        self.client = client
+        self.client_close_attempted = False
+        self.client_closed = False
+        self.transports: dict[int, _TransportClose] = {}
+        self.primary = getattr(client, "_transport", None)
+        self.mounts = getattr(client, "_mounts", None)
+        for transport in (self.primary, *(self.mounts or {}).values()):
+            if transport is not None and id(transport) not in self.transports:
+                self.transports[id(transport)] = _TransportClose(transport)
+
+    @property
+    def completed(self) -> bool:
+        if not self.transports:
+            return self.client_closed
+        return all(close.completed for close in self.transports.values())
+
+    @contextmanager
+    def _track_client_close(self):
+        # HTTPX2 marks itself closed before visiting its transports. Record each
+        # successful close as it happens, including when several routes alias it.
+        if self.primary is not None:
+            self.client._transport = self.transports[id(self.primary)]
+        if self.mounts is not None:
+            self.client._mounts = {
+                pattern: self.transports.get(id(transport)) for pattern, transport in self.mounts.items()
+            }
+        try:
+            yield
+        finally:
+            if self.primary is not None:
+                self.client._transport = self.primary
+            if self.mounts is not None:
+                self.client._mounts = self.mounts
+
+    def _pending_transports(self):
+        for close in self.transports.values():
+            if not close.completed:
+                close.attempted = False
+                yield close
+
+    def close(self) -> None:
+        pending = list(self._pending_transports())
+        first_error = None
+        if not self.client_close_attempted or not self.transports:
+            self.client_close_attempted = True
+            try:
+                with self._track_client_close():
+                    self.client.close()
+                self.client_closed = True
+            except Exception as exc:
+                first_error = exc
+        for close in pending:
+            try:
+                close.close()
+            except Exception as exc:
+                if first_error is None:
+                    first_error = exc
+        if first_error is not None:
+            raise first_error
+
+    async def aclose(self) -> None:
+        pending = list(self._pending_transports())
+        first_error = None
+        if not self.client_close_attempted or not self.transports:
+            self.client_close_attempted = True
+            try:
+                with self._track_client_close():
+                    await self.client.aclose()
+                self.client_closed = True
+            except Exception as exc:
+                first_error = exc
+        for close in pending:
+            try:
+                await close.aclose()
+            except Exception as exc:
+                if first_error is None:
+                    first_error = exc
+        if first_error is not None:
+            raise first_error
+
+
+def _warn_displaced_close_failure(close_err: Exception, client) -> None:
+    try:
+        warnings.warn(f"Failed to close displaced httpx client: {close_err}", ResourceWarning, stacklevel=3)
+    except Warning as warn_exc:
+        try:
+            sys.unraisablehook(
+                SimpleNamespace(
+                    exc_type=type(warn_exc),
+                    exc_value=warn_exc,
+                    exc_traceback=warn_exc.__traceback__,
+                    err_msg="Exception ignored while reporting displaced client close failure",
+                    object=client,
+                )
+            )
+        except Exception:
+            pass
+
+
 def _close_async_duplicate(client: httpx2.AsyncClient) -> None:
     try:
         loop = asyncio.get_running_loop()
@@ -353,12 +476,14 @@ class Client:
     _async_client: httpx2.AsyncClient | None = field(default=None, init=False)
     _owns_client: bool = field(default=False, init=False, repr=False, eq=False)
     _owns_async_client: bool = field(default=False, init=False, repr=False, eq=False)
-    _displaced_async_clients: list[httpx2.AsyncClient] = field(factory=list, init=False, repr=False, eq=False)
+    _displaced_clients: dict[httpx2.Client, _ClientShutdown] = field(factory=dict, init=False, repr=False, eq=False)
+    _displaced_async_clients: dict[httpx2.AsyncClient, _ClientShutdown] = field(
+        factory=dict, init=False, repr=False, eq=False
+    )
     _closing_clients: set[httpx2.Client] = field(factory=set, init=False, repr=False, eq=False)
     _closing_async_clients: set[httpx2.AsyncClient] = field(factory=set, init=False, repr=False, eq=False)
     _active_sync_requests: dict[httpx2.Client, int] = field(factory=dict, init=False, repr=False, eq=False)
     _active_async_requests: dict[httpx2.AsyncClient, int] = field(factory=dict, init=False, repr=False, eq=False)
-    _pending_close_sync_clients: set[httpx2.Client] = field(factory=set, init=False, repr=False, eq=False)
     _has_manual_client: bool = field(default=False, init=False, repr=False)
     _sync_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _async_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
@@ -389,17 +514,15 @@ class Client:
                     close = False
                 else:
                     del self._active_sync_requests[client]
-                    close = client in self._pending_close_sync_clients
+                    close = client in self._displaced_clients and client not in self._closing_clients
                     if close:
-                        self._pending_close_sync_clients.remove(client)
+                        self._closing_clients.add(client)
             if close:
                 try:
                     self._close_displaced_client(client)
                 except Exception as close_err:
                     if primary is None:
-                        warnings.warn(
-                            f"Failed to close displaced httpx client: {close_err}", ResourceWarning, stacklevel=2
-                        )
+                        _warn_displaced_close_failure(close_err, client)
                     elif primary.__cause__ is None and close_err is not primary:
                         primary.__cause__ = close_err
 
@@ -429,18 +552,15 @@ class Client:
                     close = False
                 else:
                     del self._active_async_requests[client]
-                    close = client in self._displaced_async_clients
+                    close = client in self._displaced_async_clients and client not in self._closing_async_clients
                     if close:
-                        self._displaced_async_clients.remove(client)
                         self._closing_async_clients.add(client)
             if close:
                 try:
-                    await self._close_claimed_async_clients([client])
+                    await self._close_displaced_async_client(client)
                 except Exception as close_err:
                     if primary is None:
-                        warnings.warn(
-                            f"Failed to close displaced httpx client: {close_err}", ResourceWarning, stacklevel=2
-                        )
+                        _warn_displaced_close_failure(close_err, client)
                     elif primary.__cause__ is None and close_err is not primary:
                         primary.__cause__ = close_err
 
@@ -478,7 +598,7 @@ class Client:
         **NOTE**: This will override any other settings on the client, including cookies, headers, and timeout.
         """
         with self._sync_client_lock:
-            if client in self._closing_clients or client.is_closed:
+            if client in self._displaced_clients or client.is_closed:
                 raise RuntimeError("Cannot install a closed or closing httpx client")
             _wrap_transports(client, _SyncTransport)
             displaced = None
@@ -495,19 +615,37 @@ class Client:
 
     def _schedule_displaced_sync_close(self, client: httpx2.Client) -> bool:
         """Mark a displaced client under the sync lock and return whether to close it now."""
-        self._closing_clients.add(client)
+        self._displaced_clients[client] = _ClientShutdown(client)
         if self._active_sync_requests.get(client, 0):
-            self._pending_close_sync_clients.add(client)
             return False
+        self._closing_clients.add(client)
         return True
 
     def _close_displaced_client(self, client: httpx2.Client) -> None:
+        with self._sync_client_lock:
+            shutdown = self._displaced_clients[client]
         try:
-            if not client.is_closed:
-                client.close()
+            shutdown.close()
         finally:
             with self._sync_client_lock:
                 self._closing_clients.remove(client)
+                if shutdown.completed:
+                    del self._displaced_clients[client]
+
+    def close_displaced_clients(self) -> None:
+        """Retry closing replaced SDK-owned clients outside a client context."""
+        with self._sync_client_lock:
+            displaced = list(self._displaced_clients)
+        for client in displaced:
+            with self._sync_client_lock:
+                if (
+                    client not in self._displaced_clients
+                    or client in self._closing_clients
+                    or self._active_sync_requests.get(client, 0)
+                ):
+                    continue
+                self._closing_clients.add(client)
+            self._close_displaced_client(client)
 
     def get_httpx_client(self) -> httpx2.Client:
         """Get the underlying httpx2.Client, constructing it on first use."""
@@ -553,27 +691,41 @@ class Client:
         except BaseException as entry_exc:
             with self._sync_client_lock:
                 self._context_client = None
-                close = owned and client is not self._client and self._schedule_displaced_sync_close(client)
+                if owned and client is self._client:
+                    self._client = None
+                    self._owns_client = False
+                close = owned and self._schedule_displaced_sync_close(client)
             if close:
                 try:
                     self._close_displaced_client(client)
-                except Exception as close_err:
+                except BaseException as close_err:
                     if entry_exc.__cause__ is None and close_err is not entry_exc:
                         entry_exc.__cause__ = close_err
             raise
         return self
 
-    def __exit__(self, *args: Any, **kwargs: Any) -> None:
+    def __exit__(self, exc_type: Any, exc_val: BaseException | None, exc_tb: Any) -> None:
         """Exit a context manager for internal httpx2.Client (see httpx docs)"""
         with self._sync_client_lock:
             client = self._context_client
         if client is None:
             raise RuntimeError("Cannot exit a client context that has not been entered")
+        primary = exc_val
         try:
-            client.__exit__(*args, **kwargs)
+            client.__exit__(exc_type, exc_val, exc_tb)
+        except BaseException as client_exc:
+            primary = client_exc
+            raise
         finally:
             with self._sync_client_lock:
                 self._context_client = None
+            try:
+                self.close_displaced_clients()
+            except Exception as close_err:
+                if primary is None:
+                    raise
+                if primary.__cause__ is None and close_err is not primary:
+                    primary.__cause__ = close_err
 
     def set_async_httpx_client(self: _ClientT, async_client: httpx2.AsyncClient) -> _ClientT:
         """Manually set the underlying httpx2.AsyncClient
@@ -583,15 +735,19 @@ class Client:
         or when their last in-flight SDK request finishes.
         """
         with self._async_client_lock:
-            if async_client in self._closing_async_clients or async_client.is_closed:
+            shutdown = self._displaced_async_clients.get(async_client)
+            if (
+                async_client in self._closing_async_clients
+                or async_client.is_closed
+                or (shutdown is not None and shutdown.client_close_attempted)
+            ):
                 raise RuntimeError("Cannot install a closed or closing httpx client")
             _wrap_transports(async_client, _AsyncTransport)
             previous = self._async_client
             if async_client is not previous:
-                if async_client in self._displaced_async_clients:
-                    self._displaced_async_clients.remove(async_client)
+                self._displaced_async_clients.pop(async_client, None)
                 if self._owns_async_client and previous is not None and previous is not self._async_context_client:
-                    self._displaced_async_clients.append(previous)
+                    self._displaced_async_clients[previous] = _ClientShutdown(previous)
                 self._async_client = async_client
                 self._owns_async_client = False
             self._has_manual_client = True
@@ -600,30 +756,28 @@ class Client:
     async def aclose_displaced_clients(self) -> None:
         """Close replaced SDK-owned async clients outside a client context."""
         with self._async_client_lock:
-            displaced = []
-            active = []
-            for client in self._displaced_async_clients:
-                if self._active_async_requests.get(client, 0):
-                    active.append(client)
-                else:
-                    displaced.append(client)
-            self._displaced_async_clients = active
-            self._closing_async_clients.update(displaced)
-        await self._close_claimed_async_clients(displaced)
+            displaced = list(self._displaced_async_clients)
+        for client in displaced:
+            with self._async_client_lock:
+                if (
+                    client not in self._displaced_async_clients
+                    or client in self._closing_async_clients
+                    or self._active_async_requests.get(client, 0)
+                ):
+                    continue
+                self._closing_async_clients.add(client)
+            await self._close_displaced_async_client(client)
 
-    async def _close_claimed_async_clients(self, displaced: list[httpx2.AsyncClient]) -> None:
-        for index, client in enumerate(displaced):
-            completed = False
-            try:
-                if not client.is_closed:
-                    await client.aclose()
-                completed = True
-            finally:
-                with self._async_client_lock:
-                    self._closing_async_clients.remove(client)
-                    if not completed:
-                        self._closing_async_clients.difference_update(displaced[index + 1 :])
-                        self._displaced_async_clients[:0] = displaced[index:]
+    async def _close_displaced_async_client(self, client: httpx2.AsyncClient) -> None:
+        with self._async_client_lock:
+            shutdown = self._displaced_async_clients[client]
+        try:
+            await shutdown.aclose()
+        finally:
+            with self._async_client_lock:
+                self._closing_async_clients.remove(client)
+                if shutdown.completed:
+                    del self._displaced_async_clients[client]
 
     def get_async_httpx_client(self) -> httpx2.AsyncClient:
         """Get the underlying httpx2.AsyncClient, constructing it on first use."""
@@ -666,11 +820,23 @@ class Client:
             owned = self._owns_async_client
         try:
             await client.__aenter__()
-        except BaseException:
+        except BaseException as entry_exc:
             with self._async_client_lock:
                 self._async_context_client = None
-                if owned and client is not self._async_client:
-                    self._displaced_async_clients.append(client)
+                if owned and client is self._async_client:
+                    self._async_client = None
+                    self._owns_async_client = False
+                if owned:
+                    self._displaced_async_clients[client] = _ClientShutdown(client)
+                close = owned and not self._active_async_requests.get(client, 0)
+                if close:
+                    self._closing_async_clients.add(client)
+            if close:
+                try:
+                    await self._close_displaced_async_client(client)
+                except BaseException as close_err:
+                    if entry_exc.__cause__ is None and close_err is not entry_exc:
+                        entry_exc.__cause__ = close_err
             raise
         return self
 
@@ -746,12 +912,14 @@ class AuthenticatedClient:
     _async_client: httpx2.AsyncClient | None = field(default=None, init=False)
     _owns_client: bool = field(default=False, init=False, repr=False, eq=False)
     _owns_async_client: bool = field(default=False, init=False, repr=False, eq=False)
-    _displaced_async_clients: list[httpx2.AsyncClient] = field(factory=list, init=False, repr=False, eq=False)
+    _displaced_clients: dict[httpx2.Client, _ClientShutdown] = field(factory=dict, init=False, repr=False, eq=False)
+    _displaced_async_clients: dict[httpx2.AsyncClient, _ClientShutdown] = field(
+        factory=dict, init=False, repr=False, eq=False
+    )
     _closing_clients: set[httpx2.Client] = field(factory=set, init=False, repr=False, eq=False)
     _closing_async_clients: set[httpx2.AsyncClient] = field(factory=set, init=False, repr=False, eq=False)
     _active_sync_requests: dict[httpx2.Client, int] = field(factory=dict, init=False, repr=False, eq=False)
     _active_async_requests: dict[httpx2.AsyncClient, int] = field(factory=dict, init=False, repr=False, eq=False)
-    _pending_close_sync_clients: set[httpx2.Client] = field(factory=set, init=False, repr=False, eq=False)
     _has_manual_client: bool = field(default=False, init=False, repr=False)
     _sync_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _async_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
@@ -786,17 +954,15 @@ class AuthenticatedClient:
                     close = False
                 else:
                     del self._active_sync_requests[client]
-                    close = client in self._pending_close_sync_clients
+                    close = client in self._displaced_clients and client not in self._closing_clients
                     if close:
-                        self._pending_close_sync_clients.remove(client)
+                        self._closing_clients.add(client)
             if close:
                 try:
                     self._close_displaced_client(client)
                 except Exception as close_err:
                     if primary is None:
-                        warnings.warn(
-                            f"Failed to close displaced httpx client: {close_err}", ResourceWarning, stacklevel=2
-                        )
+                        _warn_displaced_close_failure(close_err, client)
                     elif primary.__cause__ is None and close_err is not primary:
                         primary.__cause__ = close_err
 
@@ -826,18 +992,15 @@ class AuthenticatedClient:
                     close = False
                 else:
                     del self._active_async_requests[client]
-                    close = client in self._displaced_async_clients
+                    close = client in self._displaced_async_clients and client not in self._closing_async_clients
                     if close:
-                        self._displaced_async_clients.remove(client)
                         self._closing_async_clients.add(client)
             if close:
                 try:
-                    await self._close_claimed_async_clients([client])
+                    await self._close_displaced_async_client(client)
                 except Exception as close_err:
                     if primary is None:
-                        warnings.warn(
-                            f"Failed to close displaced httpx client: {close_err}", ResourceWarning, stacklevel=2
-                        )
+                        _warn_displaced_close_failure(close_err, client)
                     elif primary.__cause__ is None and close_err is not primary:
                         primary.__cause__ = close_err
 
@@ -888,7 +1051,7 @@ class AuthenticatedClient:
         **NOTE**: This will override any other settings on the client, including cookies, headers, and timeout.
         """
         with self._sync_client_lock:
-            if client in self._closing_clients or client.is_closed:
+            if client in self._displaced_clients or client.is_closed:
                 raise RuntimeError("Cannot install a closed or closing httpx client")
             _wrap_transports(client, _SyncTransport)
             displaced = None
@@ -905,19 +1068,37 @@ class AuthenticatedClient:
 
     def _schedule_displaced_sync_close(self, client: httpx2.Client) -> bool:
         """Mark a displaced client under the sync lock and return whether to close it now."""
-        self._closing_clients.add(client)
+        self._displaced_clients[client] = _ClientShutdown(client)
         if self._active_sync_requests.get(client, 0):
-            self._pending_close_sync_clients.add(client)
             return False
+        self._closing_clients.add(client)
         return True
 
     def _close_displaced_client(self, client: httpx2.Client) -> None:
+        with self._sync_client_lock:
+            shutdown = self._displaced_clients[client]
         try:
-            if not client.is_closed:
-                client.close()
+            shutdown.close()
         finally:
             with self._sync_client_lock:
                 self._closing_clients.remove(client)
+                if shutdown.completed:
+                    del self._displaced_clients[client]
+
+    def close_displaced_clients(self) -> None:
+        """Retry closing replaced SDK-owned clients outside a client context."""
+        with self._sync_client_lock:
+            displaced = list(self._displaced_clients)
+        for client in displaced:
+            with self._sync_client_lock:
+                if (
+                    client not in self._displaced_clients
+                    or client in self._closing_clients
+                    or self._active_sync_requests.get(client, 0)
+                ):
+                    continue
+                self._closing_clients.add(client)
+            self._close_displaced_client(client)
 
     def get_httpx_client(self) -> httpx2.Client:
         """Get the underlying httpx2.Client, constructing it on first use."""
@@ -963,27 +1144,41 @@ class AuthenticatedClient:
         except BaseException as entry_exc:
             with self._sync_client_lock:
                 self._context_client = None
-                close = owned and client is not self._client and self._schedule_displaced_sync_close(client)
+                if owned and client is self._client:
+                    self._client = None
+                    self._owns_client = False
+                close = owned and self._schedule_displaced_sync_close(client)
             if close:
                 try:
                     self._close_displaced_client(client)
-                except Exception as close_err:
+                except BaseException as close_err:
                     if entry_exc.__cause__ is None and close_err is not entry_exc:
                         entry_exc.__cause__ = close_err
             raise
         return self
 
-    def __exit__(self, *args: Any, **kwargs: Any) -> None:
+    def __exit__(self, exc_type: Any, exc_val: BaseException | None, exc_tb: Any) -> None:
         """Exit a context manager for internal httpx2.Client (see httpx docs)"""
         with self._sync_client_lock:
             client = self._context_client
         if client is None:
             raise RuntimeError("Cannot exit a client context that has not been entered")
+        primary = exc_val
         try:
-            client.__exit__(*args, **kwargs)
+            client.__exit__(exc_type, exc_val, exc_tb)
+        except BaseException as client_exc:
+            primary = client_exc
+            raise
         finally:
             with self._sync_client_lock:
                 self._context_client = None
+            try:
+                self.close_displaced_clients()
+            except Exception as close_err:
+                if primary is None:
+                    raise
+                if primary.__cause__ is None and close_err is not primary:
+                    primary.__cause__ = close_err
 
     def set_async_httpx_client(self: _ClientT, async_client: httpx2.AsyncClient) -> _ClientT:
         """Manually set the underlying httpx2.AsyncClient
@@ -993,15 +1188,19 @@ class AuthenticatedClient:
         or when their last in-flight SDK request finishes.
         """
         with self._async_client_lock:
-            if async_client in self._closing_async_clients or async_client.is_closed:
+            shutdown = self._displaced_async_clients.get(async_client)
+            if (
+                async_client in self._closing_async_clients
+                or async_client.is_closed
+                or (shutdown is not None and shutdown.client_close_attempted)
+            ):
                 raise RuntimeError("Cannot install a closed or closing httpx client")
             _wrap_transports(async_client, _AsyncTransport)
             previous = self._async_client
             if async_client is not previous:
-                if async_client in self._displaced_async_clients:
-                    self._displaced_async_clients.remove(async_client)
+                self._displaced_async_clients.pop(async_client, None)
                 if self._owns_async_client and previous is not None and previous is not self._async_context_client:
-                    self._displaced_async_clients.append(previous)
+                    self._displaced_async_clients[previous] = _ClientShutdown(previous)
                 self._async_client = async_client
                 self._owns_async_client = False
             self._has_manual_client = True
@@ -1010,30 +1209,28 @@ class AuthenticatedClient:
     async def aclose_displaced_clients(self) -> None:
         """Close replaced SDK-owned async clients outside a client context."""
         with self._async_client_lock:
-            displaced = []
-            active = []
-            for client in self._displaced_async_clients:
-                if self._active_async_requests.get(client, 0):
-                    active.append(client)
-                else:
-                    displaced.append(client)
-            self._displaced_async_clients = active
-            self._closing_async_clients.update(displaced)
-        await self._close_claimed_async_clients(displaced)
+            displaced = list(self._displaced_async_clients)
+        for client in displaced:
+            with self._async_client_lock:
+                if (
+                    client not in self._displaced_async_clients
+                    or client in self._closing_async_clients
+                    or self._active_async_requests.get(client, 0)
+                ):
+                    continue
+                self._closing_async_clients.add(client)
+            await self._close_displaced_async_client(client)
 
-    async def _close_claimed_async_clients(self, displaced: list[httpx2.AsyncClient]) -> None:
-        for index, client in enumerate(displaced):
-            completed = False
-            try:
-                if not client.is_closed:
-                    await client.aclose()
-                completed = True
-            finally:
-                with self._async_client_lock:
-                    self._closing_async_clients.remove(client)
-                    if not completed:
-                        self._closing_async_clients.difference_update(displaced[index + 1 :])
-                        self._displaced_async_clients[:0] = displaced[index:]
+    async def _close_displaced_async_client(self, client: httpx2.AsyncClient) -> None:
+        with self._async_client_lock:
+            shutdown = self._displaced_async_clients[client]
+        try:
+            await shutdown.aclose()
+        finally:
+            with self._async_client_lock:
+                self._closing_async_clients.remove(client)
+                if shutdown.completed:
+                    del self._displaced_async_clients[client]
 
     def get_async_httpx_client(self) -> httpx2.AsyncClient:
         """Get the underlying httpx2.AsyncClient, constructing it on first use."""
@@ -1076,11 +1273,23 @@ class AuthenticatedClient:
             owned = self._owns_async_client
         try:
             await client.__aenter__()
-        except BaseException:
+        except BaseException as entry_exc:
             with self._async_client_lock:
                 self._async_context_client = None
-                if owned and client is not self._async_client:
-                    self._displaced_async_clients.append(client)
+                if owned and client is self._async_client:
+                    self._async_client = None
+                    self._owns_async_client = False
+                if owned:
+                    self._displaced_async_clients[client] = _ClientShutdown(client)
+                close = owned and not self._active_async_requests.get(client, 0)
+                if close:
+                    self._closing_async_clients.add(client)
+            if close:
+                try:
+                    await self._close_displaced_async_client(client)
+                except BaseException as close_err:
+                    if entry_exc.__cause__ is None and close_err is not entry_exc:
+                        entry_exc.__cause__ = close_err
             raise
         return self
 
