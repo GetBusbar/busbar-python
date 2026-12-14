@@ -655,10 +655,18 @@ def _stream_timeout(timeout: httpx2.Timeout | None) -> httpx2.Timeout | None:
     return httpx2.Timeout(connect=timeout.connect, read=read, write=timeout.write, pool=timeout.pool)
 
 
-def _long_poll_timeout(timeout: httpx2.Timeout | None, params: Any) -> httpx2.Timeout | None:
-    if timeout is None or timeout.read is None or not isinstance(params, dict):
+def _long_poll_timeout(timeout: httpx2.Timeout | None, params: Any, client_params: Any = None) -> httpx2.Timeout | None:
+    if timeout is None or timeout.read is None:
         return timeout
-    wait_raw = params.get("wait")
+    wait_raw = None
+    for mapping in (params, client_params):
+        if mapping is None:
+            continue
+        if hasattr(mapping, "get"):
+            val = mapping.get("wait")
+            if val is not None:
+                wait_raw = val
+                break
     if wait_raw is None or isinstance(wait_raw, bool):
         return timeout
     try:
@@ -759,7 +767,7 @@ class Client:
             if stream_success:
                 kwargs = {**kwargs, "timeout": _stream_timeout(client.timeout)}
             else:
-                lp_timeout = _long_poll_timeout(client.timeout, kwargs.get("params"))
+                lp_timeout = _long_poll_timeout(client.timeout, kwargs.get("params"), getattr(client, "params", None))
                 if lp_timeout is not client.timeout:
                     kwargs = {**kwargs, "timeout": lp_timeout}
             cm = client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs)
@@ -824,7 +832,7 @@ class Client:
             if stream_success:
                 kwargs = {**kwargs, "timeout": _stream_timeout(client.timeout)}
             else:
-                lp_timeout = _long_poll_timeout(client.timeout, kwargs.get("params"))
+                lp_timeout = _long_poll_timeout(client.timeout, kwargs.get("params"), getattr(client, "params", None))
                 if lp_timeout is not client.timeout:
                     kwargs = {**kwargs, "timeout": lp_timeout}
             cm = client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs)
@@ -1049,8 +1057,6 @@ class Client:
         try:
             client.__enter__()
         except BaseException as entry_exc:
-            with self._sync_client_lock:
-                active_exclude = _underlying_transports(self._client) if self._client is not client else ()
             exited: list[Any] = []
             if owned:
                 for wrapper in (
@@ -1058,17 +1064,20 @@ class Client:
                     *(getattr(client, "_mounts", None) or {}).values(),
                 ):
                     if isinstance(wrapper, _SyncTransport):
-                        if _transport_excluded(wrapper, active_exclude):
-                            wrapper._entry_count = 0
-                            exited.append(wrapper.transport)
-                            continue
+                        all_ok = True
+                        had_entries = wrapper._entry_count > 0
                         while wrapper._entry_count > 0:
+                            if self._is_active_sync_transport(client, wrapper):
+                                wrapper._entry_count = 0
+                                break
                             try:
                                 wrapper.__exit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
-                                exited.append(wrapper.transport)
                             except BaseException as exit_err:
+                                all_ok = False
                                 if entry_exc.__cause__ is None and exit_err is not entry_exc:
                                     entry_exc.__cause__ = exit_err
+                        if had_entries and all_ok:
+                            exited.append(wrapper.transport)
             with self._sync_client_lock:
                 self._context_client = None
                 if owned:
@@ -1278,8 +1287,6 @@ class Client:
         try:
             await client.__aenter__()
         except BaseException as entry_exc:
-            with self._async_client_lock:
-                active_exclude = _underlying_transports(self._async_client) if self._async_client is not client else ()
             exited: list[Any] = []
             if owned:
                 for wrapper in (
@@ -1287,17 +1294,20 @@ class Client:
                     *(getattr(client, "_mounts", None) or {}).values(),
                 ):
                     if isinstance(wrapper, _AsyncTransport):
-                        if _transport_excluded(wrapper, active_exclude):
-                            wrapper._entry_count = 0
-                            exited.append(wrapper.transport)
-                            continue
+                        all_ok = True
+                        had_entries = wrapper._entry_count > 0
                         while wrapper._entry_count > 0:
+                            if self._is_active_async_transport(client, wrapper):
+                                wrapper._entry_count = 0
+                                break
                             try:
                                 await wrapper.__aexit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
-                                exited.append(wrapper.transport)
                             except BaseException as exit_err:
+                                all_ok = False
                                 if entry_exc.__cause__ is None and exit_err is not entry_exc:
                                     entry_exc.__cause__ = exit_err
+                        if had_entries and all_ok:
+                            exited.append(wrapper.transport)
             with self._async_client_lock:
                 self._async_context_client = None
                 if owned:
@@ -1450,7 +1460,7 @@ class AuthenticatedClient:
             if stream_success:
                 kwargs = {**kwargs, "timeout": _stream_timeout(client.timeout)}
             else:
-                lp_timeout = _long_poll_timeout(client.timeout, kwargs.get("params"))
+                lp_timeout = _long_poll_timeout(client.timeout, kwargs.get("params"), getattr(client, "params", None))
                 if lp_timeout is not client.timeout:
                     kwargs = {**kwargs, "timeout": lp_timeout}
             cm = client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs)
@@ -1515,7 +1525,7 @@ class AuthenticatedClient:
             if stream_success:
                 kwargs = {**kwargs, "timeout": _stream_timeout(client.timeout)}
             else:
-                lp_timeout = _long_poll_timeout(client.timeout, kwargs.get("params"))
+                lp_timeout = _long_poll_timeout(client.timeout, kwargs.get("params"), getattr(client, "params", None))
                 if lp_timeout is not client.timeout:
                     kwargs = {**kwargs, "timeout": lp_timeout}
             cm = client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs)
@@ -1753,8 +1763,6 @@ class AuthenticatedClient:
         try:
             client.__enter__()
         except BaseException as entry_exc:
-            with self._sync_client_lock:
-                active_exclude = _underlying_transports(self._client) if self._client is not client else ()
             exited: list[Any] = []
             if owned:
                 for wrapper in (
@@ -1762,17 +1770,20 @@ class AuthenticatedClient:
                     *(getattr(client, "_mounts", None) or {}).values(),
                 ):
                     if isinstance(wrapper, _SyncTransport):
-                        if _transport_excluded(wrapper, active_exclude):
-                            wrapper._entry_count = 0
-                            exited.append(wrapper.transport)
-                            continue
+                        all_ok = True
+                        had_entries = wrapper._entry_count > 0
                         while wrapper._entry_count > 0:
+                            if self._is_active_sync_transport(client, wrapper):
+                                wrapper._entry_count = 0
+                                break
                             try:
                                 wrapper.__exit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
-                                exited.append(wrapper.transport)
                             except BaseException as exit_err:
+                                all_ok = False
                                 if entry_exc.__cause__ is None and exit_err is not entry_exc:
                                     entry_exc.__cause__ = exit_err
+                        if had_entries and all_ok:
+                            exited.append(wrapper.transport)
             with self._sync_client_lock:
                 self._context_client = None
                 if owned:
@@ -1982,8 +1993,6 @@ class AuthenticatedClient:
         try:
             await client.__aenter__()
         except BaseException as entry_exc:
-            with self._async_client_lock:
-                active_exclude = _underlying_transports(self._async_client) if self._async_client is not client else ()
             exited: list[Any] = []
             if owned:
                 for wrapper in (
@@ -1991,17 +2000,20 @@ class AuthenticatedClient:
                     *(getattr(client, "_mounts", None) or {}).values(),
                 ):
                     if isinstance(wrapper, _AsyncTransport):
-                        if _transport_excluded(wrapper, active_exclude):
-                            wrapper._entry_count = 0
-                            exited.append(wrapper.transport)
-                            continue
+                        all_ok = True
+                        had_entries = wrapper._entry_count > 0
                         while wrapper._entry_count > 0:
+                            if self._is_active_async_transport(client, wrapper):
+                                wrapper._entry_count = 0
+                                break
                             try:
                                 await wrapper.__aexit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
-                                exited.append(wrapper.transport)
                             except BaseException as exit_err:
+                                all_ok = False
                                 if entry_exc.__cause__ is None and exit_err is not entry_exc:
                                     entry_exc.__cause__ = exit_err
+                        if had_entries and all_ok:
+                            exited.append(wrapper.transport)
             with self._async_client_lock:
                 self._async_context_client = None
                 if owned:
