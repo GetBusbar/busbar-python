@@ -1211,8 +1211,11 @@ class Client:
                     claim_close=lambda t: self._claim_sync_transport_close(client, t),
                 )
         except BaseException as client_exc:
-            primary = client_exc
-            raise
+            if primary is None or (not isinstance(client_exc, Exception) and isinstance(primary, Exception)):
+                primary = client_exc
+                raise
+            if primary.__cause__ is None and client_exc is not primary:
+                primary.__cause__ = client_exc
         finally:
             try:
                 self.close_displaced_clients()
@@ -1479,8 +1482,11 @@ class Client:
                     claim_close=lambda t: self._claim_async_transport_close(client, t),
                 )
         except BaseException as client_exc:
-            primary = client_exc
-            raise
+            if primary is None or (not isinstance(client_exc, Exception) and isinstance(primary, Exception)):
+                primary = client_exc
+                raise
+            if primary.__cause__ is None and client_exc is not primary:
+                primary.__cause__ = client_exc
         finally:
             try:
                 await self.aclose_displaced_clients()
@@ -2009,8 +2015,11 @@ class AuthenticatedClient:
                     claim_close=lambda t: self._claim_sync_transport_close(client, t),
                 )
         except BaseException as client_exc:
-            primary = client_exc
-            raise
+            if primary is None or (not isinstance(client_exc, Exception) and isinstance(primary, Exception)):
+                primary = client_exc
+                raise
+            if primary.__cause__ is None and client_exc is not primary:
+                primary.__cause__ = client_exc
         finally:
             try:
                 self.close_displaced_clients()
@@ -2277,8 +2286,11 @@ class AuthenticatedClient:
                     claim_close=lambda t: self._claim_async_transport_close(client, t),
                 )
         except BaseException as client_exc:
-            primary = client_exc
-            raise
+            if primary is None or (not isinstance(client_exc, Exception) and isinstance(primary, Exception)):
+                primary = client_exc
+                raise
+            if primary.__cause__ is None and client_exc is not primary:
+                primary.__cause__ = client_exc
         finally:
             try:
                 await self.aclose_displaced_clients()

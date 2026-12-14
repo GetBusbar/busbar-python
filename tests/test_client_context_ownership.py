@@ -815,3 +815,43 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(post_replacement.close)
         with self.assertRaisesRegex(RuntimeError, "^Cannot install a closed or closing httpx client$"):
             client.set_httpx_client(post_replacement)
+
+    def test_sync_context_preserves_body_error_when_active_close_fails(self):
+        class BodyError(Exception):
+            pass
+
+        class FailingCloseTransport(httpx2.BaseTransport):
+            def handle_request(self, request):
+                return httpx2.Response(200)
+
+            def __exit__(self, *args):
+                raise close_error
+
+        body_error = BodyError("body failed")
+        close_error = OSError("active close failed")
+        client = Client(base_url="https://example.test", httpx_args={"transport": FailingCloseTransport()})
+        with self.assertRaises(BodyError) as raised:
+            with client:
+                raise body_error
+        self.assertIs(raised.exception, body_error)
+        self.assertIs(raised.exception.__cause__, close_error)
+
+    async def test_async_context_preserves_body_error_when_active_close_fails(self):
+        class BodyError(Exception):
+            pass
+
+        class FailingAsyncCloseTransport(httpx2.AsyncBaseTransport):
+            async def handle_async_request(self, request):
+                return httpx2.Response(200)
+
+            async def __aexit__(self, *args):
+                raise close_error
+
+        body_error = BodyError("body failed")
+        close_error = OSError("active async close failed")
+        client = Client(base_url="https://example.test", httpx_args={"transport": FailingAsyncCloseTransport()})
+        with self.assertRaises(BodyError) as raised:
+            async with client:
+                raise body_error
+        self.assertIs(raised.exception, body_error)
+        self.assertIs(raised.exception.__cause__, close_error)
