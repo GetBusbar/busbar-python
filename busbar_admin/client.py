@@ -103,14 +103,25 @@ def _limit_response(response: httpx2.Response) -> None:
     else:
         first = None
         buf = bytearray()
-        for chunk in response.iter_bytes():
-            _consume_response_bytes(budget, len(chunk))
-            if first is None:
-                first = bytes(chunk)
-                continue
-            if not buf:
-                buf.extend(first)
-            buf.extend(chunk)
+        chunks = response.iter_bytes()
+        try:
+            for chunk in chunks:
+                _consume_response_bytes(budget, len(chunk))
+                if first is None:
+                    first = bytes(chunk)
+                    continue
+                if not buf:
+                    buf.extend(first)
+                buf.extend(chunk)
+        except BaseException as exc:
+            try:
+                chunks.close()
+            except Exception as close_err:
+                if exc.__cause__ is None:
+                    exc.__cause__ = close_err
+            raise
+        else:
+            chunks.close()
         # Populate HTTPX's read cache after bounded decoding, before its redirect/auth readers run.
         response._content = bytes(buf) if buf else (first or b"")
     response.extensions[_RESPONSE_COUNTED] = budget
@@ -125,14 +136,25 @@ async def _limit_async_response(response: httpx2.Response) -> None:
     else:
         first = None
         buf = bytearray()
-        async for chunk in response.aiter_bytes():
-            _consume_response_bytes(budget, len(chunk))
-            if first is None:
-                first = bytes(chunk)
-                continue
-            if not buf:
-                buf.extend(first)
-            buf.extend(chunk)
+        chunks = response.aiter_bytes()
+        try:
+            async for chunk in chunks:
+                _consume_response_bytes(budget, len(chunk))
+                if first is None:
+                    first = bytes(chunk)
+                    continue
+                if not buf:
+                    buf.extend(first)
+                buf.extend(chunk)
+        except BaseException as exc:
+            try:
+                await chunks.aclose()
+            except Exception as close_err:
+                if exc.__cause__ is None:
+                    exc.__cause__ = close_err
+            raise
+        else:
+            await chunks.aclose()
         # Match the sync reader without decoding compressed content a second time.
         response._content = bytes(buf) if buf else (first or b"")
     response.extensions[_RESPONSE_COUNTED] = budget
