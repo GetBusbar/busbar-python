@@ -653,7 +653,9 @@ class _ClientShutdown:
             except asyncio.CancelledError as exc:
                 if for_exit:
                     self._sync_exit_completion()
-                if first_error is None or exit_args is None:
+                if first_error is None or exit_args is None or isinstance(first_error, Exception):
+                    if first_error is not None and exc.__cause__ is None and first_error is not exc:
+                        exc.__cause__ = first_error
                     raise
                 raise first_error from exc
             except Exception as exc:
@@ -1153,41 +1155,51 @@ class Client:
             client.__enter__()
         except BaseException as entry_exc:
             exited: list[Any] = []
-            if owned:
-                for wrapper in (
-                    getattr(client, "_transport", None),
-                    *(getattr(client, "_mounts", None) or {}).values(),
-                ):
-                    if isinstance(wrapper, _SyncTransport):
-                        all_ok = True
-                        had_entries = wrapper._entry_count > 0
-                        while wrapper._entry_count > 0:
-                            release = self._claim_sync_transport_close(client, wrapper)
-                            if release is None:
-                                wrapper._entry_count = 0
-                                break
-                            closed = False
-                            try:
-                                wrapper.__exit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
-                                closed = True
-                            except BaseException as exit_err:
-                                all_ok = False
-                                if not isinstance(exit_err, Exception) and isinstance(entry_exc, Exception):
-                                    raise
-                                if entry_exc.__cause__ is None and exit_err is not entry_exc:
-                                    entry_exc.__cause__ = exit_err
-                            finally:
-                                release(closed)
-                        if had_entries and all_ok:
-                            exited.append(wrapper.transport)
-            with self._sync_client_lock:
-                self._context_client = None
+            interrupted = False
+            try:
                 if owned:
-                    self._retire_transports(client)
-                if owned and client is self._client:
-                    self._client = None
-                    self._owns_client = False
-                close = owned and self._schedule_displaced_sync_close(client, exclude=tuple(exited))
+                    for wrapper in (
+                        getattr(client, "_transport", None),
+                        *(getattr(client, "_mounts", None) or {}).values(),
+                    ):
+                        if isinstance(wrapper, _SyncTransport):
+                            all_ok = True
+                            had_entries = wrapper._entry_count > 0
+                            while wrapper._entry_count > 0:
+                                release = self._claim_sync_transport_close(client, wrapper)
+                                if release is None:
+                                    wrapper._entry_count = 0
+                                    break
+                                closed = False
+                                try:
+                                    wrapper.__exit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
+                                    closed = True
+                                except BaseException as exit_err:
+                                    all_ok = False
+                                    if not isinstance(exit_err, Exception) and isinstance(entry_exc, Exception):
+                                        interrupted = True
+                                        raise
+                                    if entry_exc.__cause__ is None and exit_err is not entry_exc:
+                                        entry_exc.__cause__ = exit_err
+                                finally:
+                                    release(closed)
+                            if had_entries and all_ok:
+                                exited.append(wrapper.transport)
+            finally:
+                with self._sync_client_lock:
+                    self._context_client = None
+                    self._context_client_owned = False
+                    if owned:
+                        self._retire_transports(client)
+                    if owned and client is self._client:
+                        self._client = None
+                        self._owns_client = False
+                    if owned and interrupted:
+                        if client not in self._displaced_clients:
+                            self._displaced_clients[client] = _ClientShutdown(client, exclude=tuple(exited))
+                        close = False
+                    else:
+                        close = owned and self._schedule_displaced_sync_close(client, exclude=tuple(exited))
             if close:
                 try:
                     self._close_displaced_client(client)
@@ -1424,45 +1436,50 @@ class Client:
             await client.__aenter__()
         except BaseException as entry_exc:
             exited: list[Any] = []
-            if owned:
-                for wrapper in (
-                    getattr(client, "_transport", None),
-                    *(getattr(client, "_mounts", None) or {}).values(),
-                ):
-                    if isinstance(wrapper, _AsyncTransport):
-                        all_ok = True
-                        had_entries = wrapper._entry_count > 0
-                        while wrapper._entry_count > 0:
-                            release = self._claim_async_transport_close(client, wrapper)
-                            if release is None:
-                                wrapper._entry_count = 0
-                                break
-                            closed = False
-                            try:
-                                await wrapper.__aexit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
-                                closed = True
-                            except BaseException as exit_err:
-                                all_ok = False
-                                if not isinstance(exit_err, Exception) and isinstance(entry_exc, Exception):
-                                    raise
-                                if entry_exc.__cause__ is None and exit_err is not entry_exc:
-                                    entry_exc.__cause__ = exit_err
-                            finally:
-                                release(closed)
-                        if had_entries and all_ok:
-                            exited.append(wrapper.transport)
-            with self._async_client_lock:
-                self._async_context_client = None
+            interrupted = False
+            try:
                 if owned:
-                    self._retire_transports(client)
-                if owned and client is self._async_client:
-                    self._async_client = None
-                    self._owns_async_client = False
-                if owned:
-                    self._displaced_async_clients[client] = _ClientShutdown(client, exclude=tuple(exited))
-                close = owned and not self._active_async_requests.get(client, 0)
-                if close:
-                    self._closing_async_clients.add(client)
+                    for wrapper in (
+                        getattr(client, "_transport", None),
+                        *(getattr(client, "_mounts", None) or {}).values(),
+                    ):
+                        if isinstance(wrapper, _AsyncTransport):
+                            all_ok = True
+                            had_entries = wrapper._entry_count > 0
+                            while wrapper._entry_count > 0:
+                                release = self._claim_async_transport_close(client, wrapper)
+                                if release is None:
+                                    wrapper._entry_count = 0
+                                    break
+                                closed = False
+                                try:
+                                    await wrapper.__aexit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
+                                    closed = True
+                                except BaseException as exit_err:
+                                    all_ok = False
+                                    if not isinstance(exit_err, Exception) and isinstance(entry_exc, Exception):
+                                        interrupted = True
+                                        raise
+                                    if entry_exc.__cause__ is None and exit_err is not entry_exc:
+                                        entry_exc.__cause__ = exit_err
+                                finally:
+                                    release(closed)
+                            if had_entries and all_ok:
+                                exited.append(wrapper.transport)
+            finally:
+                with self._async_client_lock:
+                    self._async_context_client = None
+                    self._async_context_client_owned = False
+                    if owned:
+                        self._retire_transports(client)
+                    if owned and client is self._async_client:
+                        self._async_client = None
+                        self._owns_async_client = False
+                    if owned:
+                        self._displaced_async_clients[client] = _ClientShutdown(client, exclude=tuple(exited))
+                    close = owned and not interrupted and not self._active_async_requests.get(client, 0)
+                    if close:
+                        self._closing_async_clients.add(client)
             if close:
                 try:
                     await self._close_displaced_async_client(client)
@@ -1969,41 +1986,51 @@ class AuthenticatedClient:
             client.__enter__()
         except BaseException as entry_exc:
             exited: list[Any] = []
-            if owned:
-                for wrapper in (
-                    getattr(client, "_transport", None),
-                    *(getattr(client, "_mounts", None) or {}).values(),
-                ):
-                    if isinstance(wrapper, _SyncTransport):
-                        all_ok = True
-                        had_entries = wrapper._entry_count > 0
-                        while wrapper._entry_count > 0:
-                            release = self._claim_sync_transport_close(client, wrapper)
-                            if release is None:
-                                wrapper._entry_count = 0
-                                break
-                            closed = False
-                            try:
-                                wrapper.__exit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
-                                closed = True
-                            except BaseException as exit_err:
-                                all_ok = False
-                                if not isinstance(exit_err, Exception) and isinstance(entry_exc, Exception):
-                                    raise
-                                if entry_exc.__cause__ is None and exit_err is not entry_exc:
-                                    entry_exc.__cause__ = exit_err
-                            finally:
-                                release(closed)
-                        if had_entries and all_ok:
-                            exited.append(wrapper.transport)
-            with self._sync_client_lock:
-                self._context_client = None
+            interrupted = False
+            try:
                 if owned:
-                    self._retire_transports(client)
-                if owned and client is self._client:
-                    self._client = None
-                    self._owns_client = False
-                close = owned and self._schedule_displaced_sync_close(client, exclude=tuple(exited))
+                    for wrapper in (
+                        getattr(client, "_transport", None),
+                        *(getattr(client, "_mounts", None) or {}).values(),
+                    ):
+                        if isinstance(wrapper, _SyncTransport):
+                            all_ok = True
+                            had_entries = wrapper._entry_count > 0
+                            while wrapper._entry_count > 0:
+                                release = self._claim_sync_transport_close(client, wrapper)
+                                if release is None:
+                                    wrapper._entry_count = 0
+                                    break
+                                closed = False
+                                try:
+                                    wrapper.__exit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
+                                    closed = True
+                                except BaseException as exit_err:
+                                    all_ok = False
+                                    if not isinstance(exit_err, Exception) and isinstance(entry_exc, Exception):
+                                        interrupted = True
+                                        raise
+                                    if entry_exc.__cause__ is None and exit_err is not entry_exc:
+                                        entry_exc.__cause__ = exit_err
+                                finally:
+                                    release(closed)
+                            if had_entries and all_ok:
+                                exited.append(wrapper.transport)
+            finally:
+                with self._sync_client_lock:
+                    self._context_client = None
+                    self._context_client_owned = False
+                    if owned:
+                        self._retire_transports(client)
+                    if owned and client is self._client:
+                        self._client = None
+                        self._owns_client = False
+                    if owned and interrupted:
+                        if client not in self._displaced_clients:
+                            self._displaced_clients[client] = _ClientShutdown(client, exclude=tuple(exited))
+                        close = False
+                    else:
+                        close = owned and self._schedule_displaced_sync_close(client, exclude=tuple(exited))
             if close:
                 try:
                     self._close_displaced_client(client)
@@ -2240,45 +2267,50 @@ class AuthenticatedClient:
             await client.__aenter__()
         except BaseException as entry_exc:
             exited: list[Any] = []
-            if owned:
-                for wrapper in (
-                    getattr(client, "_transport", None),
-                    *(getattr(client, "_mounts", None) or {}).values(),
-                ):
-                    if isinstance(wrapper, _AsyncTransport):
-                        all_ok = True
-                        had_entries = wrapper._entry_count > 0
-                        while wrapper._entry_count > 0:
-                            release = self._claim_async_transport_close(client, wrapper)
-                            if release is None:
-                                wrapper._entry_count = 0
-                                break
-                            closed = False
-                            try:
-                                await wrapper.__aexit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
-                                closed = True
-                            except BaseException as exit_err:
-                                all_ok = False
-                                if not isinstance(exit_err, Exception) and isinstance(entry_exc, Exception):
-                                    raise
-                                if entry_exc.__cause__ is None and exit_err is not entry_exc:
-                                    entry_exc.__cause__ = exit_err
-                            finally:
-                                release(closed)
-                        if had_entries and all_ok:
-                            exited.append(wrapper.transport)
-            with self._async_client_lock:
-                self._async_context_client = None
+            interrupted = False
+            try:
                 if owned:
-                    self._retire_transports(client)
-                if owned and client is self._async_client:
-                    self._async_client = None
-                    self._owns_async_client = False
-                if owned:
-                    self._displaced_async_clients[client] = _ClientShutdown(client, exclude=tuple(exited))
-                close = owned and not self._active_async_requests.get(client, 0)
-                if close:
-                    self._closing_async_clients.add(client)
+                    for wrapper in (
+                        getattr(client, "_transport", None),
+                        *(getattr(client, "_mounts", None) or {}).values(),
+                    ):
+                        if isinstance(wrapper, _AsyncTransport):
+                            all_ok = True
+                            had_entries = wrapper._entry_count > 0
+                            while wrapper._entry_count > 0:
+                                release = self._claim_async_transport_close(client, wrapper)
+                                if release is None:
+                                    wrapper._entry_count = 0
+                                    break
+                                closed = False
+                                try:
+                                    await wrapper.__aexit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
+                                    closed = True
+                                except BaseException as exit_err:
+                                    all_ok = False
+                                    if not isinstance(exit_err, Exception) and isinstance(entry_exc, Exception):
+                                        interrupted = True
+                                        raise
+                                    if entry_exc.__cause__ is None and exit_err is not entry_exc:
+                                        entry_exc.__cause__ = exit_err
+                                finally:
+                                    release(closed)
+                            if had_entries and all_ok:
+                                exited.append(wrapper.transport)
+            finally:
+                with self._async_client_lock:
+                    self._async_context_client = None
+                    self._async_context_client_owned = False
+                    if owned:
+                        self._retire_transports(client)
+                    if owned and client is self._async_client:
+                        self._async_client = None
+                        self._owns_async_client = False
+                    if owned:
+                        self._displaced_async_clients[client] = _ClientShutdown(client, exclude=tuple(exited))
+                    close = owned and not interrupted and not self._active_async_requests.get(client, 0)
+                    if close:
+                        self._closing_async_clients.add(client)
             if close:
                 try:
                     await self._close_displaced_async_client(client)
