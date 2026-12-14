@@ -1,4 +1,5 @@
 import asyncio
+import gzip
 import unittest
 
 import httpx2
@@ -263,3 +264,117 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                     with self.assertRaisesRegex(ValueError, "exceeds configured size limit"):
                         async with get_audit_stream.stream_asyncio(client=client):
                             self.fail("intermediate auth 200 must not bypass response budget")
+
+    def test_live_stream_counts_decoded_bytes_for_compressed_intermediate_auth_200_sync(self):
+        class TwoStepAuth(httpx2.Auth):
+            def sync_auth_flow(self, request):
+                response = yield request
+                response.read()
+                yield httpx2.Request(request.method, request.url, headers=request.headers)
+
+        # Gzipped 200 bytes compresses to ~25 bytes on wire, exceeding a 50-byte decoded budget.
+        compressed_large = gzip.compress(b"A" * 200)
+        self.assertLess(len(compressed_large), 50)
+        # Gzipped 5 bytes expands to >20 bytes on wire (gzip header/footer), fitting a 10-byte decoded budget.
+        compressed_small = gzip.compress(b"hello")
+        self.assertGreater(len(compressed_small), 10)
+
+        calls = 0
+
+        def handle_large(request):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return httpx2.Response(
+                    200,
+                    headers={"content-encoding": "gzip"},
+                    stream=httpx2.ByteStream(compressed_large),
+                )
+            return httpx2.Response(401, json=error_body("unauthorized", "denied"))
+
+        with AuthenticatedClient(
+            base_url="https://admin.test",
+            token="secret",
+            max_response_bytes=50,
+            httpx_args={"transport": httpx2.MockTransport(handle_large), "auth": TwoStepAuth()},
+        ) as client:
+            with self.assertRaisesRegex(ValueError, "exceeds configured size limit"):
+                with get_audit_stream.stream_sync(client=client):
+                    self.fail("compressed intermediate 200 exceeding decoded budget must fail")
+
+        calls_small = 0
+
+        def handle_small(request):
+            nonlocal calls_small
+            calls_small += 1
+            if calls_small == 1:
+                return httpx2.Response(
+                    200,
+                    headers={"content-encoding": "gzip"},
+                    stream=httpx2.ByteStream(compressed_small),
+                )
+            return httpx2.Response(200, stream=httpx2.ByteStream(b"data: ok\n\n"))
+
+        with AuthenticatedClient(
+            base_url="https://admin.test",
+            token="secret",
+            max_response_bytes=10,
+            httpx_args={"transport": httpx2.MockTransport(handle_small), "auth": TwoStepAuth()},
+        ) as client:
+            with get_audit_stream.stream_sync(client=client) as events:
+                self.assertEqual(next(events), "data: ok\n\n")
+
+    async def test_live_stream_counts_decoded_bytes_for_compressed_intermediate_auth_200_async(self):
+        class TwoStepAuth(httpx2.Auth):
+            async def async_auth_flow(self, request):
+                response = yield request
+                await response.aread()
+                yield httpx2.Request(request.method, request.url, headers=request.headers)
+
+        compressed_large = gzip.compress(b"A" * 200)
+        compressed_small = gzip.compress(b"hello")
+
+        calls = 0
+
+        async def handle_large(request):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return httpx2.Response(
+                    200,
+                    headers={"content-encoding": "gzip"},
+                    stream=httpx2.ByteStream(compressed_large),
+                )
+            return httpx2.Response(401, json=error_body("unauthorized", "denied"))
+
+        async with AuthenticatedClient(
+            base_url="https://admin.test",
+            token="secret",
+            max_response_bytes=50,
+            httpx_args={"transport": httpx2.MockTransport(handle_large), "auth": TwoStepAuth()},
+        ) as client:
+            with self.assertRaisesRegex(ValueError, "exceeds configured size limit"):
+                async with get_audit_stream.stream_asyncio(client=client):
+                    self.fail("compressed intermediate 200 exceeding decoded budget must fail")
+
+        calls_small = 0
+
+        async def handle_small(request):
+            nonlocal calls_small
+            calls_small += 1
+            if calls_small == 1:
+                return httpx2.Response(
+                    200,
+                    headers={"content-encoding": "gzip"},
+                    stream=httpx2.ByteStream(compressed_small),
+                )
+            return httpx2.Response(200, stream=httpx2.ByteStream(b"data: ok\n\n"))
+
+        async with AuthenticatedClient(
+            base_url="https://admin.test",
+            token="secret",
+            max_response_bytes=10,
+            httpx_args={"transport": httpx2.MockTransport(handle_small), "auth": TwoStepAuth()},
+        ) as client:
+            async with get_audit_stream.stream_asyncio(client=client) as events:
+                self.assertEqual(await anext(events), "data: ok\n\n")

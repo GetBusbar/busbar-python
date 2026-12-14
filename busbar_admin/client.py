@@ -49,38 +49,28 @@ def _limit_intermediate_response(response: httpx2.Response, budget: _ResponseBud
         response.extensions[_RESPONSE_COUNTED] = budget
 
 
-class _BudgetSyncStream(httpx2.SyncByteStream):
-    def __init__(self, stream: httpx2.SyncByteStream, budget: _ResponseBudget, response: httpx2.Response) -> None:
-        self._stream = stream
-        self._budget = budget
-        self._response = response
+def _wrap_stream_response_budget(response: httpx2.Response, budget: _ResponseBudget) -> None:
+    # Charge decoded bytes as callers (including custom auth flows) read an
+    # intermediate HTTP 200 response, stopping once the final SSE stream begins.
+    orig_iter_bytes = response.iter_bytes
+    orig_aiter_bytes = response.aiter_bytes
 
-    def __iter__(self):
-        for chunk in self._stream:
-            if self._budget.active and not self._budget.streaming_final:
-                _consume_response_bytes(self._budget, len(chunk))
-                self._response.extensions[_RESPONSE_COUNTED] = self._budget
+    def bounded_iter_bytes(chunk_size: int | None = None):
+        for chunk in orig_iter_bytes(chunk_size=chunk_size):
+            if budget.active and not budget.streaming_final:
+                _consume_response_bytes(budget, len(chunk))
+                response.extensions[_RESPONSE_COUNTED] = budget
             yield chunk
 
-    def close(self) -> None:
-        self._stream.close()
-
-
-class _BudgetAsyncStream(httpx2.AsyncByteStream):
-    def __init__(self, stream: httpx2.AsyncByteStream, budget: _ResponseBudget, response: httpx2.Response) -> None:
-        self._stream = stream
-        self._budget = budget
-        self._response = response
-
-    async def __aiter__(self):
-        async for chunk in self._stream:
-            if self._budget.active and not self._budget.streaming_final:
-                _consume_response_bytes(self._budget, len(chunk))
-                self._response.extensions[_RESPONSE_COUNTED] = self._budget
+    async def bounded_aiter_bytes(chunk_size: int | None = None):
+        async for chunk in orig_aiter_bytes(chunk_size=chunk_size):
+            if budget.active and not budget.streaming_final:
+                _consume_response_bytes(budget, len(chunk))
+                response.extensions[_RESPONSE_COUNTED] = budget
             yield chunk
 
-    async def aclose(self) -> None:
-        await self._stream.aclose()
+    response.iter_bytes = bounded_iter_bytes  # type: ignore[method-assign]
+    response.aiter_bytes = bounded_aiter_bytes  # type: ignore[method-assign]
 
 
 class _BudgetAuth(httpx2.Auth):
@@ -282,7 +272,7 @@ class _SyncTransport(_TransportGuard, httpx2.BaseTransport):
             and response.status_code == 200
             and not response.is_stream_consumed
         ):
-            response.stream = _BudgetSyncStream(response.stream, budget, response)
+            _wrap_stream_response_budget(response, budget)
         try:
             _limit_response(response)
         except BaseException as exc:
@@ -322,7 +312,7 @@ class _AsyncTransport(_TransportGuard, httpx2.AsyncBaseTransport):
             and response.status_code == 200
             and not response.is_stream_consumed
         ):
-            response.stream = _BudgetAsyncStream(response.stream, budget, response)
+            _wrap_stream_response_budget(response, budget)
         try:
             await _limit_async_response(response)
         except BaseException as exc:
