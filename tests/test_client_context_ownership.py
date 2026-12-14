@@ -1093,7 +1093,8 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
 
         class LeasePrimary(httpx2.AsyncBaseTransport):
             def __init__(self):
-                self.first = True
+                self.attempt = 0
+                self.plain_closed = False
 
             async def handle_async_request(self, request):
                 return httpx2.Response(200)
@@ -1101,11 +1102,18 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
             async def __aenter__(self):
                 return self
 
+            async def aclose(self):
+                self.plain_closed = True
+
             async def __aexit__(self, exc_type, exc_val, exc_tb):
-                if self.first:
-                    self.first = False
+                if self.plain_closed:
+                    raise RuntimeError("plain aclose ran before custom __aexit__")
+                self.attempt += 1
+                if self.attempt == 1:
                     unwinding.set()
                     await asyncio.Future()
+                if self.attempt == 2:
+                    raise OSError("transient retry failure")
                 exited.append((exc_type, exc_val))
 
         mount_err = OSError("mount entry failed")
@@ -1117,9 +1125,10 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
             async def __aenter__(self):
                 raise mount_err
 
+        primary = LeasePrimary()
         client = Client(
             base_url="https://example.test",
-            httpx_args={"transport": LeasePrimary(), "mounts": {"https://m.test": FailingMount()}},
+            httpx_args={"transport": primary, "mounts": {"https://m.test": FailingMount()}},
         )
 
         async def enter():
@@ -1132,5 +1141,10 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(asyncio.CancelledError):
             await task
         self.assertEqual(exited, [])
+        with self.assertRaisesRegex(OSError, "transient retry failure"):
+            await client.aclose_displaced_clients()
+        self.assertFalse(primary.plain_closed)
+        self.assertEqual(exited, [])
         await client.aclose_displaced_clients()
+        self.assertFalse(primary.plain_closed)
         self.assertEqual(exited, [(OSError, mount_err)])
