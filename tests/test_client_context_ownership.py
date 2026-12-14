@@ -328,6 +328,30 @@ class ClientContextOwnership(unittest.TestCase):
                 self.assertEqual(shared.entries, 2)
                 self.assertEqual(shared.exits, 2)
 
+    def test_replacing_sync_client_preserves_shared_custom_transport(self):
+        class TrackedTransport(httpx2.BaseTransport):
+            def __init__(self):
+                self.closed = False
+
+            def handle_request(self, request):
+                if self.closed:
+                    raise RuntimeError("transport is closed")
+                return httpx2.Response(200, content=b'{"ok":true}')
+
+            def close(self):
+                self.closed = True
+
+        shared = TrackedTransport()
+        client = Client(base_url="https://example.test", httpx_args={"transport": shared})
+        first = get_api_v1_admin_openapi_json.sync_detailed(client=client)
+        self.assertEqual(first.status_code, 200)
+        replacement = httpx2.Client(base_url="https://example.test", transport=shared)
+        self.addCleanup(replacement.close)
+        client.set_httpx_client(replacement)
+        self.assertFalse(shared.closed)
+        second = get_api_v1_admin_openapi_json.sync_detailed(client=client)
+        self.assertEqual(second.status_code, 200)
+
 
 class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
     async def test_completed_request_returns_response_when_displaced_close_fails(self):
