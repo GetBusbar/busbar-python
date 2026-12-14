@@ -825,6 +825,8 @@ class Client:
                 try:
                     cm.__exit__(type(body_exc), body_exc, body_exc.__traceback__)
                 except BaseException as close_err:
+                    if not isinstance(close_err, Exception) and isinstance(body_exc, Exception):
+                        raise
                     if body_exc.__cause__ is None and close_err is not body_exc:
                         body_exc.__cause__ = close_err
                 raise
@@ -890,6 +892,8 @@ class Client:
                 try:
                     await cm.__aexit__(type(body_exc), body_exc, body_exc.__traceback__)
                 except BaseException as close_err:
+                    if not isinstance(close_err, Exception) and isinstance(body_exc, Exception):
+                        raise
                     if body_exc.__cause__ is None and close_err is not body_exc:
                         body_exc.__cause__ = close_err
                 raise
@@ -1168,6 +1172,8 @@ class Client:
                                 closed = True
                             except BaseException as exit_err:
                                 all_ok = False
+                                if not isinstance(exit_err, Exception) and isinstance(entry_exc, Exception):
+                                    raise
                                 if entry_exc.__cause__ is None and exit_err is not entry_exc:
                                     entry_exc.__cause__ = exit_err
                             finally:
@@ -1186,6 +1192,8 @@ class Client:
                 try:
                     self._close_displaced_client(client)
                 except BaseException as close_err:
+                    if not isinstance(close_err, Exception) and isinstance(entry_exc, Exception):
+                        raise
                     if entry_exc.__cause__ is None and close_err is not entry_exc:
                         entry_exc.__cause__ = close_err
             raise
@@ -1220,7 +1228,7 @@ class Client:
             try:
                 self.close_displaced_clients()
             except BaseException as close_err:
-                if primary is None:
+                if primary is None or (not isinstance(close_err, Exception) and isinstance(primary, Exception)):
                     raise
                 if primary.__cause__ is None and close_err is not primary:
                     primary.__cause__ = close_err
@@ -1435,6 +1443,8 @@ class Client:
                                 closed = True
                             except BaseException as exit_err:
                                 all_ok = False
+                                if not isinstance(exit_err, Exception) and isinstance(entry_exc, Exception):
+                                    raise
                                 if entry_exc.__cause__ is None and exit_err is not entry_exc:
                                     entry_exc.__cause__ = exit_err
                             finally:
@@ -1457,6 +1467,8 @@ class Client:
                 try:
                     await self._close_displaced_async_client(client)
                 except BaseException as close_err:
+                    if not isinstance(close_err, Exception) and isinstance(entry_exc, Exception):
+                        raise
                     if entry_exc.__cause__ is None and close_err is not entry_exc:
                         entry_exc.__cause__ = close_err
             raise
@@ -1491,7 +1503,7 @@ class Client:
             try:
                 await self.aclose_displaced_clients()
             except BaseException as close_err:
-                if primary is None:
+                if primary is None or (not isinstance(close_err, Exception) and isinstance(primary, Exception)):
                     raise
                 if primary.__cause__ is None and close_err is not primary:
                     primary.__cause__ = close_err
@@ -1616,6 +1628,8 @@ class AuthenticatedClient:
                 try:
                     cm.__exit__(type(body_exc), body_exc, body_exc.__traceback__)
                 except BaseException as close_err:
+                    if not isinstance(close_err, Exception) and isinstance(body_exc, Exception):
+                        raise
                     if body_exc.__cause__ is None and close_err is not body_exc:
                         body_exc.__cause__ = close_err
                 raise
@@ -1681,6 +1695,8 @@ class AuthenticatedClient:
                 try:
                     await cm.__aexit__(type(body_exc), body_exc, body_exc.__traceback__)
                 except BaseException as close_err:
+                    if not isinstance(close_err, Exception) and isinstance(body_exc, Exception):
+                        raise
                     if body_exc.__cause__ is None and close_err is not body_exc:
                         body_exc.__cause__ = close_err
                 raise
@@ -1972,6 +1988,8 @@ class AuthenticatedClient:
                                 closed = True
                             except BaseException as exit_err:
                                 all_ok = False
+                                if not isinstance(exit_err, Exception) and isinstance(entry_exc, Exception):
+                                    raise
                                 if entry_exc.__cause__ is None and exit_err is not entry_exc:
                                     entry_exc.__cause__ = exit_err
                             finally:
@@ -1990,6 +2008,8 @@ class AuthenticatedClient:
                 try:
                     self._close_displaced_client(client)
                 except BaseException as close_err:
+                    if not isinstance(close_err, Exception) and isinstance(entry_exc, Exception):
+                        raise
                     if entry_exc.__cause__ is None and close_err is not entry_exc:
                         entry_exc.__cause__ = close_err
             raise
@@ -2024,7 +2044,7 @@ class AuthenticatedClient:
             try:
                 self.close_displaced_clients()
             except BaseException as close_err:
-                if primary is None:
+                if primary is None or (not isinstance(close_err, Exception) and isinstance(primary, Exception)):
                     raise
                 if primary.__cause__ is None and close_err is not primary:
                     primary.__cause__ = close_err
@@ -2239,6 +2259,8 @@ class AuthenticatedClient:
                                 closed = True
                             except BaseException as exit_err:
                                 all_ok = False
+                                if not isinstance(exit_err, Exception) and isinstance(entry_exc, Exception):
+                                    raise
                                 if entry_exc.__cause__ is None and exit_err is not entry_exc:
                                     entry_exc.__cause__ = exit_err
                             finally:
@@ -2261,6 +2283,8 @@ class AuthenticatedClient:
                 try:
                     await self._close_displaced_async_client(client)
                 except BaseException as close_err:
+                    if not isinstance(close_err, Exception) and isinstance(entry_exc, Exception):
+                        raise
                     if entry_exc.__cause__ is None and close_err is not entry_exc:
                         entry_exc.__cause__ = close_err
             raise
@@ -2295,7 +2319,7 @@ class AuthenticatedClient:
             try:
                 await self.aclose_displaced_clients()
             except BaseException as close_err:
-                if primary is None:
+                if primary is None or (not isinstance(close_err, Exception) and isinstance(primary, Exception)):
                     raise
                 if primary.__cause__ is None and close_err is not primary:
                     primary.__cause__ = close_err

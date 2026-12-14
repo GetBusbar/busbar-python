@@ -855,3 +855,30 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
                 raise body_error
         self.assertIs(raised.exception, body_error)
         self.assertIs(raised.exception.__cause__, close_error)
+
+    async def test_async_context_propagates_cancellation_during_displaced_close(self):
+        started = asyncio.Event()
+
+        class BlockingCloseTransport(httpx2.AsyncBaseTransport):
+            async def handle_async_request(self, request):
+                return httpx2.Response(200)
+
+            async def aclose(self):
+                started.set()
+                await asyncio.Future()
+
+        client = Client(base_url="https://example.test", httpx_args={"transport": BlockingCloseTransport()})
+        client.get_async_httpx_client()
+        replacement = httpx2.AsyncClient(transport=httpx2.MockTransport(lambda r: httpx2.Response(200)))
+        self.addAsyncCleanup(replacement.aclose)
+        client.set_async_httpx_client(replacement)
+
+        async def run():
+            async with client:
+                raise ValueError("body failed")
+
+        task = asyncio.create_task(run())
+        await started.wait()
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await task
