@@ -51,36 +51,6 @@ def _parse_on_empty(data: object) -> ConfigInputHookDefinitionOnEmptyType0 | Non
     raise ValueError("Invalid value for on_empty")
 
 
-def _parse_prompt(data: object) -> ConfigInputHookDefinitionPromptType0 | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    try:
-        if isinstance(data, str):
-            prompt_type_0 = ConfigInputHookDefinitionPromptType0(data)
-
-            return prompt_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
-    raise ValueError("Invalid value for prompt")
-
-
-def _parse_user(data: object) -> ConfigInputHookDefinitionUserType0 | None | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    try:
-        if isinstance(data, str):
-            user_type_0 = ConfigInputHookDefinitionUserType0(data)
-
-            return user_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
-    raise ValueError("Invalid value for user")
-
-
 def _parse_on_error(
     data: object,
 ) -> ConfigInputHookDefinitionOnErrorType0Type0 | ConfigInputHookDefinitionOnErrorType0Type1 | None | Unset:
@@ -105,6 +75,66 @@ def _parse_on_error(
     raise ValueError("Invalid value for on_error")
 
 
+def _parse_output_window_bytes(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, int) and not isinstance(data, bool)):
+        raise TypeError("Invalid value for output_window_bytes")
+    return cast("int | None | Unset", data)
+
+
+def _parse_priority(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, int) and not isinstance(data, bool)):
+        raise TypeError("Invalid value for priority")
+    return cast("int | None | Unset", data)
+
+
+def _parse_prompt(data: object) -> ConfigInputHookDefinitionPromptType0 | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if isinstance(data, str):
+            prompt_type_0 = ConfigInputHookDefinitionPromptType0(data)
+
+            return prompt_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for prompt")
+
+
+def _parse_timeout_ms(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, int) and not isinstance(data, bool)):
+        raise TypeError("Invalid value for timeout_ms")
+    return cast("int | None | Unset", data)
+
+
+def _parse_user(data: object) -> ConfigInputHookDefinitionUserType0 | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if isinstance(data, str):
+            user_type_0 = ConfigInputHookDefinitionUserType0(data)
+
+            return user_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for user")
+
+
 @_attrs_define(repr=False)
 class ConfigInputHookDefinition:
     """Actual top-level hooks named-definition input (HookDefCfg). Admin POST/PUT consumes Hook instead. default, signals
@@ -112,60 +142,52 @@ class ConfigInputHookDefinition:
 
         Attributes:
             module (str):
-            settings (ConfigInputHookDefinitionSettings | Unset):
             groups (list[str] | Unset):
-            phase (list[ConfigInputHookDefinitionPhaseItem] | Unset):
             kind (ConfigInputHookDefinitionKindType0 | None | Unset):
-            timeout_ms (int | None | Unset):
-            priority (int | None | Unset):
             on_empty (ConfigInputHookDefinitionOnEmptyType0 | None | Unset):
-            prompt (ConfigInputHookDefinitionPromptType0 | None | Unset):
-            user (ConfigInputHookDefinitionUserType0 | None | Unset):
             on_error (ConfigInputHookDefinitionOnErrorType0Type0 | ConfigInputHookDefinitionOnErrorType0Type1 | None |
                 Unset):
+            output_window_bytes (int | None | Unset):
+            phase (list[ConfigInputHookDefinitionPhaseItem] | Unset):
+            priority (int | None | Unset):
+            prompt (ConfigInputHookDefinitionPromptType0 | None | Unset):
+            settings (ConfigInputHookDefinitionSettings | Unset):
+            timeout_ms (int | None | Unset):
+            user (ConfigInputHookDefinitionUserType0 | None | Unset):
     """
 
     module: str
 
-    settings: ConfigInputHookDefinitionSettings | Unset = UNSET
-
     groups: list[str] | Unset = UNSET
-
-    phase: list[ConfigInputHookDefinitionPhaseItem] | Unset = UNSET
 
     kind: ConfigInputHookDefinitionKindType0 | None | Unset = UNSET
 
-    timeout_ms: int | None | Unset = UNSET
-
-    priority: int | None | Unset = UNSET
-
     on_empty: ConfigInputHookDefinitionOnEmptyType0 | None | Unset = UNSET
-
-    prompt: ConfigInputHookDefinitionPromptType0 | None | Unset = UNSET
-
-    user: ConfigInputHookDefinitionUserType0 | None | Unset = UNSET
 
     on_error: ConfigInputHookDefinitionOnErrorType0Type0 | ConfigInputHookDefinitionOnErrorType0Type1 | None | Unset = (
         UNSET
     )
 
+    output_window_bytes: int | None | Unset = UNSET
+
+    phase: list[ConfigInputHookDefinitionPhaseItem] | Unset = UNSET
+
+    priority: int | None | Unset = UNSET
+
+    prompt: ConfigInputHookDefinitionPromptType0 | None | Unset = UNSET
+
+    settings: ConfigInputHookDefinitionSettings | Unset = UNSET
+
+    timeout_ms: int | None | Unset = UNSET
+
+    user: ConfigInputHookDefinitionUserType0 | None | Unset = UNSET
+
     def to_dict(self) -> dict[str, Any]:
         module = self.module
-
-        settings: dict[str, Any] | Unset = UNSET
-        if not isinstance(self.settings, Unset):
-            settings = self.settings.to_dict()
 
         groups: list[str] | Unset = UNSET
         if not isinstance(self.groups, Unset):
             groups = self.groups
-
-        phase: list[str] | Unset = UNSET
-        if not isinstance(self.phase, Unset):
-            phase = []
-            for phase_item_data in self.phase:
-                phase_item = phase_item_data.value
-                phase.append(phase_item)
 
         kind: None | str | Unset
         if isinstance(self.kind, Unset):
@@ -175,18 +197,6 @@ class ConfigInputHookDefinition:
         else:
             kind = self.kind
 
-        timeout_ms: int | None | Unset
-        if isinstance(self.timeout_ms, Unset):
-            timeout_ms = UNSET
-        else:
-            timeout_ms = self.timeout_ms
-
-        priority: int | None | Unset
-        if isinstance(self.priority, Unset):
-            priority = UNSET
-        else:
-            priority = self.priority
-
         on_empty: None | str | Unset
         if isinstance(self.on_empty, Unset):
             on_empty = UNSET
@@ -194,22 +204,6 @@ class ConfigInputHookDefinition:
             on_empty = self.on_empty.value
         else:
             on_empty = self.on_empty
-
-        prompt: None | str | Unset
-        if isinstance(self.prompt, Unset):
-            prompt = UNSET
-        elif isinstance(self.prompt, ConfigInputHookDefinitionPromptType0):
-            prompt = self.prompt.value
-        else:
-            prompt = self.prompt
-
-        user: None | str | Unset
-        if isinstance(self.user, Unset):
-            user = UNSET
-        elif isinstance(self.user, ConfigInputHookDefinitionUserType0):
-            user = self.user.value
-        else:
-            user = self.user
 
         on_error: dict[str, Any] | None | str | Unset
         if isinstance(self.on_error, Unset):
@@ -221,29 +215,76 @@ class ConfigInputHookDefinition:
         else:
             on_error = self.on_error
 
+        output_window_bytes: int | None | Unset
+        if isinstance(self.output_window_bytes, Unset):
+            output_window_bytes = UNSET
+        else:
+            output_window_bytes = self.output_window_bytes
+
+        phase: list[str] | Unset = UNSET
+        if not isinstance(self.phase, Unset):
+            phase = []
+            for phase_item_data in self.phase:
+                phase_item = phase_item_data.value
+                phase.append(phase_item)
+
+        priority: int | None | Unset
+        if isinstance(self.priority, Unset):
+            priority = UNSET
+        else:
+            priority = self.priority
+
+        prompt: None | str | Unset
+        if isinstance(self.prompt, Unset):
+            prompt = UNSET
+        elif isinstance(self.prompt, ConfigInputHookDefinitionPromptType0):
+            prompt = self.prompt.value
+        else:
+            prompt = self.prompt
+
+        settings: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.settings, Unset):
+            settings = self.settings.to_dict()
+
+        timeout_ms: int | None | Unset
+        if isinstance(self.timeout_ms, Unset):
+            timeout_ms = UNSET
+        else:
+            timeout_ms = self.timeout_ms
+
+        user: None | str | Unset
+        if isinstance(self.user, Unset):
+            user = UNSET
+        elif isinstance(self.user, ConfigInputHookDefinitionUserType0):
+            user = self.user.value
+        else:
+            user = self.user
+
         field_dict: dict[str, Any] = {
             "module": module,
         }
-        if not isinstance(settings, Unset):
-            field_dict["settings"] = settings
         if not isinstance(groups, Unset):
             field_dict["groups"] = groups
-        if not isinstance(phase, Unset):
-            field_dict["phase"] = phase
         if not isinstance(kind, Unset):
             field_dict["kind"] = kind
-        if not isinstance(timeout_ms, Unset):
-            field_dict["timeout_ms"] = timeout_ms
-        if not isinstance(priority, Unset):
-            field_dict["priority"] = priority
         if not isinstance(on_empty, Unset):
             field_dict["on_empty"] = on_empty
-        if not isinstance(prompt, Unset):
-            field_dict["prompt"] = prompt
-        if not isinstance(user, Unset):
-            field_dict["user"] = user
         if not isinstance(on_error, Unset):
             field_dict["on_error"] = on_error
+        if not isinstance(output_window_bytes, Unset):
+            field_dict["output_window_bytes"] = output_window_bytes
+        if not isinstance(phase, Unset):
+            field_dict["phase"] = phase
+        if not isinstance(priority, Unset):
+            field_dict["priority"] = priority
+        if not isinstance(prompt, Unset):
+            field_dict["prompt"] = prompt
+        if not isinstance(settings, Unset):
+            field_dict["settings"] = settings
+        if not isinstance(timeout_ms, Unset):
+            field_dict["timeout_ms"] = timeout_ms
+        if not isinstance(user, Unset):
+            field_dict["user"] = user
 
         return field_dict
 
@@ -254,6 +295,32 @@ class ConfigInputHookDefinition:
         d = dict(src_dict)
         module = d.pop("module")
 
+        _groups = d.pop("groups", UNSET)
+        groups: list[str] | Unset = UNSET
+        if _groups is not UNSET:
+            if not isinstance(_groups, list):
+                raise TypeError("Expected a list for groups")
+            groups = cast("list[str]", _groups)
+
+        kind = _parse_kind(d.pop("kind", UNSET))
+
+        on_empty = _parse_on_empty(d.pop("on_empty", UNSET))
+
+        on_error = _parse_on_error(d.pop("on_error", UNSET))
+
+        output_window_bytes = _parse_output_window_bytes(d.pop("output_window_bytes", UNSET))
+
+        _phase = d.pop("phase", UNSET)
+        phase: list[ConfigInputHookDefinitionPhaseItem] | Unset = UNSET
+        if _phase is not UNSET:
+            if not isinstance(_phase, list):
+                raise TypeError("Expected a list for phase")
+            phase = [ConfigInputHookDefinitionPhaseItem(phase_item_data) for phase_item_data in _phase]
+
+        priority = _parse_priority(d.pop("priority", UNSET))
+
+        prompt = _parse_prompt(d.pop("prompt", UNSET))
+
         _settings = d.pop("settings", UNSET)
         settings: ConfigInputHookDefinitionSettings | Unset
         if isinstance(_settings, Unset):
@@ -261,26 +328,9 @@ class ConfigInputHookDefinition:
         else:
             settings = ConfigInputHookDefinitionSettings.from_dict(_settings)
 
-        groups = cast("list[str]", d.pop("groups", UNSET))
-
-        _phase = d.pop("phase", UNSET)
-        phase: list[ConfigInputHookDefinitionPhaseItem] | Unset = UNSET
-        if _phase is not UNSET:
-            phase = [ConfigInputHookDefinitionPhaseItem(phase_item_data) for phase_item_data in _phase]
-
-        kind = _parse_kind(d.pop("kind", UNSET))
-
-        timeout_ms = cast("int | None | Unset", d.pop("timeout_ms", UNSET))
-
-        priority = cast("int | None | Unset", d.pop("priority", UNSET))
-
-        on_empty = _parse_on_empty(d.pop("on_empty", UNSET))
-
-        prompt = _parse_prompt(d.pop("prompt", UNSET))
+        timeout_ms = _parse_timeout_ms(d.pop("timeout_ms", UNSET))
 
         user = _parse_user(d.pop("user", UNSET))
-
-        on_error = _parse_on_error(d.pop("on_error", UNSET))
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputHookDefinition")
@@ -290,30 +340,32 @@ class ConfigInputHookDefinition:
             # so it keeps the keyword call.
             config_input_hook_definition = cls(
                 module,
-                settings,
                 groups,
-                phase,
                 kind,
-                timeout_ms,
-                priority,
                 on_empty,
-                prompt,
-                user,
                 on_error,
+                output_window_bytes,
+                phase,
+                priority,
+                prompt,
+                settings,
+                timeout_ms,
+                user,
             )
         else:
             config_input_hook_definition = cls(
                 module=module,
-                settings=settings,
                 groups=groups,
-                phase=phase,
                 kind=kind,
-                timeout_ms=timeout_ms,
-                priority=priority,
                 on_empty=on_empty,
-                prompt=prompt,
-                user=user,
                 on_error=on_error,
+                output_window_bytes=output_window_bytes,
+                phase=phase,
+                priority=priority,
+                prompt=prompt,
+                settings=settings,
+                timeout_ms=timeout_ms,
+                user=user,
             )
 
         return config_input_hook_definition

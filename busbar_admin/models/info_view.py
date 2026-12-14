@@ -10,92 +10,220 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.build_info import BuildInfo
-    from ..models.topology_info import TopologyInfo
+    from ..models.engine_identity_proof import EngineIdentityProof
+    from ..models.info_crypto import InfoCrypto
+    from ..models.info_readiness import InfoReadiness
+    from ..models.info_warning import InfoWarning
 
 
 T = TypeVar("T", bound="InfoView")
 
 
+def _parse_config_digest(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for config_digest")
+    return cast("None | str", data)
+
+
+def _parse_incarnation(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for incarnation")
+    return cast("None | str", data)
+
+
+def _parse_started_at_ms(data: object) -> int | None:
+    if data is None:
+        return data
+    if not (isinstance(data, int) and not isinstance(data, bool)):
+        raise TypeError("Invalid value for started_at_ms")
+    return cast("int | None", data)
+
+
+def _parse_deployment_id(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for deployment_id")
+    return cast("None | str | Unset", data)
+
+
+def _parse_engine_identity(data: object) -> EngineIdentityProof | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if isinstance(data, dict):
+            engine_identity_type_0 = EngineIdentityProof.from_dict(data)
+
+            return engine_identity_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for engine_identity")
+
+
+def _parse_node_id(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for node_id")
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class InfoView:
-    """The compiled-in plugin catalog + topology + uptime returned by `GET /api/v1/admin/info`. Powers
-    version negotiation for tooling AND the compliance-by-compilation proof: `auth_modules`/`hook_plugins` reflect
-    the ACTUAL binary (feature-gated at compile time), not config, so `--no-default-features` shows a
-    provably smaller surface. No LLM content, ever.
+    """`GET /api/v1/admin/info`: this node's identity (ADMIN-API-1.6 §10.1), the admin API
+    revision it serves and the compiled-in build proof. Every admin credential reads it, so it names
+    no topology and no process-local counter: node lease rows are the `core/process` view `nodes`,
+    counts come from `/kinds`, and the `/kinds` ETag is the discovery revision.
 
         Attributes:
-            version (str): busbar semantic version (`CARGO_PKG_VERSION`).
-            build (BuildInfo): The compiled-in feature proof (`InfoView.build`).
-            uptime_seconds (int | None): Seconds since process start, or `None` if the start instant was never stamped.
-            started_at (int | None): Epoch seconds of process start, the BOOT EPOCH marker: `config_version` (and any
-                process-local counter) resets on restart, so a consumer that sees `started_at` change knows
-                to read a counter reset as "new epoch", never as "reverted".
-            process_boot_nonce (None | str): Random 128-bit process generation, shared with `GET /telemetry` and available
-                even when
-                metrics are disabled. Stable across configuration reloads; a new process generates a new
-                nonce. Null when OS randomness failed; clients must not fabricate a restart identity.
-            topology (TopologyInfo): Pool/model/provider counts (`InfoView.topology`).
-            config_persistence (bool): Whether config-overlay persistence is enabled, i.e. the config is MUTABLE with a
-                writable
-                `config.overlay` backend: `true` = API-applied config changes are durable across restarts;
-                `false` = the config is LOCKED (`config.locked: true`) and admin-API config mutations are
-                refused. Lets tooling tell an operator whether runtime changes are accepted and durable.
-            config_version (int): Monotonic config version: `0` at boot, +1 per API config apply. Drift-detection: re-read
-                and
-                compare to tell whether the running config changed. Process-local (resets on restart).
+            api_revision (int): The revision of the admin API document this engine serves: a small integer, raised by one
+                in a release whose document changes shape (an operation, parameter, header, schema member,
+                type or enum value is added; the API is frozen against removals and renames) and never
+                moved between builds of one release. A client that
+                needs something added at revision N checks `api_revision >= N`; an engine that omits this
+                member predates revision 1. Description-only changes do not move it.
+            build (BuildInfo): The compiled-in feature proof (`InfoView.build`): what this binary links, read from the
+                binary,
+                never from configuration, so a smaller build provably shows a smaller surface. No request content.
+            config_digest (None | str): The digest of the effective configuration this generation runs: lowercase hex
+                SHA-256 of
+                the canonical (key-sorted) JSON of its sanitized configured view, where a secret is only
+                its reference, never its value. The same on a reload of the same configuration, changed by
+                a change to any section; equal to `GET /config` `config_digest` of the same generation.
+                Null when the generation captured no configured view.
+            config_generation (int): The durable config generation (ADMIN-API-1.6 6.1): advanced in the Store before every
+                publication, so it never repeats across restarts. The ETag of every config resource is
+                `"<deployment_id>.<config_generation>"`. This is not the per-process `config_version`
+                counter that mutation responses carry; compare this one to learn whether the configuration
+                changed.
+            crypto (InfoCrypto): `InfoView.crypto` (ADMIN-API-1.6 §10.1, E-17): the one validated-mode answer, the same
+                values `core/process` `state.crypto` serves.
+            incarnation (None | str): This process's incarnation, the join-id term (`{node_id}.{incarnation}.{unit_key}`): a
+                random 128-bit process generation, shared with the `/metrics` build_info series. Stable
+                across configuration reloads; a new process draws a new one. Null when OS randomness failed;
+                clients must not fabricate a restart identity.
+            readiness (InfoReadiness): `InfoView.readiness`: this process's admission readiness from the source `GET
+                /readyz` judges.
+            started_at_ms (int | None): Epoch milliseconds of process start, or null if the start instant was never stamped.
+                A
+                changed value means a new process.
+            version (str): busbar semantic version (`CARGO_PKG_VERSION`). Informational: clients negotiate on
+                `/whoami.features` and discovery, never on this.
+            warnings (list[InfoWarning]): Conditions an operator should know about this process, oldest first; empty
+                normally.
+            deployment_id (None | str | Unset): This deployment's identity (`dep_` + 32 hex, opaque): kept once in the
+                Store, the same
+                for every node and every restart. Absent only before the process has booted its Store.
+            engine_identity (EngineIdentityProof | None | Unset): Proof of the identity this engine holds across restarts
+                (ENGINE-IDENTITY-PROOF), signed on
+                this read. `deployment_id` is a Store row: a memory Store draws a new one on every restart
+                and any engine may state any value, so a client pins `engine_identity.identity` and accepts
+                a changed `deployment_id` as the same engine only under the same proven identity. Absent
+                when no `auth.signing_key` is configured (the engine has no identity to prove) or when
+                `incarnation` is null (nothing binds the proof to this process).
+            node_id (None | str | Unset): This process's node (`node_` + 16 hex, opaque): changes whenever a new writer
+                takes over.
     """
 
-    version: str
+    api_revision: int
 
     build: BuildInfo
 
-    uptime_seconds: int | None
+    config_digest: None | str
 
-    started_at: int | None
+    config_generation: int
 
-    process_boot_nonce: None | str | Unset
+    crypto: InfoCrypto
 
-    topology: TopologyInfo
+    incarnation: None | str
 
-    config_persistence: bool
+    readiness: InfoReadiness
 
-    config_version: int
+    started_at_ms: int | None
+
+    version: str
+
+    warnings: list[InfoWarning]
+
+    deployment_id: None | str | Unset = UNSET
+
+    engine_identity: EngineIdentityProof | None | Unset = UNSET
+
+    node_id: None | str | Unset = UNSET
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        version = self.version
+        api_revision = self.api_revision
 
         build = self.build.to_dict()
 
-        uptime_seconds: int | None
-        uptime_seconds = self.uptime_seconds
+        config_digest: None | str
+        config_digest = self.config_digest
 
-        started_at: int | None
-        started_at = self.started_at
+        config_generation = self.config_generation
 
-        if isinstance(self.process_boot_nonce, Unset):
-            process_boot_nonce = UNSET
+        crypto = self.crypto.to_dict()
+
+        incarnation: None | str
+        incarnation = self.incarnation
+
+        readiness = self.readiness.to_dict()
+
+        started_at_ms: int | None
+        started_at_ms = self.started_at_ms
+
+        version = self.version
+
+        warnings = [warnings_item_data.to_dict() for warnings_item_data in self.warnings]
+
+        deployment_id: None | str | Unset
+        if isinstance(self.deployment_id, Unset):
+            deployment_id = UNSET
         else:
-            process_boot_nonce: None | str
-            process_boot_nonce = self.process_boot_nonce
+            deployment_id = self.deployment_id
 
-        topology = self.topology.to_dict()
+        engine_identity: dict[str, Any] | None | Unset
+        if isinstance(self.engine_identity, Unset):
+            engine_identity = UNSET
+        elif isinstance(self.engine_identity, EngineIdentityProof):
+            engine_identity = self.engine_identity.to_dict()
+        else:
+            engine_identity = self.engine_identity
 
-        config_persistence = self.config_persistence
-
-        config_version = self.config_version
+        node_id: None | str | Unset
+        if isinstance(self.node_id, Unset):
+            node_id = UNSET
+        else:
+            node_id = self.node_id
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["version"] = version
+        field_dict["api_revision"] = api_revision
         field_dict["build"] = build
-        field_dict["uptime_seconds"] = uptime_seconds
-        field_dict["started_at"] = started_at
-        field_dict["topology"] = topology
-        field_dict["config_persistence"] = config_persistence
-        field_dict["config_version"] = config_version
-        if not isinstance(process_boot_nonce, Unset):
-            field_dict["process_boot_nonce"] = process_boot_nonce
+        field_dict["config_digest"] = config_digest
+        field_dict["config_generation"] = config_generation
+        field_dict["crypto"] = crypto
+        field_dict["incarnation"] = incarnation
+        field_dict["readiness"] = readiness
+        field_dict["started_at_ms"] = started_at_ms
+        field_dict["version"] = version
+        field_dict["warnings"] = warnings
+        if not isinstance(deployment_id, Unset):
+            field_dict["deployment_id"] = deployment_id
+        if not isinstance(engine_identity, Unset):
+            field_dict["engine_identity"] = engine_identity
+        if not isinstance(node_id, Unset):
+            field_dict["node_id"] = node_id
 
         return field_dict
 
@@ -104,49 +232,69 @@ class InfoView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("InfoView.from_dict requires a mapping")
         d = dict(src_dict)
-        version = d.pop("version")
+        api_revision = d.pop("api_revision")
 
         build = BuildInfo.from_dict(d.pop("build"))
 
-        uptime_seconds = cast("int | None", d.pop("uptime_seconds"))
+        config_digest = _parse_config_digest(d.pop("config_digest"))
 
-        started_at = cast("int | None", d.pop("started_at"))
+        config_generation = d.pop("config_generation")
 
-        if "process_boot_nonce" not in d:
-            process_boot_nonce = UNSET
-        else:
-            process_boot_nonce = cast("None | str", d.pop("process_boot_nonce"))
+        crypto = InfoCrypto.from_dict(d.pop("crypto"))
 
-        topology = TopologyInfo.from_dict(d.pop("topology"))
+        incarnation = _parse_incarnation(d.pop("incarnation"))
 
-        config_persistence = d.pop("config_persistence")
+        readiness = InfoReadiness.from_dict(d.pop("readiness"))
 
-        config_version = d.pop("config_version")
+        started_at_ms = _parse_started_at_ms(d.pop("started_at_ms"))
+
+        version = d.pop("version")
+
+        _warnings = d.pop("warnings")
+        if not isinstance(_warnings, list):
+            raise TypeError("Expected a list for warnings")
+        warnings = [InfoWarning.from_dict(warnings_item_data) for warnings_item_data in _warnings]
+
+        deployment_id = _parse_deployment_id(d.pop("deployment_id", UNSET))
+
+        engine_identity = _parse_engine_identity(d.pop("engine_identity", UNSET))
+
+        node_id = _parse_node_id(d.pop("node_id", UNSET))
 
         if cls is InfoView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             info_view = cls(
-                version,
+                api_revision,
                 build,
-                uptime_seconds,
-                started_at,
-                process_boot_nonce,
-                topology,
-                config_persistence,
-                config_version,
+                config_digest,
+                config_generation,
+                crypto,
+                incarnation,
+                readiness,
+                started_at_ms,
+                version,
+                warnings,
+                deployment_id,
+                engine_identity,
+                node_id,
             )
         else:
             info_view = cls(
-                version=version,
+                api_revision=api_revision,
                 build=build,
-                uptime_seconds=uptime_seconds,
-                started_at=started_at,
-                process_boot_nonce=process_boot_nonce,
-                topology=topology,
-                config_persistence=config_persistence,
-                config_version=config_version,
+                config_digest=config_digest,
+                config_generation=config_generation,
+                crypto=crypto,
+                incarnation=incarnation,
+                readiness=readiness,
+                started_at_ms=started_at_ms,
+                version=version,
+                warnings=warnings,
+                deployment_id=deployment_id,
+                engine_identity=engine_identity,
+                node_id=node_id,
             )
 
         if d or cls is not InfoView:
@@ -173,4 +321,7 @@ class InfoView:
 # Model imports run once, here, after this class exists (so import cycles between models
 # resolve), instead of as a function-level import on every to_dict/from_dict call.
 from ..models.build_info import BuildInfo
-from ..models.topology_info import TopologyInfo
+from ..models.engine_identity_proof import EngineIdentityProof
+from ..models.info_crypto import InfoCrypto
+from ..models.info_readiness import InfoReadiness
+from ..models.info_warning import InfoWarning

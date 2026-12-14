@@ -26,28 +26,28 @@ class PutConfigSettingsConfigDocumentModificationDocumentPatch:
     depth is at most 128. Limit violations reject the transaction.
 
         Attributes:
-            set_ (PutConfigSettingsConfigDocumentModificationDocumentPatchSet | Unset):
             remove (list[str] | Unset):
+            set_ (PutConfigSettingsConfigDocumentModificationDocumentPatchSet | Unset):
     """
-
-    set_: PutConfigSettingsConfigDocumentModificationDocumentPatchSet | Unset = UNSET
 
     remove: list[str] | Unset = UNSET
 
-    def to_dict(self) -> dict[str, Any]:
-        set_: dict[str, Any] | Unset = UNSET
-        if not isinstance(self.set_, Unset):
-            set_ = self.set_.to_dict()
+    set_: PutConfigSettingsConfigDocumentModificationDocumentPatchSet | Unset = UNSET
 
+    def to_dict(self) -> dict[str, Any]:
         remove: list[str] | Unset = UNSET
         if not isinstance(self.remove, Unset):
             remove = self.remove
 
+        set_: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.set_, Unset):
+            set_ = self.set_.to_dict()
+
         field_dict: dict[str, Any] = {}
-        if not isinstance(set_, Unset):
-            field_dict["set"] = set_
         if not isinstance(remove, Unset):
             field_dict["remove"] = remove
+        if not isinstance(set_, Unset):
+            field_dict["set"] = set_
 
         return field_dict
 
@@ -56,14 +56,19 @@ class PutConfigSettingsConfigDocumentModificationDocumentPatch:
         if not isinstance(src_dict, Mapping):
             raise TypeError("PutConfigSettingsConfigDocumentModificationDocumentPatch.from_dict requires a mapping")
         d = dict(src_dict)
+        _remove = d.pop("remove", UNSET)
+        remove: list[str] | Unset = UNSET
+        if _remove is not UNSET:
+            if not isinstance(_remove, list):
+                raise TypeError("Expected a list for remove")
+            remove = cast("list[str]", _remove)
+
         _set_ = d.pop("set", UNSET)
         set_: PutConfigSettingsConfigDocumentModificationDocumentPatchSet | Unset
         if isinstance(_set_, Unset):
             set_ = UNSET
         else:
             set_ = PutConfigSettingsConfigDocumentModificationDocumentPatchSet.from_dict(_set_)
-
-        remove = cast("list[str]", d.pop("remove", UNSET))
 
         if d:
             raise ValueError("Unexpected fields for PutConfigSettingsConfigDocumentModificationDocumentPatch")
@@ -72,13 +77,13 @@ class PutConfigSettingsConfigDocumentModificationDocumentPatch:
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             put_config_settings_config_document_modification_document_patch = cls(
-                set_,
                 remove,
+                set_,
             )
         else:
             put_config_settings_config_document_modification_document_patch = cls(
-                set_=set_,
                 remove=remove,
+                set_=set_,
             )
 
         return put_config_settings_config_document_modification_document_patch

@@ -31,34 +31,28 @@ class AuditChainHeadView:
     """`GET /audit/head`: where the audit record chain is now, and the recipe a verifier applies.
 
     Attributes:
-        recipe (str): The name of the published digest recipe.
-        signature_domain (str): The signature domain-separation string.
         algorithm (str): The signature algorithm.
-        next_seq (int): The position the NEXT record will take.
         head (AuditChainSignedHead | None): The tip, or null when the chain has sealed nothing (a true answer, not an
             error).
+        next_seq (int): The position the NEXT record will take.
+        recipe (str): The name of the published digest recipe.
+        signature_domain (str): The signature domain-separation string.
     """
+
+    algorithm: str
+
+    head: AuditChainSignedHead | None
+
+    next_seq: int
 
     recipe: str
 
     signature_domain: str
 
-    algorithm: str
-
-    next_seq: int
-
-    head: AuditChainSignedHead | None
-
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        recipe = self.recipe
-
-        signature_domain = self.signature_domain
-
         algorithm = self.algorithm
-
-        next_seq = self.next_seq
 
         head: dict[str, Any] | None
         if isinstance(self.head, AuditChainSignedHead):
@@ -66,12 +60,18 @@ class AuditChainHeadView:
         else:
             head = self.head
 
+        next_seq = self.next_seq
+
+        recipe = self.recipe
+
+        signature_domain = self.signature_domain
+
         field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["algorithm"] = algorithm
+        field_dict["head"] = head
+        field_dict["next_seq"] = next_seq
         field_dict["recipe"] = recipe
         field_dict["signature_domain"] = signature_domain
-        field_dict["algorithm"] = algorithm
-        field_dict["next_seq"] = next_seq
-        field_dict["head"] = head
 
         return field_dict
 
@@ -80,34 +80,34 @@ class AuditChainHeadView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("AuditChainHeadView.from_dict requires a mapping")
         d = dict(src_dict)
-        recipe = d.pop("recipe")
-
-        signature_domain = d.pop("signature_domain")
-
         algorithm = d.pop("algorithm")
+
+        head = _parse_head(d.pop("head"))
 
         next_seq = d.pop("next_seq")
 
-        head = _parse_head(d.pop("head"))
+        recipe = d.pop("recipe")
+
+        signature_domain = d.pop("signature_domain")
 
         if cls is AuditChainHeadView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             audit_chain_head_view = cls(
+                algorithm,
+                head,
+                next_seq,
                 recipe,
                 signature_domain,
-                algorithm,
-                next_seq,
-                head,
             )
         else:
             audit_chain_head_view = cls(
+                algorithm=algorithm,
+                head=head,
+                next_seq=next_seq,
                 recipe=recipe,
                 signature_domain=signature_domain,
-                algorithm=algorithm,
-                next_seq=next_seq,
-                head=head,
             )
 
         if d or cls is not AuditChainHeadView:

@@ -15,10 +15,14 @@ def _get_kwargs(
     id: str,
     *,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(if_match, Unset):
         headers["If-Match"] = if_match
+
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "delete",
@@ -144,12 +148,14 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Any | Error | Error | MutationAppliedError]:
     """Revoke a key: it stops resolving immediately. Optional `If-Match` (the key's ETag)
 
     Args:
         id (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -162,6 +168,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         id=id,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -174,12 +181,14 @@ def sync(
     *,
     client: AuthenticatedClient,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Any | Error | Error | MutationAppliedError | None:
     """Revoke a key: it stops resolving immediately. Optional `If-Match` (the key's ETag)
 
     Args:
         id (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -193,6 +202,7 @@ def sync(
         id=id,
         client=client,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -201,12 +211,14 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Any | Error | Error | MutationAppliedError]:
     """Revoke a key: it stops resolving immediately. Optional `If-Match` (the key's ETag)
 
     Args:
         id (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -219,6 +231,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         id=id,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -231,12 +244,14 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Any | Error | Error | MutationAppliedError | None:
     """Revoke a key: it stops resolving immediately. Optional `If-Match` (the key's ETag)
 
     Args:
         id (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -251,5 +266,6 @@ async def asyncio(
             id=id,
             client=client,
             if_match=if_match,
+            idempotency_key=idempotency_key,
         )
     ).parsed

@@ -40,9 +40,15 @@ class ConfigDiffGlobalHooks:
         if not isinstance(src_dict, Mapping):
             raise TypeError("ConfigDiffGlobalHooks.from_dict requires a mapping")
         d = dict(src_dict)
-        from_ = cast("list[str]", d.pop("from"))
+        _from_ = d.pop("from")
+        if not isinstance(_from_, list):
+            raise TypeError("Expected a list for from")
+        from_ = cast("list[str]", _from_)
 
-        to = cast("list[str]", d.pop("to"))
+        _to = d.pop("to")
+        if not isinstance(_to, list):
+            raise TypeError("Expected a list for to")
+        to = cast("list[str]", _to)
 
         if cls is ConfigDiffGlobalHooks:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

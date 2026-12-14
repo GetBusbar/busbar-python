@@ -13,6 +13,14 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="PagePluginView")
 
 
+def _parse_next_cursor(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for next_cursor")
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class PagePluginView:
     """A cursor-paginated list envelope. `items` is this page; `next_cursor` is `Some` when more remain.
@@ -46,9 +54,12 @@ class PagePluginView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("PagePluginView.from_dict requires a mapping")
         d = dict(src_dict)
-        items = [PluginView.from_dict(items_item_data) for items_item_data in d.pop("items")]
+        _items = d.pop("items")
+        if not isinstance(_items, list):
+            raise TypeError("Expected a list for items")
+        items = [PluginView.from_dict(items_item_data) for items_item_data in _items]
 
-        next_cursor = cast("None | str", d.pop("next_cursor"))
+        next_cursor = _parse_next_cursor(d.pop("next_cursor"))
 
         if cls is PagePluginView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

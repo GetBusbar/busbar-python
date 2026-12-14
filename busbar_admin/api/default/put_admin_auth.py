@@ -15,10 +15,14 @@ def _get_kwargs(
     *,
     body: PutAuthBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(if_match, Unset):
         headers["If-Match"] = if_match
+
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "put",
@@ -124,12 +128,14 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: PutAuthBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[AdminAuthPutView | Error]:
-    """Replace the admin_auth chain at runtime, dry-run guarded (the calling credentials must hold full
-    scope under the NEW chain, else 409). Live until the next reload/restart
+    """Replace the admin_auth chain at runtime, dry-run guarded (the calling credentials must still pass
+    under the NEW chain, else 409). Live until the next reload/restart
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PutAuthBody): The `PUT /api/v1/admin/admin-auth` body: the replacement admin auth
             chain.
 
@@ -144,6 +150,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -156,12 +163,14 @@ def sync(
     client: AuthenticatedClient,
     body: PutAuthBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> AdminAuthPutView | Error | None:
-    """Replace the admin_auth chain at runtime, dry-run guarded (the calling credentials must hold full
-    scope under the NEW chain, else 409). Live until the next reload/restart
+    """Replace the admin_auth chain at runtime, dry-run guarded (the calling credentials must still pass
+    under the NEW chain, else 409). Live until the next reload/restart
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PutAuthBody): The `PUT /api/v1/admin/admin-auth` body: the replacement admin auth
             chain.
 
@@ -177,6 +186,7 @@ def sync(
         client=client,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -185,12 +195,14 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: PutAuthBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[AdminAuthPutView | Error]:
-    """Replace the admin_auth chain at runtime, dry-run guarded (the calling credentials must hold full
-    scope under the NEW chain, else 409). Live until the next reload/restart
+    """Replace the admin_auth chain at runtime, dry-run guarded (the calling credentials must still pass
+    under the NEW chain, else 409). Live until the next reload/restart
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PutAuthBody): The `PUT /api/v1/admin/admin-auth` body: the replacement admin auth
             chain.
 
@@ -205,6 +217,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -217,12 +230,14 @@ async def asyncio(
     client: AuthenticatedClient,
     body: PutAuthBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> AdminAuthPutView | Error | None:
-    """Replace the admin_auth chain at runtime, dry-run guarded (the calling credentials must hold full
-    scope under the NEW chain, else 409). Live until the next reload/restart
+    """Replace the admin_auth chain at runtime, dry-run guarded (the calling credentials must still pass
+    under the NEW chain, else 409). Live until the next reload/restart
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PutAuthBody): The `PUT /api/v1/admin/admin-auth` body: the replacement admin auth
             chain.
 
@@ -239,5 +254,6 @@ async def asyncio(
             client=client,
             body=body,
             if_match=if_match,
+            idempotency_key=idempotency_key,
         )
     ).parsed

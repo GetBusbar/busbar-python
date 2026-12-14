@@ -7,14 +7,25 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.page_hook_view import PageHookView
-from ...types import Response, _decode_json
+from ...types import UNSET, Response, Unset, _decode_json
 
 
-def _get_kwargs() -> dict[str, Any]:
+def _get_kwargs(
+    *,
+    limit: int | Unset = 200,
+    cursor: str | Unset = UNSET,
+) -> dict[str, Any]:
+
+    params: dict[str, Any] = {}
+    if not isinstance(limit, Unset) and limit is not None:
+        params["limit"] = limit
+    if not isinstance(cursor, Unset) and cursor is not None:
+        params["cursor"] = cursor
 
     _kwargs: dict[str, Any] = {
         "method": "get",
         "url": "/api/v1/admin/hooks",
+        "params": params,
     }
 
     return _kwargs
@@ -25,6 +36,13 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
         response_200 = PageHookView.from_dict(_decode_json(response.content))
 
         return response_200
+    if response.status_code == 400:
+        try:
+            response_400 = Error.from_dict(_decode_json(response.content))
+
+            return response_400
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
     if response.status_code == 401:
         try:
             response_401 = Error.from_dict(_decode_json(response.content))
@@ -86,8 +104,14 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient,
+    limit: int | Unset = 200,
+    cursor: str | Unset = UNSET,
 ) -> Response[Error | PageHookView]:
     """Hook registry (definitions)
+
+    Args:
+        limit (int | Unset):  Default: 200.
+        cursor (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -97,7 +121,10 @@ def sync_detailed(
         Response[Error | PageHookView]
     """
 
-    kwargs = _get_kwargs()
+    kwargs = _get_kwargs(
+        limit=limit,
+        cursor=cursor,
+    )
 
     response = client._request(kwargs)
 
@@ -107,8 +134,14 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient,
+    limit: int | Unset = 200,
+    cursor: str | Unset = UNSET,
 ) -> Error | PageHookView | None:
     """Hook registry (definitions)
+
+    Args:
+        limit (int | Unset):  Default: 200.
+        cursor (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -120,14 +153,22 @@ def sync(
 
     return sync_detailed(
         client=client,
+        limit=limit,
+        cursor=cursor,
     ).parsed
 
 
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
+    limit: int | Unset = 200,
+    cursor: str | Unset = UNSET,
 ) -> Response[Error | PageHookView]:
     """Hook registry (definitions)
+
+    Args:
+        limit (int | Unset):  Default: 200.
+        cursor (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -137,7 +178,10 @@ async def asyncio_detailed(
         Response[Error | PageHookView]
     """
 
-    kwargs = _get_kwargs()
+    kwargs = _get_kwargs(
+        limit=limit,
+        cursor=cursor,
+    )
 
     response = await client._async_request(kwargs)
 
@@ -147,8 +191,14 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient,
+    limit: int | Unset = 200,
+    cursor: str | Unset = UNSET,
 ) -> Error | PageHookView | None:
     """Hook registry (definitions)
+
+    Args:
+        limit (int | Unset):  Default: 200.
+        cursor (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -161,5 +211,7 @@ async def asyncio(
     return (
         await asyncio_detailed(
             client=client,
+            limit=limit,
+            cursor=cursor,
         )
     ).parsed

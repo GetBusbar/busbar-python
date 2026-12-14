@@ -17,10 +17,14 @@ def _get_kwargs(
     *,
     body: PatchGroupsNameBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(if_match, Unset):
         headers["If-Match"] = if_match
+
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "patch",
@@ -132,12 +136,14 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: PatchGroupsNameBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | GroupView]:
     """Partial update: change only the fields present (e.g. raise a budget, freeze a group)
 
     Args:
         name (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PatchGroupsNameBody): Omitted and null legacy fields preserve their current value.
             Non-null limits and child_default replace the entire value. clear explicitly removes
             parent or child_default; do not also set that field. An empty child_default is a present
@@ -155,6 +161,7 @@ def sync_detailed(
         name=name,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -168,12 +175,14 @@ def sync(
     client: AuthenticatedClient,
     body: PatchGroupsNameBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | GroupView | None:
     """Partial update: change only the fields present (e.g. raise a budget, freeze a group)
 
     Args:
         name (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PatchGroupsNameBody): Omitted and null legacy fields preserve their current value.
             Non-null limits and child_default replace the entire value. clear explicitly removes
             parent or child_default; do not also set that field. An empty child_default is a present
@@ -192,6 +201,7 @@ def sync(
         client=client,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -201,12 +211,14 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: PatchGroupsNameBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | GroupView]:
     """Partial update: change only the fields present (e.g. raise a budget, freeze a group)
 
     Args:
         name (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PatchGroupsNameBody): Omitted and null legacy fields preserve their current value.
             Non-null limits and child_default replace the entire value. clear explicitly removes
             parent or child_default; do not also set that field. An empty child_default is a present
@@ -224,6 +236,7 @@ async def asyncio_detailed(
         name=name,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -237,12 +250,14 @@ async def asyncio(
     client: AuthenticatedClient,
     body: PatchGroupsNameBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | GroupView | None:
     """Partial update: change only the fields present (e.g. raise a budget, freeze a group)
 
     Args:
         name (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PatchGroupsNameBody): Omitted and null legacy fields preserve their current value.
             Non-null limits and child_default replace the entire value. clear explicitly removes
             parent or child_default; do not also set that field. An empty child_default is a present
@@ -262,5 +277,6 @@ async def asyncio(
             client=client,
             body=body,
             if_match=if_match,
+            idempotency_key=idempotency_key,
         )
     ).parsed

@@ -13,6 +13,14 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="ConfigVersionPageView")
 
 
+def _parse_next_cursor(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for next_cursor")
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class ConfigVersionPageView:
     """`GET /config/versions`: the cursor-paginated version-history envelope (`{items, next_cursor}`).
@@ -45,9 +53,12 @@ class ConfigVersionPageView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("ConfigVersionPageView.from_dict requires a mapping")
         d = dict(src_dict)
-        items = [ConfigVersion.from_dict(items_item_data) for items_item_data in d.pop("items")]
+        _items = d.pop("items")
+        if not isinstance(_items, list):
+            raise TypeError("Expected a list for items")
+        items = [ConfigVersion.from_dict(items_item_data) for items_item_data in _items]
 
-        next_cursor = cast("None | str", d.pop("next_cursor"))
+        next_cursor = _parse_next_cursor(d.pop("next_cursor"))
 
         if cls is ConfigVersionPageView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -14,8 +14,14 @@ def _get_kwargs(
     *,
     action: str | Unset = UNSET,
     resource: str | Unset = UNSET,
-    limit: str | Unset = UNSET,
+    severity: str | Unset = UNSET,
+    kind: str | Unset = UNSET,
+    instance: str | Unset = UNSET,
+    limit: int | Unset = 200,
     cursor: str | Unset = UNSET,
+    order: str | Unset = UNSET,
+    wait: str | Unset = UNSET,
+    chain: str | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -23,10 +29,22 @@ def _get_kwargs(
         params["action"] = action
     if not isinstance(resource, Unset) and resource is not None:
         params["resource"] = resource
+    if not isinstance(severity, Unset) and severity is not None:
+        params["severity"] = severity
+    if not isinstance(kind, Unset) and kind is not None:
+        params["kind"] = kind
+    if not isinstance(instance, Unset) and instance is not None:
+        params["instance"] = instance
     if not isinstance(limit, Unset) and limit is not None:
         params["limit"] = limit
     if not isinstance(cursor, Unset) and cursor is not None:
         params["cursor"] = cursor
+    if not isinstance(order, Unset) and order is not None:
+        params["order"] = order
+    if not isinstance(wait, Unset) and wait is not None:
+        params["wait"] = wait
+    if not isinstance(chain, Unset) and chain is not None:
+        params["chain"] = chain
 
     _kwargs: dict[str, Any] = {
         "method": "get",
@@ -112,8 +130,14 @@ def sync_detailed(
     client: AuthenticatedClient,
     action: str | Unset = UNSET,
     resource: str | Unset = UNSET,
-    limit: str | Unset = UNSET,
+    severity: str | Unset = UNSET,
+    kind: str | Unset = UNSET,
+    instance: str | Unset = UNSET,
+    limit: int | Unset = 200,
     cursor: str | Unset = UNSET,
+    order: str | Unset = UNSET,
+    wait: str | Unset = UNSET,
+    chain: str | Unset = UNSET,
 ) -> Response[AuditPageView | Error]:
     """Admin audit log: every mutation with its outcome (newest first). Page: ?limit=, ?cursor=; returns
     {items, next_cursor}
@@ -121,8 +145,14 @@ def sync_detailed(
     Args:
         action (str | Unset):
         resource (str | Unset):
-        limit (str | Unset):
+        severity (str | Unset):
+        kind (str | Unset):
+        instance (str | Unset):
+        limit (int | Unset):  Default: 200.
         cursor (str | Unset):
+        order (str | Unset):
+        wait (str | Unset):
+        chain (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -135,8 +165,14 @@ def sync_detailed(
     kwargs = _get_kwargs(
         action=action,
         resource=resource,
+        severity=severity,
+        kind=kind,
+        instance=instance,
         limit=limit,
         cursor=cursor,
+        order=order,
+        wait=wait,
+        chain=chain,
     )
 
     response = client._request(kwargs)
@@ -149,8 +185,14 @@ def sync(
     client: AuthenticatedClient,
     action: str | Unset = UNSET,
     resource: str | Unset = UNSET,
-    limit: str | Unset = UNSET,
+    severity: str | Unset = UNSET,
+    kind: str | Unset = UNSET,
+    instance: str | Unset = UNSET,
+    limit: int | Unset = 200,
     cursor: str | Unset = UNSET,
+    order: str | Unset = UNSET,
+    wait: str | Unset = UNSET,
+    chain: str | Unset = UNSET,
 ) -> AuditPageView | Error | None:
     """Admin audit log: every mutation with its outcome (newest first). Page: ?limit=, ?cursor=; returns
     {items, next_cursor}
@@ -158,8 +200,14 @@ def sync(
     Args:
         action (str | Unset):
         resource (str | Unset):
-        limit (str | Unset):
+        severity (str | Unset):
+        kind (str | Unset):
+        instance (str | Unset):
+        limit (int | Unset):  Default: 200.
         cursor (str | Unset):
+        order (str | Unset):
+        wait (str | Unset):
+        chain (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -173,8 +221,14 @@ def sync(
         client=client,
         action=action,
         resource=resource,
+        severity=severity,
+        kind=kind,
+        instance=instance,
         limit=limit,
         cursor=cursor,
+        order=order,
+        wait=wait,
+        chain=chain,
     ).parsed
 
 
@@ -183,8 +237,14 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     action: str | Unset = UNSET,
     resource: str | Unset = UNSET,
-    limit: str | Unset = UNSET,
+    severity: str | Unset = UNSET,
+    kind: str | Unset = UNSET,
+    instance: str | Unset = UNSET,
+    limit: int | Unset = 200,
     cursor: str | Unset = UNSET,
+    order: str | Unset = UNSET,
+    wait: str | Unset = UNSET,
+    chain: str | Unset = UNSET,
 ) -> Response[AuditPageView | Error]:
     """Admin audit log: every mutation with its outcome (newest first). Page: ?limit=, ?cursor=; returns
     {items, next_cursor}
@@ -192,8 +252,14 @@ async def asyncio_detailed(
     Args:
         action (str | Unset):
         resource (str | Unset):
-        limit (str | Unset):
+        severity (str | Unset):
+        kind (str | Unset):
+        instance (str | Unset):
+        limit (int | Unset):  Default: 200.
         cursor (str | Unset):
+        order (str | Unset):
+        wait (str | Unset):
+        chain (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -206,8 +272,14 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         action=action,
         resource=resource,
+        severity=severity,
+        kind=kind,
+        instance=instance,
         limit=limit,
         cursor=cursor,
+        order=order,
+        wait=wait,
+        chain=chain,
     )
 
     response = await client._async_request(kwargs)
@@ -220,8 +292,14 @@ async def asyncio(
     client: AuthenticatedClient,
     action: str | Unset = UNSET,
     resource: str | Unset = UNSET,
-    limit: str | Unset = UNSET,
+    severity: str | Unset = UNSET,
+    kind: str | Unset = UNSET,
+    instance: str | Unset = UNSET,
+    limit: int | Unset = 200,
     cursor: str | Unset = UNSET,
+    order: str | Unset = UNSET,
+    wait: str | Unset = UNSET,
+    chain: str | Unset = UNSET,
 ) -> AuditPageView | Error | None:
     """Admin audit log: every mutation with its outcome (newest first). Page: ?limit=, ?cursor=; returns
     {items, next_cursor}
@@ -229,8 +307,14 @@ async def asyncio(
     Args:
         action (str | Unset):
         resource (str | Unset):
-        limit (str | Unset):
+        severity (str | Unset):
+        kind (str | Unset):
+        instance (str | Unset):
+        limit (int | Unset):  Default: 200.
         cursor (str | Unset):
+        order (str | Unset):
+        wait (str | Unset):
+        chain (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -245,7 +329,13 @@ async def asyncio(
             client=client,
             action=action,
             resource=resource,
+            severity=severity,
+            kind=kind,
+            instance=instance,
             limit=limit,
             cursor=cursor,
+            order=order,
+            wait=wait,
+            chain=chain,
         )
     ).parsed

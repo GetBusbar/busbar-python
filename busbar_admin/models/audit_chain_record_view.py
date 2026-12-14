@@ -13,6 +13,22 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="AuditChainRecordView")
 
 
+def _parse_key_id(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for key_id")
+    return cast("None | str", data)
+
+
+def _parse_signature(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for signature")
+    return cast("None | str", data)
+
+
 def _parse_componentsschemas_audit_recipe_value_type_1_item(
     data: object,
 ) -> AuditRecipeElementType1 | str:
@@ -23,14 +39,19 @@ def _parse_componentsschemas_audit_recipe_value_type_1_item(
             return componentsschemas_audit_recipe_element_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for componentsschemas_audit_recipe_value_type_1_item")
     return cast("AuditRecipeElementType1 | str", data)
 
 
 def _parse_additional_property(data: object) -> list[AuditRecipeElementType1 | str] | str:
     try:
         if isinstance(data, list):
+            _componentsschemas_audit_recipe_value_type_1 = data
+            if not isinstance(_componentsschemas_audit_recipe_value_type_1, list):
+                raise TypeError("Expected a list for /components/schemas/AuditRecipeValue_type_1")
             componentsschemas_audit_recipe_value_type_1 = []
-            for componentsschemas_audit_recipe_value_type_1_item_data in data:
+            for componentsschemas_audit_recipe_value_type_1_item_data in _componentsschemas_audit_recipe_value_type_1:
                 componentsschemas_audit_recipe_value_type_1_item = (
                     _parse_componentsschemas_audit_recipe_value_type_1_item(
                         componentsschemas_audit_recipe_value_type_1_item_data
@@ -42,6 +63,8 @@ def _parse_additional_property(data: object) -> list[AuditRecipeElementType1 | s
             return componentsschemas_audit_recipe_value_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for additional_property")
     return cast("list[AuditRecipeElementType1 | str] | str", data)
 
 
@@ -53,26 +76,26 @@ class AuditChainRecordView:
 
         Attributes:
             hash_ (str):
-            signature (None | str):
             key_id (None | str):
+            signature (None | str):
     """
 
     hash_: str
 
-    signature: None | str
-
     key_id: None | str
+
+    signature: None | str
 
     additional_properties: dict[str, list[AuditRecipeElementType1 | str] | str] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         hash_ = self.hash_
 
-        signature: None | str
-        signature = self.signature
-
         key_id: None | str
         key_id = self.key_id
+
+        signature: None | str
+        signature = self.signature
 
         field_dict: dict[str, Any] = {}
         for prop_name, prop in self.additional_properties.items():
@@ -93,8 +116,8 @@ class AuditChainRecordView:
             else:
                 field_dict[prop_name] = prop
         field_dict["hash"] = hash_
-        field_dict["signature"] = signature
         field_dict["key_id"] = key_id
+        field_dict["signature"] = signature
 
         return field_dict
 
@@ -105,9 +128,9 @@ class AuditChainRecordView:
         d = dict(src_dict)
         hash_ = d.pop("hash")
 
-        signature = cast("None | str", d.pop("signature"))
+        key_id = _parse_key_id(d.pop("key_id"))
 
-        key_id = cast("None | str", d.pop("key_id"))
+        signature = _parse_signature(d.pop("signature"))
 
         if cls is AuditChainRecordView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -115,14 +138,14 @@ class AuditChainRecordView:
             # so it keeps the keyword call.
             audit_chain_record_view = cls(
                 hash_,
-                signature,
                 key_id,
+                signature,
             )
         else:
             audit_chain_record_view = cls(
                 hash_=hash_,
-                signature=signature,
                 key_id=key_id,
+                signature=signature,
             )
 
         additional_properties = {}

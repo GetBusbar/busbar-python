@@ -8,6 +8,8 @@ from typing import IO, Any, BinaryIO, Generic, Literal, TypeVar
 
 from attrs import define, field
 
+_JSON_NUMBER_TYPES = (Decimal, float, int)
+
 
 def _parse_decimal(token: str) -> Decimal:
     try:

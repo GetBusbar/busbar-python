@@ -71,12 +71,14 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[Error | VerifyView]:
-    """Verify this node's ledger: checkpoints, sequences, the book and the identity
+    """Verify this node's ledger: its priced counts, journal and audit chains
 
-     Every sealed checkpoint must re-hash to its own body, no node's sequence may go backwards between
-    two checkpoints, the book as it stands is measured against the last checkpoint, and the ledger's
-    postings must reconcile with the previous release's rows. A failed verification is still a 200: `ok`
-    is the answer and `findings` says why. A read: it mutates nothing and needs `read-only`.
+     The ledger's counts must price under the rate card, journal records must verify at restart, and the
+    amendment chain and the retained and stored audit chains must keep their hash links, record sequence
+    and signatures. No balance checkpoints are sealed on this release (money is computed on every read
+    as rate card x ledger), so `checkpoints`, `since`, `book_verified` and `discrepancies` are not
+    applicable and answer as constants, kept for API stability. A failed verification is still a 200:
+    `ok` is the answer and `findings` says why. A read: it mutates nothing and needs `read-only`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -97,12 +99,14 @@ def sync(
     *,
     client: AuthenticatedClient,
 ) -> Error | VerifyView | None:
-    """Verify this node's ledger: checkpoints, sequences, the book and the identity
+    """Verify this node's ledger: its priced counts, journal and audit chains
 
-     Every sealed checkpoint must re-hash to its own body, no node's sequence may go backwards between
-    two checkpoints, the book as it stands is measured against the last checkpoint, and the ledger's
-    postings must reconcile with the previous release's rows. A failed verification is still a 200: `ok`
-    is the answer and `findings` says why. A read: it mutates nothing and needs `read-only`.
+     The ledger's counts must price under the rate card, journal records must verify at restart, and the
+    amendment chain and the retained and stored audit chains must keep their hash links, record sequence
+    and signatures. No balance checkpoints are sealed on this release (money is computed on every read
+    as rate card x ledger), so `checkpoints`, `since`, `book_verified` and `discrepancies` are not
+    applicable and answer as constants, kept for API stability. A failed verification is still a 200:
+    `ok` is the answer and `findings` says why. A read: it mutates nothing and needs `read-only`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -121,12 +125,14 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[Error | VerifyView]:
-    """Verify this node's ledger: checkpoints, sequences, the book and the identity
+    """Verify this node's ledger: its priced counts, journal and audit chains
 
-     Every sealed checkpoint must re-hash to its own body, no node's sequence may go backwards between
-    two checkpoints, the book as it stands is measured against the last checkpoint, and the ledger's
-    postings must reconcile with the previous release's rows. A failed verification is still a 200: `ok`
-    is the answer and `findings` says why. A read: it mutates nothing and needs `read-only`.
+     The ledger's counts must price under the rate card, journal records must verify at restart, and the
+    amendment chain and the retained and stored audit chains must keep their hash links, record sequence
+    and signatures. No balance checkpoints are sealed on this release (money is computed on every read
+    as rate card x ledger), so `checkpoints`, `since`, `book_verified` and `discrepancies` are not
+    applicable and answer as constants, kept for API stability. A failed verification is still a 200:
+    `ok` is the answer and `findings` says why. A read: it mutates nothing and needs `read-only`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -147,12 +153,14 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
 ) -> Error | VerifyView | None:
-    """Verify this node's ledger: checkpoints, sequences, the book and the identity
+    """Verify this node's ledger: its priced counts, journal and audit chains
 
-     Every sealed checkpoint must re-hash to its own body, no node's sequence may go backwards between
-    two checkpoints, the book as it stands is measured against the last checkpoint, and the ledger's
-    postings must reconcile with the previous release's rows. A failed verification is still a 200: `ok`
-    is the answer and `findings` says why. A read: it mutates nothing and needs `read-only`.
+     The ledger's counts must price under the rate card, journal records must verify at restart, and the
+    amendment chain and the retained and stored audit chains must keep their hash links, record sequence
+    and signatures. No balance checkpoints are sealed on this release (money is computed on every read
+    as rate card x ledger), so `checkpoints`, `since`, `book_verified` and `discrepancies` are not
+    applicable and answer as constants, kept for API stability. A failed verification is still a 200:
+    `ok` is the answer and `findings` says why. A read: it mutates nothing and needs `read-only`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.

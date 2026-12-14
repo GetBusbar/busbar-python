@@ -11,6 +11,7 @@ from busbar_admin.api.default import delete_api_v1_admin_hooks_name, get_api_v1_
 from busbar_admin.errors import UnexpectedStatus
 from busbar_admin.models.rotated_key_view import RotatedKeyView
 from busbar_admin.types import Response
+from tests.wire_fixtures import error_body, key_metadata
 
 
 class ClientRegressions(unittest.TestCase):
@@ -23,21 +24,9 @@ class ClientRegressions(unittest.TestCase):
         )
         for secret in ("private-token", "private-header", "private-cookie"):
             self.assertNotIn(secret, repr(client))
-        key = RotatedKeyView.from_dict(
-            {
-                "allowed_pools": None,
-                "created_at": 0,
-                "enabled": True,
-                "group": None,
-                "id": "id",
-                "labels": {},
-                "name": "name",
-                "state": "active",
-                "secret": "private-key",
-            }
-        )
+        key = RotatedKeyView.from_dict({**key_metadata(), "token": "private-key"})
         self.assertNotIn("private-key", repr(key))
-        self.assertEqual(key.to_dict()["secret"], "private-key")
+        self.assertEqual(key.to_dict()["token"], "private-key")
         response = Response(200, b"private-body", {"x-key": "private-header"}, key)
         for secret in ("private-body", "private-header", "private-key"):
             self.assertNotIn(secret, repr(response))
@@ -97,7 +86,7 @@ class ClientRegressions(unittest.TestCase):
         self.assertNotIn("private-body", str(raised.exception))
 
     def test_nonstandard_status_preserves_a_valid_default_error(self):
-        response = httpx2.Response(599, json={"error": {"code": "future_code", "message": "Unavailable"}})
+        response = httpx2.Response(599, json=error_body("future_code", "Unavailable"))
         for strict in (False, True):
             client = Client(base_url="https://example.test", raise_on_unexpected_status=strict)
             result = get_api_v1_admin_info._build_response(client=client, response=response)
@@ -105,7 +94,7 @@ class ClientRegressions(unittest.TestCase):
             self.assertEqual(result.parsed.error.code, "future_code")
 
     def test_nonstandard_status_malformed_default_obeys_error_policy(self):
-        for body in ({"error": {}}, [], None):
+        for body in ({"error": {}}, error_body(42, "invalid code"), [], None):
             response = httpx2.Response(599, json=body)
             client = Client(base_url="https://example.test")
             self.assertIsNone(get_api_v1_admin_info._build_response(client=client, response=response).parsed)

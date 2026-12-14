@@ -10,7 +10,7 @@ from busbar_admin import AuthenticatedClient
 from busbar_admin.api.default import (
     get_hooks_name_schema,
     get_info,
-    get_ledger_openapi_json,
+    get_api_v1_admin_info,
     get_openapi_json,
     get_plugins_file_schema,
     get_usage,
@@ -21,43 +21,43 @@ from busbar_admin.errors import UnexpectedStatus
 from busbar_admin.models import AmendRateHistoryReq, AuditEntry, AuditPageView, HookView, InfoView, RestartReq, UsageView
 from busbar_admin.models.inspect_plugin_req import InspectPluginReq
 from busbar_admin.types import UNSET
+from tests.wire_fixtures import error_body, hook_metadata
 
 
-# Required fields from the 1.5.3 schema (7449329).
 INFO = {
-    "version": "1.5.3",
-    "build": {"auth_modules": [], "hook_plugins": [], "weighted_floor": False},
-    "uptime_seconds": 30,
-    "started_at": 1700000000,
-    "topology": {"pools": 1, "models": 1, "providers": 1},
-    "config_persistence": True,
-    "config_version": 1,
+    "version": "1.6.0",
+    "api_revision": 1,
+    "build": {
+        "arch": "aarch64", "auth_modules": ["keys"], "hook_plugins": [], "plugins_loaded": [], "weighted_floor": True,
+    },
+    "incarnation": "a" * 32,
+    "started_at_ms": 1700000000000,
+    "config_generation": 3,
+    "config_digest": "b" * 64,
+    "warnings": [],
+    "readiness": {"ready": True, "reasons": []},
+    "crypto": {"validated_mode": False, "validation": None},
 }
 USAGE = {
     "window": {"start": 1700000000, "end": 1700000060},
     "as_of": 1700000060,
     "currency": "USD",
-    "total": {
-        "tokens_input": 7,
-        "tokens_output": 1,
-        "tokens_cache_read": 0,
-        "tokens_cache_creation": 0,
-        "requests": 1,
-        "spend_micros": 0,
-    },
-    "by_model": [],
+    "total": {"requests": 1, "spend_micros": 0, "classes": {"input": {"count": 7, "cost": 0}}},
+    "by_member": [],
     "by_key": [],
     "by_key_truncated": False,
 }
 AUDIT_ENTRY = {
-    "seq": 1, "ts": 1700000000, "action": "read", "resource": "config",
-    "outcome": "ok", "principal": "admin", "prev_hash": "0" * 64, "hash": "1" * 64,
+    "chain": "admin", "seq": 1, "ts": 1700000000, "action": "read", "resource": "config",
+    "outcome": "applied", "principal": "admin", "prev_hash": "0" * 64, "hash": "1" * 64,
+    "config_generation": None, "sections_changed": [], "request_id": None, "idempotency_key": None,
+    "kind": None, "instance": None, "severity": "info", "message": "", "data": {},
 }
-HOOK = {
-    "name": "example", "kind": "embedded", "transport": {"kind": "embedded", "target": None},
-    "prompt": "none", "user": "none", "priority": 0, "at": None, "on_error": "reject",
-    "timeout_ms": 1000, "settings_keys": [], "global": False,
+AUDIT_PAGE = {
+    "items": [AUDIT_ENTRY], "chains": [], "late": False, "late_rows": "0",
+    "overflow": False, "missing": False, "next_cursor": None,
 }
+HOOK = {k: v for k, v in hook_metadata().items() if k not in {"default", "fires_at", "groups", "on_empty", "phase", "signals"}}
 MALFORMED_ERROR_BODIES = (
     ("deeply nested", ("[" * 2000 + "]" * 2000).encode()),
     ("huge exponent", b'{"error": {"detail": 1e99999999999999999999}}'),
@@ -76,10 +76,10 @@ def sdk_with_handler(handler, *, raise_on_unexpected_status=False):
 class WireCompatibility(unittest.IsolatedAsyncioTestCase):
     def test_legacy_fields_are_unset_and_absent_on_round_trip(self):
         cases = (
-            (InfoView, INFO, ("process_boot_nonce",)),
+            (InfoView, INFO, ("deployment_id", "engine_identity", "node_id")),
             (UsageView, USAGE, ("rate_card_version",)),
             (AuditEntry, AUDIT_ENTRY, ("scheme",)),
-            (AuditPageView, {"items": [AUDIT_ENTRY], "next_cursor": None}, (
+            (AuditPageView, AUDIT_PAGE, (
                 "complete", "retained_from", "retained_to", "retention_limit",
                 "returned_from", "returned_to", "semantics", "truncated",
             )),
@@ -94,7 +94,7 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
 
     def test_explicit_null_and_present_additions_are_preserved(self):
         for model, payload, field in (
-            (InfoView, INFO, "process_boot_nonce"),
+            (InfoView, INFO, "deployment_id"),
             (UsageView, USAGE, "rate_card_version"),
             (HookView, HOOK, "on_empty"),
         ):
@@ -105,25 +105,31 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(AuditEntry.from_dict({**AUDIT_ENTRY, "scheme": 2}).to_dict()["scheme"], 2)
         self.assertEqual(HookView.from_dict({**HOOK, "groups": ["operators"]}).groups, ["operators"])
 
-    async def test_version_discovery_reads_legacy_info(self):
+    async def test_engine_160_info_parses_the_current_wire_shape(self):
         def handle(request):
             self.assertEqual(request.method, "GET")
             self.assertEqual(request.url.path, "/api/v1/admin/info")
             return httpx2.Response(200, json=INFO)
 
         with sdk_with_handler(handle) as client:
-            sync_result = get_info.sync(client=client)
+            sync_result = get_api_v1_admin_info.sync(client=client)
         async with sdk_with_handler(handle) as client:
-            async_result = await get_info.asyncio(client=client)
-        for parsed in (sync_result, async_result):
-            self.assertEqual(parsed.version, "1.5.3")
-            self.assertIs(parsed.process_boot_nonce, UNSET)
+            async_result = await get_api_v1_admin_info.asyncio(client=client)
+        for parsed in (sync_result, async_result, InfoView.from_dict(INFO)):
+            self.assertIsInstance(parsed, InfoView)
+            self.assertEqual(parsed.version, "1.6.0")
+            self.assertEqual(parsed.api_revision, 1)
+            self.assertEqual(parsed.started_at_ms, 1700000000000)
+            self.assertEqual(parsed.config_generation, 3)
+            self.assertTrue(parsed.readiness.ready)
+            self.assertIsNone(parsed.crypto.validation)
+            self.assertEqual(parsed.to_dict(), INFO)
 
     async def test_object_responses_reject_json_arrays(self):
         def handle(request):
             return httpx2.Response(200, json=[])
 
-        for endpoint in (get_openapi_json, get_ledger_openapi_json, get_info):
+        for endpoint in (get_openapi_json, get_info):
             with self.subTest(endpoint=endpoint.__name__):
                 with sdk_with_handler(handle) as client, self.assertRaises(TypeError):
                     endpoint.sync(client=client)
@@ -140,20 +146,19 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(json.dumps(copied.to_dict()), "{}")
 
     def assert_exact_usage(self, result):
-        self.assertIsInstance(result.total.tokens_input, Decimal)
-        self.assertEqual(result.total.tokens_input, Decimal("9007199254740992.000001"))
-        self.assertIs(type(result.total.tokens_output), int)
-        self.assertEqual(result.to_dict()["total"]["tokens_input"], result.total.tokens_input)
+        usage = result.total.classes["input"]
+        self.assertIsInstance(usage.count, Decimal)
+        self.assertEqual(usage.count, Decimal("9007199254740992.000001"))
+        self.assertIs(type(usage.cost), int)
+        self.assertEqual(result.to_dict()["total"]["classes"]["input"]["count"], usage.count)
 
     def test_openapi_documents_export_with_standard_json(self):
         document = {"openapi": "3.1.0", "components": {"schemas": {"Rate": {"type": "number", "default": 0.5}}}}
-        for endpoint in (get_openapi_json, get_ledger_openapi_json):
-            with self.subTest(endpoint=endpoint.__name__):
-                with sdk_with_handler(lambda request: httpx2.Response(200, json=document)) as client:
-                    result = endpoint.sync(client=client)
-                exported = result.to_dict()
-                self.assertIs(type(exported["components"]["schemas"]["Rate"]["default"]), float)
-                self.assertEqual(json.loads(json.dumps(exported)), document)
+        with sdk_with_handler(lambda request: httpx2.Response(200, json=document)) as client:
+            result = get_openapi_json.sync(client=client)
+        exported = result.to_dict()
+        self.assertIs(type(exported["components"]["schemas"]["Rate"]["default"]), float)
+        self.assertEqual(json.loads(json.dumps(exported)), document)
 
     def test_hook_and_plugin_schema_documents_export_with_standard_json(self):
         hook = {"name": "example", "schema": {"type": "number", "default": 0.5}}
@@ -172,7 +177,7 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(json.loads(json.dumps(exported)), payload)
 
     async def test_usage_preserves_fractional_json_tokens(self):
-        wire = json.dumps(USAGE).replace('"tokens_input": 7', '"tokens_input": 9007199254740992.000001').encode()
+        wire = json.dumps(USAGE).replace('"count": 7', '"count": 9007199254740992.000001').encode()
 
         def handle(request):
             return httpx2.Response(200, content=wire)
@@ -185,7 +190,7 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
     async def test_decimal_request_serializes_as_exact_json_number(self):
         exact = Decimal("9007199254740992.000001")
         body = AmendRateHistoryReq.from_dict({
-            "effective_from": 1700000000, "reason": "correction",
+            "effective_from": 1700000000000, "effective_until": 1700000060000, "reason": "correction",
             "rates": [{"lane": "provider/model", "class": "input", "micro_per_unit": exact}],
         })
         self.assertIs(body.to_dict()["rates"][0]["micro_per_unit"], exact)
@@ -194,7 +199,7 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(request.headers["content-type"], "application/json")
             self.assertIn(b'"micro_per_unit":9007199254740992.000001', request.content)
             self.assertEqual(json.loads(request.content, parse_float=Decimal)["rates"][0]["micro_per_unit"], exact)
-            return httpx2.Response(400, json={"error": {"code": "invalid_request", "message": "fixture"}})
+            return httpx2.Response(400, json=error_body("invalid_request", "fixture"))
 
         with sdk_with_handler(handle) as client:
             self.assertEqual(post_ledger_amend_rate_history.sync_detailed(body=body, client=client).status_code, 400)

@@ -7,14 +7,25 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.audit_chain_keys_view import AuditChainKeysView
 from ...models.error import Error
-from ...types import Response, _decode_json
+from ...types import UNSET, Response, Unset, _decode_json
 
 
-def _get_kwargs() -> dict[str, Any]:
+def _get_kwargs(
+    *,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+) -> dict[str, Any]:
+
+    params: dict[str, Any] = {}
+    if not isinstance(cursor, Unset) and cursor is not None:
+        params["cursor"] = cursor
+    if not isinstance(limit, Unset) and limit is not None:
+        params["limit"] = limit
 
     _kwargs: dict[str, Any] = {
         "method": "get",
         "url": "/api/v1/admin/audit/keys",
+        "params": params,
     }
 
     return _kwargs
@@ -27,6 +38,13 @@ def _parse_response(
         response_200 = AuditChainKeysView.from_dict(_decode_json(response.content))
 
         return response_200
+    if response.status_code == 400:
+        try:
+            response_400 = Error.from_dict(_decode_json(response.content))
+
+            return response_400
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
     if response.status_code == 401:
         try:
             response_401 = Error.from_dict(_decode_json(response.content))
@@ -81,11 +99,17 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
 ) -> Response[AuditChainKeysView | Error]:
     """The public keys the audit chain is signed with
 
      A pull, never a push: the node answers and opens no connection. A read: it mutates nothing and is
     never posture-gated.
+
+    Args:
+        cursor (str | Unset):
+        limit (int | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -95,7 +119,10 @@ def sync_detailed(
         Response[AuditChainKeysView | Error]
     """
 
-    kwargs = _get_kwargs()
+    kwargs = _get_kwargs(
+        cursor=cursor,
+        limit=limit,
+    )
 
     response = client._request(kwargs)
 
@@ -105,11 +132,17 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
 ) -> AuditChainKeysView | Error | None:
     """The public keys the audit chain is signed with
 
      A pull, never a push: the node answers and opens no connection. A read: it mutates nothing and is
     never posture-gated.
+
+    Args:
+        cursor (str | Unset):
+        limit (int | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -121,17 +154,25 @@ def sync(
 
     return sync_detailed(
         client=client,
+        cursor=cursor,
+        limit=limit,
     ).parsed
 
 
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
 ) -> Response[AuditChainKeysView | Error]:
     """The public keys the audit chain is signed with
 
      A pull, never a push: the node answers and opens no connection. A read: it mutates nothing and is
     never posture-gated.
+
+    Args:
+        cursor (str | Unset):
+        limit (int | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -141,7 +182,10 @@ async def asyncio_detailed(
         Response[AuditChainKeysView | Error]
     """
 
-    kwargs = _get_kwargs()
+    kwargs = _get_kwargs(
+        cursor=cursor,
+        limit=limit,
+    )
 
     response = await client._async_request(kwargs)
 
@@ -151,11 +195,17 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient,
+    cursor: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
 ) -> AuditChainKeysView | Error | None:
     """The public keys the audit chain is signed with
 
      A pull, never a push: the node answers and opens no connection. A read: it mutates nothing and is
     never posture-gated.
+
+    Args:
+        cursor (str | Unset):
+        limit (int | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -168,5 +218,7 @@ async def asyncio(
     return (
         await asyncio_detailed(
             client=client,
+            cursor=cursor,
+            limit=limit,
         )
     ).parsed

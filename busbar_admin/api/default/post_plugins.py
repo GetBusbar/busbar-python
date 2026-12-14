@@ -8,14 +8,17 @@ from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.install_plugin_req import InstallPluginReq
 from ...models.plugin_install_view import PluginInstallView
-from ...types import Response, _decode_json
+from ...types import UNSET, Response, Unset, _decode_json
 
 
 def _get_kwargs(
     *,
     body: InstallPluginReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -120,12 +123,14 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
     body: InstallPluginReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | PluginInstallView]:
     """Install a dynamic-library store plugin: upload the library (base64) + optional signed manifest; the
     engine RE-VERIFIES against the running trust posture, validates the store ABI, and writes it
     atomically into the plugins directory. Takes effect on the next store (re)load
 
     Args:
+        idempotency_key (str | Unset):
         body (InstallPluginReq): The `POST /api/v1/admin/plugins` request body: install a SIGNED
             plugin tarball. The tarball
             bytes ride as base64 (`tarball_b64`): a plugin artifact is opaque binary, so base64 keeps
@@ -146,6 +151,7 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         body=body,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -157,12 +163,14 @@ def sync(
     *,
     client: AuthenticatedClient,
     body: InstallPluginReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | PluginInstallView | None:
     """Install a dynamic-library store plugin: upload the library (base64) + optional signed manifest; the
     engine RE-VERIFIES against the running trust posture, validates the store ABI, and writes it
     atomically into the plugins directory. Takes effect on the next store (re)load
 
     Args:
+        idempotency_key (str | Unset):
         body (InstallPluginReq): The `POST /api/v1/admin/plugins` request body: install a SIGNED
             plugin tarball. The tarball
             bytes ride as base64 (`tarball_b64`): a plugin artifact is opaque binary, so base64 keeps
@@ -184,6 +192,7 @@ def sync(
     return sync_detailed(
         client=client,
         body=body,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -191,12 +200,14 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
     body: InstallPluginReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | PluginInstallView]:
     """Install a dynamic-library store plugin: upload the library (base64) + optional signed manifest; the
     engine RE-VERIFIES against the running trust posture, validates the store ABI, and writes it
     atomically into the plugins directory. Takes effect on the next store (re)load
 
     Args:
+        idempotency_key (str | Unset):
         body (InstallPluginReq): The `POST /api/v1/admin/plugins` request body: install a SIGNED
             plugin tarball. The tarball
             bytes ride as base64 (`tarball_b64`): a plugin artifact is opaque binary, so base64 keeps
@@ -217,6 +228,7 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         body=body,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -228,12 +240,14 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
     body: InstallPluginReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | PluginInstallView | None:
     """Install a dynamic-library store plugin: upload the library (base64) + optional signed manifest; the
     engine RE-VERIFIES against the running trust posture, validates the store ABI, and writes it
     atomically into the plugins directory. Takes effect on the next store (re)load
 
     Args:
+        idempotency_key (str | Unset):
         body (InstallPluginReq): The `POST /api/v1/admin/plugins` request body: install a SIGNED
             plugin tarball. The tarball
             bytes ride as base64 (`tarball_b64`): a plugin artifact is opaque binary, so base64 keeps
@@ -256,5 +270,6 @@ async def asyncio(
         await asyncio_detailed(
             client=client,
             body=body,
+            idempotency_key=idempotency_key,
         )
     ).parsed

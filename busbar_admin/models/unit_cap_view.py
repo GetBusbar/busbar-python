@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any, TypeVar
+
+from attrs import define as _attrs_define
+from attrs import field as _attrs_field
+
+T = TypeVar("T", bound="UnitCapView")
+
+
+@_attrs_define(repr=False)
+class UnitCapView:
+    """One count cap of a bucket in a usage view: the unit it caps and the cap per window.
+
+    Attributes:
+        cap (int): The cap per window, in whole units.
+        unit (str): The capped unit's name, as the limit names it.
+    """
+
+    cap: int
+
+    unit: str
+
+    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        cap = self.cap
+
+        unit = self.unit
+
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["cap"] = cap
+        field_dict["unit"] = unit
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("UnitCapView.from_dict requires a mapping")
+        d = dict(src_dict)
+        cap = d.pop("cap")
+
+        unit = d.pop("unit")
+
+        if cls is UnitCapView:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            unit_cap_view = cls(
+                cap,
+                unit,
+            )
+        else:
+            unit_cap_view = cls(
+                cap=cap,
+                unit=unit,
+            )
+
+        if d or cls is not UnitCapView:
+            unit_cap_view.additional_properties = d
+        return unit_cap_view
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> Any:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties

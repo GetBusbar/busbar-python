@@ -116,8 +116,8 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[Error | GroupUsageView]:
-    """The group's derived current-window usage per (window, pool) enforcement bucket vs its caps: the
-    self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read
+    """The group's derived current-window usage per (window, member set) enforcement bucket vs its caps:
+    the self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read
     time)
 
     Args:
@@ -145,8 +145,8 @@ def sync(
     *,
     client: AuthenticatedClient,
 ) -> Error | GroupUsageView | None:
-    """The group's derived current-window usage per (window, pool) enforcement bucket vs its caps: the
-    self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read
+    """The group's derived current-window usage per (window, member set) enforcement bucket vs its caps:
+    the self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read
     time)
 
     Args:
@@ -171,8 +171,8 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[Error | GroupUsageView]:
-    """The group's derived current-window usage per (window, pool) enforcement bucket vs its caps: the
-    self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read
+    """The group's derived current-window usage per (window, member set) enforcement bucket vs its caps:
+    the self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read
     time)
 
     Args:
@@ -200,8 +200,8 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
 ) -> Error | GroupUsageView | None:
-    """The group's derived current-window usage per (window, pool) enforcement bucket vs its caps: the
-    self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read
+    """The group's derived current-window usage per (window, member set) enforcement bucket vs its caps:
+    the self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read
     time)
 
     Args:

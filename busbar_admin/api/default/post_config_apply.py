@@ -15,10 +15,14 @@ def _get_kwargs(
     *,
     body: PostConfigApplyBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(if_match, Unset):
         headers["If-Match"] = if_match
+
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -124,12 +128,14 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: PostConfigApplyBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[ConfigApplyView | Error]:
     """Apply a full config from the request body, atomically (live until next reload/restart; health
     preserved by lane identity)
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PostConfigApplyBody): Replace the running configuration.
 
     Raises:
@@ -143,6 +149,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -155,12 +162,14 @@ def sync(
     client: AuthenticatedClient,
     body: PostConfigApplyBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> ConfigApplyView | Error | None:
     """Apply a full config from the request body, atomically (live until next reload/restart; health
     preserved by lane identity)
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PostConfigApplyBody): Replace the running configuration.
 
     Raises:
@@ -175,6 +184,7 @@ def sync(
         client=client,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -183,12 +193,14 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: PostConfigApplyBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[ConfigApplyView | Error]:
     """Apply a full config from the request body, atomically (live until next reload/restart; health
     preserved by lane identity)
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PostConfigApplyBody): Replace the running configuration.
 
     Raises:
@@ -202,6 +214,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -214,12 +227,14 @@ async def asyncio(
     client: AuthenticatedClient,
     body: PostConfigApplyBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> ConfigApplyView | Error | None:
     """Apply a full config from the request body, atomically (live until next reload/restart; health
     preserved by lane identity)
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PostConfigApplyBody): Replace the running configuration.
 
     Raises:
@@ -235,5 +250,6 @@ async def asyncio(
             client=client,
             body=body,
             if_match=if_match,
+            idempotency_key=idempotency_key,
         )
     ).parsed

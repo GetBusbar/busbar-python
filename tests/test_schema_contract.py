@@ -10,18 +10,7 @@ from busbar_admin import AuthenticatedClient
 from busbar_admin.api.default import get_plugins, post_api_v1_admin_keys, post_keys, put_admin_auth
 from busbar_admin.models import CreateKeyReq, Error, HookStatusView, HookView, KeyView, PutAuthBody
 
-
-def key_metadata():
-    return {
-        "id": "key-1",
-        "name": "test",
-        "allowed_pools": None,
-        "group": None,
-        "enabled": True,
-        "created_at": 1,
-        "labels": {},
-        "state": "active",
-    }
+from tests.wire_fixtures import error_body, hook_metadata, key_metadata
 
 
 def hook_status():
@@ -44,10 +33,6 @@ class SchemaContract(unittest.TestCase):
             (
                 "patch_hooks_name_settings_body_type",
                 ("PatchHooksNameSettingsBodyType0", "PatchHooksNameSettingsBodyType1"),
-            ),
-            (
-                "patch_export_name_settings_body_type",
-                ("PatchExportNameSettingsBodyType0", "PatchExportNameSettingsBodyType1"),
             ),
         ]:
             for index, class_name in enumerate(classes):
@@ -74,14 +59,14 @@ class SchemaContract(unittest.TestCase):
         with AuthenticatedClient(
             base_url="https://example.test", token="admin", httpx_args={"transport": httpx2.MockTransport(handle)}
         ) as client:
-            result = post_api_v1_admin_keys.sync(client=client, body=CreateKeyReq(name="test", allowed_pools=None))
+            result = post_api_v1_admin_keys.sync(client=client, body=CreateKeyReq(name="test", group=None))
         self.assertIs(post_api_v1_admin_keys.sync, post_keys.sync)
         body = json.loads(seen[0].content)
         self.assertEqual(body["name"], "test")
-        self.assertIsNone(body["allowed_pools"])
+        self.assertIsNone(body["group"])
         self.assertEqual(seen[0].headers["content-type"], "application/json")
         self.assertEqual(result.token, "once-secret")
-        self.assertIsNone(result.allowed_pools)
+        self.assertIsNone(result.group)
         self.assertNotIn("once-secret", repr(result))
         self.assertEqual(KeyView.from_dict(key_metadata()).state, "active")
 
@@ -111,26 +96,7 @@ class SchemaContract(unittest.TestCase):
         self.assertEqual(status.desired.settings_keys, ["token"])
         self.assertIsNone(status.reported)
         self.assertEqual(status.drift_keys, [])
-        hook = HookView.from_dict(
-            {
-                "name": "hook",
-                "kind": "tap",
-                "transport": {"kind": "none", "target": None},
-                "prompt": "no",
-                "user": "no",
-                "priority": 0,
-                "on_error": "nothing",
-                "on_empty": None,
-                "signals": ["requested_model", "latency"],
-                "default": True,
-                "timeout_ms": 1000,
-                "settings_keys": ["token"],
-                "global": False,
-                "phase": [],
-                "fires_at": ["request"],
-                "groups": [],
-            }
-        )
+        hook = HookView.from_dict(hook_metadata())
         self.assertEqual(hook.settings_keys, ["token"])
         self.assertEqual(hook.fires_at, ["request"])
         self.assertIsNone(hook.to_dict()["on_empty"])
@@ -141,7 +107,7 @@ class SchemaContract(unittest.TestCase):
     def test_documented_error_envelopes_are_preserved(self):
         for status in (400, 500):
             with self.subTest(status=status):
-                payload = {"error": {"code": "invalid_request" if status == 400 else "internal", "message": "failure"}}
+                payload = error_body("invalid_request" if status == 400 else "internal", "failure")
                 with AuthenticatedClient(
                     base_url="https://example.test",
                     token="admin",
@@ -149,7 +115,7 @@ class SchemaContract(unittest.TestCase):
                 ) as client:
                     result = get_plugins.sync(client=client, type_="invalid")
                 self.assertIsInstance(result, Error)
-                self.assertEqual(result.error.code.value, payload["error"]["code"])
+                self.assertEqual(result.error.code, payload["error"]["code"])
 
     def test_nullable_models_reject_malformed_present_objects(self):
         payload = hook_status()
@@ -183,12 +149,8 @@ class SchemaContract(unittest.TestCase):
             "get_api_v1_admin_keys": "get_keys",
             "get_api_v1_admin_keys_id": "get_keys_id",
             "get_api_v1_admin_keys_id_usage": "get_keys_id_usage",
-            "get_api_v1_admin_models": "get_models",
             "get_api_v1_admin_openapi_json": "get_openapi_json",
             "get_api_v1_admin_plugins": "get_plugins",
-            "get_api_v1_admin_pools": "get_pools",
-            "get_api_v1_admin_pools_name": "get_pools_name",
-            "get_api_v1_admin_providers": "get_providers",
             "get_api_v1_admin_usage": "get_usage",
             "patch_api_v1_admin_hooks_name_settings": "patch_hooks_name_settings",
             "patch_api_v1_admin_keys_id": "patch_keys_id",

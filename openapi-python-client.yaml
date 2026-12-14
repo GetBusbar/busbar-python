@@ -1,5 +1,7 @@
 # openapi-python-client generator config (pinned recipe)
 # Regenerate with: make generate
+# The Makefile runs Ruff with the same Python interpreter as the generator.
+post_hooks: []
 project_name_override: "busbar-admin"
 package_name_override: "busbar_admin"
 # SDK has its own semver, independent of the OpenAPI info.version.

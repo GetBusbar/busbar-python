@@ -7,12 +7,11 @@ import httpx2
 from ...client import AuthenticatedClient, Client
 {% set standard_json = (
     endpoint.path == "/api/v1/admin/openapi.json"
-    or endpoint.path == "/api/v1/admin/ledger/openapi.json"
     or endpoint.path == "/api/v1/admin/hooks/{name}/schema"
     or endpoint.path == "/api/v1/admin/plugins/{file}/schema"
     or endpoint.path == "/api/v1/admin/plugins/inspect"
 ) %}
-from ...types import Response, UNSET, Unset{{ ", _decode_json" if not standard_json else "" }}
+from ...types import Response, UNSET, Unset, _JSON_NUMBER_TYPES{{ ", _decode_json" if not standard_json else "" }}
 from ... import errors
 
 {% for relative in endpoint.relative_imports | sort %}
@@ -24,10 +23,6 @@ from ... import errors
 
 {% set return_string = endpoint.response_type() %}
 {% set parsed_responses = (endpoint.responses | length > 0) and return_string != PythonCode("Any") %}
-{% set pool_list = endpoint.method == "get" and endpoint.path == "/api/v1/admin/pools" %}
-{% if pool_list %}
-from ...models.pool_member_status_view import PoolMemberStatusView
-{% endif %}
 
 def _get_kwargs(
     {{ arguments(endpoint, include_client=False) | indent(4) }}
@@ -100,42 +95,6 @@ def _get_kwargs(
 {% set return_type = (return_string | as_unembedded_code) + " | None" %}
 
 
-{% if pool_list %}
-_LIVE_MEMBER_FIELDS = frozenset({
-    "usable", "cooldown_remaining_seconds", "available_concurrency", "inflight",
-    "latency_ms", "ok", "err", "dead", "trip_count", "last_trip_at",
-})
-
-
-def _parse_pool_page(response: httpx2.Response, detail: str | Unset) -> PagePoolView | PagePoolDetailView:
-    try:
-        detail = response.request.url.params.get("detail", "")
-    except RuntimeError:
-        # Standalone responses do not have a request.
-        pass
-    data = _decode_json(response.content)
-    pools = data["items"]
-    has_live_members = any(
-        _LIVE_MEMBER_FIELDS.intersection(member)
-        for pool in pools
-        for member in pool["members"]
-        if isinstance(member, dict)
-    )
-    if not has_live_members and (detail != "true" or any(pool["members"] for pool in pools)):
-        return PagePoolView.from_dict(data)
-    try:
-        return PagePoolDetailView.from_dict(data)
-    except (ValueError, KeyError, TypeError, AttributeError):
-        for pool_index, pool in enumerate(pools):
-            for member_index, member in enumerate(pool["members"]):
-                try:
-                    PoolMemberStatusView.from_dict(member)
-                except (ValueError, KeyError, TypeError, AttributeError) as exc:
-                    raise ValueError(f"Invalid pool detail at items[{pool_index}].members[{member_index}]: {exc}") from exc
-        raise
-
-
-{% endif %}
 {% macro parse_body(parsed, pattern) %}
 {% if standard_json %}
 {{ parse_response(parsed, pattern) }}
@@ -155,7 +114,7 @@ def _parse_pool_page(response: httpx2.Response, detail: str | Unset) -> PagePool
 {{ operation_doc }}
 {% endmacro %}
 
-def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response{% if pool_list %}, detail: str | Unset = UNSET{% endif %}) -> {{return_type}}:
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> {{return_type}}:
     {% for response in endpoint.responses.patterns %}
     {% set code_range = response.status_code.range %}
     {% if code_range[0] == code_range[1] %}
@@ -163,9 +122,7 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
     {% else %}
     if {{ code_range[0] }} <= response.status_code <= {{ code_range[1] }}:
     {% endif %}
-        {% if pool_list and code_range[0] == 200 and code_range[1] == 200 %}
-        return _parse_pool_page(response, detail)
-        {% elif code_range[0] >= 400 %}
+        {% if code_range[0] >= 400 %}
         try:
             {{ parse_body(parsed_responses, response) | trim | indent(12) }}
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
@@ -191,12 +148,12 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
     {% endif %}
 
 
-def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Response{% if pool_list %}, detail: str | Unset = UNSET{% endif %}) -> Response[{{ return_string | as_unembedded_code }}]:
+def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Response[{{ return_string | as_unembedded_code }}]:
     return Response(
         status_code=HTTPStatus._value2member_map_.get(response.status_code, response.status_code),
         content=response.content,
         headers=response.headers,
-        parsed=_parse_response(client=client, response=response{% if pool_list %}, detail=detail{% endif %}),
+        parsed=_parse_response(client=client, response=response),
     )
 
 
@@ -211,7 +168,7 @@ def sync_detailed(
 
     response = client._request(kwargs)
 
-    return _build_response(client=client, response=response{% if pool_list %}, detail=detail{% endif %})
+    return _build_response(client=client, response=response)
 
 {% if parsed_responses %}
 def sync(
@@ -235,7 +192,7 @@ async def asyncio_detailed(
 
     response = await client._async_request(kwargs)
 
-    return _build_response(client=client, response=response{% if pool_list %}, detail=detail{% endif %})
+    return _build_response(client=client, response=response)
 
 {% if parsed_responses %}
 async def asyncio(

@@ -8,14 +8,17 @@ from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.trust_key_req import TrustKeyReq
 from ...models.trust_key_view import TrustKeyView
-from ...types import Response, _decode_json
+from ...types import UNSET, Response, Unset, _decode_json
 
 
 def _get_kwargs(
     *,
     body: TrustKeyReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -77,6 +80,13 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
             return response_413
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
+    if response.status_code == 428:
+        try:
+            response_428 = Error.from_dict(_decode_json(response.content))
+
+            return response_428
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
     if response.status_code == 429:
         try:
             response_429 = Error.from_dict(_decode_json(response.content))
@@ -118,15 +128,30 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
     body: TrustKeyReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | TrustKeyView]:
-    """Approve one trust key at what it was last sighted at
+    """Approve one trust key at the digest the operator reviewed
 
      A counterparty is approved at the catalogue hash it last reported, which clears its quarantine; an
-    item at the digest it was last sighted at. The decision is kept durably and outlives a restart.
-    Optional `expected_digest` compares the current `seen` digest atomically before writing; a stale
-    review conflicts. Without it, the key is approved at execution-time sighting.
+    item at the digest it was last sighted at. Both members of the body are required: `expected_digest`
+    is the digest reviewed from `GET /trust` (omitted: 428 `reviewed_digest_required`; not current: 409
+    `reviewed_digest_stale`, nothing changes). Approve is strict: `expected_digest` must equal the
+    current `seen`, and `null` is valid only while the key was never sighted. The decision is kept
+    durably before the answer and outlives a restart; every attempt is audited as `trust_approve` or
+    `trust_revoke`, naming the key. `Idempotency-Key` (1..128 of `A-Z a-z 0-9 . _ : -`; it is echoed as
+    the `operation` of the kept decision) makes the request replayable: the same key and bytes answer
+    the original outcome with `idempotent-replayed: true` and never decide again; other bytes are 409
+    `idempotency_mismatch`, a request still running 409 `idempotency_in_flight`. If a keyed write
+    returns 503 with an unknown outcome, replay the same Idempotency-Key and identical request bytes to
+    check the original receipt. Replay returns 200 when the decision is in force, 409
+    `outcome_not_applied` when the store proves it never applied, or the original 503 while neither
+    outcome can be proved. If this build cannot read the receipt, it returns 503. In that case, stop
+    replaying the request and inspect the key with `GET /trust` before considering a new decision.
+    Replay never makes a new decision. Never retry automatically with a new key. `x-busbar-trust-effect`
+    classifies the effect of the decision: `applied`, `not_applied` or `unknown`.
 
     Args:
+        idempotency_key (str | Unset):
         body (TrustKeyReq): `POST /trust/approve` and `/trust/revoke`: the trust key decided.
 
     Raises:
@@ -139,6 +164,7 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         body=body,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -150,15 +176,30 @@ def sync(
     *,
     client: AuthenticatedClient,
     body: TrustKeyReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | TrustKeyView | None:
-    """Approve one trust key at what it was last sighted at
+    """Approve one trust key at the digest the operator reviewed
 
      A counterparty is approved at the catalogue hash it last reported, which clears its quarantine; an
-    item at the digest it was last sighted at. The decision is kept durably and outlives a restart.
-    Optional `expected_digest` compares the current `seen` digest atomically before writing; a stale
-    review conflicts. Without it, the key is approved at execution-time sighting.
+    item at the digest it was last sighted at. Both members of the body are required: `expected_digest`
+    is the digest reviewed from `GET /trust` (omitted: 428 `reviewed_digest_required`; not current: 409
+    `reviewed_digest_stale`, nothing changes). Approve is strict: `expected_digest` must equal the
+    current `seen`, and `null` is valid only while the key was never sighted. The decision is kept
+    durably before the answer and outlives a restart; every attempt is audited as `trust_approve` or
+    `trust_revoke`, naming the key. `Idempotency-Key` (1..128 of `A-Z a-z 0-9 . _ : -`; it is echoed as
+    the `operation` of the kept decision) makes the request replayable: the same key and bytes answer
+    the original outcome with `idempotent-replayed: true` and never decide again; other bytes are 409
+    `idempotency_mismatch`, a request still running 409 `idempotency_in_flight`. If a keyed write
+    returns 503 with an unknown outcome, replay the same Idempotency-Key and identical request bytes to
+    check the original receipt. Replay returns 200 when the decision is in force, 409
+    `outcome_not_applied` when the store proves it never applied, or the original 503 while neither
+    outcome can be proved. If this build cannot read the receipt, it returns 503. In that case, stop
+    replaying the request and inspect the key with `GET /trust` before considering a new decision.
+    Replay never makes a new decision. Never retry automatically with a new key. `x-busbar-trust-effect`
+    classifies the effect of the decision: `applied`, `not_applied` or `unknown`.
 
     Args:
+        idempotency_key (str | Unset):
         body (TrustKeyReq): `POST /trust/approve` and `/trust/revoke`: the trust key decided.
 
     Raises:
@@ -172,6 +213,7 @@ def sync(
     return sync_detailed(
         client=client,
         body=body,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -179,15 +221,30 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
     body: TrustKeyReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | TrustKeyView]:
-    """Approve one trust key at what it was last sighted at
+    """Approve one trust key at the digest the operator reviewed
 
      A counterparty is approved at the catalogue hash it last reported, which clears its quarantine; an
-    item at the digest it was last sighted at. The decision is kept durably and outlives a restart.
-    Optional `expected_digest` compares the current `seen` digest atomically before writing; a stale
-    review conflicts. Without it, the key is approved at execution-time sighting.
+    item at the digest it was last sighted at. Both members of the body are required: `expected_digest`
+    is the digest reviewed from `GET /trust` (omitted: 428 `reviewed_digest_required`; not current: 409
+    `reviewed_digest_stale`, nothing changes). Approve is strict: `expected_digest` must equal the
+    current `seen`, and `null` is valid only while the key was never sighted. The decision is kept
+    durably before the answer and outlives a restart; every attempt is audited as `trust_approve` or
+    `trust_revoke`, naming the key. `Idempotency-Key` (1..128 of `A-Z a-z 0-9 . _ : -`; it is echoed as
+    the `operation` of the kept decision) makes the request replayable: the same key and bytes answer
+    the original outcome with `idempotent-replayed: true` and never decide again; other bytes are 409
+    `idempotency_mismatch`, a request still running 409 `idempotency_in_flight`. If a keyed write
+    returns 503 with an unknown outcome, replay the same Idempotency-Key and identical request bytes to
+    check the original receipt. Replay returns 200 when the decision is in force, 409
+    `outcome_not_applied` when the store proves it never applied, or the original 503 while neither
+    outcome can be proved. If this build cannot read the receipt, it returns 503. In that case, stop
+    replaying the request and inspect the key with `GET /trust` before considering a new decision.
+    Replay never makes a new decision. Never retry automatically with a new key. `x-busbar-trust-effect`
+    classifies the effect of the decision: `applied`, `not_applied` or `unknown`.
 
     Args:
+        idempotency_key (str | Unset):
         body (TrustKeyReq): `POST /trust/approve` and `/trust/revoke`: the trust key decided.
 
     Raises:
@@ -200,6 +257,7 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         body=body,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -211,15 +269,30 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
     body: TrustKeyReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | TrustKeyView | None:
-    """Approve one trust key at what it was last sighted at
+    """Approve one trust key at the digest the operator reviewed
 
      A counterparty is approved at the catalogue hash it last reported, which clears its quarantine; an
-    item at the digest it was last sighted at. The decision is kept durably and outlives a restart.
-    Optional `expected_digest` compares the current `seen` digest atomically before writing; a stale
-    review conflicts. Without it, the key is approved at execution-time sighting.
+    item at the digest it was last sighted at. Both members of the body are required: `expected_digest`
+    is the digest reviewed from `GET /trust` (omitted: 428 `reviewed_digest_required`; not current: 409
+    `reviewed_digest_stale`, nothing changes). Approve is strict: `expected_digest` must equal the
+    current `seen`, and `null` is valid only while the key was never sighted. The decision is kept
+    durably before the answer and outlives a restart; every attempt is audited as `trust_approve` or
+    `trust_revoke`, naming the key. `Idempotency-Key` (1..128 of `A-Z a-z 0-9 . _ : -`; it is echoed as
+    the `operation` of the kept decision) makes the request replayable: the same key and bytes answer
+    the original outcome with `idempotent-replayed: true` and never decide again; other bytes are 409
+    `idempotency_mismatch`, a request still running 409 `idempotency_in_flight`. If a keyed write
+    returns 503 with an unknown outcome, replay the same Idempotency-Key and identical request bytes to
+    check the original receipt. Replay returns 200 when the decision is in force, 409
+    `outcome_not_applied` when the store proves it never applied, or the original 503 while neither
+    outcome can be proved. If this build cannot read the receipt, it returns 503. In that case, stop
+    replaying the request and inspect the key with `GET /trust` before considering a new decision.
+    Replay never makes a new decision. Never retry automatically with a new key. `x-busbar-trust-effect`
+    classifies the effect of the decision: `applied`, `not_applied` or `unknown`.
 
     Args:
+        idempotency_key (str | Unset):
         body (TrustKeyReq): `POST /trust/approve` and `/trust/revoke`: the trust key decided.
 
     Raises:
@@ -234,5 +307,6 @@ async def asyncio(
         await asyncio_detailed(
             client=client,
             body=body,
+            idempotency_key=idempotency_key,
         )
     ).parsed

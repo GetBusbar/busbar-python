@@ -7,16 +7,23 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.plugin_reload_view import PluginReloadView
-from ...types import Response, _decode_json
+from ...types import UNSET, Response, Unset, _decode_json
 
 
-def _get_kwargs() -> dict[str, Any]:
+def _get_kwargs(
+    *,
+    idempotency_key: str | Unset = UNSET,
+) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
         "url": "/api/v1/admin/plugins/reload",
     }
 
+    _kwargs["headers"] = headers
     return _kwargs
 
 
@@ -102,9 +109,13 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | PluginReloadView]:
     """Re-scan the plugins directory and report the reconciled dynamic-library inventory (the sibling of
     config/reload). A store change takes effect on the next store (re)load
+
+    Args:
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -114,7 +125,9 @@ def sync_detailed(
         Response[Error | PluginReloadView]
     """
 
-    kwargs = _get_kwargs()
+    kwargs = _get_kwargs(
+        idempotency_key=idempotency_key,
+    )
 
     response = client._request(kwargs)
 
@@ -124,9 +137,13 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | PluginReloadView | None:
     """Re-scan the plugins directory and report the reconciled dynamic-library inventory (the sibling of
     config/reload). A store change takes effect on the next store (re)load
+
+    Args:
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -138,15 +155,20 @@ def sync(
 
     return sync_detailed(
         client=client,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | PluginReloadView]:
     """Re-scan the plugins directory and report the reconciled dynamic-library inventory (the sibling of
     config/reload). A store change takes effect on the next store (re)load
+
+    Args:
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -156,7 +178,9 @@ async def asyncio_detailed(
         Response[Error | PluginReloadView]
     """
 
-    kwargs = _get_kwargs()
+    kwargs = _get_kwargs(
+        idempotency_key=idempotency_key,
+    )
 
     response = await client._async_request(kwargs)
 
@@ -166,9 +190,13 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | PluginReloadView | None:
     """Re-scan the plugins directory and report the reconciled dynamic-library inventory (the sibling of
     config/reload). A store change takes effect on the next store (re)load
+
+    Args:
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -181,5 +209,6 @@ async def asyncio(
     return (
         await asyncio_detailed(
             client=client,
+            idempotency_key=idempotency_key,
         )
     ).parsed

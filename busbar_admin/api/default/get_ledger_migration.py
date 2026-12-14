@@ -75,7 +75,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[Error | LedgerMigration]:
-    """The marker the first boot after the upgrade sealed
+    """Whether a migration marker was sealed: never, on this release
 
      The previous release's rows ARE the one ledger's counts, read as they are, so no migration is
     sealed: `migrated` is false and `marker` null. A read: it mutates nothing, is never posture-gated,
@@ -100,7 +100,7 @@ def sync(
     *,
     client: AuthenticatedClient,
 ) -> Error | LedgerMigration | None:
-    """The marker the first boot after the upgrade sealed
+    """Whether a migration marker was sealed: never, on this release
 
      The previous release's rows ARE the one ledger's counts, read as they are, so no migration is
     sealed: `migrated` is false and `marker` null. A read: it mutates nothing, is never posture-gated,
@@ -123,7 +123,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[Error | LedgerMigration]:
-    """The marker the first boot after the upgrade sealed
+    """Whether a migration marker was sealed: never, on this release
 
      The previous release's rows ARE the one ledger's counts, read as they are, so no migration is
     sealed: `migrated` is false and `marker` null. A read: it mutates nothing, is never posture-gated,
@@ -148,7 +148,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
 ) -> Error | LedgerMigration | None:
-    """The marker the first boot after the upgrade sealed
+    """Whether a migration marker was sealed: never, on this release
 
      The previous release's rows ARE the one ledger's counts, read as they are, so no migration is
     sealed: `migrated` is false and `marker` null. A read: it mutates nothing, is never posture-gated,

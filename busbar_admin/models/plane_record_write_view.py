@@ -9,26 +9,34 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="PlaneRecordWriteView")
 
 
+def _parse_parent(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for parent")
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class PlaneRecordWriteView:
     """`POST /plane-record-write`'s answer: what was written, and when.
 
     Attributes:
-        plane (str):
-        kind (str):
         id (str):
+        kind (str):
         parent (None | str):
+        plane (str):
         terminal (bool):
         written_at (int): The arrival second the record was written at.
     """
 
-    plane: str
+    id: str
 
     kind: str
 
-    id: str
-
     parent: None | str
+
+    plane: str
 
     terminal: bool
 
@@ -37,24 +45,24 @@ class PlaneRecordWriteView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        plane = self.plane
+        id = self.id
 
         kind = self.kind
 
-        id = self.id
-
         parent: None | str
         parent = self.parent
+
+        plane = self.plane
 
         terminal = self.terminal
 
         written_at = self.written_at
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["plane"] = plane
-        field_dict["kind"] = kind
         field_dict["id"] = id
+        field_dict["kind"] = kind
         field_dict["parent"] = parent
+        field_dict["plane"] = plane
         field_dict["terminal"] = terminal
         field_dict["written_at"] = written_at
 
@@ -65,13 +73,13 @@ class PlaneRecordWriteView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("PlaneRecordWriteView.from_dict requires a mapping")
         d = dict(src_dict)
-        plane = d.pop("plane")
+        id = d.pop("id")
 
         kind = d.pop("kind")
 
-        id = d.pop("id")
+        parent = _parse_parent(d.pop("parent"))
 
-        parent = cast("None | str", d.pop("parent"))
+        plane = d.pop("plane")
 
         terminal = d.pop("terminal")
 
@@ -82,19 +90,19 @@ class PlaneRecordWriteView:
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             plane_record_write_view = cls(
-                plane,
-                kind,
                 id,
+                kind,
                 parent,
+                plane,
                 terminal,
                 written_at,
             )
         else:
             plane_record_write_view = cls(
-                plane=plane,
-                kind=kind,
                 id=id,
+                kind=kind,
                 parent=parent,
+                plane=plane,
                 terminal=terminal,
                 written_at=written_at,
             )

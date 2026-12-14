@@ -1,0 +1,353 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any, TypeVar, cast
+
+from attrs import define as _attrs_define
+from attrs import field as _attrs_field
+
+from ..models.core_view_trust_subjects_state import CoreViewTrustSubjectsState
+
+T = TypeVar("T", bound="CoreViewTrustSubjects")
+
+
+def _parse_approved(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for approved")
+    return cast("None | str", data)
+
+
+def _parse_item(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for item")
+    return cast("None | str", data)
+
+
+def _parse_last_checked_ms(data: object) -> int | None:
+    if data is None:
+        return data
+    if not (isinstance(data, int) and not isinstance(data, bool)):
+        raise TypeError("Invalid value for last_checked_ms")
+    return cast("int | None", data)
+
+
+def _parse_last_drift_ms(data: object) -> int | None:
+    if data is None:
+        return data
+    if not (isinstance(data, int) and not isinstance(data, bool)):
+        raise TypeError("Invalid value for last_drift_ms")
+    return cast("int | None", data)
+
+
+def _parse_pin_fingerprint(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for pin_fingerprint")
+    return cast("None | str", data)
+
+
+def _parse_pin_mechanism(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for pin_mechanism")
+    return cast("None | str", data)
+
+
+def _parse_pin_peer_key(data: object) -> bool | None:
+    if data is None:
+        return data
+    if not (isinstance(data, bool)):
+        raise TypeError("Invalid value for pin_peer_key")
+    return cast("bool | None", data)
+
+
+def _parse_pin_root(data: object) -> bool | None:
+    if data is None:
+        return data
+    if not (isinstance(data, bool)):
+        raise TypeError("Invalid value for pin_root")
+    return cast("bool | None", data)
+
+
+def _parse_seen(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for seen")
+    return cast("None | str", data)
+
+
+@_attrs_define(repr=False)
+class CoreViewTrustSubjects:
+    """One `subjects` row.
+
+    Attributes:
+        approved (None | str): What it is approved at.
+        confirmed (bool):
+        counterparty (str):
+        demoted_items (int):
+        drift_observations (int):
+        instance (str):
+        item (None | str): `null` on a counterparty row.
+        key (str): `<instance>/<counterparty>[/<item>]`: what `POST /trust/approve` and `/revoke` name.
+        last_checked_ms (int | None):
+        last_drift_ms (int | None):
+        pending (bool):
+        pin_fingerprint (None | str):
+        pin_mechanism (None | str):
+        pin_peer_key (bool | None):
+        pin_root (bool | None):
+        quarantined (bool):
+        recovery_backoff_ms (int):
+        revoked (bool):
+        seen (None | str): What it was last sighted at: the digest an operator reviews before deciding.
+        state (CoreViewTrustSubjectsState):
+        ttl_ms (int):
+    """
+
+    approved: None | str
+
+    confirmed: bool
+
+    counterparty: str
+
+    demoted_items: int
+
+    drift_observations: int
+
+    instance: str
+
+    item: None | str
+
+    key: str
+
+    last_checked_ms: int | None
+
+    last_drift_ms: int | None
+
+    pending: bool
+
+    pin_fingerprint: None | str
+
+    pin_mechanism: None | str
+
+    pin_peer_key: bool | None
+
+    pin_root: bool | None
+
+    quarantined: bool
+
+    recovery_backoff_ms: int
+
+    revoked: bool
+
+    seen: None | str
+
+    state: CoreViewTrustSubjectsState
+
+    ttl_ms: int
+
+    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        approved: None | str
+        approved = self.approved
+
+        confirmed = self.confirmed
+
+        counterparty = self.counterparty
+
+        demoted_items = self.demoted_items
+
+        drift_observations = self.drift_observations
+
+        instance = self.instance
+
+        item: None | str
+        item = self.item
+
+        key = self.key
+
+        last_checked_ms: int | None
+        last_checked_ms = self.last_checked_ms
+
+        last_drift_ms: int | None
+        last_drift_ms = self.last_drift_ms
+
+        pending = self.pending
+
+        pin_fingerprint: None | str
+        pin_fingerprint = self.pin_fingerprint
+
+        pin_mechanism: None | str
+        pin_mechanism = self.pin_mechanism
+
+        pin_peer_key: bool | None
+        pin_peer_key = self.pin_peer_key
+
+        pin_root: bool | None
+        pin_root = self.pin_root
+
+        quarantined = self.quarantined
+
+        recovery_backoff_ms = self.recovery_backoff_ms
+
+        revoked = self.revoked
+
+        seen: None | str
+        seen = self.seen
+
+        state = self.state.value
+
+        ttl_ms = self.ttl_ms
+
+        field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["approved"] = approved
+        field_dict["confirmed"] = confirmed
+        field_dict["counterparty"] = counterparty
+        field_dict["demoted_items"] = demoted_items
+        field_dict["drift_observations"] = drift_observations
+        field_dict["instance"] = instance
+        field_dict["item"] = item
+        field_dict["key"] = key
+        field_dict["last_checked_ms"] = last_checked_ms
+        field_dict["last_drift_ms"] = last_drift_ms
+        field_dict["pending"] = pending
+        field_dict["pin_fingerprint"] = pin_fingerprint
+        field_dict["pin_mechanism"] = pin_mechanism
+        field_dict["pin_peer_key"] = pin_peer_key
+        field_dict["pin_root"] = pin_root
+        field_dict["quarantined"] = quarantined
+        field_dict["recovery_backoff_ms"] = recovery_backoff_ms
+        field_dict["revoked"] = revoked
+        field_dict["seen"] = seen
+        field_dict["state"] = state
+        field_dict["ttl_ms"] = ttl_ms
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        if not isinstance(src_dict, Mapping):
+            raise TypeError("CoreViewTrustSubjects.from_dict requires a mapping")
+        d = dict(src_dict)
+
+        approved = _parse_approved(d.pop("approved"))
+
+        confirmed = d.pop("confirmed")
+
+        counterparty = d.pop("counterparty")
+
+        demoted_items = d.pop("demoted_items")
+
+        drift_observations = d.pop("drift_observations")
+
+        instance = d.pop("instance")
+
+        item = _parse_item(d.pop("item"))
+
+        key = d.pop("key")
+
+        last_checked_ms = _parse_last_checked_ms(d.pop("last_checked_ms"))
+
+        last_drift_ms = _parse_last_drift_ms(d.pop("last_drift_ms"))
+
+        pending = d.pop("pending")
+
+        pin_fingerprint = _parse_pin_fingerprint(d.pop("pin_fingerprint"))
+
+        pin_mechanism = _parse_pin_mechanism(d.pop("pin_mechanism"))
+
+        pin_peer_key = _parse_pin_peer_key(d.pop("pin_peer_key"))
+
+        pin_root = _parse_pin_root(d.pop("pin_root"))
+
+        quarantined = d.pop("quarantined")
+
+        recovery_backoff_ms = d.pop("recovery_backoff_ms")
+
+        revoked = d.pop("revoked")
+
+        seen = _parse_seen(d.pop("seen"))
+
+        state = CoreViewTrustSubjectsState(d.pop("state"))
+
+        ttl_ms = d.pop("ttl_ms")
+
+        if cls is CoreViewTrustSubjects:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            core_view_trust_subjects = cls(
+                approved,
+                confirmed,
+                counterparty,
+                demoted_items,
+                drift_observations,
+                instance,
+                item,
+                key,
+                last_checked_ms,
+                last_drift_ms,
+                pending,
+                pin_fingerprint,
+                pin_mechanism,
+                pin_peer_key,
+                pin_root,
+                quarantined,
+                recovery_backoff_ms,
+                revoked,
+                seen,
+                state,
+                ttl_ms,
+            )
+        else:
+            core_view_trust_subjects = cls(
+                approved=approved,
+                confirmed=confirmed,
+                counterparty=counterparty,
+                demoted_items=demoted_items,
+                drift_observations=drift_observations,
+                instance=instance,
+                item=item,
+                key=key,
+                last_checked_ms=last_checked_ms,
+                last_drift_ms=last_drift_ms,
+                pending=pending,
+                pin_fingerprint=pin_fingerprint,
+                pin_mechanism=pin_mechanism,
+                pin_peer_key=pin_peer_key,
+                pin_root=pin_root,
+                quarantined=quarantined,
+                recovery_backoff_ms=recovery_backoff_ms,
+                revoked=revoked,
+                seen=seen,
+                state=state,
+                ttl_ms=ttl_ms,
+            )
+
+        if d or cls is not CoreViewTrustSubjects:
+            core_view_trust_subjects.additional_properties = d
+        return core_view_trust_subjects
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> Any:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties

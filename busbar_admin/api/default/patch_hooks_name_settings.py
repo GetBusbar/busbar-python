@@ -18,10 +18,14 @@ def _get_kwargs(
     *,
     body: PatchHooksNameSettingsBodyType0 | PatchHooksNameSettingsBodyType1,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(if_match, Unset):
         headers["If-Match"] = if_match
+
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "patch",
@@ -136,12 +140,14 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: PatchHooksNameSettingsBodyType0 | PatchHooksNameSettingsBodyType1,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | HookView]:
     """Push an opaque settings map to the running hook; COMMIT ON ACK
 
     Args:
         name (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PatchHooksNameSettingsBodyType0 | PatchHooksNameSettingsBodyType1): settings
             replaces the entire bag, dropping omitted keys; edit explicitly sets/removes top-level
             keys and preserves all others. Null setting values are values. A setting cannot appear in
@@ -159,6 +165,7 @@ def sync_detailed(
         name=name,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -172,12 +179,14 @@ def sync(
     client: AuthenticatedClient,
     body: PatchHooksNameSettingsBodyType0 | PatchHooksNameSettingsBodyType1,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | HookView | None:
     """Push an opaque settings map to the running hook; COMMIT ON ACK
 
     Args:
         name (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PatchHooksNameSettingsBodyType0 | PatchHooksNameSettingsBodyType1): settings
             replaces the entire bag, dropping omitted keys; edit explicitly sets/removes top-level
             keys and preserves all others. Null setting values are values. A setting cannot appear in
@@ -196,6 +205,7 @@ def sync(
         client=client,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -205,12 +215,14 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: PatchHooksNameSettingsBodyType0 | PatchHooksNameSettingsBodyType1,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | HookView]:
     """Push an opaque settings map to the running hook; COMMIT ON ACK
 
     Args:
         name (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PatchHooksNameSettingsBodyType0 | PatchHooksNameSettingsBodyType1): settings
             replaces the entire bag, dropping omitted keys; edit explicitly sets/removes top-level
             keys and preserves all others. Null setting values are values. A setting cannot appear in
@@ -228,6 +240,7 @@ async def asyncio_detailed(
         name=name,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -241,12 +254,14 @@ async def asyncio(
     client: AuthenticatedClient,
     body: PatchHooksNameSettingsBodyType0 | PatchHooksNameSettingsBodyType1,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | HookView | None:
     """Push an opaque settings map to the running hook; COMMIT ON ACK
 
     Args:
         name (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PatchHooksNameSettingsBodyType0 | PatchHooksNameSettingsBodyType1): settings
             replaces the entire bag, dropping omitted keys; edit explicitly sets/removes top-level
             keys and preserves all others. Null setting values are values. A setting cannot appear in
@@ -266,5 +281,6 @@ async def asyncio(
             client=client,
             body=body,
             if_match=if_match,
+            idempotency_key=idempotency_key,
         )
     ).parsed

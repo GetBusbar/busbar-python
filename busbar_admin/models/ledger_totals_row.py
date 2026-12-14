@@ -17,32 +17,32 @@ class LedgerTotalsRow:
         Attributes:
             bucket (str): Whose budget the usage was attributed to.
             day (int): The UTC-day bucket, as the unix second it opens at.
-            lane (str): The serving lane's configured model name (empty where the node keeps no finer width).
-            provider (str): The serving lane's provider (empty where the node keeps no finer width).
-            priced_nanos (str): A money figure: a decimal integer carried as TEXT. The ledger keeps money in 128-bit
-                integers and
-                JSON's number is a double, exact only to 2^53; a nano-unit total passes that on a busy day, and a
-                figure that silently lost its last digits would still look like money.
+            fee_count (int): One per billable client request on this row.
+            lane (str): The serving lane's configured member name (empty where the node keeps no finer width).
             priced_micros (str): A money figure: a decimal integer carried as TEXT. The ledger keeps money in 128-bit
                 integers and
                 JSON's number is a double, exact only to 2^53; a nano-unit total passes that on a busy day, and a
                 figure that silently lost its last digits would still look like money.
-            fee_count (int): One per billable client request on this row.
+            priced_nanos (str): A money figure: a decimal integer carried as TEXT. The ledger keeps money in 128-bit
+                integers and
+                JSON's number is a double, exact only to 2^53; a nano-unit total passes that on a busy day, and a
+                figure that silently lost its last digits would still look like money.
+            provider (str): The serving lane's provider (empty where the node keeps no finer width).
     """
 
     bucket: str
 
     day: int
 
+    fee_count: int
+
     lane: str
-
-    provider: str
-
-    priced_nanos: str
 
     priced_micros: str
 
-    fee_count: int
+    priced_nanos: str
+
+    provider: str
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -51,24 +51,24 @@ class LedgerTotalsRow:
 
         day = self.day
 
+        fee_count = self.fee_count
+
         lane = self.lane
-
-        provider = self.provider
-
-        priced_nanos = self.priced_nanos
 
         priced_micros = self.priced_micros
 
-        fee_count = self.fee_count
+        priced_nanos = self.priced_nanos
+
+        provider = self.provider
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["bucket"] = bucket
         field_dict["day"] = day
-        field_dict["lane"] = lane
-        field_dict["provider"] = provider
-        field_dict["priced_nanos"] = priced_nanos
-        field_dict["priced_micros"] = priced_micros
         field_dict["fee_count"] = fee_count
+        field_dict["lane"] = lane
+        field_dict["priced_micros"] = priced_micros
+        field_dict["priced_nanos"] = priced_nanos
+        field_dict["provider"] = provider
 
         return field_dict
 
@@ -81,15 +81,15 @@ class LedgerTotalsRow:
 
         day = d.pop("day")
 
+        fee_count = d.pop("fee_count")
+
         lane = d.pop("lane")
-
-        provider = d.pop("provider")
-
-        priced_nanos = d.pop("priced_nanos")
 
         priced_micros = d.pop("priced_micros")
 
-        fee_count = d.pop("fee_count")
+        priced_nanos = d.pop("priced_nanos")
+
+        provider = d.pop("provider")
 
         if cls is LedgerTotalsRow:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -98,21 +98,21 @@ class LedgerTotalsRow:
             ledger_totals_row = cls(
                 bucket,
                 day,
-                lane,
-                provider,
-                priced_nanos,
-                priced_micros,
                 fee_count,
+                lane,
+                priced_micros,
+                priced_nanos,
+                provider,
             )
         else:
             ledger_totals_row = cls(
                 bucket=bucket,
                 day=day,
-                lane=lane,
-                provider=provider,
-                priced_nanos=priced_nanos,
-                priced_micros=priced_micros,
                 fee_count=fee_count,
+                lane=lane,
+                priced_micros=priced_micros,
+                priced_nanos=priced_nanos,
+                provider=provider,
             )
 
         if d or cls is not LedgerTotalsRow:

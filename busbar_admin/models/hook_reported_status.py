@@ -14,7 +14,10 @@ def _parse_settings_keys(data: object) -> list[str] | None:
         return data
     try:
         if isinstance(data, list):
-            settings_keys_type_0 = cast("list[str]", data)
+            _settings_keys_type_0 = data
+            if not isinstance(_settings_keys_type_0, list):
+                raise TypeError("Expected a list for settings_keys_type_0")
+            settings_keys_type_0 = cast("list[str]", _settings_keys_type_0)
 
             return settings_keys_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
@@ -22,15 +25,18 @@ def _parse_settings_keys(data: object) -> list[str] | None:
     raise ValueError("Invalid value for settings_keys")
 
 
+def _parse_settings_version(data: object) -> int | None:
+    if data is None:
+        return data
+    if not (isinstance(data, int) and not isinstance(data, bool)):
+        raise TypeError("Invalid value for settings_version")
+    return cast("int | None", data)
+
+
 @_attrs_define(repr=False)
 class HookReportedStatus:
-    """The REPORTED settings side of `hooks/{name}/status`: what the hook says it is actually running
-    (present only when the hook answered `status`).
-
-    KEY NAMES only, and for a sharper reason than the desired side: the reported bag is the hook's
-    ECHO of the SECRET-RESOLVED settings busbar pushed it, i.e. the PLAINTEXT of every `SecretRef`,
-    and this read is reachable at READ-ONLY admin scope. `null` when the hook answered `status` but
-    reported no settings.
+    """The reported settings shape is retained in the schema. Native hooks do not echo running
+    settings, so this response field is null.
 
         Attributes:
             settings_keys (list[str] | None): Sorted KEY NAMES of the observed settings bag, never its values.
@@ -64,7 +70,7 @@ class HookReportedStatus:
 
         settings_keys = _parse_settings_keys(d.pop("settings_keys"))
 
-        settings_version = cast("int | None", d.pop("settings_version"))
+        settings_version = _parse_settings_version(d.pop("settings_version"))
 
         if cls is HookReportedStatus:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

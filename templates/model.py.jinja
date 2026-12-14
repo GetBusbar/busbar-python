@@ -11,7 +11,7 @@ import json
 from .. import types
 {% endif %}
 
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, _JSON_NUMBER_TYPES
 
 {% for relative in model.relative_imports | sort %}
 {{ relative }}
@@ -33,7 +33,6 @@ if TYPE_CHECKING:
 {% set module_name = model.class_info.module_name %}
 {# Required response fields absent from the 1.5.3 schema at 7449329. #}
 {% set legacy_omittable = {
-    "InfoView": ["process_boot_nonce"],
     "UsageView": ["rate_card_version"],
     "AuditEntry": ["scheme"],
     "AuditPageView": ["complete", "retained_from", "retained_to", "retention_limit",
@@ -211,6 +210,10 @@ return field_dict
     {% endif %}
 
 {% endfor %}
+{% endif %}
+{% if class_name | string == "ErrorError" %}
+        if not isinstance(code, str):
+            raise TypeError("Expected a string for error.code")
 {% endif %}
 {% if model.data.additionalProperties == False %}
         if d:

@@ -66,7 +66,12 @@ class ConfigApplyView:
 
         note = d.pop("note")
 
-        reload_to_apply = cast("list[str]", d.pop("reload_to_apply", UNSET))
+        _reload_to_apply = d.pop("reload_to_apply", UNSET)
+        reload_to_apply: list[str] | Unset = UNSET
+        if _reload_to_apply is not UNSET:
+            if not isinstance(_reload_to_apply, list):
+                raise TypeError("Expected a list for reload_to_apply")
+            reload_to_apply = cast("list[str]", _reload_to_apply)
 
         if cls is ConfigApplyView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

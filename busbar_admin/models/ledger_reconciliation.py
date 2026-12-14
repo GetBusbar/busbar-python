@@ -16,35 +16,37 @@ T = TypeVar("T", bound="LedgerReconciliation")
 
 @_attrs_define(repr=False)
 class LedgerReconciliation:
-    """`GET /ledger/reconciliation`: whether the ledger's postings reconcile with the previous
-    release's rows, and every row on which they do not.
+    """`GET /ledger/reconciliation`: whether every key's counts price whole. There is one ledger, so there
+    is no second set of figures to be out by: `discrepancies` is always empty, and a key whose counts
+    the rate card refused to price is named under `refused`.
 
         Attributes:
-            holds (bool): True when every row reconciles. `discrepancies` and `refused` are then empty.
             discrepancies (list[LedgerDiscrepancy]):
+            holds (bool): True exactly when `refused` is empty: every key's counts priced against the rate card in
+                force. `discrepancies` is always empty.
             refused (list[LedgerRefusedBalance]): Every balance whose counts a present rate card refused to price: its row
                 is withheld from
                 both sides of the identity, which was not measured over it. Empty is the good answer.
     """
 
-    holds: bool
-
     discrepancies: list[LedgerDiscrepancy]
+
+    holds: bool
 
     refused: list[LedgerRefusedBalance]
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        holds = self.holds
-
         discrepancies = [discrepancies_item_data.to_dict() for discrepancies_item_data in self.discrepancies]
+
+        holds = self.holds
 
         refused = [refused_item_data.to_dict() for refused_item_data in self.refused]
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["holds"] = holds
         field_dict["discrepancies"] = discrepancies
+        field_dict["holds"] = holds
         field_dict["refused"] = refused
 
         return field_dict
@@ -54,27 +56,33 @@ class LedgerReconciliation:
         if not isinstance(src_dict, Mapping):
             raise TypeError("LedgerReconciliation.from_dict requires a mapping")
         d = dict(src_dict)
-        holds = d.pop("holds")
-
+        _discrepancies = d.pop("discrepancies")
+        if not isinstance(_discrepancies, list):
+            raise TypeError("Expected a list for discrepancies")
         discrepancies = [
-            LedgerDiscrepancy.from_dict(discrepancies_item_data) for discrepancies_item_data in d.pop("discrepancies")
+            LedgerDiscrepancy.from_dict(discrepancies_item_data) for discrepancies_item_data in _discrepancies
         ]
 
-        refused = [LedgerRefusedBalance.from_dict(refused_item_data) for refused_item_data in d.pop("refused")]
+        holds = d.pop("holds")
+
+        _refused = d.pop("refused")
+        if not isinstance(_refused, list):
+            raise TypeError("Expected a list for refused")
+        refused = [LedgerRefusedBalance.from_dict(refused_item_data) for refused_item_data in _refused]
 
         if cls is LedgerReconciliation:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             ledger_reconciliation = cls(
-                holds,
                 discrepancies,
+                holds,
                 refused,
             )
         else:
             ledger_reconciliation = cls(
-                holds=holds,
                 discrepancies=discrepancies,
+                holds=holds,
                 refused=refused,
             )
 

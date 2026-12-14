@@ -17,10 +17,14 @@ def _get_kwargs(
     *,
     body: PutHooksNameBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(if_match, Unset):
         headers["If-Match"] = if_match
+
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "put",
@@ -132,12 +136,14 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: PutHooksNameBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | HookView]:
     """Replace an overlay hook definition, live immediately (grants immutable)
 
     Args:
         name (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PutHooksNameBody):
 
     Raises:
@@ -152,6 +158,7 @@ def sync_detailed(
         name=name,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -165,12 +172,14 @@ def sync(
     client: AuthenticatedClient,
     body: PutHooksNameBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | HookView | None:
     """Replace an overlay hook definition, live immediately (grants immutable)
 
     Args:
         name (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PutHooksNameBody):
 
     Raises:
@@ -186,6 +195,7 @@ def sync(
         client=client,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -195,12 +205,14 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: PutHooksNameBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | HookView]:
     """Replace an overlay hook definition, live immediately (grants immutable)
 
     Args:
         name (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PutHooksNameBody):
 
     Raises:
@@ -215,6 +227,7 @@ async def asyncio_detailed(
         name=name,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -228,12 +241,14 @@ async def asyncio(
     client: AuthenticatedClient,
     body: PutHooksNameBody,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | HookView | None:
     """Replace an overlay hook definition, live immediately (grants immutable)
 
     Args:
         name (str):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PutHooksNameBody):
 
     Raises:
@@ -250,5 +265,6 @@ async def asyncio(
             client=client,
             body=body,
             if_match=if_match,
+            idempotency_key=idempotency_key,
         )
     ).parsed

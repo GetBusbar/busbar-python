@@ -5,12 +5,13 @@ import httpx2
 from busbar_admin import AuthenticatedClient
 from busbar_admin.api.default import post_keys_id_rotate
 from busbar_admin.models import Error, MutationAppliedError
+from tests.wire_fixtures import error_body
 
 
 class ConstProperties(unittest.TestCase):
     def test_credential_recoverable_requires_boolean_false(self):
         payload = {
-            "error": {"code": "mutation_applied", "message": "readback failed after commit"},
+            **error_body("mutation_applied", "readback failed after commit"),
             "effect": "applied",
             "operation": "key.rotate",
             "resource": "key:key-1",

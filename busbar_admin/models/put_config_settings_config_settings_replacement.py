@@ -20,12 +20,6 @@ if TYPE_CHECKING:
     from ..models.put_config_settings_config_settings_replacement_limits_type_0 import (
         PutConfigSettingsConfigSettingsReplacementLimitsType0,
     )
-    from ..models.put_config_settings_config_settings_replacement_plugin_rate_cards_type_0 import (
-        PutConfigSettingsConfigSettingsReplacementPluginRateCardsType0,
-    )
-    from ..models.put_config_settings_config_settings_replacement_rate_card_type_0 import (
-        PutConfigSettingsConfigSettingsReplacementRateCardType0,
-    )
     from ..models.put_config_settings_config_settings_replacement_routing_type_0 import (
         PutConfigSettingsConfigSettingsReplacementRoutingType0,
     )
@@ -43,26 +37,24 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="PutConfigSettingsConfigSettingsReplacement")
 
 
-def _parse_tls(data: object) -> list[Any] | None | PutConfigSettingsConfigSettingsReplacementTlsType0 | Unset:
+def _parse_admin_listen(data: object) -> None | str | Unset:
     if data is None:
         return data
     if isinstance(data, Unset):
         return data
-    try:
-        if isinstance(data, dict):
-            tls_type_0 = PutConfigSettingsConfigSettingsReplacementTlsType0.from_dict(data)
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for admin_listen")
+    return cast("None | str | Unset", data)
 
-            return tls_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
-    try:
-        if isinstance(data, list):
-            tls_type_1 = cast("list[Any]", data)
 
-            return tls_type_1
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
-    raise ValueError("Invalid value for tls")
+def _parse_admin_require_mtls(data: object) -> bool | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, bool)):
+        raise TypeError("Invalid value for admin_require_mtls")
+    return cast("bool | None | Unset", data)
 
 
 def _parse_admin_tls(
@@ -81,116 +73,15 @@ def _parse_admin_tls(
         pass
     try:
         if isinstance(data, list):
-            admin_tls_type_1 = cast("list[Any]", data)
+            _admin_tls_type_1 = data
+            if not isinstance(_admin_tls_type_1, list):
+                raise TypeError("Expected a list for admin_tls_type_1")
+            admin_tls_type_1 = cast("list[Any]", _admin_tls_type_1)
 
             return admin_tls_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for admin_tls")
-
-
-def _parse_rate_card(data: object) -> None | PutConfigSettingsConfigSettingsReplacementRateCardType0 | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    try:
-        if isinstance(data, dict):
-            rate_card_type_0 = PutConfigSettingsConfigSettingsReplacementRateCardType0.from_dict(data)
-
-            return rate_card_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
-    raise ValueError("Invalid value for rate_card")
-
-
-def _parse_plugin_rate_cards(
-    data: object,
-) -> None | PutConfigSettingsConfigSettingsReplacementPluginRateCardsType0 | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    try:
-        if isinstance(data, dict):
-            plugin_rate_cards_type_0 = PutConfigSettingsConfigSettingsReplacementPluginRateCardsType0.from_dict(data)
-
-            return plugin_rate_cards_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
-    raise ValueError("Invalid value for plugin_rate_cards")
-
-
-def _parse_store(
-    data: object,
-) -> list[Any] | None | PutConfigSettingsConfigSettingsReplacementStoreType0 | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    try:
-        if isinstance(data, dict):
-            store_type_0 = PutConfigSettingsConfigSettingsReplacementStoreType0.from_dict(data)
-
-            return store_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
-    try:
-        if isinstance(data, list):
-            store_type_1 = cast("list[Any]", data)
-
-            return store_type_1
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
-    raise ValueError("Invalid value for store")
-
-
-def _parse_security(
-    data: object,
-) -> list[Any] | None | PutConfigSettingsConfigSettingsReplacementSecurityType0 | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    try:
-        if isinstance(data, dict):
-            security_type_0 = PutConfigSettingsConfigSettingsReplacementSecurityType0.from_dict(data)
-
-            return security_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
-    try:
-        if isinstance(data, list):
-            security_type_1 = cast("list[Any]", data)
-
-            return security_type_1
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
-    raise ValueError("Invalid value for security")
-
-
-def _parse_limits(
-    data: object,
-) -> list[Any] | None | PutConfigSettingsConfigSettingsReplacementLimitsType0 | Unset:
-    if data is None:
-        return data
-    if isinstance(data, Unset):
-        return data
-    try:
-        if isinstance(data, dict):
-            limits_type_0 = PutConfigSettingsConfigSettingsReplacementLimitsType0.from_dict(data)
-
-            return limits_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
-    try:
-        if isinstance(data, list):
-            limits_type_1 = cast("list[Any]", data)
-
-            return limits_type_1
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
-    raise ValueError("Invalid value for limits")
 
 
 def _parse_advanced(
@@ -209,7 +100,10 @@ def _parse_advanced(
         pass
     try:
         if isinstance(data, list):
-            advanced_type_1 = cast("list[Any]", data)
+            _advanced_type_1 = data
+            if not isinstance(_advanced_type_1, list):
+                raise TypeError("Expected a list for advanced_type_1")
+            advanced_type_1 = cast("list[Any]", _advanced_type_1)
 
             return advanced_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
@@ -233,12 +127,52 @@ def _parse_health(
         pass
     try:
         if isinstance(data, list):
-            health_type_1 = cast("list[Any]", data)
+            _health_type_1 = data
+            if not isinstance(_health_type_1, list):
+                raise TypeError("Expected a list for health_type_1")
+            health_type_1 = cast("list[Any]", _health_type_1)
 
             return health_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for health")
+
+
+def _parse_limits(
+    data: object,
+) -> list[Any] | None | PutConfigSettingsConfigSettingsReplacementLimitsType0 | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if isinstance(data, dict):
+            limits_type_0 = PutConfigSettingsConfigSettingsReplacementLimitsType0.from_dict(data)
+
+            return limits_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, list):
+            _limits_type_1 = data
+            if not isinstance(_limits_type_1, list):
+                raise TypeError("Expected a list for limits_type_1")
+            limits_type_1 = cast("list[Any]", _limits_type_1)
+
+            return limits_type_1
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for limits")
+
+
+def _parse_listen(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for listen")
+    return cast("None | str | Unset", data)
 
 
 def _parse_routing(
@@ -257,12 +191,94 @@ def _parse_routing(
         pass
     try:
         if isinstance(data, list):
-            routing_type_1 = cast("list[Any]", data)
+            _routing_type_1 = data
+            if not isinstance(_routing_type_1, list):
+                raise TypeError("Expected a list for routing_type_1")
+            routing_type_1 = cast("list[Any]", _routing_type_1)
 
             return routing_type_1
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
     raise ValueError("Invalid value for routing")
+
+
+def _parse_security(
+    data: object,
+) -> list[Any] | None | PutConfigSettingsConfigSettingsReplacementSecurityType0 | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if isinstance(data, dict):
+            security_type_0 = PutConfigSettingsConfigSettingsReplacementSecurityType0.from_dict(data)
+
+            return security_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, list):
+            _security_type_1 = data
+            if not isinstance(_security_type_1, list):
+                raise TypeError("Expected a list for security_type_1")
+            security_type_1 = cast("list[Any]", _security_type_1)
+
+            return security_type_1
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for security")
+
+
+def _parse_store(
+    data: object,
+) -> list[Any] | None | PutConfigSettingsConfigSettingsReplacementStoreType0 | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if isinstance(data, dict):
+            store_type_0 = PutConfigSettingsConfigSettingsReplacementStoreType0.from_dict(data)
+
+            return store_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, list):
+            _store_type_1 = data
+            if not isinstance(_store_type_1, list):
+                raise TypeError("Expected a list for store_type_1")
+            store_type_1 = cast("list[Any]", _store_type_1)
+
+            return store_type_1
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for store")
+
+
+def _parse_tls(data: object) -> list[Any] | None | PutConfigSettingsConfigSettingsReplacementTlsType0 | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if isinstance(data, dict):
+            tls_type_0 = PutConfigSettingsConfigSettingsReplacementTlsType0.from_dict(data)
+
+            return tls_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, list):
+            _tls_type_1 = data
+            if not isinstance(_tls_type_1, list):
+                raise TypeError("Expected a list for tls_type_1")
+            tls_type_1 = cast("list[Any]", _tls_type_1)
+
+            return tls_type_1
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for tls")
 
 
 @_attrs_define(repr=False)
@@ -273,82 +289,61 @@ class PutConfigSettingsConfigSettingsReplacement:
     parsers and normal configuration validation remain authoritative.
 
         Attributes:
-            listen (None | str | Unset):
-            tls (list[Any] | None | PutConfigSettingsConfigSettingsReplacementTlsType0 | Unset): Inbound TLS: cert and key
-                SecretRefs, plus optional client_ca.
             admin_listen (None | str | Unset):
+            admin_require_mtls (bool | None | Unset):
             admin_tls (list[Any] | None | PutConfigSettingsConfigSettingsReplacementAdminTlsType0 | Unset): Admin listener
                 TLS: cert and key SecretRefs, plus optional client_ca.
-            admin_require_mtls (bool | None | Unset):
-            rate_card (None | PutConfigSettingsConfigSettingsReplacementRateCardType0 | Unset):
-            plugin_rate_cards (None | PutConfigSettingsConfigSettingsReplacementPluginRateCardsType0 | Unset): Exact common
-                measurement rates by plugin kind, actual configured namespace, and declared class. Integer or decimal-string
-                micro-units per quantity; missing rates remain unpriced. The whole map is replaced when supplied, including an
-                empty map to clear it.
-            per_request_fee (int | None | Unset):
-            store (list[Any] | None | PutConfigSettingsConfigSettingsReplacementStoreType0 | Unset): Store selection: module
-                and module-owned settings; requires restart.
-            security (list[Any] | None | PutConfigSettingsConfigSettingsReplacementSecurityType0 | Unset): Per-field
-                SecurityPatch; omitted or null members preserve their value.
-            limits (list[Any] | None | PutConfigSettingsConfigSettingsReplacementLimitsType0 | Unset): Per-field
-                LimitsPatch; omitted members preserve their value. Null datagram_line_memory_bytes explicitly disables that
-                limit.
             advanced (list[Any] | None | PutConfigSettingsConfigSettingsReplacementAdvancedType0 | Unset): Per-field
                 AdvancedPatch; omitted or null members preserve their value.
             health (list[Any] | None | PutConfigSettingsConfigSettingsReplacementHealthType0 | Unset): Per-field
                 HealthPatch; omitted or null members preserve their value.
+            limits (list[Any] | None | PutConfigSettingsConfigSettingsReplacementLimitsType0 | Unset): Per-field
+                LimitsPatch; omitted or null members preserve their value.
+            listen (None | str | Unset):
             routing (list[Any] | None | PutConfigSettingsConfigSettingsReplacementRoutingType0 | Unset): Per-field
                 RoutingPatch; omitted or null members preserve their value.
+            security (list[Any] | None | PutConfigSettingsConfigSettingsReplacementSecurityType0 | Unset): Per-field
+                SecurityPatch; omitted or null members preserve their value.
+            store (list[Any] | None | PutConfigSettingsConfigSettingsReplacementStoreType0 | Unset): Store selection: module
+                and module-owned settings; requires restart.
+            tls (list[Any] | None | PutConfigSettingsConfigSettingsReplacementTlsType0 | Unset): Inbound TLS: cert and key
+                SecretRefs, plus optional client_ca.
     """
-
-    listen: None | str | Unset = UNSET
-
-    tls: list[Any] | None | PutConfigSettingsConfigSettingsReplacementTlsType0 | Unset = UNSET
 
     admin_listen: None | str | Unset = UNSET
 
-    admin_tls: list[Any] | None | PutConfigSettingsConfigSettingsReplacementAdminTlsType0 | Unset = UNSET
-
     admin_require_mtls: bool | None | Unset = UNSET
 
-    rate_card: None | PutConfigSettingsConfigSettingsReplacementRateCardType0 | Unset = UNSET
-
-    plugin_rate_cards: None | PutConfigSettingsConfigSettingsReplacementPluginRateCardsType0 | Unset = UNSET
-
-    per_request_fee: int | None | Unset = UNSET
-
-    store: list[Any] | None | PutConfigSettingsConfigSettingsReplacementStoreType0 | Unset = UNSET
-
-    security: list[Any] | None | PutConfigSettingsConfigSettingsReplacementSecurityType0 | Unset = UNSET
-
-    limits: list[Any] | None | PutConfigSettingsConfigSettingsReplacementLimitsType0 | Unset = UNSET
+    admin_tls: list[Any] | None | PutConfigSettingsConfigSettingsReplacementAdminTlsType0 | Unset = UNSET
 
     advanced: list[Any] | None | PutConfigSettingsConfigSettingsReplacementAdvancedType0 | Unset = UNSET
 
     health: list[Any] | None | PutConfigSettingsConfigSettingsReplacementHealthType0 | Unset = UNSET
 
+    limits: list[Any] | None | PutConfigSettingsConfigSettingsReplacementLimitsType0 | Unset = UNSET
+
+    listen: None | str | Unset = UNSET
+
     routing: list[Any] | None | PutConfigSettingsConfigSettingsReplacementRoutingType0 | Unset = UNSET
 
+    security: list[Any] | None | PutConfigSettingsConfigSettingsReplacementSecurityType0 | Unset = UNSET
+
+    store: list[Any] | None | PutConfigSettingsConfigSettingsReplacementStoreType0 | Unset = UNSET
+
+    tls: list[Any] | None | PutConfigSettingsConfigSettingsReplacementTlsType0 | Unset = UNSET
+
     def to_dict(self) -> dict[str, Any]:
-        listen: None | str | Unset
-        if isinstance(self.listen, Unset):
-            listen = UNSET
-        else:
-            listen = self.listen
-
-        tls: dict[str, Any] | list[Any] | None | Unset
-        if isinstance(self.tls, Unset):
-            tls = UNSET
-        elif isinstance(self.tls, PutConfigSettingsConfigSettingsReplacementTlsType0):
-            tls = self.tls.to_dict()
-        else:
-            tls = self.tls
-
         admin_listen: None | str | Unset
         if isinstance(self.admin_listen, Unset):
             admin_listen = UNSET
         else:
             admin_listen = self.admin_listen
+
+        admin_require_mtls: bool | None | Unset
+        if isinstance(self.admin_require_mtls, Unset):
+            admin_require_mtls = UNSET
+        else:
+            admin_require_mtls = self.admin_require_mtls
 
         admin_tls: dict[str, Any] | list[Any] | None | Unset
         if isinstance(self.admin_tls, Unset):
@@ -357,58 +352,6 @@ class PutConfigSettingsConfigSettingsReplacement:
             admin_tls = self.admin_tls.to_dict()
         else:
             admin_tls = self.admin_tls
-
-        admin_require_mtls: bool | None | Unset
-        if isinstance(self.admin_require_mtls, Unset):
-            admin_require_mtls = UNSET
-        else:
-            admin_require_mtls = self.admin_require_mtls
-
-        rate_card: dict[str, Any] | None | Unset
-        if isinstance(self.rate_card, Unset):
-            rate_card = UNSET
-        elif isinstance(self.rate_card, PutConfigSettingsConfigSettingsReplacementRateCardType0):
-            rate_card = self.rate_card.to_dict()
-        else:
-            rate_card = self.rate_card
-
-        plugin_rate_cards: dict[str, Any] | None | Unset
-        if isinstance(self.plugin_rate_cards, Unset):
-            plugin_rate_cards = UNSET
-        elif isinstance(self.plugin_rate_cards, PutConfigSettingsConfigSettingsReplacementPluginRateCardsType0):
-            plugin_rate_cards = self.plugin_rate_cards.to_dict()
-        else:
-            plugin_rate_cards = self.plugin_rate_cards
-
-        per_request_fee: int | None | Unset
-        if isinstance(self.per_request_fee, Unset):
-            per_request_fee = UNSET
-        else:
-            per_request_fee = self.per_request_fee
-
-        store: dict[str, Any] | list[Any] | None | Unset
-        if isinstance(self.store, Unset):
-            store = UNSET
-        elif isinstance(self.store, PutConfigSettingsConfigSettingsReplacementStoreType0):
-            store = self.store.to_dict()
-        else:
-            store = self.store
-
-        security: dict[str, Any] | list[Any] | None | Unset
-        if isinstance(self.security, Unset):
-            security = UNSET
-        elif isinstance(self.security, PutConfigSettingsConfigSettingsReplacementSecurityType0):
-            security = self.security.to_dict()
-        else:
-            security = self.security
-
-        limits: dict[str, Any] | list[Any] | None | Unset
-        if isinstance(self.limits, Unset):
-            limits = UNSET
-        elif isinstance(self.limits, PutConfigSettingsConfigSettingsReplacementLimitsType0):
-            limits = self.limits.to_dict()
-        else:
-            limits = self.limits
 
         advanced: dict[str, Any] | list[Any] | None | Unset
         if isinstance(self.advanced, Unset):
@@ -426,6 +369,20 @@ class PutConfigSettingsConfigSettingsReplacement:
         else:
             health = self.health
 
+        limits: dict[str, Any] | list[Any] | None | Unset
+        if isinstance(self.limits, Unset):
+            limits = UNSET
+        elif isinstance(self.limits, PutConfigSettingsConfigSettingsReplacementLimitsType0):
+            limits = self.limits.to_dict()
+        else:
+            limits = self.limits
+
+        listen: None | str | Unset
+        if isinstance(self.listen, Unset):
+            listen = UNSET
+        else:
+            listen = self.listen
+
         routing: dict[str, Any] | list[Any] | None | Unset
         if isinstance(self.routing, Unset):
             routing = UNSET
@@ -434,35 +391,53 @@ class PutConfigSettingsConfigSettingsReplacement:
         else:
             routing = self.routing
 
+        security: dict[str, Any] | list[Any] | None | Unset
+        if isinstance(self.security, Unset):
+            security = UNSET
+        elif isinstance(self.security, PutConfigSettingsConfigSettingsReplacementSecurityType0):
+            security = self.security.to_dict()
+        else:
+            security = self.security
+
+        store: dict[str, Any] | list[Any] | None | Unset
+        if isinstance(self.store, Unset):
+            store = UNSET
+        elif isinstance(self.store, PutConfigSettingsConfigSettingsReplacementStoreType0):
+            store = self.store.to_dict()
+        else:
+            store = self.store
+
+        tls: dict[str, Any] | list[Any] | None | Unset
+        if isinstance(self.tls, Unset):
+            tls = UNSET
+        elif isinstance(self.tls, PutConfigSettingsConfigSettingsReplacementTlsType0):
+            tls = self.tls.to_dict()
+        else:
+            tls = self.tls
+
         field_dict: dict[str, Any] = {}
-        if not isinstance(listen, Unset):
-            field_dict["listen"] = listen
-        if not isinstance(tls, Unset):
-            field_dict["tls"] = tls
         if not isinstance(admin_listen, Unset):
             field_dict["admin_listen"] = admin_listen
-        if not isinstance(admin_tls, Unset):
-            field_dict["admin_tls"] = admin_tls
         if not isinstance(admin_require_mtls, Unset):
             field_dict["admin_require_mtls"] = admin_require_mtls
-        if not isinstance(rate_card, Unset):
-            field_dict["rate_card"] = rate_card
-        if not isinstance(plugin_rate_cards, Unset):
-            field_dict["plugin_rate_cards"] = plugin_rate_cards
-        if not isinstance(per_request_fee, Unset):
-            field_dict["per_request_fee"] = per_request_fee
-        if not isinstance(store, Unset):
-            field_dict["store"] = store
-        if not isinstance(security, Unset):
-            field_dict["security"] = security
-        if not isinstance(limits, Unset):
-            field_dict["limits"] = limits
+        if not isinstance(admin_tls, Unset):
+            field_dict["admin_tls"] = admin_tls
         if not isinstance(advanced, Unset):
             field_dict["advanced"] = advanced
         if not isinstance(health, Unset):
             field_dict["health"] = health
+        if not isinstance(limits, Unset):
+            field_dict["limits"] = limits
+        if not isinstance(listen, Unset):
+            field_dict["listen"] = listen
         if not isinstance(routing, Unset):
             field_dict["routing"] = routing
+        if not isinstance(security, Unset):
+            field_dict["security"] = security
+        if not isinstance(store, Unset):
+            field_dict["store"] = store
+        if not isinstance(tls, Unset):
+            field_dict["tls"] = tls
 
         return field_dict
 
@@ -471,33 +446,28 @@ class PutConfigSettingsConfigSettingsReplacement:
         if not isinstance(src_dict, Mapping):
             raise TypeError("PutConfigSettingsConfigSettingsReplacement.from_dict requires a mapping")
         d = dict(src_dict)
-        listen = cast("None | str | Unset", d.pop("listen", UNSET))
 
-        tls = _parse_tls(d.pop("tls", UNSET))
+        admin_listen = _parse_admin_listen(d.pop("admin_listen", UNSET))
 
-        admin_listen = cast("None | str | Unset", d.pop("admin_listen", UNSET))
+        admin_require_mtls = _parse_admin_require_mtls(d.pop("admin_require_mtls", UNSET))
 
         admin_tls = _parse_admin_tls(d.pop("admin_tls", UNSET))
-
-        admin_require_mtls = cast("bool | None | Unset", d.pop("admin_require_mtls", UNSET))
-
-        rate_card = _parse_rate_card(d.pop("rate_card", UNSET))
-
-        plugin_rate_cards = _parse_plugin_rate_cards(d.pop("plugin_rate_cards", UNSET))
-
-        per_request_fee = cast("int | None | Unset", d.pop("per_request_fee", UNSET))
-
-        store = _parse_store(d.pop("store", UNSET))
-
-        security = _parse_security(d.pop("security", UNSET))
-
-        limits = _parse_limits(d.pop("limits", UNSET))
 
         advanced = _parse_advanced(d.pop("advanced", UNSET))
 
         health = _parse_health(d.pop("health", UNSET))
 
+        limits = _parse_limits(d.pop("limits", UNSET))
+
+        listen = _parse_listen(d.pop("listen", UNSET))
+
         routing = _parse_routing(d.pop("routing", UNSET))
+
+        security = _parse_security(d.pop("security", UNSET))
+
+        store = _parse_store(d.pop("store", UNSET))
+
+        tls = _parse_tls(d.pop("tls", UNSET))
 
         if d:
             raise ValueError("Unexpected fields for PutConfigSettingsConfigSettingsReplacement")
@@ -506,37 +476,31 @@ class PutConfigSettingsConfigSettingsReplacement:
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             put_config_settings_config_settings_replacement = cls(
-                listen,
-                tls,
                 admin_listen,
-                admin_tls,
                 admin_require_mtls,
-                rate_card,
-                plugin_rate_cards,
-                per_request_fee,
-                store,
-                security,
-                limits,
+                admin_tls,
                 advanced,
                 health,
+                limits,
+                listen,
                 routing,
+                security,
+                store,
+                tls,
             )
         else:
             put_config_settings_config_settings_replacement = cls(
-                listen=listen,
-                tls=tls,
                 admin_listen=admin_listen,
-                admin_tls=admin_tls,
                 admin_require_mtls=admin_require_mtls,
-                rate_card=rate_card,
-                plugin_rate_cards=plugin_rate_cards,
-                per_request_fee=per_request_fee,
-                store=store,
-                security=security,
-                limits=limits,
+                admin_tls=admin_tls,
                 advanced=advanced,
                 health=health,
+                limits=limits,
+                listen=listen,
                 routing=routing,
+                security=security,
+                store=store,
+                tls=tls,
             )
 
         return put_config_settings_config_settings_replacement
@@ -555,12 +519,6 @@ from ..models.put_config_settings_config_settings_replacement_health_type_0 impo
 )
 from ..models.put_config_settings_config_settings_replacement_limits_type_0 import (
     PutConfigSettingsConfigSettingsReplacementLimitsType0,
-)
-from ..models.put_config_settings_config_settings_replacement_plugin_rate_cards_type_0 import (
-    PutConfigSettingsConfigSettingsReplacementPluginRateCardsType0,
-)
-from ..models.put_config_settings_config_settings_replacement_rate_card_type_0 import (
-    PutConfigSettingsConfigSettingsReplacementRateCardType0,
 )
 from ..models.put_config_settings_config_settings_replacement_routing_type_0 import (
     PutConfigSettingsConfigSettingsReplacementRoutingType0,

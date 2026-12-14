@@ -15,7 +15,7 @@ def _get_kwargs(
     enabled: str | Unset = UNSET,
     prefix: str | Unset = UNSET,
     group: str | Unset = UNSET,
-    limit: str | Unset = UNSET,
+    limit: int | Unset = 200,
     cursor: str | Unset = UNSET,
     include: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -119,7 +119,7 @@ def sync_detailed(
     enabled: str | Unset = UNSET,
     prefix: str | Unset = UNSET,
     group: str | Unset = UNSET,
-    limit: str | Unset = UNSET,
+    limit: int | Unset = 200,
     cursor: str | Unset = UNSET,
     include: str | Unset = UNSET,
 ) -> Response[Error | KeyPageView]:
@@ -130,7 +130,7 @@ def sync_detailed(
         enabled (str | Unset):
         prefix (str | Unset):
         group (str | Unset):
-        limit (str | Unset):
+        limit (int | Unset):  Default: 200.
         cursor (str | Unset):
         include (str | Unset):
 
@@ -162,7 +162,7 @@ def sync(
     enabled: str | Unset = UNSET,
     prefix: str | Unset = UNSET,
     group: str | Unset = UNSET,
-    limit: str | Unset = UNSET,
+    limit: int | Unset = 200,
     cursor: str | Unset = UNSET,
     include: str | Unset = UNSET,
 ) -> Error | KeyPageView | None:
@@ -173,7 +173,7 @@ def sync(
         enabled (str | Unset):
         prefix (str | Unset):
         group (str | Unset):
-        limit (str | Unset):
+        limit (int | Unset):  Default: 200.
         cursor (str | Unset):
         include (str | Unset):
 
@@ -202,7 +202,7 @@ async def asyncio_detailed(
     enabled: str | Unset = UNSET,
     prefix: str | Unset = UNSET,
     group: str | Unset = UNSET,
-    limit: str | Unset = UNSET,
+    limit: int | Unset = 200,
     cursor: str | Unset = UNSET,
     include: str | Unset = UNSET,
 ) -> Response[Error | KeyPageView]:
@@ -213,7 +213,7 @@ async def asyncio_detailed(
         enabled (str | Unset):
         prefix (str | Unset):
         group (str | Unset):
-        limit (str | Unset):
+        limit (int | Unset):  Default: 200.
         cursor (str | Unset):
         include (str | Unset):
 
@@ -245,7 +245,7 @@ async def asyncio(
     enabled: str | Unset = UNSET,
     prefix: str | Unset = UNSET,
     group: str | Unset = UNSET,
-    limit: str | Unset = UNSET,
+    limit: int | Unset = 200,
     cursor: str | Unset = UNSET,
     include: str | Unset = UNSET,
 ) -> Error | KeyPageView | None:
@@ -256,7 +256,7 @@ async def asyncio(
         enabled (str | Unset):
         prefix (str | Unset):
         group (str | Unset):
-        limit (str | Unset):
+        limit (int | Unset):  Default: 200.
         cursor (str | Unset):
         include (str | Unset):
 

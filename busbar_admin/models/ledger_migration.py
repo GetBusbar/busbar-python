@@ -28,32 +28,33 @@ def _parse_marker(data: object) -> LedgerMigrationMarker | None:
 
 @_attrs_define(repr=False)
 class LedgerMigration:
-    """`GET /ledger/migration`: whether this deployment has migrated, and the marker if it has.
-    `migrated` is a field of its own rather than inferred from a null marker.
+    """`GET /ledger/migration`: always `migrated: false` and `marker: null`. The previous release's rows
+    are the ledger's counts, read as they are, so no migration marker is sealed. `migrated` is a
+    field of its own rather than inferred from a null marker.
 
         Attributes:
-            migrated (bool):
             marker (LedgerMigrationMarker | None):
+            migrated (bool):
     """
 
-    migrated: bool
-
     marker: LedgerMigrationMarker | None
+
+    migrated: bool
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        migrated = self.migrated
-
         marker: dict[str, Any] | None
         if isinstance(self.marker, LedgerMigrationMarker):
             marker = self.marker.to_dict()
         else:
             marker = self.marker
 
+        migrated = self.migrated
+
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["migrated"] = migrated
         field_dict["marker"] = marker
+        field_dict["migrated"] = migrated
 
         return field_dict
 
@@ -62,22 +63,23 @@ class LedgerMigration:
         if not isinstance(src_dict, Mapping):
             raise TypeError("LedgerMigration.from_dict requires a mapping")
         d = dict(src_dict)
-        migrated = d.pop("migrated")
 
         marker = _parse_marker(d.pop("marker"))
+
+        migrated = d.pop("migrated")
 
         if cls is LedgerMigration:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             ledger_migration = cls(
-                migrated,
                 marker,
+                migrated,
             )
         else:
             ledger_migration = cls(
-                migrated=migrated,
                 marker=marker,
+                migrated=migrated,
             )
 
         if d or cls is not LedgerMigration:

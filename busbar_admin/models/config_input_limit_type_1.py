@@ -15,27 +15,27 @@ T = TypeVar("T", bound="ConfigInputLimitType1")
 class ConfigInputLimitType1:
     """
     Attributes:
-        tokens (int):
         per (ConfigInputLimitType1Per):
+        tokens (int):
         pool (str | Unset):
     """
 
-    tokens: int
-
     per: ConfigInputLimitType1Per
+
+    tokens: int
 
     pool: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
-        tokens = self.tokens
-
         per = self.per.value
+
+        tokens = self.tokens
 
         pool = self.pool
 
         field_dict: dict[str, Any] = {
-            "tokens": tokens,
             "per": per,
+            "tokens": tokens,
         }
         if not isinstance(pool, Unset):
             field_dict["pool"] = pool
@@ -47,9 +47,9 @@ class ConfigInputLimitType1:
         if not isinstance(src_dict, Mapping):
             raise TypeError("ConfigInputLimitType1.from_dict requires a mapping")
         d = dict(src_dict)
-        tokens = d.pop("tokens")
-
         per = ConfigInputLimitType1Per(d.pop("per"))
+
+        tokens = d.pop("tokens")
 
         pool = d.pop("pool", UNSET)
 
@@ -60,14 +60,14 @@ class ConfigInputLimitType1:
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             config_input_limit_type_1 = cls(
-                tokens,
                 per,
+                tokens,
                 pool,
             )
         else:
             config_input_limit_type_1 = cls(
-                tokens=tokens,
                 per=per,
+                tokens=tokens,
                 pool=pool,
             )
 

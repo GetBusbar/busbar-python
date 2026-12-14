@@ -16,44 +16,44 @@ T = TypeVar("T", bound="GroupUsageView")
 @_attrs_define(repr=False)
 class GroupUsageView:
     """`GET /groups/{name}/usage`: one group's DERIVED current-window usage, one row per
-    enforcement bucket (each `(window, pool?)` its limits materialise), against that bucket's
+    enforcement bucket (each `(window, set?)` its limits materialise), against that bucket's
     caps. The dashboard read: spend/tokens/requests per tier vs the budgets, straight off the
-    ledger x the CURRENT rate card (reprice-on-read, nothing stored). The customer's self-service
-    tool consumes this per group (`user:<sub>` leaf = one person's view) and re-scopes it.
+    ledger x the CURRENT rate card (reprice-on-read, nothing stored). A self-service client
+    consumes this per group (`user:<sub>` leaf = one person's view) and re-scopes it.
 
         Attributes:
-            group (str): The group name (echoed from the path).
-            enabled (bool): `false` = the group is FROZEN (`enabled: false`): every request through it rejects.
+            as_of (int): Epoch seconds the read was taken at (the windows below are current AS OF this instant).
             buckets (list[GroupBucketUsageView]): One row per enforcement bucket, in the group's resolved bucket order.
                 Empty for a group
                 with only a `concurrent` limit (or none); there is no windowed ledger to read.
-            as_of (int): Epoch seconds the read was taken at (the windows below are current AS OF this instant).
+            enabled (bool): `false` = the group is FROZEN (`enabled: false`): every request through it rejects.
+            group (str): The group name (echoed from the path).
     """
 
-    group: str
-
-    enabled: bool
+    as_of: int
 
     buckets: list[GroupBucketUsageView]
 
-    as_of: int
+    enabled: bool
+
+    group: str
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        group = self.group
-
-        enabled = self.enabled
+        as_of = self.as_of
 
         buckets = [buckets_item_data.to_dict() for buckets_item_data in self.buckets]
 
-        as_of = self.as_of
+        enabled = self.enabled
+
+        group = self.group
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["group"] = group
-        field_dict["enabled"] = enabled
-        field_dict["buckets"] = buckets
         field_dict["as_of"] = as_of
+        field_dict["buckets"] = buckets
+        field_dict["enabled"] = enabled
+        field_dict["group"] = group
 
         return field_dict
 
@@ -62,30 +62,33 @@ class GroupUsageView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("GroupUsageView.from_dict requires a mapping")
         d = dict(src_dict)
-        group = d.pop("group")
+        as_of = d.pop("as_of")
+
+        _buckets = d.pop("buckets")
+        if not isinstance(_buckets, list):
+            raise TypeError("Expected a list for buckets")
+        buckets = [GroupBucketUsageView.from_dict(buckets_item_data) for buckets_item_data in _buckets]
 
         enabled = d.pop("enabled")
 
-        buckets = [GroupBucketUsageView.from_dict(buckets_item_data) for buckets_item_data in d.pop("buckets")]
-
-        as_of = d.pop("as_of")
+        group = d.pop("group")
 
         if cls is GroupUsageView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             group_usage_view = cls(
-                group,
-                enabled,
-                buckets,
                 as_of,
+                buckets,
+                enabled,
+                group,
             )
         else:
             group_usage_view = cls(
-                group=group,
-                enabled=enabled,
-                buckets=buckets,
                 as_of=as_of,
+                buckets=buckets,
+                enabled=enabled,
+                group=group,
             )
 
         if d or cls is not GroupUsageView:

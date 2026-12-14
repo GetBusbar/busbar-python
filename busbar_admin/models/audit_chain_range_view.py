@@ -7,21 +7,23 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 if TYPE_CHECKING:
+    from ..models.audit_break_view import AuditBreakView
     from ..models.audit_chain_record_view import AuditChainRecordView
-    from ..models.audit_chain_signed_head import AuditChainSignedHead
     from ..models.audit_range_gap_view import AuditRangeGapView
     from ..models.audit_retention_view import AuditRetentionView
+    from ..models.audit_seal_row_view import AuditSealRowView
+    from ..models.audit_stamp_view import AuditStampView
 
 
 T = TypeVar("T", bound="AuditChainRangeView")
 
 
-def _parse_anchor(data: object) -> AuditChainSignedHead | None:
+def _parse_anchor(data: object) -> AuditStampView | None:
     if data is None:
         return data
     try:
         if isinstance(data, dict):
-            anchor_type_0 = AuditChainSignedHead.from_dict(data)
+            anchor_type_0 = AuditStampView.from_dict(data)
 
             return anchor_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
@@ -29,95 +31,174 @@ def _parse_anchor(data: object) -> AuditChainSignedHead | None:
     raise ValueError("Invalid value for anchor")
 
 
+def _parse_next_cursor(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for next_cursor")
+    return cast("None | str", data)
+
+
+def _parse_returned_from(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for returned_from")
+    return cast("None | str", data)
+
+
+def _parse_returned_to(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for returned_to")
+    return cast("None | str", data)
+
+
+def _parse_seal_row(data: object) -> AuditSealRowView | None:
+    if data is None:
+        return data
+    try:
+        if isinstance(data, dict):
+            seal_row_type_0 = AuditSealRowView.from_dict(data)
+
+            return seal_row_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for seal_row")
+
+
+def _parse_stamps_item(data: object) -> AuditBreakView | AuditStampView:
+    try:
+        if isinstance(data, dict):
+            componentsschemas_audit_evidence_view_type_0 = AuditStampView.from_dict(data)
+
+            return componentsschemas_audit_evidence_view_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    if not isinstance(data, dict):
+        raise TypeError()
+    componentsschemas_audit_evidence_view_type_1 = AuditBreakView.from_dict(data)
+
+    return componentsschemas_audit_evidence_view_type_1
+    raise ValueError("Invalid value for stamps_item")
+
+
 @_attrs_define(repr=False)
 class AuditChainRangeView:
     """`GET /audit/range`: records by position, `from` through `to` inclusive, each carrying every
-    field its digest was taken over, plus the head this node published at or before `to`.
+    field its fingerprint was taken over, under the link recipe (`busbar.audit.link.v1`), with the
+    evidence that authenticates them (SEALING-FIX r20 §3.5 "Reads").
 
         Attributes:
-            recipe (str):
-            signature_domain (str):
             algorithm (str):
+            anchor (AuditStampView | None): The covering stamp of the page's last line (the first stamp whose `to` is at or
+                after
+                it), or null when none exists yet.
+            certs (list[AuditChainRecordView]): The `notary_key` line each returned stamp's `key_cert` names.
+            complete (bool): True only on the last page when this traversal found every requested position.
+            cover (list[AuditChainRecordView]): The lines after the page's last line up to its covering stamp:
+                authentication evidence,
+                not part of the range.
             from_ (int):
-            to (int):
-            anchor (AuditChainSignedHead | None): The head published at or before `to`, or null when none was.
+            gaps (list[AuditRangeGapView]):
+            incomplete (bool): A prior or current page had missing/oversized journal data or an audit gap.
+            next_cursor (None | str): Round-trip with the original from/to. May be present even when records is empty.
+            recipe (str):
             records (list[AuditChainRecordView]):
-            snapshot_to (str): Fixed upper audit position captured on the first page; exact decimal string.
-            semantics (str): `bounded_live_range`: upper bound is fixed, retention is live, no snapshot is retained.
+            retention (AuditRetentionView):
             returned_from (None | str):
             returned_to (None | str):
-            next_cursor (None | str): Round-trip with the original from/to. May be present even when records is empty.
-            truncated (bool): There is more bounded scanning to do.
-            complete (bool): True only on the last page when this traversal found every requested position.
-            incomplete (bool): A prior or current page had missing/oversized journal data or an audit gap.
-            gaps (list[AuditRangeGapView]):
-            retention (AuditRetentionView):
-            scanned_positions (str):
             scan_limit (str):
+            scanned_positions (str):
+            seal_row (AuditSealRowView | None): The node's `sealed:<node>` row, or null when there is none.
+            semantics (str): `bounded_live_range`: upper bound is fixed, retention is live, no snapshot is retained.
+            signature_domain (str):
+            snapshot_to (str): Fixed upper audit position captured on the first page; exact decimal string.
+            stamps (list[AuditBreakView | AuditStampView]): Every page stamp over the page's lines plus the covering stamp
+                of its last line, and every
+                break notice over the walked lines (`kind` `break`).
+            to (int):
+            truncated (bool): There is more bounded scanning to do.
     """
-
-    recipe: str
-
-    signature_domain: str
 
     algorithm: str
 
+    anchor: AuditStampView | None
+
+    certs: list[AuditChainRecordView]
+
+    complete: bool
+
+    cover: list[AuditChainRecordView]
+
     from_: int
 
-    to: int
+    gaps: list[AuditRangeGapView]
 
-    anchor: AuditChainSignedHead | None
+    incomplete: bool
+
+    next_cursor: None | str
+
+    recipe: str
 
     records: list[AuditChainRecordView]
 
-    snapshot_to: str
-
-    semantics: str
+    retention: AuditRetentionView
 
     returned_from: None | str
 
     returned_to: None | str
 
-    next_cursor: None | str
-
-    truncated: bool
-
-    complete: bool
-
-    incomplete: bool
-
-    gaps: list[AuditRangeGapView]
-
-    retention: AuditRetentionView
+    scan_limit: str
 
     scanned_positions: str
 
-    scan_limit: str
+    seal_row: AuditSealRowView | None
+
+    semantics: str
+
+    signature_domain: str
+
+    snapshot_to: str
+
+    stamps: list[AuditBreakView | AuditStampView]
+
+    to: int
+
+    truncated: bool
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        recipe = self.recipe
-
-        signature_domain = self.signature_domain
-
         algorithm = self.algorithm
 
-        from_ = self.from_
-
-        to = self.to
-
         anchor: dict[str, Any] | None
-        if isinstance(self.anchor, AuditChainSignedHead):
+        if isinstance(self.anchor, AuditStampView):
             anchor = self.anchor.to_dict()
         else:
             anchor = self.anchor
 
+        certs = [certs_item_data.to_dict() for certs_item_data in self.certs]
+
+        complete = self.complete
+
+        cover = [cover_item_data.to_dict() for cover_item_data in self.cover]
+
+        from_ = self.from_
+
+        gaps = [gaps_item_data.to_dict() for gaps_item_data in self.gaps]
+
+        incomplete = self.incomplete
+
+        next_cursor: None | str
+        next_cursor = self.next_cursor
+
+        recipe = self.recipe
+
         records = [records_item_data.to_dict() for records_item_data in self.records]
 
-        snapshot_to = self.snapshot_to
-
-        semantics = self.semantics
+        retention = self.retention.to_dict()
 
         returned_from: None | str
         returned_from = self.returned_from
@@ -125,43 +206,60 @@ class AuditChainRangeView:
         returned_to: None | str
         returned_to = self.returned_to
 
-        next_cursor: None | str
-        next_cursor = self.next_cursor
-
-        truncated = self.truncated
-
-        complete = self.complete
-
-        incomplete = self.incomplete
-
-        gaps = [gaps_item_data.to_dict() for gaps_item_data in self.gaps]
-
-        retention = self.retention.to_dict()
+        scan_limit = self.scan_limit
 
         scanned_positions = self.scanned_positions
 
-        scan_limit = self.scan_limit
+        seal_row: dict[str, Any] | None
+        if isinstance(self.seal_row, AuditSealRowView):
+            seal_row = self.seal_row.to_dict()
+        else:
+            seal_row = self.seal_row
+
+        semantics = self.semantics
+
+        signature_domain = self.signature_domain
+
+        snapshot_to = self.snapshot_to
+
+        stamps = []
+        for stamps_item_data in self.stamps:
+            stamps_item: dict[str, Any]
+            if isinstance(stamps_item_data, AuditStampView):
+                stamps_item = stamps_item_data.to_dict()
+            else:
+                stamps_item = stamps_item_data.to_dict()
+
+            stamps.append(stamps_item)
+
+        to = self.to
+
+        truncated = self.truncated
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["recipe"] = recipe
-        field_dict["signature_domain"] = signature_domain
         field_dict["algorithm"] = algorithm
-        field_dict["from"] = from_
-        field_dict["to"] = to
         field_dict["anchor"] = anchor
+        field_dict["certs"] = certs
+        field_dict["complete"] = complete
+        field_dict["cover"] = cover
+        field_dict["from"] = from_
+        field_dict["gaps"] = gaps
+        field_dict["incomplete"] = incomplete
+        field_dict["next_cursor"] = next_cursor
+        field_dict["recipe"] = recipe
         field_dict["records"] = records
-        field_dict["snapshot_to"] = snapshot_to
-        field_dict["semantics"] = semantics
+        field_dict["retention"] = retention
         field_dict["returned_from"] = returned_from
         field_dict["returned_to"] = returned_to
-        field_dict["next_cursor"] = next_cursor
-        field_dict["truncated"] = truncated
-        field_dict["complete"] = complete
-        field_dict["incomplete"] = incomplete
-        field_dict["gaps"] = gaps
-        field_dict["retention"] = retention
-        field_dict["scanned_positions"] = scanned_positions
         field_dict["scan_limit"] = scan_limit
+        field_dict["scanned_positions"] = scanned_positions
+        field_dict["seal_row"] = seal_row
+        field_dict["semantics"] = semantics
+        field_dict["signature_domain"] = signature_domain
+        field_dict["snapshot_to"] = snapshot_to
+        field_dict["stamps"] = stamps
+        field_dict["to"] = to
+        field_dict["truncated"] = truncated
 
         return field_dict
 
@@ -170,90 +268,125 @@ class AuditChainRangeView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("AuditChainRangeView.from_dict requires a mapping")
         d = dict(src_dict)
-        recipe = d.pop("recipe")
-
-        signature_domain = d.pop("signature_domain")
-
         algorithm = d.pop("algorithm")
-
-        from_ = d.pop("from")
-
-        to = d.pop("to")
 
         anchor = _parse_anchor(d.pop("anchor"))
 
-        records = [AuditChainRecordView.from_dict(records_item_data) for records_item_data in d.pop("records")]
-
-        snapshot_to = d.pop("snapshot_to")
-
-        semantics = d.pop("semantics")
-
-        returned_from = cast("None | str", d.pop("returned_from"))
-
-        returned_to = cast("None | str", d.pop("returned_to"))
-
-        next_cursor = cast("None | str", d.pop("next_cursor"))
-
-        truncated = d.pop("truncated")
+        _certs = d.pop("certs")
+        if not isinstance(_certs, list):
+            raise TypeError("Expected a list for certs")
+        certs = [AuditChainRecordView.from_dict(certs_item_data) for certs_item_data in _certs]
 
         complete = d.pop("complete")
 
+        _cover = d.pop("cover")
+        if not isinstance(_cover, list):
+            raise TypeError("Expected a list for cover")
+        cover = [AuditChainRecordView.from_dict(cover_item_data) for cover_item_data in _cover]
+
+        from_ = d.pop("from")
+
+        _gaps = d.pop("gaps")
+        if not isinstance(_gaps, list):
+            raise TypeError("Expected a list for gaps")
+        gaps = [AuditRangeGapView.from_dict(gaps_item_data) for gaps_item_data in _gaps]
+
         incomplete = d.pop("incomplete")
 
-        gaps = [AuditRangeGapView.from_dict(gaps_item_data) for gaps_item_data in d.pop("gaps")]
+        next_cursor = _parse_next_cursor(d.pop("next_cursor"))
+
+        recipe = d.pop("recipe")
+
+        _records = d.pop("records")
+        if not isinstance(_records, list):
+            raise TypeError("Expected a list for records")
+        records = [AuditChainRecordView.from_dict(records_item_data) for records_item_data in _records]
 
         retention = AuditRetentionView.from_dict(d.pop("retention"))
 
-        scanned_positions = d.pop("scanned_positions")
+        returned_from = _parse_returned_from(d.pop("returned_from"))
+
+        returned_to = _parse_returned_to(d.pop("returned_to"))
 
         scan_limit = d.pop("scan_limit")
+
+        scanned_positions = d.pop("scanned_positions")
+
+        seal_row = _parse_seal_row(d.pop("seal_row"))
+
+        semantics = d.pop("semantics")
+
+        signature_domain = d.pop("signature_domain")
+
+        snapshot_to = d.pop("snapshot_to")
+
+        _stamps = d.pop("stamps")
+        if not isinstance(_stamps, list):
+            raise TypeError("Expected a list for stamps")
+        stamps = []
+        for stamps_item_data in _stamps:
+            stamps_item = _parse_stamps_item(stamps_item_data)
+
+            stamps.append(stamps_item)
+
+        to = d.pop("to")
+
+        truncated = d.pop("truncated")
 
         if cls is AuditChainRangeView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             audit_chain_range_view = cls(
-                recipe,
-                signature_domain,
                 algorithm,
-                from_,
-                to,
                 anchor,
+                certs,
+                complete,
+                cover,
+                from_,
+                gaps,
+                incomplete,
+                next_cursor,
+                recipe,
                 records,
-                snapshot_to,
-                semantics,
+                retention,
                 returned_from,
                 returned_to,
-                next_cursor,
-                truncated,
-                complete,
-                incomplete,
-                gaps,
-                retention,
-                scanned_positions,
                 scan_limit,
+                scanned_positions,
+                seal_row,
+                semantics,
+                signature_domain,
+                snapshot_to,
+                stamps,
+                to,
+                truncated,
             )
         else:
             audit_chain_range_view = cls(
-                recipe=recipe,
-                signature_domain=signature_domain,
                 algorithm=algorithm,
-                from_=from_,
-                to=to,
                 anchor=anchor,
+                certs=certs,
+                complete=complete,
+                cover=cover,
+                from_=from_,
+                gaps=gaps,
+                incomplete=incomplete,
+                next_cursor=next_cursor,
+                recipe=recipe,
                 records=records,
-                snapshot_to=snapshot_to,
-                semantics=semantics,
+                retention=retention,
                 returned_from=returned_from,
                 returned_to=returned_to,
-                next_cursor=next_cursor,
-                truncated=truncated,
-                complete=complete,
-                incomplete=incomplete,
-                gaps=gaps,
-                retention=retention,
-                scanned_positions=scanned_positions,
                 scan_limit=scan_limit,
+                scanned_positions=scanned_positions,
+                seal_row=seal_row,
+                semantics=semantics,
+                signature_domain=signature_domain,
+                snapshot_to=snapshot_to,
+                stamps=stamps,
+                to=to,
+                truncated=truncated,
             )
 
         if d or cls is not AuditChainRangeView:
@@ -279,7 +412,9 @@ class AuditChainRangeView:
 
 # Model imports run once, here, after this class exists (so import cycles between models
 # resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.audit_break_view import AuditBreakView
 from ..models.audit_chain_record_view import AuditChainRecordView
-from ..models.audit_chain_signed_head import AuditChainSignedHead
 from ..models.audit_range_gap_view import AuditRangeGapView
 from ..models.audit_retention_view import AuditRetentionView
+from ..models.audit_seal_row_view import AuditSealRowView
+from ..models.audit_stamp_view import AuditStampView

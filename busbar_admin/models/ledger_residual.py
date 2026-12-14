@@ -18,33 +18,33 @@ class LedgerResidual:
             and
             JSON's number is a double, exact only to 2^53; a nano-unit total passes that on a busy day, and a
             figure that silently lost its last digits would still look like money.
-        drawn (str): A money figure: a decimal integer carried as TEXT. The ledger keeps money in 128-bit integers and
+        amount (str): A money figure: a decimal integer carried as TEXT. The ledger keeps money in 128-bit integers and
             JSON's number is a double, exact only to 2^53; a nano-unit total passes that on a busy day, and a
             figure that silently lost its last digits would still look like money.
-        amount (str): A money figure: a decimal integer carried as TEXT. The ledger keeps money in 128-bit integers and
+        drawn (str): A money figure: a decimal integer carried as TEXT. The ledger keeps money in 128-bit integers and
             JSON's number is a double, exact only to 2^53; a nano-unit total passes that on a busy day, and a
             figure that silently lost its last digits would still look like money.
     """
 
     accounted: str
 
-    drawn: str
-
     amount: str
+
+    drawn: str
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         accounted = self.accounted
 
-        drawn = self.drawn
-
         amount = self.amount
+
+        drawn = self.drawn
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["accounted"] = accounted
-        field_dict["drawn"] = drawn
         field_dict["amount"] = amount
+        field_dict["drawn"] = drawn
 
         return field_dict
 
@@ -55,9 +55,9 @@ class LedgerResidual:
         d = dict(src_dict)
         accounted = d.pop("accounted")
 
-        drawn = d.pop("drawn")
-
         amount = d.pop("amount")
+
+        drawn = d.pop("drawn")
 
         if cls is LedgerResidual:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -65,14 +65,14 @@ class LedgerResidual:
             # so it keeps the keyword call.
             ledger_residual = cls(
                 accounted,
-                drawn,
                 amount,
+                drawn,
             )
         else:
             ledger_residual = cls(
                 accounted=accounted,
-                drawn=drawn,
                 amount=amount,
+                drawn=drawn,
             )
 
         if d or cls is not LedgerResidual:

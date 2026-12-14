@@ -9,48 +9,56 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="AmendRateHistoryView")
 
 
+def _parse_effective_until(data: object) -> int | None:
+    if data is None:
+        return data
+    if not (isinstance(data, int) and not isinstance(data, bool)):
+        raise TypeError("Invalid value for effective_until")
+    return cast("int | None", data)
+
+
 @_attrs_define(repr=False)
 class AmendRateHistoryView:
     """`POST /ledger/amend-rate-history`'s answer: the history entry an invoice will cite. It names no
-    figure — the corrected rates go into the card, never into the answer.
+    figure — the corrected rates go into the rate card, never into the answer.
 
         Attributes:
-            history_seq (int): The history sequence number the correction was appended at.
+            amended_at (int): When the correction was appended, in milliseconds.
             effective_from (int):
             effective_until (int | None):
-            amended_at (int): When the correction was appended, in milliseconds.
+            history_seq (int): The history sequence number the correction was appended at.
             reason_sha256 (str): The SHA-256 of the reason, as hex.
     """
 
-    history_seq: int
+    amended_at: int
 
     effective_from: int
 
     effective_until: int | None
 
-    amended_at: int
+    history_seq: int
 
     reason_sha256: str
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        history_seq = self.history_seq
+        amended_at = self.amended_at
 
         effective_from = self.effective_from
 
         effective_until: int | None
         effective_until = self.effective_until
 
-        amended_at = self.amended_at
+        history_seq = self.history_seq
 
         reason_sha256 = self.reason_sha256
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["history_seq"] = history_seq
+        field_dict["amended_at"] = amended_at
         field_dict["effective_from"] = effective_from
         field_dict["effective_until"] = effective_until
-        field_dict["amended_at"] = amended_at
+        field_dict["history_seq"] = history_seq
         field_dict["reason_sha256"] = reason_sha256
 
         return field_dict
@@ -60,13 +68,13 @@ class AmendRateHistoryView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("AmendRateHistoryView.from_dict requires a mapping")
         d = dict(src_dict)
-        history_seq = d.pop("history_seq")
+        amended_at = d.pop("amended_at")
 
         effective_from = d.pop("effective_from")
 
-        effective_until = cast("int | None", d.pop("effective_until"))
+        effective_until = _parse_effective_until(d.pop("effective_until"))
 
-        amended_at = d.pop("amended_at")
+        history_seq = d.pop("history_seq")
 
         reason_sha256 = d.pop("reason_sha256")
 
@@ -75,18 +83,18 @@ class AmendRateHistoryView:
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             amend_rate_history_view = cls(
-                history_seq,
+                amended_at,
                 effective_from,
                 effective_until,
-                amended_at,
+                history_seq,
                 reason_sha256,
             )
         else:
             amend_rate_history_view = cls(
-                history_seq=history_seq,
+                amended_at=amended_at,
                 effective_from=effective_from,
                 effective_until=effective_until,
-                amended_at=amended_at,
+                history_seq=history_seq,
                 reason_sha256=reason_sha256,
             )
 

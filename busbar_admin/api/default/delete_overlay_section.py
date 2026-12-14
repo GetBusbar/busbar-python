@@ -16,10 +16,14 @@ def _get_kwargs(
     section: DeleteOverlaySectionSection,
     *,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(if_match, Unset):
         headers["If-Match"] = if_match
+
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "delete",
@@ -123,15 +127,17 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | OverlayResetView]:
     """DISCARD a section's overlay mutations and revert it to base config.yaml (section ∈
-    groups|hooks|root|plugin_versions|identity-providers|export|tools|agents). Per-section reset: the
-    OTHER sections' overlay survives. A NEW config version; an already-empty section is an idempotent
-    no-op (changed:false)
+    groups|hooks|root|plugin_versions|identity-providers|export). Per-section reset: the OTHER sections'
+    overlay survives. A NEW config version; an already-empty section is an idempotent no-op
+    (changed:false)
 
     Args:
         section (DeleteOverlaySectionSection):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -144,6 +150,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         section=section,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -156,15 +163,17 @@ def sync(
     *,
     client: AuthenticatedClient,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | OverlayResetView | None:
     """DISCARD a section's overlay mutations and revert it to base config.yaml (section ∈
-    groups|hooks|root|plugin_versions|identity-providers|export|tools|agents). Per-section reset: the
-    OTHER sections' overlay survives. A NEW config version; an already-empty section is an idempotent
-    no-op (changed:false)
+    groups|hooks|root|plugin_versions|identity-providers|export). Per-section reset: the OTHER sections'
+    overlay survives. A NEW config version; an already-empty section is an idempotent no-op
+    (changed:false)
 
     Args:
         section (DeleteOverlaySectionSection):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -178,6 +187,7 @@ def sync(
         section=section,
         client=client,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -186,15 +196,17 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | OverlayResetView]:
     """DISCARD a section's overlay mutations and revert it to base config.yaml (section ∈
-    groups|hooks|root|plugin_versions|identity-providers|export|tools|agents). Per-section reset: the
-    OTHER sections' overlay survives. A NEW config version; an already-empty section is an idempotent
-    no-op (changed:false)
+    groups|hooks|root|plugin_versions|identity-providers|export). Per-section reset: the OTHER sections'
+    overlay survives. A NEW config version; an already-empty section is an idempotent no-op
+    (changed:false)
 
     Args:
         section (DeleteOverlaySectionSection):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -207,6 +219,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         section=section,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -219,15 +232,17 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | OverlayResetView | None:
     """DISCARD a section's overlay mutations and revert it to base config.yaml (section ∈
-    groups|hooks|root|plugin_versions|identity-providers|export|tools|agents). Per-section reset: the
-    OTHER sections' overlay survives. A NEW config version; an already-empty section is an idempotent
-    no-op (changed:false)
+    groups|hooks|root|plugin_versions|identity-providers|export). Per-section reset: the OTHER sections'
+    overlay survives. A NEW config version; an already-empty section is an idempotent no-op
+    (changed:false)
 
     Args:
         section (DeleteOverlaySectionSection):
         if_match (str | Unset):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -242,5 +257,6 @@ async def asyncio(
             section=section,
             client=client,
             if_match=if_match,
+            idempotency_key=idempotency_key,
         )
     ).parsed

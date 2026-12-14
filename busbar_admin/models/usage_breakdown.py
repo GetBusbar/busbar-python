@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from decimal import Decimal
 from typing import TYPE_CHECKING, Any, TypeVar
 
 from attrs import define as _attrs_define
@@ -19,32 +18,26 @@ T = TypeVar("T", bound="UsageBreakdown")
 @_attrs_define(repr=False)
 class UsageBreakdown:
     """The raw consumption counts + the derived spend estimate: the one shape shared by `total`,
-    `by_model` rows, and `by_key` rows, so a consumer writes ONE aggregation reader.
+    `by_member` rows, and `by_key` rows, so a consumer writes ONE aggregation reader.
+
+    Every counted class is served in `classes` under the name its plane declared (D3, D4b); the
+    breakdown names no class of its own.
 
         Attributes:
-            tokens_input (float): Uncached input tokens (normalized additive-cache convention).
-            tokens_output (float):
-            tokens_cache_read (float):
-            tokens_cache_creation (float):
             requests (int):
             spend_micros (int): Busbar's derived cost estimate in MICRO-units of the ABSTRACT cost unit (1e-6 unit -
-                integer math, sub-cent precise, no float drift), recomputed at read time from the raw token
-                split x the operator's CURRENT per-model rate card. Busbar attaches no currency - the rate
-                card's numbers are whatever unit the operator priced in; display/denomination is entirely
-                the consumer's concern. A consumer with its own per-model catalog recomputes from the raw
-                token split instead.
-            classes (UsageBreakdownClasses | Unset): Every ledgered class outside the reserved token split, keyed by class
-                name ([`ClassUsage`]).
-                Includes open classes from every provider and plane. Absent when the row carries none.
+                integer math, sub-cent precise, no float drift), recomputed at read time from the counts x
+                the dated rate-card history (each row priced at the rate card in force at its own instant, plus
+                the flat per-request fee). A JSON integer, truncated toward zero from the exact sum of the
+                rows this object covers (so the figures of `total`, `by_member[]` and `by_key[]` are each
+                truncated apart). Busbar attaches no currency - the rate card's numbers are whatever unit
+                the operator priced in; display/denomination is entirely the consumer's concern. A consumer
+                with its own price catalog recomputes from the raw class counts instead.
+            classes (UsageBreakdownClasses | Unset): Every ledgered raw class, keyed by the class name the plane declared
+                ([`ClassUsage`]), with
+                its count and its cost. Classes are disjoint; a plane's declared parent totals are not
+                repeated here. Absent when the row carries none.
     """
-
-    tokens_input: Decimal | float | int
-
-    tokens_output: Decimal | float | int
-
-    tokens_cache_read: Decimal | float | int
-
-    tokens_cache_creation: Decimal | float | int
 
     requests: int
 
@@ -55,14 +48,6 @@ class UsageBreakdown:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        tokens_input = self.tokens_input
-
-        tokens_output = self.tokens_output
-
-        tokens_cache_read = self.tokens_cache_read
-
-        tokens_cache_creation = self.tokens_cache_creation
-
         requests = self.requests
 
         spend_micros = self.spend_micros
@@ -72,10 +57,6 @@ class UsageBreakdown:
             classes = self.classes.to_dict()
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["tokens_input"] = tokens_input
-        field_dict["tokens_output"] = tokens_output
-        field_dict["tokens_cache_read"] = tokens_cache_read
-        field_dict["tokens_cache_creation"] = tokens_cache_creation
         field_dict["requests"] = requests
         field_dict["spend_micros"] = spend_micros
         if not isinstance(classes, Unset):
@@ -88,14 +69,6 @@ class UsageBreakdown:
         if not isinstance(src_dict, Mapping):
             raise TypeError("UsageBreakdown.from_dict requires a mapping")
         d = dict(src_dict)
-        tokens_input = d.pop("tokens_input")
-
-        tokens_output = d.pop("tokens_output")
-
-        tokens_cache_read = d.pop("tokens_cache_read")
-
-        tokens_cache_creation = d.pop("tokens_cache_creation")
-
         requests = d.pop("requests")
 
         spend_micros = d.pop("spend_micros")
@@ -112,20 +85,12 @@ class UsageBreakdown:
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             usage_breakdown = cls(
-                tokens_input,
-                tokens_output,
-                tokens_cache_read,
-                tokens_cache_creation,
                 requests,
                 spend_micros,
                 classes,
             )
         else:
             usage_breakdown = cls(
-                tokens_input=tokens_input,
-                tokens_output=tokens_output,
-                tokens_cache_read=tokens_cache_read,
-                tokens_cache_creation=tokens_cache_creation,
                 requests=requests,
                 spend_micros=spend_micros,
                 classes=classes,

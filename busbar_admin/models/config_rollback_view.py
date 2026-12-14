@@ -15,24 +15,24 @@ class ConfigRollbackView:
     config version the rollback produced).
 
         Attributes:
-            restored_version (int):
             config_version (int):
+            restored_version (int):
     """
 
-    restored_version: int
-
     config_version: int
+
+    restored_version: int
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        restored_version = self.restored_version
-
         config_version = self.config_version
 
+        restored_version = self.restored_version
+
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["restored_version"] = restored_version
         field_dict["config_version"] = config_version
+        field_dict["restored_version"] = restored_version
 
         return field_dict
 
@@ -41,22 +41,22 @@ class ConfigRollbackView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("ConfigRollbackView.from_dict requires a mapping")
         d = dict(src_dict)
-        restored_version = d.pop("restored_version")
-
         config_version = d.pop("config_version")
+
+        restored_version = d.pop("restored_version")
 
         if cls is ConfigRollbackView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             config_rollback_view = cls(
-                restored_version,
                 config_version,
+                restored_version,
             )
         else:
             config_rollback_view = cls(
-                restored_version=restored_version,
                 config_version=config_version,
+                restored_version=restored_version,
             )
 
         if d or cls is not ConfigRollbackView:

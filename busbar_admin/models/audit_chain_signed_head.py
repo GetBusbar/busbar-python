@@ -9,48 +9,64 @@ from attrs import field as _attrs_field
 T = TypeVar("T", bound="AuditChainSignedHead")
 
 
+def _parse_key_id(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for key_id")
+    return cast("None | str", data)
+
+
+def _parse_signature(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for signature")
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class AuditChainSignedHead:
     """One signed head of the audit record chain.
 
     Attributes:
-        seq (int): The chain position this head seals.
         hash_ (str): The chain digest at that position.
-        signature (None | str): The head's signature, or null for an unsigned chain.
         key_id (None | str): Which key signed it, or null for an unsigned chain.
+        seq (int): The chain position this head seals.
+        signature (None | str): The head's signature, or null for an unsigned chain.
         wall (int): When the head was sealed, in whole seconds.
     """
 
-    seq: int
-
     hash_: str
 
-    signature: None | str
-
     key_id: None | str
+
+    seq: int
+
+    signature: None | str
 
     wall: int
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        seq = self.seq
-
         hash_ = self.hash_
-
-        signature: None | str
-        signature = self.signature
 
         key_id: None | str
         key_id = self.key_id
 
+        seq = self.seq
+
+        signature: None | str
+        signature = self.signature
+
         wall = self.wall
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["seq"] = seq
         field_dict["hash"] = hash_
-        field_dict["signature"] = signature
         field_dict["key_id"] = key_id
+        field_dict["seq"] = seq
+        field_dict["signature"] = signature
         field_dict["wall"] = wall
 
         return field_dict
@@ -60,13 +76,13 @@ class AuditChainSignedHead:
         if not isinstance(src_dict, Mapping):
             raise TypeError("AuditChainSignedHead.from_dict requires a mapping")
         d = dict(src_dict)
-        seq = d.pop("seq")
-
         hash_ = d.pop("hash")
 
-        signature = cast("None | str", d.pop("signature"))
+        key_id = _parse_key_id(d.pop("key_id"))
 
-        key_id = cast("None | str", d.pop("key_id"))
+        seq = d.pop("seq")
+
+        signature = _parse_signature(d.pop("signature"))
 
         wall = d.pop("wall")
 
@@ -75,18 +91,18 @@ class AuditChainSignedHead:
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             audit_chain_signed_head = cls(
-                seq,
                 hash_,
-                signature,
                 key_id,
+                seq,
+                signature,
                 wall,
             )
         else:
             audit_chain_signed_head = cls(
-                seq=seq,
                 hash_=hash_,
-                signature=signature,
                 key_id=key_id,
+                seq=seq,
+                signature=signature,
                 wall=wall,
             )
 

@@ -16,32 +16,32 @@ class OverlayResetView:
     an idempotent no-op).
 
         Attributes:
+            changed (bool): `true` when the reset discarded overlay mutations; `false` for an already-empty section.
+            config_version (int):
             reset (str): The section that was reset. This endpoint's `section` path parameter enumerates the valid
                 set; it is deliberately not restated here, because the hand-written copy that used to sit on
                 this line went stale the moment a section was added.
-            config_version (int):
-            changed (bool): `true` when the reset discarded overlay mutations; `false` for an already-empty section.
     """
 
-    reset: str
+    changed: bool
 
     config_version: int
 
-    changed: bool
+    reset: str
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        reset = self.reset
+        changed = self.changed
 
         config_version = self.config_version
 
-        changed = self.changed
+        reset = self.reset
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["reset"] = reset
-        field_dict["config_version"] = config_version
         field_dict["changed"] = changed
+        field_dict["config_version"] = config_version
+        field_dict["reset"] = reset
 
         return field_dict
 
@@ -50,26 +50,26 @@ class OverlayResetView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("OverlayResetView.from_dict requires a mapping")
         d = dict(src_dict)
-        reset = d.pop("reset")
+        changed = d.pop("changed")
 
         config_version = d.pop("config_version")
 
-        changed = d.pop("changed")
+        reset = d.pop("reset")
 
         if cls is OverlayResetView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             overlay_reset_view = cls(
-                reset,
-                config_version,
                 changed,
+                config_version,
+                reset,
             )
         else:
             overlay_reset_view = cls(
-                reset=reset,
-                config_version=config_version,
                 changed=changed,
+                config_version=config_version,
+                reset=reset,
             )
 
         if d or cls is not OverlayResetView:

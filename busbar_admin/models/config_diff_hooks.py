@@ -16,29 +16,29 @@ class ConfigDiffHooks:
 
         Attributes:
             added (list[str]):
-            removed (list[str]):
             changed (list[str]):
+            removed (list[str]):
     """
 
     added: list[str]
 
-    removed: list[str]
-
     changed: list[str]
+
+    removed: list[str]
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         added = self.added
 
-        removed = self.removed
-
         changed = self.changed
+
+        removed = self.removed
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["added"] = added
-        field_dict["removed"] = removed
         field_dict["changed"] = changed
+        field_dict["removed"] = removed
 
         return field_dict
 
@@ -47,11 +47,20 @@ class ConfigDiffHooks:
         if not isinstance(src_dict, Mapping):
             raise TypeError("ConfigDiffHooks.from_dict requires a mapping")
         d = dict(src_dict)
-        added = cast("list[str]", d.pop("added"))
+        _added = d.pop("added")
+        if not isinstance(_added, list):
+            raise TypeError("Expected a list for added")
+        added = cast("list[str]", _added)
 
-        removed = cast("list[str]", d.pop("removed"))
+        _changed = d.pop("changed")
+        if not isinstance(_changed, list):
+            raise TypeError("Expected a list for changed")
+        changed = cast("list[str]", _changed)
 
-        changed = cast("list[str]", d.pop("changed"))
+        _removed = d.pop("removed")
+        if not isinstance(_removed, list):
+            raise TypeError("Expected a list for removed")
+        removed = cast("list[str]", _removed)
 
         if cls is ConfigDiffHooks:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -59,14 +68,14 @@ class ConfigDiffHooks:
             # so it keeps the keyword call.
             config_diff_hooks = cls(
                 added,
-                removed,
                 changed,
+                removed,
             )
         else:
             config_diff_hooks = cls(
                 added=added,
-                removed=removed,
                 changed=changed,
+                removed=removed,
             )
 
         if d or cls is not ConfigDiffHooks:

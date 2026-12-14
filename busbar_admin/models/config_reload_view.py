@@ -11,38 +11,44 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="ConfigReloadView")
 
 
+def _parse_note(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for note")
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class ConfigReloadView:
     """`POST /config/reload`: reload-from-disk result.
 
     Attributes:
-        reloaded (bool):
         config_version (int):
+        reloaded (bool):
+        note (None | str | Unset): A human note naming the plane sections awaiting restart (omitted with them).
         reload_to_apply (list[str] | Unset): The plane sections this configuration writes whose plane the process did
             not open at boot:
             a plane is opened once, at process start, when its section is configured, so each is stored
             and validated but serves nothing until the next RESTART. Omitted when none.
-        note (None | str | Unset): A human note naming the plane sections awaiting restart (omitted with them).
     """
-
-    reloaded: bool
 
     config_version: int
 
-    reload_to_apply: list[str] | Unset = UNSET
+    reloaded: bool
 
     note: None | str | Unset = UNSET
+
+    reload_to_apply: list[str] | Unset = UNSET
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        reloaded = self.reloaded
-
         config_version = self.config_version
 
-        reload_to_apply: list[str] | Unset = UNSET
-        if not isinstance(self.reload_to_apply, Unset):
-            reload_to_apply = self.reload_to_apply
+        reloaded = self.reloaded
 
         note: None | str | Unset
         if isinstance(self.note, Unset):
@@ -50,13 +56,17 @@ class ConfigReloadView:
         else:
             note = self.note
 
+        reload_to_apply: list[str] | Unset = UNSET
+        if not isinstance(self.reload_to_apply, Unset):
+            reload_to_apply = self.reload_to_apply
+
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["reloaded"] = reloaded
         field_dict["config_version"] = config_version
-        if not isinstance(reload_to_apply, Unset):
-            field_dict["reload_to_apply"] = reload_to_apply
+        field_dict["reloaded"] = reloaded
         if not isinstance(note, Unset):
             field_dict["note"] = note
+        if not isinstance(reload_to_apply, Unset):
+            field_dict["reload_to_apply"] = reload_to_apply
 
         return field_dict
 
@@ -65,30 +75,35 @@ class ConfigReloadView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("ConfigReloadView.from_dict requires a mapping")
         d = dict(src_dict)
-        reloaded = d.pop("reloaded")
-
         config_version = d.pop("config_version")
 
-        reload_to_apply = cast("list[str]", d.pop("reload_to_apply", UNSET))
+        reloaded = d.pop("reloaded")
 
-        note = cast("None | str | Unset", d.pop("note", UNSET))
+        note = _parse_note(d.pop("note", UNSET))
+
+        _reload_to_apply = d.pop("reload_to_apply", UNSET)
+        reload_to_apply: list[str] | Unset = UNSET
+        if _reload_to_apply is not UNSET:
+            if not isinstance(_reload_to_apply, list):
+                raise TypeError("Expected a list for reload_to_apply")
+            reload_to_apply = cast("list[str]", _reload_to_apply)
 
         if cls is ConfigReloadView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             config_reload_view = cls(
-                reloaded,
                 config_version,
-                reload_to_apply,
+                reloaded,
                 note,
+                reload_to_apply,
             )
         else:
             config_reload_view = cls(
-                reloaded=reloaded,
                 config_version=config_version,
-                reload_to_apply=reload_to_apply,
+                reloaded=reloaded,
                 note=note,
+                reload_to_apply=reload_to_apply,
             )
 
         if d or cls is not ConfigReloadView:

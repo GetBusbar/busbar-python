@@ -17,26 +17,26 @@ T = TypeVar("T", bound="PostHooksBody")
 class PostHooksBody:
     """
     Attributes:
-        name (str): The hook name.
         config (ConfigInputHook): Admin hook POST/PUT input. module and phase are the canonical names; use phase:[stage]
             for a single stage. This differs from the deploy HookDefinition wrapper. Settings may contain hidden values and
             must never be reconstructed from HookView.
+        name (str): The hook name.
     """
 
-    name: str
-
     config: ConfigInputHook
+
+    name: str
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        name = self.name
-
         config = self.config.to_dict()
 
+        name = self.name
+
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["name"] = name
         field_dict["config"] = config
+        field_dict["name"] = name
 
         return field_dict
 
@@ -45,22 +45,22 @@ class PostHooksBody:
         if not isinstance(src_dict, Mapping):
             raise TypeError("PostHooksBody.from_dict requires a mapping")
         d = dict(src_dict)
-        name = d.pop("name")
-
         config = ConfigInputHook.from_dict(d.pop("config"))
+
+        name = d.pop("name")
 
         if cls is PostHooksBody:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             post_hooks_body = cls(
-                name,
                 config,
+                name,
             )
         else:
             post_hooks_body = cls(
-                name=name,
                 config=config,
+                name=name,
             )
 
         if d or cls is not PostHooksBody:

@@ -17,26 +17,26 @@ T = TypeVar("T", bound="PostGroupsBody")
 class PostGroupsBody:
     """
     Attributes:
-        name (str): The group name.
         config (ConfigInputGroup): Complete authored GroupCfg. Null/absent parent and child_default mean absent on full
             replacement. An empty child_default object is a present empty template and stops ancestor-template lookup. PATCH
             has separate presence/clear semantics.
+        name (str): The group name.
     """
 
-    name: str
-
     config: ConfigInputGroup
+
+    name: str
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        name = self.name
-
         config = self.config.to_dict()
 
+        name = self.name
+
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["name"] = name
         field_dict["config"] = config
+        field_dict["name"] = name
 
         return field_dict
 
@@ -45,22 +45,22 @@ class PostGroupsBody:
         if not isinstance(src_dict, Mapping):
             raise TypeError("PostGroupsBody.from_dict requires a mapping")
         d = dict(src_dict)
-        name = d.pop("name")
-
         config = ConfigInputGroup.from_dict(d.pop("config"))
+
+        name = d.pop("name")
 
         if cls is PostGroupsBody:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             post_groups_body = cls(
-                name,
                 config,
+                name,
             )
         else:
             post_groups_body = cls(
-                name=name,
                 config=config,
+                name=name,
             )
 
         if d or cls is not PostGroupsBody:

@@ -1,119 +1,116 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from decimal import Decimal
-from typing import Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..types import UNSET, Unset
 
+if TYPE_CHECKING:
+    from ..models.unit_cap_view import UnitCapView
+    from ..models.unit_count_view import UnitCountView
+
+
 T = TypeVar("T", bound="GroupBucketUsageView")
+
+
+def _parse_budget_cap(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, int) and not isinstance(data, bool)):
+        raise TypeError("Invalid value for budget_cap")
+    return cast("int | None | Unset", data)
+
+
+def _parse_budget_remaining_cents(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, int) and not isinstance(data, bool)):
+        raise TypeError("Invalid value for budget_remaining_cents")
+    return cast("int | None | Unset", data)
+
+
+def _parse_member_set(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for member_set")
+    return cast("None | str | Unset", data)
+
+
+def _parse_requests_cap(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, int) and not isinstance(data, bool)):
+        raise TypeError("Invalid value for requests_cap")
+    return cast("int | None | Unset", data)
 
 
 @_attrs_define(repr=False)
 class GroupBucketUsageView:
-    """One `(window, pool?)` enforcement bucket's usage vs caps inside a [`GroupUsageView`].
+    """One `(window, set?)` enforcement bucket's usage vs caps inside a [`GroupUsageView`].
 
     Attributes:
-        window (str): The accounting window: `minute` | `hour` | `day` | `month` | `total`.
         requests (int): Requests admitted this window (the requests-limit truth: failures are not refunded).
-        tokens (float): Total tokens ledgered this window (all tiers).
-        spend_cents (int): Spend derived at read time (tokens x current rate card), abstract cents.
-        pool (None | str | Unset): The pool scope for a pool-qualified bucket; absent for a group-wide bucket.
+        spend_cents (int): Spend derived at read time from the ledger's counts, each priced at the rate card in force
+            when it was earned, in minor units (hundredths of the cost unit), as a JSON integer
+            truncated toward zero from the exact sum.
+        unit_caps (list[UnitCapView]): Every count cap the bucket enforces, by its unit's name (empty when it caps
+            none).
+        units (list[UnitCountView]): The bucket's count this window of each sum a plane declares, in the unit list's
+            order,
+            under the name the plane declares it.
+        window (str): The accounting window: `minute` | `hour` | `day` | `month` | `total`.
+        budget_cap (int | None | Unset): The budget cap, in minor units (hundredths of the cost unit), as configured;
+            compared with
+            `spend_cents`.
+        budget_remaining_cents (int | None | Unset): Minor units left under `budget_cap` (floored at 0); absent when no
+            budget cap is set.
+        member_set (None | str | Unset): The member-set scope for a set-qualified bucket; absent for a group-wide
+            bucket.
         requests_cap (int | None | Unset): The bucket's caps, when configured (absent = uncapped on that metric).
-        tokens_cap (int | None | Unset):
-        tokens_input_cap (int | None | Unset): Per-tier token caps mirroring the cost tiers, when configured (absent =
-            uncapped on that
-            tier): `tokens_input` = uncached input, `tokens_output` = output, `tokens_cache_read`,
-            `tokens_cache_write` = cache creation.
-        tokens_output_cap (int | None | Unset):
-        tokens_cache_read_cap (int | None | Unset):
-        tokens_cache_write_cap (int | None | Unset):
-        budget_cap (int | None | Unset):
-        budget_remaining_cents (int | None | Unset): Cents left under `budget_cap` (floored at 0); absent when no budget
-            cap is set.
     """
-
-    window: str
 
     requests: int
 
-    tokens: Decimal | float | int
-
     spend_cents: int
 
-    pool: None | str | Unset = UNSET
+    unit_caps: list[UnitCapView]
 
-    requests_cap: int | None | Unset = UNSET
+    units: list[UnitCountView]
 
-    tokens_cap: int | None | Unset = UNSET
-
-    tokens_input_cap: int | None | Unset = UNSET
-
-    tokens_output_cap: int | None | Unset = UNSET
-
-    tokens_cache_read_cap: int | None | Unset = UNSET
-
-    tokens_cache_write_cap: int | None | Unset = UNSET
+    window: str
 
     budget_cap: int | None | Unset = UNSET
 
     budget_remaining_cents: int | None | Unset = UNSET
 
+    member_set: None | str | Unset = UNSET
+
+    requests_cap: int | None | Unset = UNSET
+
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        window = self.window
-
         requests = self.requests
-
-        tokens = self.tokens
 
         spend_cents = self.spend_cents
 
-        pool: None | str | Unset
-        if isinstance(self.pool, Unset):
-            pool = UNSET
-        else:
-            pool = self.pool
+        unit_caps = [unit_caps_item_data.to_dict() for unit_caps_item_data in self.unit_caps]
 
-        requests_cap: int | None | Unset
-        if isinstance(self.requests_cap, Unset):
-            requests_cap = UNSET
-        else:
-            requests_cap = self.requests_cap
+        units = [units_item_data.to_dict() for units_item_data in self.units]
 
-        tokens_cap: int | None | Unset
-        if isinstance(self.tokens_cap, Unset):
-            tokens_cap = UNSET
-        else:
-            tokens_cap = self.tokens_cap
-
-        tokens_input_cap: int | None | Unset
-        if isinstance(self.tokens_input_cap, Unset):
-            tokens_input_cap = UNSET
-        else:
-            tokens_input_cap = self.tokens_input_cap
-
-        tokens_output_cap: int | None | Unset
-        if isinstance(self.tokens_output_cap, Unset):
-            tokens_output_cap = UNSET
-        else:
-            tokens_output_cap = self.tokens_output_cap
-
-        tokens_cache_read_cap: int | None | Unset
-        if isinstance(self.tokens_cache_read_cap, Unset):
-            tokens_cache_read_cap = UNSET
-        else:
-            tokens_cache_read_cap = self.tokens_cache_read_cap
-
-        tokens_cache_write_cap: int | None | Unset
-        if isinstance(self.tokens_cache_write_cap, Unset):
-            tokens_cache_write_cap = UNSET
-        else:
-            tokens_cache_write_cap = self.tokens_cache_write_cap
+        window = self.window
 
         budget_cap: int | None | Unset
         if isinstance(self.budget_cap, Unset):
@@ -127,29 +124,32 @@ class GroupBucketUsageView:
         else:
             budget_remaining_cents = self.budget_remaining_cents
 
+        member_set: None | str | Unset
+        if isinstance(self.member_set, Unset):
+            member_set = UNSET
+        else:
+            member_set = self.member_set
+
+        requests_cap: int | None | Unset
+        if isinstance(self.requests_cap, Unset):
+            requests_cap = UNSET
+        else:
+            requests_cap = self.requests_cap
+
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["window"] = window
         field_dict["requests"] = requests
-        field_dict["tokens"] = tokens
         field_dict["spend_cents"] = spend_cents
-        if not isinstance(pool, Unset):
-            field_dict["pool"] = pool
-        if not isinstance(requests_cap, Unset):
-            field_dict["requests_cap"] = requests_cap
-        if not isinstance(tokens_cap, Unset):
-            field_dict["tokens_cap"] = tokens_cap
-        if not isinstance(tokens_input_cap, Unset):
-            field_dict["tokens_input_cap"] = tokens_input_cap
-        if not isinstance(tokens_output_cap, Unset):
-            field_dict["tokens_output_cap"] = tokens_output_cap
-        if not isinstance(tokens_cache_read_cap, Unset):
-            field_dict["tokens_cache_read_cap"] = tokens_cache_read_cap
-        if not isinstance(tokens_cache_write_cap, Unset):
-            field_dict["tokens_cache_write_cap"] = tokens_cache_write_cap
+        field_dict["unit_caps"] = unit_caps
+        field_dict["units"] = units
+        field_dict["window"] = window
         if not isinstance(budget_cap, Unset):
             field_dict["budget_cap"] = budget_cap
         if not isinstance(budget_remaining_cents, Unset):
             field_dict["budget_remaining_cents"] = budget_remaining_cents
+        if not isinstance(member_set, Unset):
+            field_dict["member_set"] = member_set
+        if not isinstance(requests_cap, Unset):
+            field_dict["requests_cap"] = requests_cap
 
         return field_dict
 
@@ -158,66 +158,56 @@ class GroupBucketUsageView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("GroupBucketUsageView.from_dict requires a mapping")
         d = dict(src_dict)
-        window = d.pop("window")
-
         requests = d.pop("requests")
-
-        tokens = d.pop("tokens")
 
         spend_cents = d.pop("spend_cents")
 
-        pool = cast("None | str | Unset", d.pop("pool", UNSET))
+        _unit_caps = d.pop("unit_caps")
+        if not isinstance(_unit_caps, list):
+            raise TypeError("Expected a list for unit_caps")
+        unit_caps = [UnitCapView.from_dict(unit_caps_item_data) for unit_caps_item_data in _unit_caps]
 
-        requests_cap = cast("int | None | Unset", d.pop("requests_cap", UNSET))
+        _units = d.pop("units")
+        if not isinstance(_units, list):
+            raise TypeError("Expected a list for units")
+        units = [UnitCountView.from_dict(units_item_data) for units_item_data in _units]
 
-        tokens_cap = cast("int | None | Unset", d.pop("tokens_cap", UNSET))
+        window = d.pop("window")
 
-        tokens_input_cap = cast("int | None | Unset", d.pop("tokens_input_cap", UNSET))
+        budget_cap = _parse_budget_cap(d.pop("budget_cap", UNSET))
 
-        tokens_output_cap = cast("int | None | Unset", d.pop("tokens_output_cap", UNSET))
+        budget_remaining_cents = _parse_budget_remaining_cents(d.pop("budget_remaining_cents", UNSET))
 
-        tokens_cache_read_cap = cast("int | None | Unset", d.pop("tokens_cache_read_cap", UNSET))
+        member_set = _parse_member_set(d.pop("member_set", UNSET))
 
-        tokens_cache_write_cap = cast("int | None | Unset", d.pop("tokens_cache_write_cap", UNSET))
-
-        budget_cap = cast("int | None | Unset", d.pop("budget_cap", UNSET))
-
-        budget_remaining_cents = cast("int | None | Unset", d.pop("budget_remaining_cents", UNSET))
+        requests_cap = _parse_requests_cap(d.pop("requests_cap", UNSET))
 
         if cls is GroupBucketUsageView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             group_bucket_usage_view = cls(
-                window,
                 requests,
-                tokens,
                 spend_cents,
-                pool,
-                requests_cap,
-                tokens_cap,
-                tokens_input_cap,
-                tokens_output_cap,
-                tokens_cache_read_cap,
-                tokens_cache_write_cap,
+                unit_caps,
+                units,
+                window,
                 budget_cap,
                 budget_remaining_cents,
+                member_set,
+                requests_cap,
             )
         else:
             group_bucket_usage_view = cls(
-                window=window,
                 requests=requests,
-                tokens=tokens,
                 spend_cents=spend_cents,
-                pool=pool,
-                requests_cap=requests_cap,
-                tokens_cap=tokens_cap,
-                tokens_input_cap=tokens_input_cap,
-                tokens_output_cap=tokens_output_cap,
-                tokens_cache_read_cap=tokens_cache_read_cap,
-                tokens_cache_write_cap=tokens_cache_write_cap,
+                unit_caps=unit_caps,
+                units=units,
+                window=window,
                 budget_cap=budget_cap,
                 budget_remaining_cents=budget_remaining_cents,
+                member_set=member_set,
+                requests_cap=requests_cap,
             )
 
         if d or cls is not GroupBucketUsageView:
@@ -239,3 +229,9 @@ class GroupBucketUsageView:
 
     def __contains__(self, key: str) -> bool:
         return key in self.additional_properties
+
+
+# Model imports run once, here, after this class exists (so import cycles between models
+# resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.unit_cap_view import UnitCapView
+from ..models.unit_count_view import UnitCountView

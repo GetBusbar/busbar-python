@@ -7,8 +7,7 @@ A typed Python client for the **Busbar Admin API** (`/api/v1/admin`).
 The client is generated from the typed OpenAPI 3.1 schema in
 [`openapi.json`](./openapi.json) with
 [`openapi-python-client`](https://github.com/openapi-generators/openapi-python-client),
-so every response is a real dataclass (`InfoView`, `TopologyInfo`, ...) — not
-`Any`/`dict`.
+with typed response models such as `InfoView` and `UsageView`.
 
 > **PyPI package name:** `busbar-admin`.
 > (`busbar` is already taken on PyPI, so the admin SDK ships as `busbar-admin`.)
@@ -17,8 +16,8 @@ so every response is a real dataclass (`InfoView`, `TopologyInfo`, ...) — not
 
 The SDK carries its **own** semantic version, independent of the busbar server /
 OpenAPI `info.version` (currently `1.6.0`). This first cut is **`0.1.0`**. A given
-SDK release targets the frozen, additive-only `/api/v1/admin` surface and will
-keep working across server versions on that surface.
+SDK release targets the published `/api/v1/admin` schema. This snapshot targets
+Engine 1.6.0.
 
 ## Install
 
@@ -50,10 +49,9 @@ with client as client:
     info = response.parsed
     if not isinstance(info, InfoView):
         raise RuntimeError(f"Admin info failed (HTTP {response.status_code})")
-    # `info` is TYPED — your editor autocompletes .version, .topology, .build, ...
     print("busbar version:", info.version)                 # -> "1.6.0"
-    print("pools:", info.topology.pools)
-    print("config version:", info.config_version)
+    print("ready:", info.readiness.ready)
+    print("config generation:", info.config_generation)
 ```
 
 > Prefer `Authorization: Bearer`? Drop the `auth_header_name`/`prefix` overrides —
@@ -71,7 +69,8 @@ make install-generator  # installs the pinned generator
 make generate           # verifies the pin before regenerating
 ```
 
-`make generate` requires macOS or Linux and a filesystem that supports atomic
+Use Python 3.11 or newer for generation. Set `PYTHON` on both commands to select
+a specific interpreter. `make generate` requires macOS or Linux and a filesystem that supports atomic
 directory exchange (`renamex_np` with `RENAME_SWAP` on macOS or
 `renameat2` with `RENAME_EXCHANGE` on Linux).
 
@@ -94,10 +93,9 @@ still expose the requested data. Unexpected-status exceptions retain the raw
 response in `.content`, but omit it from their diagnostic text. Nonstandard HTTP
 status codes are retained as integers; standard codes remain `HTTPStatus` values.
 
-## Differences from 1.5.5
+## Admin API compatibility
 
-For the admin-token authentication surface present in server 1.5.5, this SDK
-rejects malformed authentication fields, including control characters and
+The SDK rejects malformed authentication fields, including control characters and
 surrounding header whitespace, before handing them to the
 HTTP transport, preventing malformed credentials from being echoed in transport
 errors. Well-formed credentials retain the same wire format.
@@ -120,8 +118,9 @@ streams. HTTPX continues to handle content decoding; this limit bounds SDK
 accumulation rather than the decoder's transient allocation.
 
 The schema is the canonical 1.6.0 Admin API snapshot. Existing path-derived
-endpoint module imports remain available as compatibility aliases for the new
-operation-ID modules. Request models carry the documented JSON bodies, and key
+endpoint module imports remain available as compatibility aliases when their
+operation is present in the 1.6.0 schema. Use `get_kinds` and
+`get_kinds_kind_instances` for discovery. Request models carry the documented JSON bodies, and key
 responses expose signed `token` credentials and group metadata. Hook reads expose
 `settings_keys`, preserving the server's redacted projection. Models whose schemas
 forbid unknown fields reject them in `from_dict()` instead of silently dropping

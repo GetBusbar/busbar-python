@@ -109,7 +109,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[Error | HookSchemaView]:
-    """The hook's self-described settings JSON Schema (describe proxy)
+    """Settings JSON Schema from the configured hook's plugin registry entry
 
     Args:
         name (str):
@@ -136,7 +136,7 @@ def sync(
     *,
     client: AuthenticatedClient,
 ) -> Error | HookSchemaView | None:
-    """The hook's self-described settings JSON Schema (describe proxy)
+    """Settings JSON Schema from the configured hook's plugin registry entry
 
     Args:
         name (str):
@@ -160,7 +160,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[Error | HookSchemaView]:
-    """The hook's self-described settings JSON Schema (describe proxy)
+    """Settings JSON Schema from the configured hook's plugin registry entry
 
     Args:
         name (str):
@@ -187,7 +187,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
 ) -> Error | HookSchemaView | None:
-    """The hook's self-described settings JSON Schema (describe proxy)
+    """Settings JSON Schema from the configured hook's plugin registry entry
 
     Args:
         name (str):

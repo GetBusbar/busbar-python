@@ -1,0 +1,352 @@
+from http import HTTPStatus
+from typing import Any
+
+import httpx2
+
+from ... import errors
+from ...client import AuthenticatedClient, Client
+from ...models.error import Error
+from ...types import UNSET, Response, Unset, _decode_json
+
+
+def _get_kwargs(
+    *,
+    chain: str | Unset = UNSET,
+    action: str | Unset = UNSET,
+    resource: str | Unset = UNSET,
+    severity: str | Unset = UNSET,
+    kind: str | Unset = UNSET,
+    instance: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+    last_event_id: str | Unset = UNSET,
+) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
+    if not isinstance(last_event_id, Unset):
+        headers["Last-Event-ID"] = last_event_id
+
+    params: dict[str, Any] = {}
+    if not isinstance(chain, Unset) and chain is not None:
+        params["chain"] = chain
+    if not isinstance(action, Unset) and action is not None:
+        params["action"] = action
+    if not isinstance(resource, Unset) and resource is not None:
+        params["resource"] = resource
+    if not isinstance(severity, Unset) and severity is not None:
+        params["severity"] = severity
+    if not isinstance(kind, Unset) and kind is not None:
+        params["kind"] = kind
+    if not isinstance(instance, Unset) and instance is not None:
+        params["instance"] = instance
+    if not isinstance(limit, Unset) and limit is not None:
+        params["limit"] = limit
+
+    _kwargs: dict[str, Any] = {
+        "method": "get",
+        "url": "/api/v1/admin/audit/stream",
+        "params": params,
+    }
+
+    _kwargs["headers"] = headers
+    return _kwargs
+
+
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | str | None:
+    if response.status_code == 200:
+        response_200 = response.text
+        return response_200
+    if response.status_code == 400:
+        try:
+            response_400 = Error.from_dict(_decode_json(response.content))
+
+            return response_400
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 401:
+        try:
+            response_401 = Error.from_dict(_decode_json(response.content))
+
+            return response_401
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 403:
+        try:
+            response_403 = Error.from_dict(_decode_json(response.content))
+
+            return response_403
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 404:
+        try:
+            response_404 = Error.from_dict(_decode_json(response.content))
+
+            return response_404
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 410:
+        try:
+            response_410 = Error.from_dict(_decode_json(response.content))
+
+            return response_410
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 413:
+        try:
+            response_413 = Error.from_dict(_decode_json(response.content))
+
+            return response_413
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 500:
+        try:
+            response_500 = Error.from_dict(_decode_json(response.content))
+
+            return response_500
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    try:
+        response_default = Error.from_dict(_decode_json(response.content))
+
+        return response_default
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        # An intermediary may return an undocumented non-JSON or malformed body.
+        # Preserve the raw response and the caller's unexpected-status policy.
+        if client.raise_on_unexpected_status:
+            raise errors.UnexpectedStatus(response.status_code, response.content) from None
+        return None
+
+
+def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Response[Error | str]:
+    return Response(
+        status_code=HTTPStatus._value2member_map_.get(response.status_code, response.status_code),
+        content=response.content,
+        headers=response.headers,
+        parsed=_parse_response(client=client, response=response),
+    )
+
+
+def sync_detailed(
+    *,
+    client: AuthenticatedClient,
+    chain: str | Unset = UNSET,
+    action: str | Unset = UNSET,
+    resource: str | Unset = UNSET,
+    severity: str | Unset = UNSET,
+    kind: str | Unset = UNSET,
+    instance: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+    last_event_id: str | Unset = UNSET,
+) -> Response[Error | str]:
+    """The admin audit log as a live event stream
+
+     Every row `GET /audit` serves, of one chain, in `seq` order, as each is appended: event `audit`,
+    `data` an `AuditEntry`, `id` the row's position. With no `Last-Event-ID` the stream starts at the
+    oldest retained row. The grant that admits `GET /audit` admits it, and no other. Each event is `id`,
+    `event` and one `data` line of compact JSON. With nothing to send for 30 seconds the stream writes a
+    `:` comment line. At most one page is queued ahead of the reader; a reader that takes no event for
+    30 seconds while that page is full is sent a `close` event (`reason` `slow_reader`) and the stream
+    ends. A stream also ends with a `close` event when the node drains (`draining`), when the chain does
+    not answer (`unavailable`) or when its position is no longer retained (`cursor_expired`). Reconnect
+    with `Last-Event-ID` to read on.
+
+    Args:
+        chain (str | Unset):
+        action (str | Unset):
+        resource (str | Unset):
+        severity (str | Unset):
+        kind (str | Unset):
+        instance (str | Unset):
+        limit (int | Unset):
+        last_event_id (str | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+
+    Returns:
+        Response[Error | str]
+    """
+
+    kwargs = _get_kwargs(
+        chain=chain,
+        action=action,
+        resource=resource,
+        severity=severity,
+        kind=kind,
+        instance=instance,
+        limit=limit,
+        last_event_id=last_event_id,
+    )
+
+    response = client._request(kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+def sync(
+    *,
+    client: AuthenticatedClient,
+    chain: str | Unset = UNSET,
+    action: str | Unset = UNSET,
+    resource: str | Unset = UNSET,
+    severity: str | Unset = UNSET,
+    kind: str | Unset = UNSET,
+    instance: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+    last_event_id: str | Unset = UNSET,
+) -> Error | str | None:
+    """The admin audit log as a live event stream
+
+     Every row `GET /audit` serves, of one chain, in `seq` order, as each is appended: event `audit`,
+    `data` an `AuditEntry`, `id` the row's position. With no `Last-Event-ID` the stream starts at the
+    oldest retained row. The grant that admits `GET /audit` admits it, and no other. Each event is `id`,
+    `event` and one `data` line of compact JSON. With nothing to send for 30 seconds the stream writes a
+    `:` comment line. At most one page is queued ahead of the reader; a reader that takes no event for
+    30 seconds while that page is full is sent a `close` event (`reason` `slow_reader`) and the stream
+    ends. A stream also ends with a `close` event when the node drains (`draining`), when the chain does
+    not answer (`unavailable`) or when its position is no longer retained (`cursor_expired`). Reconnect
+    with `Last-Event-ID` to read on.
+
+    Args:
+        chain (str | Unset):
+        action (str | Unset):
+        resource (str | Unset):
+        severity (str | Unset):
+        kind (str | Unset):
+        instance (str | Unset):
+        limit (int | Unset):
+        last_event_id (str | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+
+    Returns:
+        Error | str
+    """
+
+    return sync_detailed(
+        client=client,
+        chain=chain,
+        action=action,
+        resource=resource,
+        severity=severity,
+        kind=kind,
+        instance=instance,
+        limit=limit,
+        last_event_id=last_event_id,
+    ).parsed
+
+
+async def asyncio_detailed(
+    *,
+    client: AuthenticatedClient,
+    chain: str | Unset = UNSET,
+    action: str | Unset = UNSET,
+    resource: str | Unset = UNSET,
+    severity: str | Unset = UNSET,
+    kind: str | Unset = UNSET,
+    instance: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+    last_event_id: str | Unset = UNSET,
+) -> Response[Error | str]:
+    """The admin audit log as a live event stream
+
+     Every row `GET /audit` serves, of one chain, in `seq` order, as each is appended: event `audit`,
+    `data` an `AuditEntry`, `id` the row's position. With no `Last-Event-ID` the stream starts at the
+    oldest retained row. The grant that admits `GET /audit` admits it, and no other. Each event is `id`,
+    `event` and one `data` line of compact JSON. With nothing to send for 30 seconds the stream writes a
+    `:` comment line. At most one page is queued ahead of the reader; a reader that takes no event for
+    30 seconds while that page is full is sent a `close` event (`reason` `slow_reader`) and the stream
+    ends. A stream also ends with a `close` event when the node drains (`draining`), when the chain does
+    not answer (`unavailable`) or when its position is no longer retained (`cursor_expired`). Reconnect
+    with `Last-Event-ID` to read on.
+
+    Args:
+        chain (str | Unset):
+        action (str | Unset):
+        resource (str | Unset):
+        severity (str | Unset):
+        kind (str | Unset):
+        instance (str | Unset):
+        limit (int | Unset):
+        last_event_id (str | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+
+    Returns:
+        Response[Error | str]
+    """
+
+    kwargs = _get_kwargs(
+        chain=chain,
+        action=action,
+        resource=resource,
+        severity=severity,
+        kind=kind,
+        instance=instance,
+        limit=limit,
+        last_event_id=last_event_id,
+    )
+
+    response = await client._async_request(kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    *,
+    client: AuthenticatedClient,
+    chain: str | Unset = UNSET,
+    action: str | Unset = UNSET,
+    resource: str | Unset = UNSET,
+    severity: str | Unset = UNSET,
+    kind: str | Unset = UNSET,
+    instance: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+    last_event_id: str | Unset = UNSET,
+) -> Error | str | None:
+    """The admin audit log as a live event stream
+
+     Every row `GET /audit` serves, of one chain, in `seq` order, as each is appended: event `audit`,
+    `data` an `AuditEntry`, `id` the row's position. With no `Last-Event-ID` the stream starts at the
+    oldest retained row. The grant that admits `GET /audit` admits it, and no other. Each event is `id`,
+    `event` and one `data` line of compact JSON. With nothing to send for 30 seconds the stream writes a
+    `:` comment line. At most one page is queued ahead of the reader; a reader that takes no event for
+    30 seconds while that page is full is sent a `close` event (`reason` `slow_reader`) and the stream
+    ends. A stream also ends with a `close` event when the node drains (`draining`), when the chain does
+    not answer (`unavailable`) or when its position is no longer retained (`cursor_expired`). Reconnect
+    with `Last-Event-ID` to read on.
+
+    Args:
+        chain (str | Unset):
+        action (str | Unset):
+        resource (str | Unset):
+        severity (str | Unset):
+        kind (str | Unset):
+        instance (str | Unset):
+        limit (int | Unset):
+        last_event_id (str | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+
+    Returns:
+        Error | str
+    """
+
+    return (
+        await asyncio_detailed(
+            client=client,
+            chain=chain,
+            action=action,
+            resource=resource,
+            severity=severity,
+            kind=kind,
+            instance=instance,
+            limit=limit,
+            last_event_id=last_event_id,
+        )
+    ).parsed

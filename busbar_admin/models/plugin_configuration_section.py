@@ -13,18 +13,18 @@ T = TypeVar("T", bound="PluginConfigurationSection")
 class PluginConfigurationSection:
     """
     Attributes:
-        name (str):
-        declaring (bool):
         consumed (bool):
+        declaring (bool):
+        name (str):
         required (bool):
         selects (bool):
     """
 
-    name: str
+    consumed: bool
 
     declaring: bool
 
-    consumed: bool
+    name: str
 
     required: bool
 
@@ -33,20 +33,20 @@ class PluginConfigurationSection:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        name = self.name
+        consumed = self.consumed
 
         declaring = self.declaring
 
-        consumed = self.consumed
+        name = self.name
 
         required = self.required
 
         selects = self.selects
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["name"] = name
-        field_dict["declaring"] = declaring
         field_dict["consumed"] = consumed
+        field_dict["declaring"] = declaring
+        field_dict["name"] = name
         field_dict["required"] = required
         field_dict["selects"] = selects
 
@@ -57,11 +57,11 @@ class PluginConfigurationSection:
         if not isinstance(src_dict, Mapping):
             raise TypeError("PluginConfigurationSection.from_dict requires a mapping")
         d = dict(src_dict)
-        name = d.pop("name")
+        consumed = d.pop("consumed")
 
         declaring = d.pop("declaring")
 
-        consumed = d.pop("consumed")
+        name = d.pop("name")
 
         required = d.pop("required")
 
@@ -72,17 +72,17 @@ class PluginConfigurationSection:
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             plugin_configuration_section = cls(
-                name,
-                declaring,
                 consumed,
+                declaring,
+                name,
                 required,
                 selects,
             )
         else:
             plugin_configuration_section = cls(
-                name=name,
-                declaring=declaring,
                 consumed=consumed,
+                declaring=declaring,
+                name=name,
                 required=required,
                 selects=selects,
             )

@@ -15,8 +15,9 @@ T = TypeVar("T", bound="UsageBreakdownClasses")
 
 @_attrs_define(repr=False)
 class UsageBreakdownClasses:
-    """Every ledgered class outside the reserved token split, keyed by class name ([`ClassUsage`]).
-    Includes open classes from every provider and plane. Absent when the row carries none.
+    """Every ledgered raw class, keyed by the class name the plane declared ([`ClassUsage`]), with
+    its count and its cost. Classes are disjoint; a plane's declared parent totals are not
+    repeated here. Absent when the row carries none.
 
     """
 

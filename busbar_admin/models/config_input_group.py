@@ -17,9 +17,84 @@ if TYPE_CHECKING:
     from ..models.config_input_limit_type_5 import ConfigInputLimitType5
     from ..models.config_input_limit_type_6 import ConfigInputLimitType6
     from ..models.config_input_limit_type_7 import ConfigInputLimitType7
+    from ..models.config_input_limit_type_8 import ConfigInputLimitType8
+    from ..models.config_input_limit_type_9 import ConfigInputLimitType9
+    from ..models.config_input_limit_type_10 import ConfigInputLimitType10
+    from ..models.config_input_limit_type_11 import ConfigInputLimitType11
+    from ..models.config_input_limit_type_12 import ConfigInputLimitType12
+    from ..models.config_input_limit_type_13 import ConfigInputLimitType13
+    from ..models.config_input_limit_type_14 import ConfigInputLimitType14
+    from ..models.config_input_limit_type_15 import ConfigInputLimitType15
+    from ..models.config_input_limit_type_16 import ConfigInputLimitType16
+    from ..models.config_input_limit_type_17 import ConfigInputLimitType17
+    from ..models.config_input_limit_type_18 import ConfigInputLimitType18
+    from ..models.config_input_limit_type_19 import ConfigInputLimitType19
+    from ..models.config_input_limit_type_20 import ConfigInputLimitType20
+    from ..models.config_input_limit_type_21 import ConfigInputLimitType21
+    from ..models.config_input_limit_type_22 import ConfigInputLimitType22
+    from ..models.config_input_limit_type_23 import ConfigInputLimitType23
+    from ..models.config_input_limit_type_24 import ConfigInputLimitType24
+    from ..models.config_input_limit_type_25 import ConfigInputLimitType25
+    from ..models.config_input_limit_type_26 import ConfigInputLimitType26
+    from ..models.config_input_limit_type_27 import ConfigInputLimitType27
+    from ..models.config_input_limit_type_28 import ConfigInputLimitType28
+    from ..models.config_input_limit_type_29 import ConfigInputLimitType29
+    from ..models.config_input_limit_type_30 import ConfigInputLimitType30
+    from ..models.config_input_limit_type_31 import ConfigInputLimitType31
+    from ..models.config_input_limit_type_32 import ConfigInputLimitType32
+    from ..models.config_input_limit_type_33 import ConfigInputLimitType33
+    from ..models.config_input_limit_type_34 import ConfigInputLimitType34
+    from ..models.config_input_limit_type_35 import ConfigInputLimitType35
+    from ..models.config_input_limit_type_36 import ConfigInputLimitType36
+    from ..models.config_input_limit_type_37 import ConfigInputLimitType37
+    from ..models.config_input_limit_type_38 import ConfigInputLimitType38
+    from ..models.config_input_limit_type_39 import ConfigInputLimitType39
+    from ..models.config_input_limit_type_40 import ConfigInputLimitType40
+    from ..models.config_input_limit_type_41 import ConfigInputLimitType41
+    from ..models.config_input_limit_type_42 import ConfigInputLimitType42
+    from ..models.config_input_limit_type_43 import ConfigInputLimitType43
+    from ..models.config_input_limit_type_44 import ConfigInputLimitType44
+    from ..models.config_input_limit_type_45 import ConfigInputLimitType45
+    from ..models.config_input_limit_type_46 import ConfigInputLimitType46
+    from ..models.config_input_limit_type_47 import ConfigInputLimitType47
+    from ..models.config_input_limit_type_48 import ConfigInputLimitType48
+    from ..models.config_input_limit_type_49 import ConfigInputLimitType49
+    from ..models.config_input_limit_type_50 import ConfigInputLimitType50
+    from ..models.config_input_limit_type_51 import ConfigInputLimitType51
+    from ..models.config_input_limit_type_52 import ConfigInputLimitType52
+    from ..models.config_input_limit_type_53 import ConfigInputLimitType53
+    from ..models.config_input_limit_type_54 import ConfigInputLimitType54
+    from ..models.config_input_limit_type_55 import ConfigInputLimitType55
+    from ..models.config_input_limit_type_56 import ConfigInputLimitType56
+    from ..models.config_input_limit_type_57 import ConfigInputLimitType57
+    from ..models.config_input_limit_type_58 import ConfigInputLimitType58
+    from ..models.config_input_limit_type_59 import ConfigInputLimitType59
+    from ..models.config_input_limit_type_60 import ConfigInputLimitType60
+    from ..models.config_input_limit_type_61 import ConfigInputLimitType61
+    from ..models.config_input_limit_type_62 import ConfigInputLimitType62
+    from ..models.config_input_limit_type_63 import ConfigInputLimitType63
+    from ..models.config_input_limit_type_64 import ConfigInputLimitType64
+    from ..models.config_input_limit_type_65 import ConfigInputLimitType65
+    from ..models.config_input_limit_type_66 import ConfigInputLimitType66
+    from ..models.config_input_limit_type_67 import ConfigInputLimitType67
 
 
 T = TypeVar("T", bound="ConfigInputGroup")
+
+
+def _parse_child_default(data: object) -> ConfigInputChildDefault | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if isinstance(data, dict):
+            child_default_type_0 = ConfigInputChildDefault.from_dict(data)
+
+            return child_default_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for child_default")
 
 
 def _parse_limits_item(
@@ -27,12 +102,72 @@ def _parse_limits_item(
 ) -> (
     ConfigInputLimitType0
     | ConfigInputLimitType1
+    | ConfigInputLimitType10
+    | ConfigInputLimitType11
+    | ConfigInputLimitType12
+    | ConfigInputLimitType13
+    | ConfigInputLimitType14
+    | ConfigInputLimitType15
+    | ConfigInputLimitType16
+    | ConfigInputLimitType17
+    | ConfigInputLimitType18
+    | ConfigInputLimitType19
     | ConfigInputLimitType2
+    | ConfigInputLimitType20
+    | ConfigInputLimitType21
+    | ConfigInputLimitType22
+    | ConfigInputLimitType23
+    | ConfigInputLimitType24
+    | ConfigInputLimitType25
+    | ConfigInputLimitType26
+    | ConfigInputLimitType27
+    | ConfigInputLimitType28
+    | ConfigInputLimitType29
     | ConfigInputLimitType3
+    | ConfigInputLimitType30
+    | ConfigInputLimitType31
+    | ConfigInputLimitType32
+    | ConfigInputLimitType33
+    | ConfigInputLimitType34
+    | ConfigInputLimitType35
+    | ConfigInputLimitType36
+    | ConfigInputLimitType37
+    | ConfigInputLimitType38
+    | ConfigInputLimitType39
     | ConfigInputLimitType4
+    | ConfigInputLimitType40
+    | ConfigInputLimitType41
+    | ConfigInputLimitType42
+    | ConfigInputLimitType43
+    | ConfigInputLimitType44
+    | ConfigInputLimitType45
+    | ConfigInputLimitType46
+    | ConfigInputLimitType47
+    | ConfigInputLimitType48
+    | ConfigInputLimitType49
     | ConfigInputLimitType5
+    | ConfigInputLimitType50
+    | ConfigInputLimitType51
+    | ConfigInputLimitType52
+    | ConfigInputLimitType53
+    | ConfigInputLimitType54
+    | ConfigInputLimitType55
+    | ConfigInputLimitType56
+    | ConfigInputLimitType57
+    | ConfigInputLimitType58
+    | ConfigInputLimitType59
     | ConfigInputLimitType6
+    | ConfigInputLimitType60
+    | ConfigInputLimitType61
+    | ConfigInputLimitType62
+    | ConfigInputLimitType63
+    | ConfigInputLimitType64
+    | ConfigInputLimitType65
+    | ConfigInputLimitType66
+    | ConfigInputLimitType67
     | ConfigInputLimitType7
+    | ConfigInputLimitType8
+    | ConfigInputLimitType9
 ):
     try:
         if isinstance(data, dict):
@@ -83,27 +218,442 @@ def _parse_limits_item(
             return componentsschemas_config_input_limit_type_6
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_7 = ConfigInputLimitType7.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_7
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_8 = ConfigInputLimitType8.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_8
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_9 = ConfigInputLimitType9.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_9
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_10 = ConfigInputLimitType10.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_10
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_11 = ConfigInputLimitType11.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_11
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_12 = ConfigInputLimitType12.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_12
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_13 = ConfigInputLimitType13.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_13
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_14 = ConfigInputLimitType14.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_14
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_15 = ConfigInputLimitType15.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_15
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_16 = ConfigInputLimitType16.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_16
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_17 = ConfigInputLimitType17.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_17
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_18 = ConfigInputLimitType18.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_18
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_19 = ConfigInputLimitType19.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_19
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_20 = ConfigInputLimitType20.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_20
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_21 = ConfigInputLimitType21.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_21
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_22 = ConfigInputLimitType22.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_22
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_23 = ConfigInputLimitType23.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_23
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_24 = ConfigInputLimitType24.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_24
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_25 = ConfigInputLimitType25.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_25
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_26 = ConfigInputLimitType26.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_26
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_27 = ConfigInputLimitType27.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_27
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_28 = ConfigInputLimitType28.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_28
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_29 = ConfigInputLimitType29.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_29
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_30 = ConfigInputLimitType30.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_30
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_31 = ConfigInputLimitType31.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_31
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_32 = ConfigInputLimitType32.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_32
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_33 = ConfigInputLimitType33.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_33
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_34 = ConfigInputLimitType34.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_34
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_35 = ConfigInputLimitType35.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_35
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_36 = ConfigInputLimitType36.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_36
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_37 = ConfigInputLimitType37.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_37
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_38 = ConfigInputLimitType38.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_38
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_39 = ConfigInputLimitType39.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_39
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_40 = ConfigInputLimitType40.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_40
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_41 = ConfigInputLimitType41.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_41
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_42 = ConfigInputLimitType42.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_42
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_43 = ConfigInputLimitType43.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_43
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_44 = ConfigInputLimitType44.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_44
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_45 = ConfigInputLimitType45.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_45
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_46 = ConfigInputLimitType46.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_46
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_47 = ConfigInputLimitType47.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_47
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_48 = ConfigInputLimitType48.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_48
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_49 = ConfigInputLimitType49.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_49
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_50 = ConfigInputLimitType50.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_50
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_51 = ConfigInputLimitType51.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_51
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_52 = ConfigInputLimitType52.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_52
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_53 = ConfigInputLimitType53.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_53
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_54 = ConfigInputLimitType54.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_54
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_55 = ConfigInputLimitType55.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_55
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_56 = ConfigInputLimitType56.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_56
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_57 = ConfigInputLimitType57.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_57
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_58 = ConfigInputLimitType58.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_58
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_59 = ConfigInputLimitType59.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_59
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_60 = ConfigInputLimitType60.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_60
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_61 = ConfigInputLimitType61.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_61
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_62 = ConfigInputLimitType62.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_62
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_63 = ConfigInputLimitType63.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_63
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_64 = ConfigInputLimitType64.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_64
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_65 = ConfigInputLimitType65.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_65
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    try:
+        if isinstance(data, dict):
+            componentsschemas_config_input_limit_type_66 = ConfigInputLimitType66.from_dict(data)
+
+            return componentsschemas_config_input_limit_type_66
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
     if not isinstance(data, dict):
         raise TypeError()
-    componentsschemas_config_input_limit_type_7 = ConfigInputLimitType7.from_dict(data)
+    componentsschemas_config_input_limit_type_67 = ConfigInputLimitType67.from_dict(data)
 
-    return componentsschemas_config_input_limit_type_7
+    return componentsschemas_config_input_limit_type_67
     raise ValueError("Invalid value for limits_item")
 
 
-def _parse_child_default(data: object) -> ConfigInputChildDefault | None | Unset:
+def _parse_parent(data: object) -> None | str | Unset:
     if data is None:
         return data
     if isinstance(data, Unset):
         return data
-    try:
-        if isinstance(data, dict):
-            child_default_type_0 = ConfigInputChildDefault.from_dict(data)
-
-            return child_default_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
-    raise ValueError("Invalid value for child_default")
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for parent")
+    return cast("None | str | Unset", data)
 
 
 @_attrs_define(repr=False)
@@ -113,14 +663,29 @@ class ConfigInputGroup:
     presence/clear semantics.
 
         Attributes:
-            parent (None | str | Unset):
-            enabled (bool | Unset):  Default: True.
-            limits (list[ConfigInputLimitType0 | ConfigInputLimitType1 | ConfigInputLimitType2 | ConfigInputLimitType3 |
-                ConfigInputLimitType4 | ConfigInputLimitType5 | ConfigInputLimitType6 | ConfigInputLimitType7] | Unset):
             child_default (ConfigInputChildDefault | None | Unset):
+            enabled (bool | Unset):  Default: True.
+            limits (list[ConfigInputLimitType0 | ConfigInputLimitType1 | ConfigInputLimitType10 | ConfigInputLimitType11 |
+                ConfigInputLimitType12 | ConfigInputLimitType13 | ConfigInputLimitType14 | ConfigInputLimitType15 |
+                ConfigInputLimitType16 | ConfigInputLimitType17 | ConfigInputLimitType18 | ConfigInputLimitType19 |
+                ConfigInputLimitType2 | ConfigInputLimitType20 | ConfigInputLimitType21 | ConfigInputLimitType22 |
+                ConfigInputLimitType23 | ConfigInputLimitType24 | ConfigInputLimitType25 | ConfigInputLimitType26 |
+                ConfigInputLimitType27 | ConfigInputLimitType28 | ConfigInputLimitType29 | ConfigInputLimitType3 |
+                ConfigInputLimitType30 | ConfigInputLimitType31 | ConfigInputLimitType32 | ConfigInputLimitType33 |
+                ConfigInputLimitType34 | ConfigInputLimitType35 | ConfigInputLimitType36 | ConfigInputLimitType37 |
+                ConfigInputLimitType38 | ConfigInputLimitType39 | ConfigInputLimitType4 | ConfigInputLimitType40 |
+                ConfigInputLimitType41 | ConfigInputLimitType42 | ConfigInputLimitType43 | ConfigInputLimitType44 |
+                ConfigInputLimitType45 | ConfigInputLimitType46 | ConfigInputLimitType47 | ConfigInputLimitType48 |
+                ConfigInputLimitType49 | ConfigInputLimitType5 | ConfigInputLimitType50 | ConfigInputLimitType51 |
+                ConfigInputLimitType52 | ConfigInputLimitType53 | ConfigInputLimitType54 | ConfigInputLimitType55 |
+                ConfigInputLimitType56 | ConfigInputLimitType57 | ConfigInputLimitType58 | ConfigInputLimitType59 |
+                ConfigInputLimitType6 | ConfigInputLimitType60 | ConfigInputLimitType61 | ConfigInputLimitType62 |
+                ConfigInputLimitType63 | ConfigInputLimitType64 | ConfigInputLimitType65 | ConfigInputLimitType66 |
+                ConfigInputLimitType67 | ConfigInputLimitType7 | ConfigInputLimitType8 | ConfigInputLimitType9] | Unset):
+            parent (None | str | Unset):
     """
 
-    parent: None | str | Unset = UNSET
+    child_default: ConfigInputChildDefault | None | Unset = UNSET
 
     enabled: bool | Unset = True
 
@@ -128,24 +693,86 @@ class ConfigInputGroup:
         list[
             ConfigInputLimitType0
             | ConfigInputLimitType1
+            | ConfigInputLimitType10
+            | ConfigInputLimitType11
+            | ConfigInputLimitType12
+            | ConfigInputLimitType13
+            | ConfigInputLimitType14
+            | ConfigInputLimitType15
+            | ConfigInputLimitType16
+            | ConfigInputLimitType17
+            | ConfigInputLimitType18
+            | ConfigInputLimitType19
             | ConfigInputLimitType2
+            | ConfigInputLimitType20
+            | ConfigInputLimitType21
+            | ConfigInputLimitType22
+            | ConfigInputLimitType23
+            | ConfigInputLimitType24
+            | ConfigInputLimitType25
+            | ConfigInputLimitType26
+            | ConfigInputLimitType27
+            | ConfigInputLimitType28
+            | ConfigInputLimitType29
             | ConfigInputLimitType3
+            | ConfigInputLimitType30
+            | ConfigInputLimitType31
+            | ConfigInputLimitType32
+            | ConfigInputLimitType33
+            | ConfigInputLimitType34
+            | ConfigInputLimitType35
+            | ConfigInputLimitType36
+            | ConfigInputLimitType37
+            | ConfigInputLimitType38
+            | ConfigInputLimitType39
             | ConfigInputLimitType4
+            | ConfigInputLimitType40
+            | ConfigInputLimitType41
+            | ConfigInputLimitType42
+            | ConfigInputLimitType43
+            | ConfigInputLimitType44
+            | ConfigInputLimitType45
+            | ConfigInputLimitType46
+            | ConfigInputLimitType47
+            | ConfigInputLimitType48
+            | ConfigInputLimitType49
             | ConfigInputLimitType5
+            | ConfigInputLimitType50
+            | ConfigInputLimitType51
+            | ConfigInputLimitType52
+            | ConfigInputLimitType53
+            | ConfigInputLimitType54
+            | ConfigInputLimitType55
+            | ConfigInputLimitType56
+            | ConfigInputLimitType57
+            | ConfigInputLimitType58
+            | ConfigInputLimitType59
             | ConfigInputLimitType6
+            | ConfigInputLimitType60
+            | ConfigInputLimitType61
+            | ConfigInputLimitType62
+            | ConfigInputLimitType63
+            | ConfigInputLimitType64
+            | ConfigInputLimitType65
+            | ConfigInputLimitType66
+            | ConfigInputLimitType67
             | ConfigInputLimitType7
+            | ConfigInputLimitType8
+            | ConfigInputLimitType9
         ]
         | Unset
     ) = UNSET
 
-    child_default: ConfigInputChildDefault | None | Unset = UNSET
+    parent: None | str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
-        parent: None | str | Unset
-        if isinstance(self.parent, Unset):
-            parent = UNSET
+        child_default: dict[str, Any] | None | Unset
+        if isinstance(self.child_default, Unset):
+            child_default = UNSET
+        elif isinstance(self.child_default, ConfigInputChildDefault):
+            child_default = self.child_default.to_dict()
         else:
-            parent = self.parent
+            child_default = self.child_default
 
         enabled = self.enabled
 
@@ -168,28 +795,146 @@ class ConfigInputGroup:
                     limits_item = limits_item_data.to_dict()
                 elif isinstance(limits_item_data, ConfigInputLimitType6):
                     limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType7):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType8):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType9):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType10):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType11):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType12):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType13):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType14):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType15):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType16):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType17):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType18):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType19):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType20):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType21):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType22):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType23):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType24):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType25):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType26):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType27):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType28):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType29):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType30):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType31):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType32):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType33):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType34):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType35):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType36):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType37):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType38):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType39):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType40):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType41):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType42):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType43):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType44):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType45):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType46):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType47):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType48):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType49):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType50):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType51):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType52):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType53):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType54):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType55):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType56):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType57):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType58):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType59):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType60):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType61):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType62):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType63):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType64):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType65):
+                    limits_item = limits_item_data.to_dict()
+                elif isinstance(limits_item_data, ConfigInputLimitType66):
+                    limits_item = limits_item_data.to_dict()
                 else:
                     limits_item = limits_item_data.to_dict()
 
                 limits.append(limits_item)
 
-        child_default: dict[str, Any] | None | Unset
-        if isinstance(self.child_default, Unset):
-            child_default = UNSET
-        elif isinstance(self.child_default, ConfigInputChildDefault):
-            child_default = self.child_default.to_dict()
+        parent: None | str | Unset
+        if isinstance(self.parent, Unset):
+            parent = UNSET
         else:
-            child_default = self.child_default
+            parent = self.parent
 
         field_dict: dict[str, Any] = {}
-        if not isinstance(parent, Unset):
-            field_dict["parent"] = parent
+        if not isinstance(child_default, Unset):
+            field_dict["child_default"] = child_default
         if not isinstance(enabled, Unset):
             field_dict["enabled"] = enabled
         if not isinstance(limits, Unset):
             field_dict["limits"] = limits
-        if not isinstance(child_default, Unset):
-            field_dict["child_default"] = child_default
+        if not isinstance(parent, Unset):
+            field_dict["parent"] = parent
 
         return field_dict
 
@@ -198,7 +943,8 @@ class ConfigInputGroup:
         if not isinstance(src_dict, Mapping):
             raise TypeError("ConfigInputGroup.from_dict requires a mapping")
         d = dict(src_dict)
-        parent = cast("None | str | Unset", d.pop("parent", UNSET))
+
+        child_default = _parse_child_default(d.pop("child_default", UNSET))
 
         enabled = d.pop("enabled", UNSET)
 
@@ -207,23 +953,85 @@ class ConfigInputGroup:
             list[
                 ConfigInputLimitType0
                 | ConfigInputLimitType1
+                | ConfigInputLimitType10
+                | ConfigInputLimitType11
+                | ConfigInputLimitType12
+                | ConfigInputLimitType13
+                | ConfigInputLimitType14
+                | ConfigInputLimitType15
+                | ConfigInputLimitType16
+                | ConfigInputLimitType17
+                | ConfigInputLimitType18
+                | ConfigInputLimitType19
                 | ConfigInputLimitType2
+                | ConfigInputLimitType20
+                | ConfigInputLimitType21
+                | ConfigInputLimitType22
+                | ConfigInputLimitType23
+                | ConfigInputLimitType24
+                | ConfigInputLimitType25
+                | ConfigInputLimitType26
+                | ConfigInputLimitType27
+                | ConfigInputLimitType28
+                | ConfigInputLimitType29
                 | ConfigInputLimitType3
+                | ConfigInputLimitType30
+                | ConfigInputLimitType31
+                | ConfigInputLimitType32
+                | ConfigInputLimitType33
+                | ConfigInputLimitType34
+                | ConfigInputLimitType35
+                | ConfigInputLimitType36
+                | ConfigInputLimitType37
+                | ConfigInputLimitType38
+                | ConfigInputLimitType39
                 | ConfigInputLimitType4
+                | ConfigInputLimitType40
+                | ConfigInputLimitType41
+                | ConfigInputLimitType42
+                | ConfigInputLimitType43
+                | ConfigInputLimitType44
+                | ConfigInputLimitType45
+                | ConfigInputLimitType46
+                | ConfigInputLimitType47
+                | ConfigInputLimitType48
+                | ConfigInputLimitType49
                 | ConfigInputLimitType5
+                | ConfigInputLimitType50
+                | ConfigInputLimitType51
+                | ConfigInputLimitType52
+                | ConfigInputLimitType53
+                | ConfigInputLimitType54
+                | ConfigInputLimitType55
+                | ConfigInputLimitType56
+                | ConfigInputLimitType57
+                | ConfigInputLimitType58
+                | ConfigInputLimitType59
                 | ConfigInputLimitType6
+                | ConfigInputLimitType60
+                | ConfigInputLimitType61
+                | ConfigInputLimitType62
+                | ConfigInputLimitType63
+                | ConfigInputLimitType64
+                | ConfigInputLimitType65
+                | ConfigInputLimitType66
+                | ConfigInputLimitType67
                 | ConfigInputLimitType7
+                | ConfigInputLimitType8
+                | ConfigInputLimitType9
             ]
             | Unset
         ) = UNSET
         if _limits is not UNSET:
+            if not isinstance(_limits, list):
+                raise TypeError("Expected a list for limits")
             limits = []
             for limits_item_data in _limits:
                 limits_item = _parse_limits_item(limits_item_data)
 
                 limits.append(limits_item)
 
-        child_default = _parse_child_default(d.pop("child_default", UNSET))
+        parent = _parse_parent(d.pop("parent", UNSET))
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputGroup")
@@ -232,17 +1040,17 @@ class ConfigInputGroup:
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             config_input_group = cls(
-                parent,
+                child_default,
                 enabled,
                 limits,
-                child_default,
+                parent,
             )
         else:
             config_input_group = cls(
-                parent=parent,
+                child_default=child_default,
                 enabled=enabled,
                 limits=limits,
-                child_default=child_default,
+                parent=parent,
             )
 
         return config_input_group
@@ -259,3 +1067,63 @@ from ..models.config_input_limit_type_4 import ConfigInputLimitType4
 from ..models.config_input_limit_type_5 import ConfigInputLimitType5
 from ..models.config_input_limit_type_6 import ConfigInputLimitType6
 from ..models.config_input_limit_type_7 import ConfigInputLimitType7
+from ..models.config_input_limit_type_8 import ConfigInputLimitType8
+from ..models.config_input_limit_type_9 import ConfigInputLimitType9
+from ..models.config_input_limit_type_10 import ConfigInputLimitType10
+from ..models.config_input_limit_type_11 import ConfigInputLimitType11
+from ..models.config_input_limit_type_12 import ConfigInputLimitType12
+from ..models.config_input_limit_type_13 import ConfigInputLimitType13
+from ..models.config_input_limit_type_14 import ConfigInputLimitType14
+from ..models.config_input_limit_type_15 import ConfigInputLimitType15
+from ..models.config_input_limit_type_16 import ConfigInputLimitType16
+from ..models.config_input_limit_type_17 import ConfigInputLimitType17
+from ..models.config_input_limit_type_18 import ConfigInputLimitType18
+from ..models.config_input_limit_type_19 import ConfigInputLimitType19
+from ..models.config_input_limit_type_20 import ConfigInputLimitType20
+from ..models.config_input_limit_type_21 import ConfigInputLimitType21
+from ..models.config_input_limit_type_22 import ConfigInputLimitType22
+from ..models.config_input_limit_type_23 import ConfigInputLimitType23
+from ..models.config_input_limit_type_24 import ConfigInputLimitType24
+from ..models.config_input_limit_type_25 import ConfigInputLimitType25
+from ..models.config_input_limit_type_26 import ConfigInputLimitType26
+from ..models.config_input_limit_type_27 import ConfigInputLimitType27
+from ..models.config_input_limit_type_28 import ConfigInputLimitType28
+from ..models.config_input_limit_type_29 import ConfigInputLimitType29
+from ..models.config_input_limit_type_30 import ConfigInputLimitType30
+from ..models.config_input_limit_type_31 import ConfigInputLimitType31
+from ..models.config_input_limit_type_32 import ConfigInputLimitType32
+from ..models.config_input_limit_type_33 import ConfigInputLimitType33
+from ..models.config_input_limit_type_34 import ConfigInputLimitType34
+from ..models.config_input_limit_type_35 import ConfigInputLimitType35
+from ..models.config_input_limit_type_36 import ConfigInputLimitType36
+from ..models.config_input_limit_type_37 import ConfigInputLimitType37
+from ..models.config_input_limit_type_38 import ConfigInputLimitType38
+from ..models.config_input_limit_type_39 import ConfigInputLimitType39
+from ..models.config_input_limit_type_40 import ConfigInputLimitType40
+from ..models.config_input_limit_type_41 import ConfigInputLimitType41
+from ..models.config_input_limit_type_42 import ConfigInputLimitType42
+from ..models.config_input_limit_type_43 import ConfigInputLimitType43
+from ..models.config_input_limit_type_44 import ConfigInputLimitType44
+from ..models.config_input_limit_type_45 import ConfigInputLimitType45
+from ..models.config_input_limit_type_46 import ConfigInputLimitType46
+from ..models.config_input_limit_type_47 import ConfigInputLimitType47
+from ..models.config_input_limit_type_48 import ConfigInputLimitType48
+from ..models.config_input_limit_type_49 import ConfigInputLimitType49
+from ..models.config_input_limit_type_50 import ConfigInputLimitType50
+from ..models.config_input_limit_type_51 import ConfigInputLimitType51
+from ..models.config_input_limit_type_52 import ConfigInputLimitType52
+from ..models.config_input_limit_type_53 import ConfigInputLimitType53
+from ..models.config_input_limit_type_54 import ConfigInputLimitType54
+from ..models.config_input_limit_type_55 import ConfigInputLimitType55
+from ..models.config_input_limit_type_56 import ConfigInputLimitType56
+from ..models.config_input_limit_type_57 import ConfigInputLimitType57
+from ..models.config_input_limit_type_58 import ConfigInputLimitType58
+from ..models.config_input_limit_type_59 import ConfigInputLimitType59
+from ..models.config_input_limit_type_60 import ConfigInputLimitType60
+from ..models.config_input_limit_type_61 import ConfigInputLimitType61
+from ..models.config_input_limit_type_62 import ConfigInputLimitType62
+from ..models.config_input_limit_type_63 import ConfigInputLimitType63
+from ..models.config_input_limit_type_64 import ConfigInputLimitType64
+from ..models.config_input_limit_type_65 import ConfigInputLimitType65
+from ..models.config_input_limit_type_66 import ConfigInputLimitType66
+from ..models.config_input_limit_type_67 import ConfigInputLimitType67

@@ -128,10 +128,10 @@ def sync_detailed(
     """Upsert one record of a plane this node serves
 
      Upserted by `(kind, id)` through the plane-facing store the planes persist through, and only for a
-    `kind` the named plane declares in its `record_kinds` (`GET /plane-facts` lists them). `body` is
-    stored as its JSON bytes and never decoded by the store; `terminal` is the retention disposition.
-    Honors an `Idempotency-Key` header (per-principal, ~10min replay): a retry with the same key and
-    body answers the first answer.
+    `kind` the named plane declares in its `record_kinds` (the plane instance's `runtime.plane.facts`
+    lists them). `body` is stored as its JSON bytes and never decoded by the store; `terminal` is the
+    retention disposition. Honors an `Idempotency-Key` header (per-principal, ~10min replay): a retry
+    with the same key and body answers the first answer.
 
     Args:
         idempotency_key (str | Unset):
@@ -165,10 +165,10 @@ def sync(
     """Upsert one record of a plane this node serves
 
      Upserted by `(kind, id)` through the plane-facing store the planes persist through, and only for a
-    `kind` the named plane declares in its `record_kinds` (`GET /plane-facts` lists them). `body` is
-    stored as its JSON bytes and never decoded by the store; `terminal` is the retention disposition.
-    Honors an `Idempotency-Key` header (per-principal, ~10min replay): a retry with the same key and
-    body answers the first answer.
+    `kind` the named plane declares in its `record_kinds` (the plane instance's `runtime.plane.facts`
+    lists them). `body` is stored as its JSON bytes and never decoded by the store; `terminal` is the
+    retention disposition. Honors an `Idempotency-Key` header (per-principal, ~10min replay): a retry
+    with the same key and body answers the first answer.
 
     Args:
         idempotency_key (str | Unset):
@@ -199,10 +199,10 @@ async def asyncio_detailed(
     """Upsert one record of a plane this node serves
 
      Upserted by `(kind, id)` through the plane-facing store the planes persist through, and only for a
-    `kind` the named plane declares in its `record_kinds` (`GET /plane-facts` lists them). `body` is
-    stored as its JSON bytes and never decoded by the store; `terminal` is the retention disposition.
-    Honors an `Idempotency-Key` header (per-principal, ~10min replay): a retry with the same key and
-    body answers the first answer.
+    `kind` the named plane declares in its `record_kinds` (the plane instance's `runtime.plane.facts`
+    lists them). `body` is stored as its JSON bytes and never decoded by the store; `terminal` is the
+    retention disposition. Honors an `Idempotency-Key` header (per-principal, ~10min replay): a retry
+    with the same key and body answers the first answer.
 
     Args:
         idempotency_key (str | Unset):
@@ -236,10 +236,10 @@ async def asyncio(
     """Upsert one record of a plane this node serves
 
      Upserted by `(kind, id)` through the plane-facing store the planes persist through, and only for a
-    `kind` the named plane declares in its `record_kinds` (`GET /plane-facts` lists them). `body` is
-    stored as its JSON bytes and never decoded by the store; `terminal` is the retention disposition.
-    Honors an `Idempotency-Key` header (per-principal, ~10min replay): a retry with the same key and
-    body answers the first answer.
+    `kind` the named plane declares in its `record_kinds` (the plane instance's `runtime.plane.facts`
+    lists them). `body` is stored as its JSON bytes and never decoded by the store; `terminal` is the
+    retention disposition. Honors an `Idempotency-Key` header (per-principal, ~10min replay): a retry
+    with the same key and body answers the first answer.
 
     Args:
         idempotency_key (str | Unset):

@@ -17,31 +17,31 @@ class AuthView:
 
         Attributes:
             chain (list[str]): Ordered auth-chain module names (`[]` = open front door).
+            open_ (bool): Whether the front door is open (empty chain admits unconditionally).
             upstream_credentials (str): `"own"` (busbar signs egress with its configured key) or `"passthrough"` (forward
                 the caller's
                 credential upstream).
-            open_ (bool): Whether the front door is open (empty chain admits unconditionally).
     """
 
     chain: list[str]
 
-    upstream_credentials: str
-
     open_: bool
+
+    upstream_credentials: str
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         chain = self.chain
 
-        upstream_credentials = self.upstream_credentials
-
         open_ = self.open_
+
+        upstream_credentials = self.upstream_credentials
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["chain"] = chain
-        field_dict["upstream_credentials"] = upstream_credentials
         field_dict["open"] = open_
+        field_dict["upstream_credentials"] = upstream_credentials
 
         return field_dict
 
@@ -50,11 +50,14 @@ class AuthView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("AuthView.from_dict requires a mapping")
         d = dict(src_dict)
-        chain = cast("list[str]", d.pop("chain"))
-
-        upstream_credentials = d.pop("upstream_credentials")
+        _chain = d.pop("chain")
+        if not isinstance(_chain, list):
+            raise TypeError("Expected a list for chain")
+        chain = cast("list[str]", _chain)
 
         open_ = d.pop("open")
+
+        upstream_credentials = d.pop("upstream_credentials")
 
         if cls is AuthView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
@@ -62,14 +65,14 @@ class AuthView:
             # so it keeps the keyword call.
             auth_view = cls(
                 chain,
-                upstream_credentials,
                 open_,
+                upstream_credentials,
             )
         else:
             auth_view = cls(
                 chain=chain,
-                upstream_credentials=upstream_credentials,
                 open_=open_,
+                upstream_credentials=upstream_credentials,
             )
 
         if d or cls is not AuthView:

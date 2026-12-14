@@ -33,19 +33,19 @@ class PutConfigSettingsConfigDocumentModification:
         providers_patch (PutConfigSettingsConfigDocumentModificationProvidersPatch | Unset): Edits providers.yaml
             through its boot grammar in the same Store transaction. Paths start with catalog entry names. Deployment
             overrides that shadow an edit are refused.
-        reset_providers_paths (list[str] | Unset): Forget only these exact prior catalog edits before merging
-            providers_patch.
         reset_document_paths (list[str] | Unset): Forget only these exact prior document edits before merging the new
             edit; typed overlays are never removed.
+        reset_providers_paths (list[str] | Unset): Forget only these exact prior catalog edits before merging
+            providers_patch.
     """
 
     document_patch: PutConfigSettingsConfigDocumentModificationDocumentPatch
 
     providers_patch: PutConfigSettingsConfigDocumentModificationProvidersPatch | Unset = UNSET
 
-    reset_providers_paths: list[str] | Unset = UNSET
-
     reset_document_paths: list[str] | Unset = UNSET
+
+    reset_providers_paths: list[str] | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         document_patch = self.document_patch.to_dict()
@@ -54,23 +54,23 @@ class PutConfigSettingsConfigDocumentModification:
         if not isinstance(self.providers_patch, Unset):
             providers_patch = self.providers_patch.to_dict()
 
-        reset_providers_paths: list[str] | Unset = UNSET
-        if not isinstance(self.reset_providers_paths, Unset):
-            reset_providers_paths = self.reset_providers_paths
-
         reset_document_paths: list[str] | Unset = UNSET
         if not isinstance(self.reset_document_paths, Unset):
             reset_document_paths = self.reset_document_paths
+
+        reset_providers_paths: list[str] | Unset = UNSET
+        if not isinstance(self.reset_providers_paths, Unset):
+            reset_providers_paths = self.reset_providers_paths
 
         field_dict: dict[str, Any] = {
             "document_patch": document_patch,
         }
         if not isinstance(providers_patch, Unset):
             field_dict["providers_patch"] = providers_patch
-        if not isinstance(reset_providers_paths, Unset):
-            field_dict["reset_providers_paths"] = reset_providers_paths
         if not isinstance(reset_document_paths, Unset):
             field_dict["reset_document_paths"] = reset_document_paths
+        if not isinstance(reset_providers_paths, Unset):
+            field_dict["reset_providers_paths"] = reset_providers_paths
 
         return field_dict
 
@@ -88,9 +88,19 @@ class PutConfigSettingsConfigDocumentModification:
         else:
             providers_patch = PutConfigSettingsConfigDocumentModificationProvidersPatch.from_dict(_providers_patch)
 
-        reset_providers_paths = cast("list[str]", d.pop("reset_providers_paths", UNSET))
+        _reset_document_paths = d.pop("reset_document_paths", UNSET)
+        reset_document_paths: list[str] | Unset = UNSET
+        if _reset_document_paths is not UNSET:
+            if not isinstance(_reset_document_paths, list):
+                raise TypeError("Expected a list for reset_document_paths")
+            reset_document_paths = cast("list[str]", _reset_document_paths)
 
-        reset_document_paths = cast("list[str]", d.pop("reset_document_paths", UNSET))
+        _reset_providers_paths = d.pop("reset_providers_paths", UNSET)
+        reset_providers_paths: list[str] | Unset = UNSET
+        if _reset_providers_paths is not UNSET:
+            if not isinstance(_reset_providers_paths, list):
+                raise TypeError("Expected a list for reset_providers_paths")
+            reset_providers_paths = cast("list[str]", _reset_providers_paths)
 
         if d:
             raise ValueError("Unexpected fields for PutConfigSettingsConfigDocumentModification")
@@ -101,15 +111,15 @@ class PutConfigSettingsConfigDocumentModification:
             put_config_settings_config_document_modification = cls(
                 document_patch,
                 providers_patch,
-                reset_providers_paths,
                 reset_document_paths,
+                reset_providers_paths,
             )
         else:
             put_config_settings_config_document_modification = cls(
                 document_patch=document_patch,
                 providers_patch=providers_patch,
-                reset_providers_paths=reset_providers_paths,
                 reset_document_paths=reset_document_paths,
+                reset_providers_paths=reset_providers_paths,
             )
 
         return put_config_settings_config_document_modification

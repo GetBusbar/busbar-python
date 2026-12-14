@@ -151,3 +151,59 @@ class ClientConcurrency(unittest.TestCase):
                     finally:
                         release_sync.set()
                     self.assertIsInstance(pending_sync.result(timeout=5), _FakeSyncClient)
+
+    def test_request_retries_after_concurrent_context_entry_retires_client(self):
+        for asynchronous in (False, True):
+            with self.subTest(asynchronous=asynchronous):
+                client = Client(
+                    base_url="https://example.test",
+                    httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(200))},
+                )
+                getter_name = "get_async_httpx_client" if asynchronous else "get_httpx_client"
+                getter = getattr(Client, getter_name)
+                acquired = threading.Event()
+                retired = threading.Event()
+                first_clients = []
+
+                def pause_first_get(sdk):
+                    transport_client = getter(sdk)
+                    if not acquired.is_set():
+                        first_clients.append(transport_client)
+                        acquired.set()
+                        if not retired.wait(5):
+                            raise AssertionError("context entry did not retire the first client")
+                    return transport_client
+
+                async def enter_async():
+                    async with client:
+                        self.fail("context entry should fail")
+
+                def request():
+                    kwargs = {"method": "GET", "url": "/"}
+                    if asynchronous:
+                        return asyncio.run(client._async_request(kwargs))
+                    return client._request(kwargs)
+
+                entry_method = "__aenter__" if asynchronous else "__enter__"
+                with patch.object(Client, getter_name, pause_first_get), ThreadPoolExecutor(1) as executor:
+                    pending = executor.submit(request)
+                    try:
+                        self.assertTrue(acquired.wait(5))
+                        old_client = first_clients[0]
+                        with patch.object(old_client, entry_method, side_effect=ValueError("entry failed")):
+                            with self.assertRaisesRegex(ValueError, "entry failed"):
+                                if asynchronous:
+                                    asyncio.run(enter_async())
+                                else:
+                                    with client:
+                                        self.fail("context entry should fail")
+                    finally:
+                        retired.set()
+                    self.assertEqual(pending.result(timeout=5).status_code, 200)
+                self.assertTrue(old_client.is_closed)
+                new_client = getter(client)
+                self.assertIsNot(new_client, old_client)
+                if asynchronous:
+                    asyncio.run(new_client.aclose())
+                else:
+                    new_client.close()

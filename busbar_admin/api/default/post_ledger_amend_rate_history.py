@@ -8,14 +8,17 @@ from ...client import AuthenticatedClient, Client
 from ...models.amend_rate_history_req import AmendRateHistoryReq
 from ...models.amend_rate_history_view import AmendRateHistoryView
 from ...models.error import Error
-from ...types import Response, _decode_json
+from ...types import UNSET, Response, Unset, _decode_json
 
 
 def _get_kwargs(
     *,
     body: AmendRateHistoryReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -63,6 +66,13 @@ def _parse_response(
             response_404 = Error.from_dict(_decode_json(response.content))
 
             return response_404
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+    if response.status_code == 409:
+        try:
+            response_409 = Error.from_dict(_decode_json(response.content))
+
+            return response_409
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return None
     if response.status_code == 413:
@@ -113,14 +123,17 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
     body: AmendRateHistoryReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[AmendRateHistoryView | Error]:
     """Append a back-dated correction to the dated rate-card history
 
      The correction out-ranks the entry it corrects and rewrites nothing; recompute reprices the
     corrected window against the new entry. A body carrying `currency` is refused. The durable record is
-    written ahead of the append.
+    written ahead of the append. Honors an `Idempotency-Key` header (per-principal, ~10min replay): a
+    retry with the same key and body answers the first correction and appends nothing again.
 
     Args:
+        idempotency_key (str | Unset):
         body (AmendRateHistoryReq): `POST /ledger/amend-rate-history`: a back-dated correction to
             the dated rate-card
             history. It out-ranks the entry it corrects and rewrites nothing.
@@ -135,6 +148,7 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         body=body,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -146,14 +160,17 @@ def sync(
     *,
     client: AuthenticatedClient,
     body: AmendRateHistoryReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> AmendRateHistoryView | Error | None:
     """Append a back-dated correction to the dated rate-card history
 
      The correction out-ranks the entry it corrects and rewrites nothing; recompute reprices the
     corrected window against the new entry. A body carrying `currency` is refused. The durable record is
-    written ahead of the append.
+    written ahead of the append. Honors an `Idempotency-Key` header (per-principal, ~10min replay): a
+    retry with the same key and body answers the first correction and appends nothing again.
 
     Args:
+        idempotency_key (str | Unset):
         body (AmendRateHistoryReq): `POST /ledger/amend-rate-history`: a back-dated correction to
             the dated rate-card
             history. It out-ranks the entry it corrects and rewrites nothing.
@@ -169,6 +186,7 @@ def sync(
     return sync_detailed(
         client=client,
         body=body,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -176,14 +194,17 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
     body: AmendRateHistoryReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[AmendRateHistoryView | Error]:
     """Append a back-dated correction to the dated rate-card history
 
      The correction out-ranks the entry it corrects and rewrites nothing; recompute reprices the
     corrected window against the new entry. A body carrying `currency` is refused. The durable record is
-    written ahead of the append.
+    written ahead of the append. Honors an `Idempotency-Key` header (per-principal, ~10min replay): a
+    retry with the same key and body answers the first correction and appends nothing again.
 
     Args:
+        idempotency_key (str | Unset):
         body (AmendRateHistoryReq): `POST /ledger/amend-rate-history`: a back-dated correction to
             the dated rate-card
             history. It out-ranks the entry it corrects and rewrites nothing.
@@ -198,6 +219,7 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         body=body,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -209,14 +231,17 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
     body: AmendRateHistoryReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> AmendRateHistoryView | Error | None:
     """Append a back-dated correction to the dated rate-card history
 
      The correction out-ranks the entry it corrects and rewrites nothing; recompute reprices the
     corrected window against the new entry. A body carrying `currency` is refused. The durable record is
-    written ahead of the append.
+    written ahead of the append. Honors an `Idempotency-Key` header (per-principal, ~10min replay): a
+    retry with the same key and body answers the first correction and appends nothing again.
 
     Args:
+        idempotency_key (str | Unset):
         body (AmendRateHistoryReq): `POST /ledger/amend-rate-history`: a back-dated correction to
             the dated rate-card
             history. It out-ranks the entry it corrects and rewrites nothing.
@@ -233,5 +258,6 @@ async def asyncio(
         await asyncio_detailed(
             client=client,
             body=body,
+            idempotency_key=idempotency_key,
         )
     ).parsed

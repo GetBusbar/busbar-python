@@ -9,23 +9,162 @@ from attrs import field as _attrs_field
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.key_admin_view import KeyAdminView
+    from ..models.key_credential_view import KeyCredentialView
+    from ..models.key_revocation_view import KeyRevocationView
+    from ..models.key_rotation_view import KeyRotationView
     from ..models.rotated_key_view_labels import RotatedKeyViewLabels
 
 
 T = TypeVar("T", bound="RotatedKeyView")
 
 
-def _parse_allowed_pools(data: object) -> list[str] | None:
+def _parse_admin(data: object) -> KeyAdminView | None:
+    if data is None:
+        return data
+    try:
+        if isinstance(data, dict):
+            admin_type_0 = KeyAdminView.from_dict(data)
+
+            return admin_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for admin")
+
+
+def _parse_binding_mode(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for binding_mode")
+    return cast("None | str", data)
+
+
+def _parse_deleted_at(data: object) -> int | None:
+    if data is None:
+        return data
+    if not (isinstance(data, int) and not isinstance(data, bool)):
+        raise TypeError("Invalid value for deleted_at")
+    return cast("int | None", data)
+
+
+def _parse_group(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for group")
+    return cast("None | str", data)
+
+
+def _parse_idp_subject(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for idp_subject")
+    return cast("None | str", data)
+
+
+def _parse_minted_by(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for minted_by")
+    return cast("None | str", data)
+
+
+def _parse_minted_via(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for minted_via")
+    return cast("None | str", data)
+
+
+def _parse_revocation(data: object) -> KeyRevocationView | None:
+    if data is None:
+        return data
+    try:
+        if isinstance(data, dict):
+            revocation_type_0 = KeyRevocationView.from_dict(data)
+
+            return revocation_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for revocation")
+
+
+def _parse_allow_caller_credential(data: object) -> list[str] | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    try:
+        if isinstance(data, list):
+            _allow_caller_credential_type_0 = data
+            if not isinstance(_allow_caller_credential_type_0, list):
+                raise TypeError("Expected a list for allow_caller_credential_type_0")
+            allow_caller_credential_type_0 = cast("list[str]", _allow_caller_credential_type_0)
+
+            return allow_caller_credential_type_0
+    except (TypeError, ValueError, AttributeError, KeyError):
+        pass
+    raise ValueError("Invalid value for allow_caller_credential")
+
+
+def _parse_aud(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for aud")
+    return cast("None | str | Unset", data)
+
+
+def _parse_expires_at(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, int) and not isinstance(data, bool)):
+        raise TypeError("Invalid value for expires_at")
+    return cast("int | None | Unset", data)
+
+
+def _parse_secret(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for secret")
+    return cast("None | str | Unset", data)
+
+
+def _parse_token(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for token")
+    return cast("None | str | Unset", data)
+
+
+def _parse_additional_property(data: object) -> list[str] | None:
     if data is None:
         return data
     try:
         if isinstance(data, list):
-            allowed_pools_type_0 = cast("list[str]", data)
+            _additional_property_type_0 = data
+            if not isinstance(_additional_property_type_0, list):
+                raise TypeError("Expected a list for AdditionalProperty_type_0")
+            additional_property_type_0 = cast("list[str]", _additional_property_type_0)
 
-            return allowed_pools_type_0
+            return additional_property_type_0
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
-    raise ValueError("Invalid value for allowed_pools")
+    raise ValueError("Invalid value for additional_property")
 
 
 @_attrs_define(repr=False)
@@ -35,70 +174,153 @@ class RotatedKeyView:
     prior token now rejected) or `secret` (a legacy hashed-secret key) is present.
 
         Attributes:
-            id (str):
-            name (str):
-            allowed_pools (list[str] | None):
-            group (None | str):
-            enabled (bool):
+            admin (KeyAdminView | None): The admin grant (ADMIN-API r5 section 2.1): `{scope, verbs, verbs_all}`; `null` on
+                a data-plane key.
+            binding_mode (None | str):
             created_at (int):
+            credentials (list[KeyCredentialView]): The request-signing credential index: public ids only, never a secret.
+            deleted_at (int | None):
+            enabled (bool):
+            etag (str): The key's ETag over its stored row (`If-Match` takes it). It never moves for a last-used
+                flush or a denylist sync; a rename, a rotation or any other edit of the row moves it.
+            group (None | str):
+            id (str):
+            idp_subject (None | str):
             labels (RotatedKeyViewLabels):
+            minted_by (None | str): The principal that minted the key (an app-admin's id); `null` for a self-minted key.
+            minted_via (None | str): The identity-provider instance that minted a self-serve key.
+            name (str):
+            origin (Any): `"created"`, or `{"migrated_from": "1.5.5"}` for a key the migration carried over.
+            revocation (KeyRevocationView | None): Why and when the key was revoked; `null` unless `state` is `revoked`.
+            rotation (KeyRotationView): `KeyView.rotation`: `generation` and `count` are decimal strings.
             state (str): Same field as `KeyView.state`; rotate does not change `enabled`/revoked/tombstoned
                 status, so this reflects whatever the key's disposition already was (rotating a `disabled` or
                 `revoked` key is legal and leaves it exactly that; only a `tombstoned` key refuses to rotate,
                 which surfaces as 404 instead of this response).
-            token (None | str | Unset): The fresh busbar-SIGNED token, shown EXACTLY once (signed-token keys).
+            allow_caller_credential (list[str] | None | Unset): The passthrough member sets (`upstream_credentials:
+                passthrough`) this key may use bringing its own upstream key on the carrier those members read: the role
+                binding's own `allow_caller_credential`. A list = those sets, `["*"]` = every such set, `[]` or absent none; no
+                `allowed_<root term>` grant reaches such a set. Each name is a passthrough member set of the running
+                configuration or `*`, else the mint or PATCH is refused 400 (BUSBAR-3188); a minter holding a mint ceiling may
+                mint only what the ceiling's `allow_caller_credential` states. A view states `[]` on a key that holds none and
+                `null` on a key that states no grant list.
+            aud (None | str | Unset): The audience (one protected resource) every token of this key is bound to; omitted on
+                a key minted without one. Set at mint, never changed by `PATCH`.
             expires_at (int | None | Unset): Unix-seconds expiry of the re-minted signed token (present with `token`).
             secret (None | str | Unset): The fresh bearer secret, shown EXACTLY once (legacy hashed-secret keys only).
+            token (None | str | Unset): The fresh busbar-SIGNED token, shown EXACTLY once (signed-token keys).
     """
 
-    id: str
+    admin: KeyAdminView | None
 
-    name: str
-
-    allowed_pools: list[str] | None
-
-    group: None | str
-
-    enabled: bool
+    binding_mode: None | str
 
     created_at: int
 
+    credentials: list[KeyCredentialView]
+
+    deleted_at: int | None
+
+    enabled: bool
+
+    etag: str
+
+    group: None | str
+
+    id: str
+
+    idp_subject: None | str
+
     labels: RotatedKeyViewLabels
+
+    minted_by: None | str
+
+    minted_via: None | str
+
+    name: str
+
+    origin: Any
+
+    revocation: KeyRevocationView | None
+
+    rotation: KeyRotationView
 
     state: str
 
-    token: None | str | Unset = UNSET
+    allow_caller_credential: list[str] | None | Unset = UNSET
+
+    aud: None | str | Unset = UNSET
 
     expires_at: int | None | Unset = UNSET
 
     secret: None | str | Unset = UNSET
 
-    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    token: None | str | Unset = UNSET
+
+    additional_properties: dict[str, list[str] | None] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        id = self.id
+        admin: dict[str, Any] | None
+        if isinstance(self.admin, KeyAdminView):
+            admin = self.admin.to_dict()
+        else:
+            admin = self.admin
 
-        name = self.name
+        binding_mode: None | str
+        binding_mode = self.binding_mode
 
-        allowed_pools: list[str] | None
-        allowed_pools = self.allowed_pools
+        created_at = self.created_at
+
+        credentials = [credentials_item_data.to_dict() for credentials_item_data in self.credentials]
+
+        deleted_at: int | None
+        deleted_at = self.deleted_at
+
+        enabled = self.enabled
+
+        etag = self.etag
 
         group: None | str
         group = self.group
 
-        enabled = self.enabled
+        id = self.id
 
-        created_at = self.created_at
+        idp_subject: None | str
+        idp_subject = self.idp_subject
 
         labels = self.labels.to_dict()
 
+        minted_by: None | str
+        minted_by = self.minted_by
+
+        minted_via: None | str
+        minted_via = self.minted_via
+
+        name = self.name
+
+        origin = self.origin
+
+        revocation: dict[str, Any] | None
+        if isinstance(self.revocation, KeyRevocationView):
+            revocation = self.revocation.to_dict()
+        else:
+            revocation = self.revocation
+
+        rotation = self.rotation.to_dict()
+
         state = self.state
 
-        token: None | str | Unset
-        if isinstance(self.token, Unset):
-            token = UNSET
+        allow_caller_credential: list[str] | None | Unset
+        if isinstance(self.allow_caller_credential, Unset):
+            allow_caller_credential = UNSET
         else:
-            token = self.token
+            allow_caller_credential = self.allow_caller_credential
+
+        aud: None | str | Unset
+        if isinstance(self.aud, Unset):
+            aud = UNSET
+        else:
+            aud = self.aud
 
         expires_at: int | None | Unset
         if isinstance(self.expires_at, Unset):
@@ -112,21 +334,43 @@ class RotatedKeyView:
         else:
             secret = self.secret
 
-        field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["id"] = id
-        field_dict["name"] = name
-        field_dict["allowed_pools"] = allowed_pools
-        field_dict["group"] = group
-        field_dict["enabled"] = enabled
+        token: None | str | Unset
+        if isinstance(self.token, Unset):
+            token = UNSET
+        else:
+            token = self.token
+
+        field_dict: dict[str, Any] = {}
+        for prop_name, prop in self.additional_properties.items():
+            field_dict[prop_name] = prop
+        field_dict["admin"] = admin
+        field_dict["binding_mode"] = binding_mode
         field_dict["created_at"] = created_at
+        field_dict["credentials"] = credentials
+        field_dict["deleted_at"] = deleted_at
+        field_dict["enabled"] = enabled
+        field_dict["etag"] = etag
+        field_dict["group"] = group
+        field_dict["id"] = id
+        field_dict["idp_subject"] = idp_subject
         field_dict["labels"] = labels
+        field_dict["minted_by"] = minted_by
+        field_dict["minted_via"] = minted_via
+        field_dict["name"] = name
+        field_dict["origin"] = origin
+        field_dict["revocation"] = revocation
+        field_dict["rotation"] = rotation
         field_dict["state"] = state
-        if not isinstance(token, Unset):
-            field_dict["token"] = token
+        if not isinstance(allow_caller_credential, Unset):
+            field_dict["allow_caller_credential"] = allow_caller_credential
+        if not isinstance(aud, Unset):
+            field_dict["aud"] = aud
         if not isinstance(expires_at, Unset):
             field_dict["expires_at"] = expires_at
         if not isinstance(secret, Unset):
             field_dict["secret"] = secret
+        if not isinstance(token, Unset):
+            field_dict["token"] = token
 
         return field_dict
 
@@ -135,72 +379,129 @@ class RotatedKeyView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("RotatedKeyView.from_dict requires a mapping")
         d = dict(src_dict)
-        id = d.pop("id")
 
-        name = d.pop("name")
+        admin = _parse_admin(d.pop("admin"))
 
-        allowed_pools = _parse_allowed_pools(d.pop("allowed_pools"))
-
-        group = cast("None | str", d.pop("group"))
-
-        enabled = d.pop("enabled")
+        binding_mode = _parse_binding_mode(d.pop("binding_mode"))
 
         created_at = d.pop("created_at")
 
+        _credentials = d.pop("credentials")
+        if not isinstance(_credentials, list):
+            raise TypeError("Expected a list for credentials")
+        credentials = [KeyCredentialView.from_dict(credentials_item_data) for credentials_item_data in _credentials]
+
+        deleted_at = _parse_deleted_at(d.pop("deleted_at"))
+
+        enabled = d.pop("enabled")
+
+        etag = d.pop("etag")
+
+        group = _parse_group(d.pop("group"))
+
+        id = d.pop("id")
+
+        idp_subject = _parse_idp_subject(d.pop("idp_subject"))
+
         labels = RotatedKeyViewLabels.from_dict(d.pop("labels"))
+
+        minted_by = _parse_minted_by(d.pop("minted_by"))
+
+        minted_via = _parse_minted_via(d.pop("minted_via"))
+
+        name = d.pop("name")
+
+        origin = d.pop("origin")
+
+        revocation = _parse_revocation(d.pop("revocation"))
+
+        rotation = KeyRotationView.from_dict(d.pop("rotation"))
 
         state = d.pop("state")
 
-        token = cast("None | str | Unset", d.pop("token", UNSET))
+        allow_caller_credential = _parse_allow_caller_credential(d.pop("allow_caller_credential", UNSET))
 
-        expires_at = cast("int | None | Unset", d.pop("expires_at", UNSET))
+        aud = _parse_aud(d.pop("aud", UNSET))
 
-        secret = cast("None | str | Unset", d.pop("secret", UNSET))
+        expires_at = _parse_expires_at(d.pop("expires_at", UNSET))
+
+        secret = _parse_secret(d.pop("secret", UNSET))
+
+        token = _parse_token(d.pop("token", UNSET))
 
         if cls is RotatedKeyView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             rotated_key_view = cls(
-                id,
-                name,
-                allowed_pools,
-                group,
-                enabled,
+                admin,
+                binding_mode,
                 created_at,
+                credentials,
+                deleted_at,
+                enabled,
+                etag,
+                group,
+                id,
+                idp_subject,
                 labels,
+                minted_by,
+                minted_via,
+                name,
+                origin,
+                revocation,
+                rotation,
                 state,
-                token,
+                allow_caller_credential,
+                aud,
                 expires_at,
                 secret,
+                token,
             )
         else:
             rotated_key_view = cls(
-                id=id,
-                name=name,
-                allowed_pools=allowed_pools,
-                group=group,
-                enabled=enabled,
+                admin=admin,
+                binding_mode=binding_mode,
                 created_at=created_at,
+                credentials=credentials,
+                deleted_at=deleted_at,
+                enabled=enabled,
+                etag=etag,
+                group=group,
+                id=id,
+                idp_subject=idp_subject,
                 labels=labels,
+                minted_by=minted_by,
+                minted_via=minted_via,
+                name=name,
+                origin=origin,
+                revocation=revocation,
+                rotation=rotation,
                 state=state,
-                token=token,
+                allow_caller_credential=allow_caller_credential,
+                aud=aud,
                 expires_at=expires_at,
                 secret=secret,
+                token=token,
             )
 
-        if d or cls is not RotatedKeyView:
-            rotated_key_view.additional_properties = d
+        additional_properties = {}
+        for prop_name, prop_dict in d.items():
+            additional_property = _parse_additional_property(prop_dict)
+
+            additional_properties[prop_name] = additional_property
+
+        rotated_key_view.additional_properties = additional_properties
         return rotated_key_view
 
     @property
     def additional_keys(self) -> list[str]:
         return list(self.additional_properties.keys())
 
-    def __getitem__(self, key: str) -> Any:
+    def __getitem__(self, key: str) -> list[str] | None:
         return self.additional_properties[key]
 
-    def __setitem__(self, key: str, value: Any) -> None:
+    def __setitem__(self, key: str, value: list[str] | None) -> None:
         self.additional_properties[key] = value
 
     def __delitem__(self, key: str) -> None:
@@ -212,4 +513,8 @@ class RotatedKeyView:
 
 # Model imports run once, here, after this class exists (so import cycles between models
 # resolve), instead of as a function-level import on every to_dict/from_dict call.
+from ..models.key_admin_view import KeyAdminView
+from ..models.key_credential_view import KeyCredentialView
+from ..models.key_revocation_view import KeyRevocationView
+from ..models.key_rotation_view import KeyRotationView
 from ..models.rotated_key_view_labels import RotatedKeyViewLabels

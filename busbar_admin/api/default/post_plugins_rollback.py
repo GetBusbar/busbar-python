@@ -15,10 +15,14 @@ def _get_kwargs(
     *,
     body: PluginRollbackReq,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(if_match, Unset):
         headers["If-Match"] = if_match
+
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -131,6 +135,7 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: PluginRollbackReq,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | PluginRollbackView]:
     """EXPLICIT, authenticated, audited rollback of a plugin to a PRIOR version (1.5.0). Validates the
     target artifact (structure + trust) with the anti-downgrade floor lowered to EXACTLY the target's
@@ -140,6 +145,7 @@ def sync_detailed(
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PluginRollbackReq): The `POST /api/v1/admin/plugins/rollback` body: the target
             library FILENAME to roll DOWN to.
 
@@ -154,6 +160,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -166,6 +173,7 @@ def sync(
     client: AuthenticatedClient,
     body: PluginRollbackReq,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | PluginRollbackView | None:
     """EXPLICIT, authenticated, audited rollback of a plugin to a PRIOR version (1.5.0). Validates the
     target artifact (structure + trust) with the anti-downgrade floor lowered to EXACTLY the target's
@@ -175,6 +183,7 @@ def sync(
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PluginRollbackReq): The `POST /api/v1/admin/plugins/rollback` body: the target
             library FILENAME to roll DOWN to.
 
@@ -190,6 +199,7 @@ def sync(
         client=client,
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -198,6 +208,7 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: PluginRollbackReq,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | PluginRollbackView]:
     """EXPLICIT, authenticated, audited rollback of a plugin to a PRIOR version (1.5.0). Validates the
     target artifact (structure + trust) with the anti-downgrade floor lowered to EXACTLY the target's
@@ -207,6 +218,7 @@ async def asyncio_detailed(
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PluginRollbackReq): The `POST /api/v1/admin/plugins/rollback` body: the target
             library FILENAME to roll DOWN to.
 
@@ -221,6 +233,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         body=body,
         if_match=if_match,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -233,6 +246,7 @@ async def asyncio(
     client: AuthenticatedClient,
     body: PluginRollbackReq,
     if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | PluginRollbackView | None:
     """EXPLICIT, authenticated, audited rollback of a plugin to a PRIOR version (1.5.0). Validates the
     target artifact (structure + trust) with the anti-downgrade floor lowered to EXACTLY the target's
@@ -242,6 +256,7 @@ async def asyncio(
 
     Args:
         if_match (str | Unset):
+        idempotency_key (str | Unset):
         body (PluginRollbackReq): The `POST /api/v1/admin/plugins/rollback` body: the target
             library FILENAME to roll DOWN to.
 
@@ -258,5 +273,6 @@ async def asyncio(
             client=client,
             body=body,
             if_match=if_match,
+            idempotency_key=idempotency_key,
         )
     ).parsed

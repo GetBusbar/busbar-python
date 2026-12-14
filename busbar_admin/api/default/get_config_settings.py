@@ -89,9 +89,8 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[ConfigSettingsView | Error]:
-    """Read the API-set single-value config overlay (root section:
-    listen/tls/rate_card/store/security/limits/…), only the operator's overrides; base config.yaml
-    stands for the rest
+    """Read the API-set single-value config overlay (root section: listen/tls/store/security/limits/…),
+    only the operator's overrides; base config.yaml stands for the rest
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -112,9 +111,8 @@ def sync(
     *,
     client: AuthenticatedClient,
 ) -> ConfigSettingsView | Error | None:
-    """Read the API-set single-value config overlay (root section:
-    listen/tls/rate_card/store/security/limits/…), only the operator's overrides; base config.yaml
-    stands for the rest
+    """Read the API-set single-value config overlay (root section: listen/tls/store/security/limits/…),
+    only the operator's overrides; base config.yaml stands for the rest
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -133,9 +131,8 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[ConfigSettingsView | Error]:
-    """Read the API-set single-value config overlay (root section:
-    listen/tls/rate_card/store/security/limits/…), only the operator's overrides; base config.yaml
-    stands for the rest
+    """Read the API-set single-value config overlay (root section: listen/tls/store/security/limits/…),
+    only the operator's overrides; base config.yaml stands for the rest
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -156,9 +153,8 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
 ) -> ConfigSettingsView | Error | None:
-    """Read the API-set single-value config overlay (root section:
-    listen/tls/rate_card/store/security/limits/…), only the operator's overrides; base config.yaml
-    stands for the rest
+    """Read the API-set single-value config overlay (root section: listen/tls/store/security/limits/…),
+    only the operator's overrides; base config.yaml stands for the rest
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.

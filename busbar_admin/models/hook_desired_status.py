@@ -41,7 +41,10 @@ class HookDesiredStatus:
         if not isinstance(src_dict, Mapping):
             raise TypeError("HookDesiredStatus.from_dict requires a mapping")
         d = dict(src_dict)
-        settings_keys = cast("list[str]", d.pop("settings_keys"))
+        _settings_keys = d.pop("settings_keys")
+        if not isinstance(_settings_keys, list):
+            raise TypeError("Expected a list for settings_keys")
+        settings_keys = cast("list[str]", _settings_keys)
 
         settings_version = d.pop("settings_version")
 

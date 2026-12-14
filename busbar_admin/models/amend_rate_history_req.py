@@ -15,6 +15,26 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="AmendRateHistoryReq")
 
 
+def _parse_per_request_fee(data: object) -> int | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, int) and not isinstance(data, bool)):
+        raise TypeError("Invalid value for per_request_fee")
+    return cast("int | None | Unset", data)
+
+
+def _parse_plane(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for plane")
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class AmendRateHistoryReq:
     """`POST /ledger/amend-rate-history`: a back-dated correction to the dated rate-card
@@ -22,21 +42,31 @@ class AmendRateHistoryReq:
 
         Attributes:
             effective_from (int): The start of the corrected window, in the history's instant scale (milliseconds).
+            effective_until (int): The end of the corrected window. Required: it must lie strictly after
+                `effective_from` and not after the request's arrival. Absent or null is refused.
             reason (str): Why. Required and non-empty; the record keeps its SHA-256, not the text.
-            effective_until (int | None | Unset): The end of the corrected window; when present it must lie strictly after
-                `effective_from`. Absent or null: open-ended.
-            per_request_fee (int | None | Unset): The corrected flat per-request fee. Never negative.
+            per_request_fee (int | None | Unset): The corrected flat per-request fee, in minor units (hundredths of the cost
+                unit), as a JSON
+                integer. Never negative.
+            plane (None | str | Unset): The plane registry key (e.g. `<plane>`) whose own request fee (its block's
+                `fees.per_request`)
+                `per_request_fee` corrects; requires `per_request_fee`. Absent or null: the flat fee, which
+                only a rate card with a flat fee holds (1.5.5 history); a rate card whose request fees are
+                its planes' refuses a correction naming no plane, and a plane the rate card holds nothing
+                for is refused.
             rates (list[AmendRateRow] | Unset): The corrected rates. A correction must move at least one figure: a rate here
                 or the fee.
     """
 
     effective_from: int
 
+    effective_until: int
+
     reason: str
 
-    effective_until: int | None | Unset = UNSET
-
     per_request_fee: int | None | Unset = UNSET
+
+    plane: None | str | Unset = UNSET
 
     rates: list[AmendRateRow] | Unset = UNSET
 
@@ -45,13 +75,9 @@ class AmendRateHistoryReq:
     def to_dict(self) -> dict[str, Any]:
         effective_from = self.effective_from
 
-        reason = self.reason
+        effective_until = self.effective_until
 
-        effective_until: int | None | Unset
-        if isinstance(self.effective_until, Unset):
-            effective_until = UNSET
-        else:
-            effective_until = self.effective_until
+        reason = self.reason
 
         per_request_fee: int | None | Unset
         if isinstance(self.per_request_fee, Unset):
@@ -59,17 +85,24 @@ class AmendRateHistoryReq:
         else:
             per_request_fee = self.per_request_fee
 
+        plane: None | str | Unset
+        if isinstance(self.plane, Unset):
+            plane = UNSET
+        else:
+            plane = self.plane
+
         rates: list[dict[str, Any]] | Unset = UNSET
         if not isinstance(self.rates, Unset):
             rates = [rates_item_data.to_dict() for rates_item_data in self.rates]
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["effective_from"] = effective_from
+        field_dict["effective_until"] = effective_until
         field_dict["reason"] = reason
-        if not isinstance(effective_until, Unset):
-            field_dict["effective_until"] = effective_until
         if not isinstance(per_request_fee, Unset):
             field_dict["per_request_fee"] = per_request_fee
+        if not isinstance(plane, Unset):
+            field_dict["plane"] = plane
         if not isinstance(rates, Unset):
             field_dict["rates"] = rates
 
@@ -82,15 +115,19 @@ class AmendRateHistoryReq:
         d = dict(src_dict)
         effective_from = d.pop("effective_from")
 
+        effective_until = d.pop("effective_until")
+
         reason = d.pop("reason")
 
-        effective_until = cast("int | None | Unset", d.pop("effective_until", UNSET))
+        per_request_fee = _parse_per_request_fee(d.pop("per_request_fee", UNSET))
 
-        per_request_fee = cast("int | None | Unset", d.pop("per_request_fee", UNSET))
+        plane = _parse_plane(d.pop("plane", UNSET))
 
         _rates = d.pop("rates", UNSET)
         rates: list[AmendRateRow] | Unset = UNSET
         if _rates is not UNSET:
+            if not isinstance(_rates, list):
+                raise TypeError("Expected a list for rates")
             rates = [AmendRateRow.from_dict(rates_item_data) for rates_item_data in _rates]
 
         if cls is AmendRateHistoryReq:
@@ -99,17 +136,19 @@ class AmendRateHistoryReq:
             # so it keeps the keyword call.
             amend_rate_history_req = cls(
                 effective_from,
-                reason,
                 effective_until,
+                reason,
                 per_request_fee,
+                plane,
                 rates,
             )
         else:
             amend_rate_history_req = cls(
                 effective_from=effective_from,
-                reason=reason,
                 effective_until=effective_until,
+                reason=reason,
                 per_request_fee=per_request_fee,
+                plane=plane,
                 rates=rates,
             )
 

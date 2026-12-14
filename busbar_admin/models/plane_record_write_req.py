@@ -11,26 +11,46 @@ from ..types import UNSET, Unset
 T = TypeVar("T", bound="PlaneRecordWriteReq")
 
 
+def _parse_parent(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for parent")
+    return cast("None | str | Unset", data)
+
+
+def _parse_terminal(data: object) -> bool | None | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, bool)):
+        raise TypeError("Invalid value for terminal")
+    return cast("bool | None | Unset", data)
+
+
 @_attrs_define(repr=False)
 class PlaneRecordWriteReq:
     """`POST /plane-record-write`: one plane record, upserted by `(kind, id)`.
 
     Attributes:
-        plane (str): The key of a plane this node serves.
-        kind (str): The record kind.
-        id (str): The record's identity within its kind.
         body (Any): The record's row, stored as its JSON bytes and never decoded by the store.
+        id (str): The record's identity within its kind.
+        kind (str): The record kind.
+        plane (str): The key of a plane this node serves.
         parent (None | str | Unset): The parent the record hangs off, for a child kind.
         terminal (bool | None | Unset): Whether retention may drop the record once it is old (default false).
     """
 
-    plane: str
-
-    kind: str
+    body: Any
 
     id: str
 
-    body: Any
+    kind: str
+
+    plane: str
 
     parent: None | str | Unset = UNSET
 
@@ -39,13 +59,13 @@ class PlaneRecordWriteReq:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        plane = self.plane
-
-        kind = self.kind
+        body = self.body
 
         id = self.id
 
-        body = self.body
+        kind = self.kind
+
+        plane = self.plane
 
         parent: None | str | Unset
         if isinstance(self.parent, Unset):
@@ -60,10 +80,10 @@ class PlaneRecordWriteReq:
             terminal = self.terminal
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["plane"] = plane
-        field_dict["kind"] = kind
-        field_dict["id"] = id
         field_dict["body"] = body
+        field_dict["id"] = id
+        field_dict["kind"] = kind
+        field_dict["plane"] = plane
         if not isinstance(parent, Unset):
             field_dict["parent"] = parent
         if not isinstance(terminal, Unset):
@@ -76,36 +96,36 @@ class PlaneRecordWriteReq:
         if not isinstance(src_dict, Mapping):
             raise TypeError("PlaneRecordWriteReq.from_dict requires a mapping")
         d = dict(src_dict)
-        plane = d.pop("plane")
-
-        kind = d.pop("kind")
+        body = d.pop("body")
 
         id = d.pop("id")
 
-        body = d.pop("body")
+        kind = d.pop("kind")
 
-        parent = cast("None | str | Unset", d.pop("parent", UNSET))
+        plane = d.pop("plane")
 
-        terminal = cast("bool | None | Unset", d.pop("terminal", UNSET))
+        parent = _parse_parent(d.pop("parent", UNSET))
+
+        terminal = _parse_terminal(d.pop("terminal", UNSET))
 
         if cls is PlaneRecordWriteReq:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             plane_record_write_req = cls(
-                plane,
-                kind,
-                id,
                 body,
+                id,
+                kind,
+                plane,
                 parent,
                 terminal,
             )
         else:
             plane_record_write_req = cls(
-                plane=plane,
-                kind=kind,
-                id=id,
                 body=body,
+                id=id,
+                kind=kind,
+                plane=plane,
                 parent=parent,
                 terminal=terminal,
             )

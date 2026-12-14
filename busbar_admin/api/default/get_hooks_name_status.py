@@ -109,8 +109,8 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[Error | HookStatusView]:
-    """The hook's OBSERVED state, live-queried: running settings + version (vs busbar's desired copy, with
-    a drift verdict) and self-reported metrics. reported=null when the hook doesn't answer (fail-open)
+    """The hook's desired settings metadata and recorded metrics. Running settings and drift are
+    unavailable.
 
     Args:
         name (str):
@@ -137,8 +137,8 @@ def sync(
     *,
     client: AuthenticatedClient,
 ) -> Error | HookStatusView | None:
-    """The hook's OBSERVED state, live-queried: running settings + version (vs busbar's desired copy, with
-    a drift verdict) and self-reported metrics. reported=null when the hook doesn't answer (fail-open)
+    """The hook's desired settings metadata and recorded metrics. Running settings and drift are
+    unavailable.
 
     Args:
         name (str):
@@ -162,8 +162,8 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[Error | HookStatusView]:
-    """The hook's OBSERVED state, live-queried: running settings + version (vs busbar's desired copy, with
-    a drift verdict) and self-reported metrics. reported=null when the hook doesn't answer (fail-open)
+    """The hook's desired settings metadata and recorded metrics. Running settings and drift are
+    unavailable.
 
     Args:
         name (str):
@@ -190,8 +190,8 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
 ) -> Error | HookStatusView | None:
-    """The hook's OBSERVED state, live-queried: running settings + version (vs busbar's desired copy, with
-    a drift verdict) and self-reported metrics. reported=null when the hook doesn't answer (fail-open)
+    """The hook's desired settings metadata and recorded metrics. Running settings and drift are
+    unavailable.
 
     Args:
         name (str):

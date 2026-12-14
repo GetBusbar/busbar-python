@@ -18,28 +18,28 @@ T = TypeVar("T", bound="PatchHooksNameSettingsBodyType0Edit")
 class PatchHooksNameSettingsBodyType0Edit:
     """
     Attributes:
-        set_ (PatchHooksNameSettingsBodyType0EditSet | Unset):
         remove (list[str] | Unset):
+        set_ (PatchHooksNameSettingsBodyType0EditSet | Unset):
     """
-
-    set_: PatchHooksNameSettingsBodyType0EditSet | Unset = UNSET
 
     remove: list[str] | Unset = UNSET
 
-    def to_dict(self) -> dict[str, Any]:
-        set_: dict[str, Any] | Unset = UNSET
-        if not isinstance(self.set_, Unset):
-            set_ = self.set_.to_dict()
+    set_: PatchHooksNameSettingsBodyType0EditSet | Unset = UNSET
 
+    def to_dict(self) -> dict[str, Any]:
         remove: list[str] | Unset = UNSET
         if not isinstance(self.remove, Unset):
             remove = self.remove
 
+        set_: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.set_, Unset):
+            set_ = self.set_.to_dict()
+
         field_dict: dict[str, Any] = {}
-        if not isinstance(set_, Unset):
-            field_dict["set"] = set_
         if not isinstance(remove, Unset):
             field_dict["remove"] = remove
+        if not isinstance(set_, Unset):
+            field_dict["set"] = set_
 
         return field_dict
 
@@ -48,14 +48,19 @@ class PatchHooksNameSettingsBodyType0Edit:
         if not isinstance(src_dict, Mapping):
             raise TypeError("PatchHooksNameSettingsBodyType0Edit.from_dict requires a mapping")
         d = dict(src_dict)
+        _remove = d.pop("remove", UNSET)
+        remove: list[str] | Unset = UNSET
+        if _remove is not UNSET:
+            if not isinstance(_remove, list):
+                raise TypeError("Expected a list for remove")
+            remove = cast("list[str]", _remove)
+
         _set_ = d.pop("set", UNSET)
         set_: PatchHooksNameSettingsBodyType0EditSet | Unset
         if isinstance(_set_, Unset):
             set_ = UNSET
         else:
             set_ = PatchHooksNameSettingsBodyType0EditSet.from_dict(_set_)
-
-        remove = cast("list[str]", d.pop("remove", UNSET))
 
         if d:
             raise ValueError("Unexpected fields for PatchHooksNameSettingsBodyType0Edit")
@@ -64,13 +69,13 @@ class PatchHooksNameSettingsBodyType0Edit:
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             patch_hooks_name_settings_body_type_0_edit = cls(
-                set_,
                 remove,
+                set_,
             )
         else:
             patch_hooks_name_settings_body_type_0_edit = cls(
-                set_=set_,
                 remove=remove,
+                set_=set_,
             )
 
         return patch_hooks_name_settings_body_type_0_edit

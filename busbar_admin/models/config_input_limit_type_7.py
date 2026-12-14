@@ -5,6 +5,9 @@ from typing import Any, TypeVar
 
 from attrs import define as _attrs_define
 
+from ..models.config_input_limit_type_7_per import ConfigInputLimitType7Per
+from ..types import UNSET, Unset
+
 T = TypeVar("T", bound="ConfigInputLimitType7")
 
 
@@ -12,17 +15,30 @@ T = TypeVar("T", bound="ConfigInputLimitType7")
 class ConfigInputLimitType7:
     """
     Attributes:
-        concurrent (int):
+        output (int):
+        per (ConfigInputLimitType7Per):
+        pool (str | Unset):
     """
 
-    concurrent: int
+    output: int
+
+    per: ConfigInputLimitType7Per
+
+    pool: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
-        concurrent = self.concurrent
+        output = self.output
+
+        per = self.per.value
+
+        pool = self.pool
 
         field_dict: dict[str, Any] = {
-            "concurrent": concurrent,
+            "output": output,
+            "per": per,
         }
+        if not isinstance(pool, Unset):
+            field_dict["pool"] = pool
 
         return field_dict
 
@@ -31,12 +47,28 @@ class ConfigInputLimitType7:
         if not isinstance(src_dict, Mapping):
             raise TypeError("ConfigInputLimitType7.from_dict requires a mapping")
         d = dict(src_dict)
-        concurrent = d.pop("concurrent")
+        output = d.pop("output")
+
+        per = ConfigInputLimitType7Per(d.pop("per"))
+
+        pool = d.pop("pool", UNSET)
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputLimitType7")
-        config_input_limit_type_7 = cls(
-            concurrent=concurrent,
-        )
+        if cls is ConfigInputLimitType7:
+            # Positional, in field-declaration order (the loops of the class body above): attrs'
+            # __init__ then binds without keyword matching. A subclass may override __init__,
+            # so it keeps the keyword call.
+            config_input_limit_type_7 = cls(
+                output,
+                per,
+                pool,
+            )
+        else:
+            config_input_limit_type_7 = cls(
+                output=output,
+                per=per,
+                pool=pool,
+            )
 
         return config_input_limit_type_7

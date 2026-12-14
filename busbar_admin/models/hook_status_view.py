@@ -16,6 +16,14 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="HookStatusView")
 
 
+def _parse_drift(data: object) -> bool | None:
+    if data is None:
+        return data
+    if not (isinstance(data, bool)):
+        raise TypeError("Invalid value for drift")
+    return cast("bool | None", data)
+
+
 def _parse_reported(data: object) -> HookReportedStatus | None:
     if data is None:
         return data
@@ -29,22 +37,29 @@ def _parse_reported(data: object) -> HookReportedStatus | None:
     raise ValueError("Invalid value for reported")
 
 
+def _parse_note(data: object) -> None | str | Unset:
+    if data is None:
+        return data
+    if isinstance(data, Unset):
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for note")
+    return cast("None | str | Unset", data)
+
+
 @_attrs_define(repr=False)
 class HookStatusView:
-    """`GET /hooks/{name}/status`, the hook's OBSERVED state: desired vs reported settings with a
-    `drift` verdict, plus the hook's self-reported metrics. `reported`/`drift` are `null` and `note`
-    is present when the hook did not answer (fail-open); `metrics` is invariantly an array.
+    """`GET /hooks/{name}/status` returns the hook's desired settings metadata and recorded metrics.
+    Native hooks do not echo running settings. `reported` and `drift` are null, `drift_keys` is
+    empty, and `note` explains the unavailable settings.
 
         Attributes:
-            name (str):
+            as_of (int):
             desired (HookDesiredStatus): The DESIRED settings side of `hooks/{name}/status`: busbar's registry copy of the
                 hook's settings
                 (KEY NAMES only, see [`super::HookView::settings_keys`]) and their version.
-            reported (HookReportedStatus | None):
             drift (bool | None):
-            drift_keys (list[str]): The DESIRED settings KEY NAMES the hook is not actually running: the actionable half of
-                `drift`, carrying names this body already serves and no value from either bag. Invariantly an
-                array (empty on the no-answer branch, where no drift is known).
+            drift_keys (list[str]): Always empty because running settings are unavailable.
             metrics (list[Any]): Validated + bounded self-reported metrics; each entry carries `{name, type, value}` and,
                 when
                 the hook sent them, optional `labels`/`quantiles`/`estimated`/`ci_low`/`ci_high`/`help`/
@@ -61,16 +76,15 @@ class HookStatusView:
                 `openapi-prep.py` already rewrites `items: true` into client-side. This is the only
                 `items: true` in the document; every other `additionalProperties: true` schemars emits
                 elsewhere is a boolean in a position `kin-openapi` handles fine and is deliberately untouched.
-            as_of (int):
-            source (str): Always `"live"` (the read is a live transport query).
-            note (None | str | Unset): A short human note present only on the fail-open (no-answer) branch.
+            name (str):
+            reported (HookReportedStatus | None):
+            source (str): Always `"live"`. The response uses current core configuration and recorded metrics.
+            note (None | str | Unset): A note explaining that native hooks do not echo running settings.
     """
 
-    name: str
+    as_of: int
 
     desired: HookDesiredStatus
-
-    reported: HookReportedStatus | None
 
     drift: bool | None
 
@@ -78,7 +92,9 @@ class HookStatusView:
 
     metrics: list[Any]
 
-    as_of: int
+    name: str
+
+    reported: HookReportedStatus | None
 
     source: str
 
@@ -87,15 +103,9 @@ class HookStatusView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        name = self.name
+        as_of = self.as_of
 
         desired = self.desired.to_dict()
-
-        reported: dict[str, Any] | None
-        if isinstance(self.reported, HookReportedStatus):
-            reported = self.reported.to_dict()
-        else:
-            reported = self.reported
 
         drift: bool | None
         drift = self.drift
@@ -104,7 +114,13 @@ class HookStatusView:
 
         metrics = self.metrics
 
-        as_of = self.as_of
+        name = self.name
+
+        reported: dict[str, Any] | None
+        if isinstance(self.reported, HookReportedStatus):
+            reported = self.reported.to_dict()
+        else:
+            reported = self.reported
 
         source = self.source
 
@@ -115,13 +131,13 @@ class HookStatusView:
             note = self.note
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["name"] = name
+        field_dict["as_of"] = as_of
         field_dict["desired"] = desired
-        field_dict["reported"] = reported
         field_dict["drift"] = drift
         field_dict["drift_keys"] = drift_keys
         field_dict["metrics"] = metrics
-        field_dict["as_of"] = as_of
+        field_dict["name"] = name
+        field_dict["reported"] = reported
         field_dict["source"] = source
         if not isinstance(note, Unset):
             field_dict["note"] = note
@@ -133,48 +149,54 @@ class HookStatusView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("HookStatusView.from_dict requires a mapping")
         d = dict(src_dict)
-        name = d.pop("name")
+        as_of = d.pop("as_of")
 
         desired = HookDesiredStatus.from_dict(d.pop("desired"))
 
+        drift = _parse_drift(d.pop("drift"))
+
+        _drift_keys = d.pop("drift_keys")
+        if not isinstance(_drift_keys, list):
+            raise TypeError("Expected a list for drift_keys")
+        drift_keys = cast("list[str]", _drift_keys)
+
+        _metrics = d.pop("metrics")
+        if not isinstance(_metrics, list):
+            raise TypeError("Expected a list for metrics")
+        metrics = cast("list[Any]", _metrics)
+
+        name = d.pop("name")
+
         reported = _parse_reported(d.pop("reported"))
-
-        drift = cast("bool | None", d.pop("drift"))
-
-        drift_keys = cast("list[str]", d.pop("drift_keys"))
-
-        metrics = cast("list[Any]", d.pop("metrics"))
-
-        as_of = d.pop("as_of")
 
         source = d.pop("source")
 
-        note = cast("None | str | Unset", d.pop("note", UNSET))
+        note = _parse_note(d.pop("note", UNSET))
 
         if cls is HookStatusView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             hook_status_view = cls(
-                name,
+                as_of,
                 desired,
-                reported,
                 drift,
                 drift_keys,
                 metrics,
-                as_of,
+                name,
+                reported,
                 source,
                 note,
             )
         else:
             hook_status_view = cls(
-                name=name,
+                as_of=as_of,
                 desired=desired,
-                reported=reported,
                 drift=drift,
                 drift_keys=drift_keys,
                 metrics=metrics,
-                as_of=as_of,
+                name=name,
+                reported=reported,
                 source=source,
                 note=note,
             )

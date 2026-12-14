@@ -15,41 +15,41 @@ class AdminAuthPutView:
     `GET /admin-auth` returns) plus apply metadata, so a client uses the PUT response as post-state.
 
         Attributes:
-            configured (bool):
-            modules (list[str]):
             applied (bool):
             config_version (int):
+            configured (bool):
+            modules (list[str]):
             note (str):
     """
-
-    configured: bool
-
-    modules: list[str]
 
     applied: bool
 
     config_version: int
+
+    configured: bool
+
+    modules: list[str]
 
     note: str
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        configured = self.configured
-
-        modules = self.modules
-
         applied = self.applied
 
         config_version = self.config_version
 
+        configured = self.configured
+
+        modules = self.modules
+
         note = self.note
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["configured"] = configured
-        field_dict["modules"] = modules
         field_dict["applied"] = applied
         field_dict["config_version"] = config_version
+        field_dict["configured"] = configured
+        field_dict["modules"] = modules
         field_dict["note"] = note
 
         return field_dict
@@ -59,13 +59,16 @@ class AdminAuthPutView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("AdminAuthPutView.from_dict requires a mapping")
         d = dict(src_dict)
-        configured = d.pop("configured")
-
-        modules = cast("list[str]", d.pop("modules"))
-
         applied = d.pop("applied")
 
         config_version = d.pop("config_version")
+
+        configured = d.pop("configured")
+
+        _modules = d.pop("modules")
+        if not isinstance(_modules, list):
+            raise TypeError("Expected a list for modules")
+        modules = cast("list[str]", _modules)
 
         note = d.pop("note")
 
@@ -74,18 +77,18 @@ class AdminAuthPutView:
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             admin_auth_put_view = cls(
-                configured,
-                modules,
                 applied,
                 config_version,
+                configured,
+                modules,
                 note,
             )
         else:
             admin_auth_put_view = cls(
-                configured=configured,
-                modules=modules,
                 applied=applied,
                 config_version=config_version,
+                configured=configured,
+                modules=modules,
                 note=note,
             )
 

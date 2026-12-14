@@ -7,17 +7,23 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.page_plugin_view import PagePluginView
-from ...types import Response, Unset, _decode_json
+from ...types import UNSET, Response, Unset, _decode_json
 
 
 def _get_kwargs(
     *,
     type_: str,
+    limit: int | Unset = 200,
+    cursor: str | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
     if not isinstance(type_, Unset) and type_ is not None:
         params["type"] = type_
+    if not isinstance(limit, Unset) and limit is not None:
+        params["limit"] = limit
+    if not isinstance(cursor, Unset) and cursor is not None:
+        params["cursor"] = cursor
 
     _kwargs: dict[str, Any] = {
         "method": "get",
@@ -104,11 +110,15 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
     type_: str,
+    limit: int | Unset = 200,
+    cursor: str | Unset = UNSET,
 ) -> Response[Error | PagePluginView]:
     """Plugin catalog by type (compiled-in + external + dynamic-library)
 
     Args:
         type_ (str):
+        limit (int | Unset):  Default: 200.
+        cursor (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -120,6 +130,8 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         type_=type_,
+        limit=limit,
+        cursor=cursor,
     )
 
     response = client._request(kwargs)
@@ -131,11 +143,15 @@ def sync(
     *,
     client: AuthenticatedClient,
     type_: str,
+    limit: int | Unset = 200,
+    cursor: str | Unset = UNSET,
 ) -> Error | PagePluginView | None:
     """Plugin catalog by type (compiled-in + external + dynamic-library)
 
     Args:
         type_ (str):
+        limit (int | Unset):  Default: 200.
+        cursor (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -148,6 +164,8 @@ def sync(
     return sync_detailed(
         client=client,
         type_=type_,
+        limit=limit,
+        cursor=cursor,
     ).parsed
 
 
@@ -155,11 +173,15 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
     type_: str,
+    limit: int | Unset = 200,
+    cursor: str | Unset = UNSET,
 ) -> Response[Error | PagePluginView]:
     """Plugin catalog by type (compiled-in + external + dynamic-library)
 
     Args:
         type_ (str):
+        limit (int | Unset):  Default: 200.
+        cursor (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -171,6 +193,8 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         type_=type_,
+        limit=limit,
+        cursor=cursor,
     )
 
     response = await client._async_request(kwargs)
@@ -182,11 +206,15 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
     type_: str,
+    limit: int | Unset = 200,
+    cursor: str | Unset = UNSET,
 ) -> Error | PagePluginView | None:
     """Plugin catalog by type (compiled-in + external + dynamic-library)
 
     Args:
         type_ (str):
+        limit (int | Unset):  Default: 200.
+        cursor (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -200,5 +228,7 @@ async def asyncio(
         await asyncio_detailed(
             client=client,
             type_=type_,
+            limit=limit,
+            cursor=cursor,
         )
     ).parsed

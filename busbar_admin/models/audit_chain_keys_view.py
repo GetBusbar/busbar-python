@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
@@ -13,41 +13,56 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="AuditChainKeysView")
 
 
+def _parse_next_cursor(data: object) -> None | str:
+    if data is None:
+        return data
+    if not (isinstance(data, str)):
+        raise TypeError("Invalid value for next_cursor")
+    return cast("None | str", data)
+
+
 @_attrs_define(repr=False)
 class AuditChainKeysView:
     """`GET /audit/keys`: the public keys the chain is signed with.
 
     Attributes:
+        algorithm (str):
+        items (list[AuditChainKeyView]): This page of public keys, in key-id order; empty when the node signs none.
+        next_cursor (None | str): The shared cursor for the next page, or null after the final key.
         recipe (str):
         signature_domain (str):
-        algorithm (str):
-        keys (list[AuditChainKeyView]): Every public key this node signs records under; empty when it signs none.
     """
+
+    algorithm: str
+
+    items: list[AuditChainKeyView]
+
+    next_cursor: None | str
 
     recipe: str
 
     signature_domain: str
 
-    algorithm: str
-
-    keys: list[AuditChainKeyView]
-
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        algorithm = self.algorithm
+
+        items = [items_item_data.to_dict() for items_item_data in self.items]
+
+        next_cursor: None | str
+        next_cursor = self.next_cursor
+
         recipe = self.recipe
 
         signature_domain = self.signature_domain
 
-        algorithm = self.algorithm
-
-        keys = [keys_item_data.to_dict() for keys_item_data in self.keys]
-
         field_dict: dict[str, Any] = dict(self.additional_properties)
+        field_dict["algorithm"] = algorithm
+        field_dict["items"] = items
+        field_dict["next_cursor"] = next_cursor
         field_dict["recipe"] = recipe
         field_dict["signature_domain"] = signature_domain
-        field_dict["algorithm"] = algorithm
-        field_dict["keys"] = keys
 
         return field_dict
 
@@ -56,30 +71,37 @@ class AuditChainKeysView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("AuditChainKeysView.from_dict requires a mapping")
         d = dict(src_dict)
+        algorithm = d.pop("algorithm")
+
+        _items = d.pop("items")
+        if not isinstance(_items, list):
+            raise TypeError("Expected a list for items")
+        items = [AuditChainKeyView.from_dict(items_item_data) for items_item_data in _items]
+
+        next_cursor = _parse_next_cursor(d.pop("next_cursor"))
+
         recipe = d.pop("recipe")
 
         signature_domain = d.pop("signature_domain")
-
-        algorithm = d.pop("algorithm")
-
-        keys = [AuditChainKeyView.from_dict(keys_item_data) for keys_item_data in d.pop("keys")]
 
         if cls is AuditChainKeysView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             audit_chain_keys_view = cls(
+                algorithm,
+                items,
+                next_cursor,
                 recipe,
                 signature_domain,
-                algorithm,
-                keys,
             )
         else:
             audit_chain_keys_view = cls(
+                algorithm=algorithm,
+                items=items,
+                next_cursor=next_cursor,
                 recipe=recipe,
                 signature_domain=signature_domain,
-                algorithm=algorithm,
-                keys=keys,
             )
 
         if d or cls is not AuditChainKeysView:

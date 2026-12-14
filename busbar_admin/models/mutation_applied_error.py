@@ -6,9 +6,6 @@ from typing import TYPE_CHECKING, Any, Literal, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.mutation_applied_error_operation import MutationAppliedErrorOperation
-from ..models.mutation_applied_error_recovery import MutationAppliedErrorRecovery
-
 if TYPE_CHECKING:
     from ..models.mutation_applied_error_error import MutationAppliedErrorError
 
@@ -23,48 +20,48 @@ class MutationAppliedError:
     action to rotate again.
 
         Attributes:
-            error (MutationAppliedErrorError):
-            effect (Literal['applied']):
-            operation (MutationAppliedErrorOperation):
-            resource (str): Non-secret key:<id> identity
-            recovery (MutationAppliedErrorRecovery):
             credential_recoverable (Literal[False]):
+            effect (Literal['applied']):
+            error (MutationAppliedErrorError):
+            operation (str):
+            recovery (str):
+            resource (str): Non-secret key:<id> identity
     """
 
-    error: MutationAppliedErrorError
+    credential_recoverable: Literal[False]
 
     effect: Literal["applied"]
 
-    operation: MutationAppliedErrorOperation
+    error: MutationAppliedErrorError
+
+    operation: str
+
+    recovery: str
 
     resource: str
-
-    recovery: MutationAppliedErrorRecovery
-
-    credential_recoverable: Literal[False]
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        error = self.error.to_dict()
+        credential_recoverable = self.credential_recoverable
 
         effect = self.effect
 
-        operation = self.operation.value
+        error = self.error.to_dict()
+
+        operation = self.operation
+
+        recovery = self.recovery
 
         resource = self.resource
 
-        recovery = self.recovery.value
-
-        credential_recoverable = self.credential_recoverable
-
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["error"] = error
-        field_dict["effect"] = effect
-        field_dict["operation"] = operation
-        field_dict["resource"] = resource
-        field_dict["recovery"] = recovery
         field_dict["credential_recoverable"] = credential_recoverable
+        field_dict["effect"] = effect
+        field_dict["error"] = error
+        field_dict["operation"] = operation
+        field_dict["recovery"] = recovery
+        field_dict["resource"] = resource
 
         return field_dict
 
@@ -73,42 +70,42 @@ class MutationAppliedError:
         if not isinstance(src_dict, Mapping):
             raise TypeError("MutationAppliedError.from_dict requires a mapping")
         d = dict(src_dict)
-        error = MutationAppliedErrorError.from_dict(d.pop("error"))
+        credential_recoverable = cast("Literal[False]", d.pop("credential_recoverable"))
+        if credential_recoverable is not False:
+            raise ValueError(f"credential_recoverable must match const False, got '{credential_recoverable}'")
 
         effect = cast("Literal['applied']", d.pop("effect"))
         if effect != "applied":
             raise ValueError(f"effect must match const 'applied', got '{effect}'")
 
-        operation = MutationAppliedErrorOperation(d.pop("operation"))
+        error = MutationAppliedErrorError.from_dict(d.pop("error"))
+
+        operation = d.pop("operation")
+
+        recovery = d.pop("recovery")
 
         resource = d.pop("resource")
-
-        recovery = MutationAppliedErrorRecovery(d.pop("recovery"))
-
-        credential_recoverable = cast("Literal[False]", d.pop("credential_recoverable"))
-        if credential_recoverable is not False:
-            raise ValueError(f"credential_recoverable must match const False, got '{credential_recoverable}'")
 
         if cls is MutationAppliedError:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             mutation_applied_error = cls(
-                error,
-                effect,
-                operation,
-                resource,
-                recovery,
                 credential_recoverable,
+                effect,
+                error,
+                operation,
+                recovery,
+                resource,
             )
         else:
             mutation_applied_error = cls(
-                error=error,
-                effect=effect,
-                operation=operation,
-                resource=resource,
-                recovery=recovery,
                 credential_recoverable=credential_recoverable,
+                effect=effect,
+                error=error,
+                operation=operation,
+                recovery=recovery,
+                resource=resource,
             )
 
         if d or cls is not MutationAppliedError:

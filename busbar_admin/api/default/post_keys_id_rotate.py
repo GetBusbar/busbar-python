@@ -148,7 +148,9 @@ def sync_detailed(
     idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | Error | MutationAppliedError | RotatedKeyView]:
     """Mint a fresh secret in place (same id, budgets, usage). The new secret is shown once; the old stops
-    resolving. Honors an `Idempotency-Key` header (per-principal, op+id-scoped, ~10min replay)
+    resolving. Honors an `Idempotency-Key` header (per-principal, op+id-scoped, ~10min replay of a
+    settled answer; a retry whose first attempt never settled is refused in flight, never rotated again;
+    a malformed header is refused, never ignored)
 
     Args:
         id (str):
@@ -179,7 +181,9 @@ def sync(
     idempotency_key: str | Unset = UNSET,
 ) -> Error | Error | MutationAppliedError | RotatedKeyView | None:
     """Mint a fresh secret in place (same id, budgets, usage). The new secret is shown once; the old stops
-    resolving. Honors an `Idempotency-Key` header (per-principal, op+id-scoped, ~10min replay)
+    resolving. Honors an `Idempotency-Key` header (per-principal, op+id-scoped, ~10min replay of a
+    settled answer; a retry whose first attempt never settled is refused in flight, never rotated again;
+    a malformed header is refused, never ignored)
 
     Args:
         id (str):
@@ -207,7 +211,9 @@ async def asyncio_detailed(
     idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | Error | MutationAppliedError | RotatedKeyView]:
     """Mint a fresh secret in place (same id, budgets, usage). The new secret is shown once; the old stops
-    resolving. Honors an `Idempotency-Key` header (per-principal, op+id-scoped, ~10min replay)
+    resolving. Honors an `Idempotency-Key` header (per-principal, op+id-scoped, ~10min replay of a
+    settled answer; a retry whose first attempt never settled is refused in flight, never rotated again;
+    a malformed header is refused, never ignored)
 
     Args:
         id (str):
@@ -238,7 +244,9 @@ async def asyncio(
     idempotency_key: str | Unset = UNSET,
 ) -> Error | Error | MutationAppliedError | RotatedKeyView | None:
     """Mint a fresh secret in place (same id, budgets, usage). The new secret is shown once; the old stops
-    resolving. Honors an `Idempotency-Key` header (per-principal, op+id-scoped, ~10min replay)
+    resolving. Honors an `Idempotency-Key` header (per-principal, op+id-scoped, ~10min replay of a
+    settled answer; a retry whose first attempt never settled is refused in flight, never rotated again;
+    a malformed header is refused, never ignored)
 
     Args:
         id (str):

@@ -15,29 +15,30 @@ class ClassUsage:
     """One plane-declared class's consumption on a usage row: its raw count and its cost.
 
     NEW IN 1.6.0 (1.5.5's usage rows carried the token split alone, and 1.5.5 served no plane that
-    declares a class of its own): ledgered by the FLIP-A2A ruling. `cost` is in the same MICRO-units
-    as [`UsageBreakdown::spend_micros`], priced by the same card in force at the row's instant, and is
+    declares a class of its own): carried on every row that ledgers one. `cost` is in the same MICRO-units
+    as [`UsageBreakdown::spend_micros`], priced by the same rate card in force at the row's instant, and is
     part of that row's `spend_micros`, never added to it a second time.
 
         Attributes:
+            cost (int): What the rate card in force priced that count at, in micro-units (1e-6 of the cost unit), as a
+                JSON integer truncated toward zero from this class's own exact sum.
             count (float): The raw count the plane's ledger lines recorded under the class.
-            cost (int): What the card in force priced that count at, in micro-units.
     """
 
-    count: Decimal | float | int
-
     cost: int
+
+    count: Decimal | float | int
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        count = self.count
-
         cost = self.cost
 
+        count = self.count
+
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["count"] = count
         field_dict["cost"] = cost
+        field_dict["count"] = count
 
         return field_dict
 
@@ -46,22 +47,22 @@ class ClassUsage:
         if not isinstance(src_dict, Mapping):
             raise TypeError("ClassUsage.from_dict requires a mapping")
         d = dict(src_dict)
-        count = d.pop("count")
-
         cost = d.pop("cost")
+
+        count = d.pop("count")
 
         if cls is ClassUsage:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             class_usage = cls(
-                count,
                 cost,
+                count,
             )
         else:
             class_usage = cls(
-                count=count,
                 cost=cost,
+                count=count,
             )
 
         if d or cls is not ClassUsage:

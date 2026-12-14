@@ -8,14 +8,17 @@ from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.inspect_plugin_req import InspectPluginReq
 from ...models.plugin_schema_view import PluginSchemaView
-from ...types import Response
+from ...types import UNSET, Response, Unset
 
 
 def _get_kwargs(
     *,
     body: InspectPluginReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -113,11 +116,13 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
     body: InspectPluginReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | PluginSchemaView]:
     """Stateless read-only preview of a candidate plugin tarball: verify its signature, parse its manifest,
     and report its settings schema WITHOUT installing anything
 
     Args:
+        idempotency_key (str | Unset):
         body (InspectPluginReq): `POST /api/v1/admin/plugins/inspect` request body. SAME shape as
             [`InstallPluginReq`]; `file`
             is accepted for shape parity with the install flow a UI composes around the same upload,
@@ -136,6 +141,7 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         body=body,
+        idempotency_key=idempotency_key,
     )
 
     response = client._request(kwargs)
@@ -147,11 +153,13 @@ def sync(
     *,
     client: AuthenticatedClient,
     body: InspectPluginReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | PluginSchemaView | None:
     """Stateless read-only preview of a candidate plugin tarball: verify its signature, parse its manifest,
     and report its settings schema WITHOUT installing anything
 
     Args:
+        idempotency_key (str | Unset):
         body (InspectPluginReq): `POST /api/v1/admin/plugins/inspect` request body. SAME shape as
             [`InstallPluginReq`]; `file`
             is accepted for shape parity with the install flow a UI composes around the same upload,
@@ -171,6 +179,7 @@ def sync(
     return sync_detailed(
         client=client,
         body=body,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -178,11 +187,13 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
     body: InspectPluginReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | PluginSchemaView]:
     """Stateless read-only preview of a candidate plugin tarball: verify its signature, parse its manifest,
     and report its settings schema WITHOUT installing anything
 
     Args:
+        idempotency_key (str | Unset):
         body (InspectPluginReq): `POST /api/v1/admin/plugins/inspect` request body. SAME shape as
             [`InstallPluginReq`]; `file`
             is accepted for shape parity with the install flow a UI composes around the same upload,
@@ -201,6 +212,7 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         body=body,
+        idempotency_key=idempotency_key,
     )
 
     response = await client._async_request(kwargs)
@@ -212,11 +224,13 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
     body: InspectPluginReq,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | PluginSchemaView | None:
     """Stateless read-only preview of a candidate plugin tarball: verify its signature, parse its manifest,
     and report its settings schema WITHOUT installing anything
 
     Args:
+        idempotency_key (str | Unset):
         body (InspectPluginReq): `POST /api/v1/admin/plugins/inspect` request body. SAME shape as
             [`InstallPluginReq`]; `file`
             is accepted for shape parity with the install flow a UI composes around the same upload,
@@ -237,5 +251,6 @@ async def asyncio(
         await asyncio_detailed(
             client=client,
             body=body,
+            idempotency_key=idempotency_key,
         )
     ).parsed

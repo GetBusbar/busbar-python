@@ -14,29 +14,29 @@ class AuditChainKeyView:
     """One published verifying key. Public halves only.
 
     Attributes:
-        key_id (str):
         algorithm (str):
+        key_id (str):
         public_key (str): The verifying key, as hex.
     """
 
-    key_id: str
-
     algorithm: str
+
+    key_id: str
 
     public_key: str
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        key_id = self.key_id
-
         algorithm = self.algorithm
+
+        key_id = self.key_id
 
         public_key = self.public_key
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
-        field_dict["key_id"] = key_id
         field_dict["algorithm"] = algorithm
+        field_dict["key_id"] = key_id
         field_dict["public_key"] = public_key
 
         return field_dict
@@ -46,9 +46,9 @@ class AuditChainKeyView:
         if not isinstance(src_dict, Mapping):
             raise TypeError("AuditChainKeyView.from_dict requires a mapping")
         d = dict(src_dict)
-        key_id = d.pop("key_id")
-
         algorithm = d.pop("algorithm")
+
+        key_id = d.pop("key_id")
 
         public_key = d.pop("public_key")
 
@@ -57,14 +57,14 @@ class AuditChainKeyView:
             # __init__ then binds without keyword matching. A subclass may override __init__,
             # so it keeps the keyword call.
             audit_chain_key_view = cls(
-                key_id,
                 algorithm,
+                key_id,
                 public_key,
             )
         else:
             audit_chain_key_view = cls(
-                key_id=key_id,
                 algorithm=algorithm,
+                key_id=key_id,
                 public_key=public_key,
             )
 
