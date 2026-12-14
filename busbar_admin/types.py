@@ -110,9 +110,24 @@ def _iter_sse(chunks: Iterator[bytes], limit: int) -> Iterator[str]:
 
 async def _aiter_sse(chunks: AsyncIterator[bytes], limit: int) -> AsyncIterator[str]:
     frames = _SSEFrames(limit)
-    async for chunk in chunks:
-        for frame in frames.feed(chunk):
-            yield frame
+    active_exc: BaseException | None = None
+    try:
+        async for chunk in chunks:
+            for frame in frames.feed(chunk):
+                yield frame
+    except BaseException as exc:
+        active_exc = exc
+        raise
+    finally:
+        aclose = getattr(chunks, "aclose", None)
+        if aclose is not None:
+            try:
+                await aclose()
+            except BaseException as close_err:
+                if active_exc is None:
+                    raise
+                if active_exc.__cause__ is None and close_err is not active_exc:
+                    active_exc.__cause__ = close_err
 
 
 def _json_text(value: Any) -> str:
