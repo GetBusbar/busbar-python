@@ -146,6 +146,23 @@ class GenerationRecipe(unittest.TestCase):
         self.assertTrue(recovery.is_file())
         self.assertEqual((project / "busbar_admin/__init__.py").read_text(), ORIGINAL["busbar_admin/__init__.py"])
 
+    def test_publication_preserves_exchange_error_with_dangling_destination(self):
+        stage, project = self.staged_project()
+        destination = self.root / "busbar_admin"
+        shutil.rmtree(destination)
+        missing_target = self.root / "missing-package"
+        destination.symlink_to(missing_target, target_is_directory=True)
+        exchange_error = OSError("directory exchange failed")
+
+        with patch("scripts.publish_generated._swap_directories", side_effect=exchange_error) as swap:
+            with self.assertRaises(OSError) as raised:
+                publish(stage, "busbar_admin", self.root)
+
+        self.assertIs(raised.exception, exchange_error)
+        swap.assert_called_once_with(project / "busbar_admin", destination)
+        self.assertEqual(destination.readlink(), missing_target)
+        self.assertFalse((stage / "recovery-needed").exists())
+
     def test_publication_installs_the_complete_staged_set(self):
         stage, project = self.staged_project()
         package = self.root / "busbar_admin"

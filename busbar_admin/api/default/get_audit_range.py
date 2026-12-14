@@ -18,11 +18,11 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-    if from_ is not UNSET and from_ is not None:
+    if not isinstance(from_, Unset) and from_ is not None:
         params["from"] = from_
-    if to is not UNSET and to is not None:
+    if not isinstance(to, Unset) and to is not None:
         params["to"] = to
-    if cursor is not UNSET and cursor is not None:
+    if not isinstance(cursor, Unset) and cursor is not None:
         params["cursor"] = cursor
 
     _kwargs: dict[str, Any] = {

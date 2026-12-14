@@ -94,17 +94,10 @@ def _candidate(source: str, path: Path) -> tuple[ast.stmt, ast.FunctionDef] | No
 def hoist(source: str, path: Path) -> str:
     while (found := _candidate(source, path)) is not None:
         top, helper = found
-        tree = ast.parse(source)
         taken = {
-            target.id if isinstance(target, ast.Name) else getattr(target, "name", None)
-            for stmt in tree.body
-            for target in (stmt.targets if isinstance(stmt, ast.Assign) else [stmt])
-        }
-        taken |= {
-            alias.asname or alias.name
-            for stmt in tree.body
-            if isinstance(stmt, (ast.Import, ast.ImportFrom))
-            for alias in stmt.names
+            symbol.get_name()
+            for symbol in symtable.symtable(source, str(path), "exec").get_symbols()
+            if symbol.is_local() or symbol.is_assigned() or symbol.is_imported() or symbol.is_declared_global()
         }
         if helper.name in taken:
             raise SystemExit(f"{path}: hoisting {helper.name} would shadow a module-level name")

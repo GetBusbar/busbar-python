@@ -72,7 +72,11 @@ def publish(stage: Path, package: str, root: Path) -> None:
     except BaseException:
         for source, destination, original, staged_stat in reversed(attempted):
             if staged_stat is not None:
-                if not os.path.samestat(destination.stat(), staged_stat):
+                try:
+                    destination_stat = destination.lstat()
+                except FileNotFoundError:
+                    continue
+                if not os.path.samestat(destination_stat, staged_stat):
                     continue
                 _swap_directories(source, destination)
             elif not source.exists():

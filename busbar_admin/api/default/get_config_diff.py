@@ -7,7 +7,7 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.config_diff_view import ConfigDiffView
 from ...models.error import Error
-from ...types import UNSET, Response, _decode_json
+from ...types import Response, Unset, _decode_json
 
 
 def _get_kwargs(
@@ -17,9 +17,9 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-    if from_ is not UNSET and from_ is not None:
+    if not isinstance(from_, Unset) and from_ is not None:
         params["from"] = from_
-    if to is not UNSET and to is not None:
+    if not isinstance(to, Unset) and to is not None:
         params["to"] = to
 
     _kwargs: dict[str, Any] = {

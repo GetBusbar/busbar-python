@@ -18,7 +18,7 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-    if detail is not UNSET and detail is not None:
+    if not isinstance(detail, Unset) and detail is not None:
         params["detail"] = detail
 
     _kwargs: dict[str, Any] = {

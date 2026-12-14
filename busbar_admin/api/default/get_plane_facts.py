@@ -7,7 +7,7 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.plane_facts_view import PlaneFactsView
-from ...types import UNSET, Response, _decode_json
+from ...types import Response, Unset, _decode_json
 
 
 def _get_kwargs(
@@ -16,7 +16,7 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-    if plane is not UNSET and plane is not None:
+    if not isinstance(plane, Unset) and plane is not None:
         params["plane"] = plane
 
     _kwargs: dict[str, Any] = {

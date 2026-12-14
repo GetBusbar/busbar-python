@@ -115,11 +115,17 @@ class HoistParsers(unittest.TestCase):
         self.assertEqual(namespace["Model"].from_dict(["4", "9"]), 7)
 
     def test_refuses_to_shadow_module_names(self):
-        source = (
-            "_parse_a = 1\n\n\ndef outer():\n    def _parse_a(data):\n        return data\n\n    return _parse_a(1)\n"
-        )
-        with self.assertRaises(SystemExit):
-            hoist(source, Path("model.py"))
+        for binding in ("_parse_a = 1", "_parse_a: int = 1", "_parse_a, _parse_b = 1, 2"):
+            with self.subTest(binding=binding):
+                source = (
+                    f"{binding}\n\n\n"
+                    "def outer():\n"
+                    "    def _parse_a(data):\n"
+                    "        return data\n\n"
+                    "    return _parse_a(1)\n"
+                )
+                with self.assertRaisesRegex(SystemExit, "hoisting _parse_a would shadow a module-level name"):
+                    hoist(source, Path("model.py"))
 
     def test_keeps_helpers_with_defaults_in_their_original_scope(self):
         source = textwrap.dedent(

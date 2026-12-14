@@ -12,7 +12,7 @@ from ...client import AuthenticatedClient, Client
     or endpoint.path == "/api/v1/admin/plugins/{file}/schema"
     or endpoint.path == "/api/v1/admin/plugins/inspect"
 ) %}
-from ...types import Response, UNSET{{ ", _decode_json" if not standard_json else "" }}
+from ...types import Response, UNSET, Unset{{ ", _decode_json" if not standard_json else "" }}
 from ... import errors
 
 {% for relative in endpoint.relative_imports | sort %}
@@ -48,7 +48,7 @@ def _get_kwargs(
     {% set destination = "json_" + property.python_name %}
     {{ prop_template.transform(property, property.python_name, destination) | indent(4) }}
     {% endif %}
-    if {{ destination }} is not UNSET and {{ destination }} is not None:
+    if not isinstance({{ destination }}, Unset) and {{ destination }} is not None:
         params["{{ property.name | in_double_quote_literal }}"] = {{ destination }}
     {% endfor %}
 {% endif %}

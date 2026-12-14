@@ -1,5 +1,6 @@
 import asyncio
 import ssl
+import warnings
 from _thread import LockType
 from collections.abc import AsyncGenerator, Generator
 from datetime import timedelta
@@ -396,8 +397,10 @@ class Client:
                     self._close_displaced_client(client)
                 except Exception as close_err:
                     if primary is None:
-                        raise
-                    if primary.__cause__ is None and close_err is not primary:
+                        warnings.warn(
+                            f"Failed to close displaced httpx client: {close_err}", ResourceWarning, stacklevel=2
+                        )
+                    elif primary.__cause__ is None and close_err is not primary:
                         primary.__cause__ = close_err
 
     async def _async_request(self, request_kwargs: dict[str, Any]) -> httpx2.Response:
@@ -435,8 +438,10 @@ class Client:
                     await self._close_claimed_async_clients([client])
                 except Exception as close_err:
                     if primary is None:
-                        raise
-                    if primary.__cause__ is None and close_err is not primary:
+                        warnings.warn(
+                            f"Failed to close displaced httpx client: {close_err}", ResourceWarning, stacklevel=2
+                        )
+                    elif primary.__cause__ is None and close_err is not primary:
                         primary.__cause__ = close_err
 
     def _get_headers(self) -> dict[str, str]:
@@ -545,12 +550,16 @@ class Client:
             owned = self._owns_client
         try:
             client.__enter__()
-        except BaseException:
+        except BaseException as entry_exc:
             with self._sync_client_lock:
                 self._context_client = None
                 close = owned and client is not self._client and self._schedule_displaced_sync_close(client)
             if close:
-                self._close_displaced_client(client)
+                try:
+                    self._close_displaced_client(client)
+                except Exception as close_err:
+                    if entry_exc.__cause__ is None and close_err is not entry_exc:
+                        entry_exc.__cause__ = close_err
             raise
         return self
 
@@ -785,8 +794,10 @@ class AuthenticatedClient:
                     self._close_displaced_client(client)
                 except Exception as close_err:
                     if primary is None:
-                        raise
-                    if primary.__cause__ is None and close_err is not primary:
+                        warnings.warn(
+                            f"Failed to close displaced httpx client: {close_err}", ResourceWarning, stacklevel=2
+                        )
+                    elif primary.__cause__ is None and close_err is not primary:
                         primary.__cause__ = close_err
 
     async def _async_request(self, request_kwargs: dict[str, Any]) -> httpx2.Response:
@@ -824,8 +835,10 @@ class AuthenticatedClient:
                     await self._close_claimed_async_clients([client])
                 except Exception as close_err:
                     if primary is None:
-                        raise
-                    if primary.__cause__ is None and close_err is not primary:
+                        warnings.warn(
+                            f"Failed to close displaced httpx client: {close_err}", ResourceWarning, stacklevel=2
+                        )
+                    elif primary.__cause__ is None and close_err is not primary:
                         primary.__cause__ = close_err
 
     def _get_headers(self) -> dict[str, str]:
@@ -947,12 +960,16 @@ class AuthenticatedClient:
             owned = self._owns_client
         try:
             client.__enter__()
-        except BaseException:
+        except BaseException as entry_exc:
             with self._sync_client_lock:
                 self._context_client = None
                 close = owned and client is not self._client and self._schedule_displaced_sync_close(client)
             if close:
-                self._close_displaced_client(client)
+                try:
+                    self._close_displaced_client(client)
+                except Exception as close_err:
+                    if entry_exc.__cause__ is None and close_err is not entry_exc:
+                        entry_exc.__cause__ = close_err
             raise
         return self
 

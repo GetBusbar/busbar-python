@@ -17,9 +17,9 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-    if window is not UNSET and window is not None:
+    if not isinstance(window, Unset) and window is not None:
         params["window"] = window
-    if as_of is not UNSET and as_of is not None:
+    if not isinstance(as_of, Unset) and as_of is not None:
         params["as_of"] = as_of
 
     _kwargs: dict[str, Any] = {

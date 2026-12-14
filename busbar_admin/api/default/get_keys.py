@@ -21,17 +21,17 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-    if enabled is not UNSET and enabled is not None:
+    if not isinstance(enabled, Unset) and enabled is not None:
         params["enabled"] = enabled
-    if prefix is not UNSET and prefix is not None:
+    if not isinstance(prefix, Unset) and prefix is not None:
         params["prefix"] = prefix
-    if group is not UNSET and group is not None:
+    if not isinstance(group, Unset) and group is not None:
         params["group"] = group
-    if limit is not UNSET and limit is not None:
+    if not isinstance(limit, Unset) and limit is not None:
         params["limit"] = limit
-    if cursor is not UNSET and cursor is not None:
+    if not isinstance(cursor, Unset) and cursor is not None:
         params["cursor"] = cursor
-    if include is not UNSET and include is not None:
+    if not isinstance(include, Unset) and include is not None:
         params["include"] = include
 
     _kwargs: dict[str, Any] = {
