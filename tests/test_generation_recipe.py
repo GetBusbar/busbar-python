@@ -129,6 +129,7 @@ class GenerationRecipe(unittest.TestCase):
     def staged_project(self):
         stage = self.staging_root / "stage"
         project = stage / "project"
+        stage.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(self.root / "openapi.json", stage / "canonical-openapi.json")
         for name in PACKAGE_FILES:
             path = project / "busbar_admin" / name
