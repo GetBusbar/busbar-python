@@ -2,7 +2,7 @@ import asyncio
 import unittest
 import warnings
 from dataclasses import dataclass
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import httpx2
 
@@ -153,7 +153,7 @@ class ClientContextOwnership(unittest.TestCase):
                     self.assertIs(raised.exception, first_error)
                     close_primary.assert_not_called()
                     exit_mount.assert_called_once_with(None, None, None)
-                    exit_later.assert_called_once_with(None, None, None)
+                    self.assertEqual(exit_later.call_args_list, [call(None, None, None), call(None, None, None)])
                     close_mount.assert_not_called()
                     close_later.assert_not_called()
                     with httpx2.Client() as replacement:
@@ -305,6 +305,29 @@ class ClientContextOwnership(unittest.TestCase):
                     original.close()
                     replacement.close()
 
+    def test_sync_context_matches_entry_and_exit_counts_for_aliased_transport(self):
+        class CountingTransport(httpx2.BaseTransport):
+            def __init__(self):
+                self.entries = 0
+                self.exits = 0
+
+            def __enter__(self):
+                self.entries += 1
+                return self
+
+            def __exit__(self, *args):
+                self.exits += 1
+
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                shared = CountingTransport()
+                client = make_client(cls, transport=shared, mounts={"https://alias.test": shared})
+                with client:
+                    self.assertEqual(shared.entries, 2)
+                    self.assertEqual(shared.exits, 0)
+                self.assertEqual(shared.entries, 2)
+                self.assertEqual(shared.exits, 2)
+
 
 class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
     async def test_completed_request_returns_response_when_displaced_close_fails(self):
@@ -435,7 +458,7 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
                         self.assertIs(raised.exception, first_error)
                         close_primary.assert_not_awaited()
                         exit_mount.assert_awaited_once_with(None, None, None)
-                        exit_later.assert_awaited_once_with(None, None, None)
+                        self.assertEqual(exit_later.await_args_list, [call(None, None, None), call(None, None, None)])
                         close_mount.assert_not_awaited()
                         close_later.assert_not_awaited()
                         async with httpx2.AsyncClient() as replacement:

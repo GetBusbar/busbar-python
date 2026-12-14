@@ -10,7 +10,7 @@ SPEC := openapi.json
 PACKAGE := busbar_admin
 GENERATED := $(PACKAGE) setup.py GENERATED_CLIENT.md openapi.json
 
-.PHONY: generate verify install-generator check-generator clean
+.PHONY: generate verify test install-generator check-generator clean
 
 # Re-derive the committed client from the OpenAPI spec.
 # Publication checks the staged snapshot against the current schema and pin under .sdk-generation.lock,
@@ -45,9 +45,13 @@ generate: check-generator
 check-generator:
 	@test "$$($(PYTHON) -m openapi_python_client --version)" = "openapi-python-client version: $(GENERATOR_VERSION)" || { echo "Install the pinned generator with 'make install-generator'." >&2; exit 1; }
 
-# Pin the generator (used by CI + `make generate`).
+# Pin the generator (used by external GitLab CI `templates/sdk.yml@example-private/busbar-ci:main` + `make generate`).
 install-generator:
 	$(PYTHON) -m pip install -r requirements-dev.txt
+
+# Run the unit test suite.
+test:
+	$(PYTHON) -m unittest discover -s tests
 
 # Editable install + import smoke test.
 verify:

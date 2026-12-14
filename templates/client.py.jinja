@@ -34,11 +34,54 @@ def _validate_response_limit(instance: Any, attribute: Any, value: int) -> None:
 class _ResponseBudget:
     remaining: int
     stream_success: bool = False
+    streaming_final: bool = False
     active: bool = True
 
 
 _RESPONSE_BUDGET = "busbar.response_budget"
 _RESPONSE_COUNTED = "busbar.response_counted"
+
+
+def _limit_intermediate_response(response: httpx2.Response, budget: _ResponseBudget) -> None:
+    if not budget.active or response.extensions.get(_RESPONSE_COUNTED) is budget:
+        return
+    if response.is_stream_consumed:
+        _consume_response_bytes(budget, len(response.content))
+        response.extensions[_RESPONSE_COUNTED] = budget
+
+
+class _BudgetSyncStream(httpx2.SyncByteStream):
+    def __init__(self, stream: httpx2.SyncByteStream, budget: _ResponseBudget, response: httpx2.Response) -> None:
+        self._stream = stream
+        self._budget = budget
+        self._response = response
+
+    def __iter__(self):
+        for chunk in self._stream:
+            if self._budget.active and not self._budget.streaming_final:
+                _consume_response_bytes(self._budget, len(chunk))
+                self._response.extensions[_RESPONSE_COUNTED] = self._budget
+            yield chunk
+
+    def close(self) -> None:
+        self._stream.close()
+
+
+class _BudgetAsyncStream(httpx2.AsyncByteStream):
+    def __init__(self, stream: httpx2.AsyncByteStream, budget: _ResponseBudget, response: httpx2.Response) -> None:
+        self._stream = stream
+        self._budget = budget
+        self._response = response
+
+    async def __aiter__(self):
+        async for chunk in self._stream:
+            if self._budget.active and not self._budget.streaming_final:
+                _consume_response_bytes(self._budget, len(chunk))
+                self._response.extensions[_RESPONSE_COUNTED] = self._budget
+            yield chunk
+
+    async def aclose(self) -> None:
+        await self._stream.aclose()
 
 
 class _BudgetAuth(httpx2.Auth):
@@ -68,6 +111,7 @@ class _BudgetAuth(httpx2.Auth):
                     request = flow.send(response)
                 except StopIteration:
                     return
+                _limit_intermediate_response(response, self.budget)
         finally:
             flow.close()
 
@@ -86,6 +130,7 @@ class _BudgetAuth(httpx2.Auth):
                     request = await flow.asend(response)
                 except StopAsyncIteration:
                     return
+                _limit_intermediate_response(response, self.budget)
         finally:
             await flow.aclose()
 
@@ -229,6 +274,16 @@ class _SyncTransport(_TransportGuard, httpx2.BaseTransport):
         started = perf_counter()
         response = self.transport.handle_request(request)
         response.request = request
+        budget = request.extensions.get(_RESPONSE_BUDGET)
+        if (
+            budget is not None
+            and budget.active
+            and budget.stream_success
+            and not budget.streaming_final
+            and response.status_code == 200
+            and not response.is_stream_consumed
+        ):
+            response.stream = _BudgetSyncStream(response.stream, budget, response)
         try:
             _limit_response(response)
         except BaseException as exc:
@@ -259,6 +314,16 @@ class _AsyncTransport(_TransportGuard, httpx2.AsyncBaseTransport):
         started = perf_counter()
         response = await self.transport.handle_async_request(request)
         response.request = request
+        budget = request.extensions.get(_RESPONSE_BUDGET)
+        if (
+            budget is not None
+            and budget.active
+            and budget.stream_success
+            and not budget.streaming_final
+            and response.status_code == 200
+            and not response.is_stream_consumed
+        ):
+            response.stream = _BudgetAsyncStream(response.stream, budget, response)
         try:
             await _limit_async_response(response)
         except BaseException as exc:
@@ -370,9 +435,34 @@ class _ClientShutdown:
         self.transports: dict[int, _TransportClose] = {}
         self.primary = getattr(client, "_transport", None)
         self.mounts = getattr(client, "_mounts", None)
+        self.exit_primary = _TransportClose(self.primary) if self.primary is not None else None
+        self.exit_mounts = (
+            {
+                pattern: (_TransportClose(transport) if transport is not None else None)
+                for pattern, transport in self.mounts.items()
+            }
+            if self.mounts is not None
+            else None
+        )
+        self.exit_slots: list[_TransportClose] = [
+            close
+            for close in (self.exit_primary, *(self.exit_mounts or {}).values())
+            if close is not None
+        ]
         for transport in (self.primary, *(self.mounts or {}).values()):
             if transport is not None and id(transport) not in self.transports:
                 self.transports[id(transport)] = _TransportClose(transport)
+
+    def _sync_exit_completion(self) -> None:
+        # Mark a unique transport completed for subsequent close()/aclose() calls
+        # only once every aliased context slot for that transport has exited.
+        slots_by_id: dict[int, list[_TransportClose]] = {}
+        for slot in self.exit_slots:
+            slots_by_id.setdefault(id(slot.transport), []).append(slot)
+        for tid, close in self.transports.items():
+            slots = slots_by_id.get(tid)
+            if slots and all(slot.completed for slot in slots):
+                close.completed = True
 
     @property
     def completed(self) -> bool:
@@ -381,15 +471,18 @@ class _ClientShutdown:
         return all(close.completed for close in self.transports.values())
 
     @contextmanager
-    def _track_client_close(self):
+    def _track_client_close(self, *, for_exit: bool = False):
         # HTTPX2 marks itself closed before visiting its transports. Record each
-        # successful close as it happens, including when several routes alias it.
+        # successful close as it happens; context exits track every slot so
+        # aliased transports receive one __exit__/__aexit__ per __enter__/__aenter__.
         if self.primary is not None:
-            self.client._transport = self.transports[id(self.primary)]
+            self.client._transport = self.exit_primary if for_exit else self.transports[id(self.primary)]
         if self.mounts is not None:
-            self.client._mounts = {
-                pattern: self.transports.get(id(transport)) for pattern, transport in self.mounts.items()
-            }
+            self.client._mounts = (
+                dict(self.exit_mounts)
+                if for_exit
+                else {pattern: self.transports.get(id(transport)) for pattern, transport in self.mounts.items()}
+            )
         try:
             yield
         finally:
@@ -397,20 +490,24 @@ class _ClientShutdown:
                 self.client._transport = self.primary
             if self.mounts is not None:
                 self.client._mounts = self.mounts
+            if for_exit:
+                self._sync_exit_completion()
 
-    def _pending_transports(self):
-        for close in self.transports.values():
+    def _pending_transports(self, *, for_exit: bool = False):
+        targets = self.exit_slots if for_exit else self.transports.values()
+        for close in targets:
             if not close.completed:
                 close.attempted = False
                 yield close
 
     def close(self, *, exit_args=None) -> None:
-        pending = list(self._pending_transports())
+        for_exit = exit_args is not None
+        pending = list(self._pending_transports(for_exit=for_exit))
         first_error = None
         if not self.client_close_attempted or not self.transports:
             self.client_close_attempted = True
             try:
-                with self._track_client_close():
+                with self._track_client_close(for_exit=for_exit):
                     if exit_args is None:
                         self.client.close()
                     else:
@@ -427,16 +524,19 @@ class _ClientShutdown:
             except Exception as exc:
                 if first_error is None:
                     first_error = exc
+        if for_exit:
+            self._sync_exit_completion()
         if first_error is not None:
             raise first_error
 
     async def aclose(self, *, exit_args=None) -> None:
-        pending = list(self._pending_transports())
+        for_exit = exit_args is not None
+        pending = list(self._pending_transports(for_exit=for_exit))
         first_error = None
         if not self.client_close_attempted or not self.transports:
             self.client_close_attempted = True
             try:
-                with self._track_client_close():
+                with self._track_client_close(for_exit=for_exit):
                     if exit_args is None:
                         await self.client.aclose()
                     else:
@@ -455,12 +555,16 @@ class _ClientShutdown:
                 else:
                     await close.__aexit__(*exit_args)
             except asyncio.CancelledError as exc:
+                if for_exit:
+                    self._sync_exit_completion()
                 if first_error is None or exit_args is None:
                     raise
                 raise first_error from exc
             except Exception as exc:
                 if first_error is None:
                     first_error = exc
+        if for_exit:
+            self._sync_exit_completion()
         if first_error is not None:
             raise first_error
 
@@ -602,6 +706,8 @@ class Client:
             if stream_success:
                 kwargs = {**kwargs, "timeout": _stream_timeout(client.timeout)}
             with client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs) as response:
+                if stream_success and response.status_code == 200:
+                    budget.streaming_final = True
                 _limit_response(response)
                 yield response
         except BaseException as exc:
@@ -650,6 +756,8 @@ class Client:
             if stream_success:
                 kwargs = {**kwargs, "timeout": _stream_timeout(client.timeout)}
             async with client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs) as response:
+                if stream_success and response.status_code == 200:
+                    budget.streaming_final = True
                 await _limit_async_response(response)
                 yield response
         except BaseException as exc:
