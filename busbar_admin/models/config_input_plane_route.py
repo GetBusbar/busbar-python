@@ -75,6 +75,8 @@ class ConfigInputPlaneRoute:
         if _auth_instances is not UNSET:
             if not isinstance(_auth_instances, list):
                 raise TypeError("Expected a list for auth_instances")
+            if not all(isinstance(item, str) for item in _auth_instances):
+                raise TypeError("Invalid list element for auth_instances")
             auth_instances = cast("list[str]", _auth_instances)
 
         _media = d.pop("media", UNSET)

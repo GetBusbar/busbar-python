@@ -58,6 +58,8 @@ class TrustKeyReq:
         expected_digest = _parse_expected_digest(d.pop("expected_digest"))
 
         key = d.pop("key")
+        if not isinstance(key, str):
+            raise TypeError("Expected a string for key")
 
         if cls is TrustKeyReq:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -48,6 +48,8 @@ class ConfigInputLimitType64:
             raise TypeError("ConfigInputLimitType64.from_dict requires a mapping")
         d = dict(src_dict)
         a2a_response_bytes = d.pop("a2a.response_bytes")
+        if not isinstance(a2a_response_bytes, int) or isinstance(a2a_response_bytes, bool):
+            raise TypeError("Expected an integer for a2a.response_bytes")
 
         per = ConfigInputLimitType64Per(d.pop("per"))
 

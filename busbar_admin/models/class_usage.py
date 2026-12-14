@@ -7,6 +7,8 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import _JSON_NUMBER_TYPES
+
 T = TypeVar("T", bound="ClassUsage")
 
 
@@ -48,8 +50,12 @@ class ClassUsage:
             raise TypeError("ClassUsage.from_dict requires a mapping")
         d = dict(src_dict)
         cost = d.pop("cost")
+        if not isinstance(cost, int) or isinstance(cost, bool):
+            raise TypeError("Expected an integer for cost")
 
         count = d.pop("count")
+        if not isinstance(count, _JSON_NUMBER_TYPES) or isinstance(count, bool):
+            raise TypeError("Expected a number for count")
 
         if cls is ClassUsage:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

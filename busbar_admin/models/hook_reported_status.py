@@ -12,16 +12,15 @@ T = TypeVar("T", bound="HookReportedStatus")
 def _parse_settings_keys(data: object) -> list[str] | None:
     if data is None:
         return data
-    try:
-        if isinstance(data, list):
-            _settings_keys_type_0 = data
-            if not isinstance(_settings_keys_type_0, list):
-                raise TypeError("Expected a list for settings_keys_type_0")
-            settings_keys_type_0 = cast("list[str]", _settings_keys_type_0)
+    if isinstance(data, list):
+        _settings_keys_type_0 = data
+        if not isinstance(_settings_keys_type_0, list):
+            raise TypeError("Expected a list for settings_keys_type_0")
+        if not all(isinstance(item, str) for item in _settings_keys_type_0):
+            raise TypeError("Invalid list element for settings_keys_type_0")
+        settings_keys_type_0 = cast("list[str]", _settings_keys_type_0)
 
-            return settings_keys_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+        return settings_keys_type_0
     raise ValueError("Invalid value for settings_keys")
 
 

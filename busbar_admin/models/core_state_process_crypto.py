@@ -70,10 +70,16 @@ class CoreStateProcessCrypto:
             raise TypeError("CoreStateProcessCrypto.from_dict requires a mapping")
         d = dict(src_dict)
         api = d.pop("api")
+        if not isinstance(api, int) or isinstance(api, bool):
+            raise TypeError("Expected an integer for api")
 
         backend = d.pop("backend")
+        if not isinstance(backend, str):
+            raise TypeError("Expected a string for backend")
 
         module = d.pop("module")
+        if not isinstance(module, str):
+            raise TypeError("Expected a string for module")
 
         validated_mode = d.pop("validated_mode")
         if not isinstance(validated_mode, bool):

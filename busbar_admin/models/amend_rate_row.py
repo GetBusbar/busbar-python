@@ -7,6 +7,8 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import _JSON_NUMBER_TYPES
+
 T = TypeVar("T", bound="AmendRateRow")
 
 
@@ -48,10 +50,16 @@ class AmendRateRow:
             raise TypeError("AmendRateRow.from_dict requires a mapping")
         d = dict(src_dict)
         class_ = d.pop("class")
+        if not isinstance(class_, str):
+            raise TypeError("Expected a string for class")
 
         lane = d.pop("lane")
+        if not isinstance(lane, str):
+            raise TypeError("Expected a string for lane")
 
         micro_per_unit = d.pop("micro_per_unit")
+        if not isinstance(micro_per_unit, _JSON_NUMBER_TYPES) or isinstance(micro_per_unit, bool):
+            raise TypeError("Expected a number for micro_per_unit")
 
         if cls is AmendRateRow:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

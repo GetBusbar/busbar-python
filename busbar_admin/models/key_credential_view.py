@@ -53,12 +53,20 @@ class KeyCredentialView:
             raise TypeError("KeyCredentialView.from_dict requires a mapping")
         d = dict(src_dict)
         created_at = d.pop("created_at")
+        if not isinstance(created_at, int) or isinstance(created_at, bool):
+            raise TypeError("Expected an integer for created_at")
 
         kind = d.pop("kind")
+        if not isinstance(kind, str):
+            raise TypeError("Expected a string for kind")
 
         public_id = d.pop("public_id")
+        if not isinstance(public_id, str):
+            raise TypeError("Expected a string for public_id")
 
         slot = d.pop("slot")
+        if not isinstance(slot, int) or isinstance(slot, bool):
+            raise TypeError("Expected an integer for slot")
 
         if cls is KeyCredentialView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

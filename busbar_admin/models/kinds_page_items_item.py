@@ -130,6 +130,8 @@ class KindsPageItemsItem:
             raise TypeError("KindsPageItemsItem.from_dict requires a mapping")
         d = dict(src_dict)
         category = d.pop("category")
+        if not isinstance(category, str):
+            raise TypeError("Expected a string for category")
 
         descriptors_uniform = d.pop("descriptors_uniform")
         if not isinstance(descriptors_uniform, bool):
@@ -138,10 +140,16 @@ class KindsPageItemsItem:
         display = KindsPageItemsItemDisplay.from_dict(d.pop("display"))
 
         etag = d.pop("etag")
+        if not isinstance(etag, str):
+            raise TypeError("Expected a string for etag")
 
         instance_count = d.pop("instance_count")
+        if not isinstance(instance_count, int) or isinstance(instance_count, bool):
+            raise TypeError("Expected an integer for instance_count")
 
         kind = d.pop("kind")
+        if not isinstance(kind, str):
+            raise TypeError("Expected a string for kind")
 
         record_attributes = KindsPageItemsItemRecordAttributes.from_dict(d.pop("record_attributes"))
 

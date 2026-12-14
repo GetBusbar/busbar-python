@@ -137,6 +137,8 @@ class BillingClass:
         floor = _parse_floor(d.pop("floor"))
 
         rate_high_water = d.pop("rate_high_water")
+        if not isinstance(rate_high_water, str):
+            raise TypeError("Expected a string for rate_high_water")
 
         reported = _parse_reported(d.pop("reported"))
 

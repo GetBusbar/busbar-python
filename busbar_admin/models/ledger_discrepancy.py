@@ -76,16 +76,28 @@ class LedgerDiscrepancy:
             raise TypeError("LedgerDiscrepancy.from_dict requires a mapping")
         d = dict(src_dict)
         bucket = d.pop("bucket")
+        if not isinstance(bucket, str):
+            raise TypeError("Expected a string for bucket")
 
         day = d.pop("day")
+        if not isinstance(day, int) or isinstance(day, bool):
+            raise TypeError("Expected an integer for day")
 
         lane = d.pop("lane")
+        if not isinstance(lane, str):
+            raise TypeError("Expected a string for lane")
 
         ledger_fee_count = d.pop("ledger_fee_count")
+        if not isinstance(ledger_fee_count, int) or isinstance(ledger_fee_count, bool):
+            raise TypeError("Expected an integer for ledger_fee_count")
 
         legacy_billable_requests = d.pop("legacy_billable_requests")
+        if not isinstance(legacy_billable_requests, int) or isinstance(legacy_billable_requests, bool):
+            raise TypeError("Expected an integer for legacy_billable_requests")
 
         provider = d.pop("provider")
+        if not isinstance(provider, str):
+            raise TypeError("Expected a string for provider")
 
         residual = LedgerResidual.from_dict(d.pop("residual"))
 

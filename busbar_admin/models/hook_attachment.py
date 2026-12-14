@@ -63,8 +63,12 @@ class HookAttachment:
         instance = _parse_instance(d.pop("instance"))
 
         position = d.pop("position")
+        if not isinstance(position, int) or isinstance(position, bool):
+            raise TypeError("Expected an integer for position")
 
         target = d.pop("target")
+        if not isinstance(target, str):
+            raise TypeError("Expected a string for target")
 
         if cls is HookAttachment:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

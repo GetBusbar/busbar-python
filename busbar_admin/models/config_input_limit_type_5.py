@@ -48,6 +48,8 @@ class ConfigInputLimitType5:
             raise TypeError("ConfigInputLimitType5.from_dict requires a mapping")
         d = dict(src_dict)
         output_tokens = d.pop("output_tokens")
+        if not isinstance(output_tokens, int) or isinstance(output_tokens, bool):
+            raise TypeError("Expected an integer for output_tokens")
 
         per = ConfigInputLimitType5Per(d.pop("per"))
 

@@ -15,9 +15,11 @@ def _get_kwargs(
     id: str,
 ) -> dict[str, Any]:
 
-    _path_id = str(id)
-    if _path_id == "":
+    if not isinstance(id, str):
+        raise TypeError("path parameter id must be a string")
+    if id == "":
         raise ValueError("path parameter id must not be empty")
+    _path_id = str(id)
 
     _kwargs: dict[str, Any] = {
         "method": "get",

@@ -74,18 +74,26 @@ class PlaneRecordWriteView:
             raise TypeError("PlaneRecordWriteView.from_dict requires a mapping")
         d = dict(src_dict)
         id = d.pop("id")
+        if not isinstance(id, str):
+            raise TypeError("Expected a string for id")
 
         kind = d.pop("kind")
+        if not isinstance(kind, str):
+            raise TypeError("Expected a string for kind")
 
         parent = _parse_parent(d.pop("parent"))
 
         plane = d.pop("plane")
+        if not isinstance(plane, str):
+            raise TypeError("Expected a string for plane")
 
         terminal = d.pop("terminal")
         if not isinstance(terminal, bool):
             raise TypeError("Expected a boolean for terminal")
 
         written_at = d.pop("written_at")
+        if not isinstance(written_at, int) or isinstance(written_at, bool):
+            raise TypeError("Expected an integer for written_at")
 
         if cls is PlaneRecordWriteView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

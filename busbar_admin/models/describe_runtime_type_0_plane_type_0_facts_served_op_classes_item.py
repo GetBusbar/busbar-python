@@ -40,8 +40,12 @@ class DescribeRuntimeType0PlaneType0FactsServedOpClassesItem:
             raise TypeError("DescribeRuntimeType0PlaneType0FactsServedOpClassesItem.from_dict requires a mapping")
         d = dict(src_dict)
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         op = d.pop("op")
+        if not isinstance(op, str):
+            raise TypeError("Expected a string for op")
 
         if cls is DescribeRuntimeType0PlaneType0FactsServedOpClassesItem:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

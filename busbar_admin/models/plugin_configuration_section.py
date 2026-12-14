@@ -66,6 +66,8 @@ class PluginConfigurationSection:
             raise TypeError("Expected a boolean for declaring")
 
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         required = d.pop("required")
         if not isinstance(required, bool):

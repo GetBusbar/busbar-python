@@ -50,6 +50,8 @@ class ConfigInputLimitType1:
         per = ConfigInputLimitType1Per(d.pop("per"))
 
         tokens = d.pop("tokens")
+        if not isinstance(tokens, int) or isinstance(tokens, bool):
+            raise TypeError("Expected an integer for tokens")
 
         pool = d.pop("pool", UNSET)
 

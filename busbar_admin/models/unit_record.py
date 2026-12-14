@@ -506,8 +506,12 @@ class UnitRecord:
             raise TypeError("UnitRecord.from_dict requires a mapping")
         d = dict(src_dict)
         arrived_at_ms = d.pop("arrived_at_ms")
+        if not isinstance(arrived_at_ms, int) or isinstance(arrived_at_ms, bool):
+            raise TypeError("Expected an integer for arrived_at_ms")
 
         arrived_at_precision = d.pop("arrived_at_precision")
+        if not isinstance(arrived_at_precision, str):
+            raise TypeError("Expected a string for arrived_at_precision")
 
         _attempts = d.pop("attempts")
         if not isinstance(_attempts, list):
@@ -515,6 +519,8 @@ class UnitRecord:
         attempts = [UnitAttempt.from_dict(attempts_item_data) for attempts_item_data in _attempts]
 
         attempts_total = d.pop("attempts_total")
+        if not isinstance(attempts_total, int) or isinstance(attempts_total, bool):
+            raise TypeError("Expected an integer for attempts_total")
 
         attributes = UnitRecordAttributes.from_dict(d.pop("attributes"))
 
@@ -525,10 +531,14 @@ class UnitRecord:
         delivery = _parse_delivery(d.pop("delivery"))
 
         finish = d.pop("finish")
+        if not isinstance(finish, str):
+            raise TypeError("Expected a string for finish")
 
         group = _parse_group(d.pop("group"))
 
         hash_ = d.pop("hash")
+        if not isinstance(hash_, str):
+            raise TypeError("Expected a string for hash")
 
         instance = _parse_instance(d.pop("instance"))
 
@@ -541,8 +551,12 @@ class UnitRecord:
         minted_via = _parse_minted_via(d.pop("minted_via"))
 
         op_class = d.pop("op_class")
+        if not isinstance(op_class, str):
+            raise TypeError("Expected a string for op_class")
 
         outcome = d.pop("outcome")
+        if not isinstance(outcome, str):
+            raise TypeError("Expected a string for outcome")
 
         priced = d.pop("priced")
         if not isinstance(priced, bool):
@@ -557,8 +571,12 @@ class UnitRecord:
         reason = _parse_reason(d.pop("reason"))
 
         schema = d.pop("schema")
+        if not isinstance(schema, str):
+            raise TypeError("Expected a string for schema")
 
         seq = d.pop("seq")
+        if not isinstance(seq, str):
+            raise TypeError("Expected a string for seq")
 
         spend_micros = _parse_spend_micros(d.pop("spend_micros"))
 
@@ -571,6 +589,8 @@ class UnitRecord:
         unit = _parse_unit(d.pop("unit"))
 
         unit_key = d.pop("unit_key")
+        if not isinstance(unit_key, str):
+            raise TypeError("Expected a string for unit_key")
 
         usage = UnitUsage.from_dict(d.pop("usage"))
 

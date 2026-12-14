@@ -44,8 +44,12 @@ class LiveStreamClose:
             raise TypeError("LiveStreamClose.from_dict requires a mapping")
         d = dict(src_dict)
         message = d.pop("message")
+        if not isinstance(message, str):
+            raise TypeError("Expected a string for message")
 
         reason = d.pop("reason")
+        if not isinstance(reason, str):
+            raise TypeError("Expected a string for reason")
 
         if cls is LiveStreamClose:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

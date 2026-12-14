@@ -48,6 +48,8 @@ class ConfigInputLimitType40:
             raise TypeError("ConfigInputLimitType40.from_dict requires a mapping")
         d = dict(src_dict)
         image_generation_completed_calls = d.pop("image_generation_completed_calls")
+        if not isinstance(image_generation_completed_calls, int) or isinstance(image_generation_completed_calls, bool):
+            raise TypeError("Expected an integer for image_generation_completed_calls")
 
         per = ConfigInputLimitType40Per(d.pop("per"))
 

@@ -85,6 +85,8 @@ class WhoamiCredential:
         id = _parse_id(d.pop("id"))
 
         kind = d.pop("kind")
+        if not isinstance(kind, str):
+            raise TypeError("Expected a string for kind")
 
         provider = _parse_provider(d.pop("provider"))
 

@@ -29,6 +29,11 @@ if not isinstance(_{{ property.python_name }}, list):
 {% if inner_template.construct %}
 {{ _construct_items(property, "_" + property.python_name, inner_property, inner_template) }}
 {% else %}
+{% set kind = inner_property.get_instance_type_string() | as_unembedded_code %}
+{% if kind in ["str", "int", "bool", "float"] %}
+if not all(isinstance(item, {{ "_JSON_NUMBER_TYPES" if kind == "float" else kind }}){% if kind in ["int", "float"] %} and not isinstance(item, bool){% endif %} for item in _{{ property.python_name }}):
+    raise TypeError("Invalid list element for {{ property.name | in_double_quote_literal }}")
+{% endif %}
 {{ property.python_name }} = cast("{{ property.get_type_string(no_optional=True) | as_unembedded_code | in_double_quote_literal }}", _{{ property.python_name }})
 {% endif %}
 {% endmacro %}

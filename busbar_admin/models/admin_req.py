@@ -15,16 +15,15 @@ def _parse_verbs(data: object) -> list[str] | None | Unset:
         return data
     if isinstance(data, Unset):
         return data
-    try:
-        if isinstance(data, list):
-            _verbs_type_0 = data
-            if not isinstance(_verbs_type_0, list):
-                raise TypeError("Expected a list for verbs_type_0")
-            verbs_type_0 = cast("list[str]", _verbs_type_0)
+    if isinstance(data, list):
+        _verbs_type_0 = data
+        if not isinstance(_verbs_type_0, list):
+            raise TypeError("Expected a list for verbs_type_0")
+        if not all(isinstance(item, str) for item in _verbs_type_0):
+            raise TypeError("Invalid list element for verbs_type_0")
+        verbs_type_0 = cast("list[str]", _verbs_type_0)
 
-            return verbs_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+        return verbs_type_0
     raise ValueError("Invalid value for verbs")
 
 
@@ -65,6 +64,8 @@ class AdminReq:
             raise TypeError("AdminReq.from_dict requires a mapping")
         d = dict(src_dict)
         scope = d.pop("scope")
+        if not isinstance(scope, str):
+            raise TypeError("Expected a string for scope")
 
         verbs = _parse_verbs(d.pop("verbs", UNSET))
 

@@ -77,12 +77,20 @@ class LoadedPlugin:
             raise TypeError("LoadedPlugin.from_dict requires a mapping")
         d = dict(src_dict)
         file = d.pop("file")
+        if not isinstance(file, str):
+            raise TypeError("Expected a string for file")
 
         kind = d.pop("kind")
+        if not isinstance(kind, str):
+            raise TypeError("Expected a string for kind")
 
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         version = d.pop("version")
+        if not isinstance(version, str):
+            raise TypeError("Expected a string for version")
 
         archive_sha256 = _parse_archive_sha256(d.pop("archive_sha256", UNSET))
 

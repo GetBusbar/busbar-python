@@ -35,6 +35,8 @@ class CommitUpgradeReq:
             raise TypeError("CommitUpgradeReq.from_dict requires a mapping")
         d = dict(src_dict)
         version = d.pop("version")
+        if not isinstance(version, str):
+            raise TypeError("Expected a string for version")
 
         commit_upgrade_req = cls(
             version=version,

@@ -76,6 +76,8 @@ class ConfigReloadView:
             raise TypeError("ConfigReloadView.from_dict requires a mapping")
         d = dict(src_dict)
         config_version = d.pop("config_version")
+        if not isinstance(config_version, int) or isinstance(config_version, bool):
+            raise TypeError("Expected an integer for config_version")
 
         reloaded = d.pop("reloaded")
         if not isinstance(reloaded, bool):
@@ -88,6 +90,8 @@ class ConfigReloadView:
         if _reload_to_apply is not UNSET:
             if not isinstance(_reload_to_apply, list):
                 raise TypeError("Expected a list for reload_to_apply")
+            if not all(isinstance(item, str) for item in _reload_to_apply):
+                raise TypeError("Invalid list element for reload_to_apply")
             reload_to_apply = cast("list[str]", _reload_to_apply)
 
         if cls is ConfigReloadView:

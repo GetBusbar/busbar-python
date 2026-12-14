@@ -41,8 +41,12 @@ class BillingQuantity:
             raise TypeError("BillingQuantity.from_dict requires a mapping")
         d = dict(src_dict)
         count = d.pop("count")
+        if not isinstance(count, str):
+            raise TypeError("Expected a string for count")
 
         source = d.pop("source")
+        if not isinstance(source, str):
+            raise TypeError("Expected a string for source")
 
         if cls is BillingQuantity:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

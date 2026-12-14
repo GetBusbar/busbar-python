@@ -7,7 +7,13 @@ from unittest.mock import patch
 import httpx2
 
 from busbar_admin import AuthenticatedClient, Client
-from busbar_admin.api.default import delete_api_v1_admin_hooks_name, get_api_v1_admin_info
+from busbar_admin.api.default import (
+    delete_api_v1_admin_hooks_name,
+    delete_groups_name,
+    get_api_v1_admin_info,
+    get_config_versions_v,
+    post_auth_cache_flush,
+)
 from busbar_admin.errors import UnexpectedStatus
 from busbar_admin.models.rotated_key_view import RotatedKeyView
 from busbar_admin.types import Response
@@ -134,6 +140,30 @@ class ClientRegressions(unittest.TestCase):
             delete_api_v1_admin_hooks_name.sync_detailed("", client=client)
         with self.assertRaisesRegex(ValueError, "^path parameter name must not be empty$"):
             asyncio.run(delete_api_v1_admin_hooks_name.asyncio_detailed("", client=client))
+
+    def test_invalid_path_parameter_types_are_rejected_before_transport(self):
+        def handle(request):
+            self.fail("An invalid path parameter must be rejected before sending a request")
+
+        with AuthenticatedClient(
+            base_url="https://admin.test", token="secret", httpx_args={"transport": httpx2.MockTransport(handle)}
+        ) as client:
+            with self.assertRaisesRegex(TypeError, "path parameter name must be a string"):
+                delete_groups_name.sync(client=client, name=None)
+            for value in (True, "1", None):
+                with self.subTest(value=value), self.assertRaisesRegex(TypeError, "path parameter v must be an integer"):
+                    get_config_versions_v.sync(client=client, v=value)
+
+    def test_bodyless_cache_flush_omits_content_type(self):
+        def handle(request):
+            self.assertNotIn("content-type", request.headers)
+            self.assertEqual(request.content, b"")
+            return httpx2.Response(400, json=error_body("invalid_request", "flush rejected"))
+
+        with AuthenticatedClient(
+            base_url="https://admin.test", token="secret", httpx_args={"transport": httpx2.MockTransport(handle)}
+        ) as client:
+            self.assertIsNotNone(post_auth_cache_flush.sync(client=client))
 
     def test_authorization_is_stripped_on_same_host_scheme_change(self):
         def handle(request):

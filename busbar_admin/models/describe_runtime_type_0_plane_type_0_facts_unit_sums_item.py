@@ -42,9 +42,13 @@ class DescribeRuntimeType0PlaneType0FactsUnitSumsItem:
         _classes = d.pop("classes")
         if not isinstance(_classes, list):
             raise TypeError("Expected a list for classes")
+        if not all(isinstance(item, str) for item in _classes):
+            raise TypeError("Invalid list element for classes")
         classes = cast("list[str]", _classes)
 
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         if cls is DescribeRuntimeType0PlaneType0FactsUnitSumsItem:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

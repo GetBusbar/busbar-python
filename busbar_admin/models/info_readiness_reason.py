@@ -42,8 +42,12 @@ class InfoReadinessReason:
             raise TypeError("InfoReadinessReason.from_dict requires a mapping")
         d = dict(src_dict)
         code = d.pop("code")
+        if not isinstance(code, str):
+            raise TypeError("Expected a string for code")
 
         since_ms = d.pop("since_ms")
+        if not isinstance(since_ms, int) or isinstance(since_ms, bool):
+            raise TypeError("Expected an integer for since_ms")
 
         if cls is InfoReadinessReason:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

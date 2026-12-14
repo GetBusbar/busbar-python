@@ -72,17 +72,27 @@ class ConfigVersionDetailView:
         _global_hooks = d.pop("global_hooks")
         if not isinstance(_global_hooks, list):
             raise TypeError("Expected a list for global_hooks")
+        if not all(isinstance(item, str) for item in _global_hooks):
+            raise TypeError("Invalid list element for global_hooks")
         global_hooks = cast("list[str]", _global_hooks)
 
         hooks = ConfigVersionDetailViewHooks.from_dict(d.pop("hooks"))
 
         principal = d.pop("principal")
+        if not isinstance(principal, str):
+            raise TypeError("Expected a string for principal")
 
         summary = d.pop("summary")
+        if not isinstance(summary, str):
+            raise TypeError("Expected a string for summary")
 
         ts = d.pop("ts")
+        if not isinstance(ts, int) or isinstance(ts, bool):
+            raise TypeError("Expected an integer for ts")
 
         version = d.pop("version")
+        if not isinstance(version, int) or isinstance(version, bool):
+            raise TypeError("Expected an integer for version")
 
         if cls is ConfigVersionDetailView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

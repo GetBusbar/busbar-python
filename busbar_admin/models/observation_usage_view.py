@@ -90,22 +90,38 @@ class ObservationUsageView:
             raise TypeError("ObservationUsageView.from_dict requires a mapping")
         d = dict(src_dict)
         accounting_time = d.pop("accounting_time")
+        if not isinstance(accounting_time, str):
+            raise TypeError("Expected a string for accounting_time")
 
         counts = ObservationUsageViewCounts.from_dict(d.pop("counts"))
 
         destination = d.pop("destination")
+        if not isinstance(destination, str):
+            raise TypeError("Expected a string for destination")
 
         group = d.pop("group")
+        if not isinstance(group, str):
+            raise TypeError("Expected a string for group")
 
         instance = d.pop("instance")
+        if not isinstance(instance, str):
+            raise TypeError("Expected a string for instance")
 
         key_id = d.pop("key_id")
+        if not isinstance(key_id, str):
+            raise TypeError("Expected a string for key_id")
 
         rated_subject = d.pop("rated_subject")
+        if not isinstance(rated_subject, str):
+            raise TypeError("Expected a string for rated_subject")
 
         serving_subject = d.pop("serving_subject")
+        if not isinstance(serving_subject, str):
+            raise TypeError("Expected a string for serving_subject")
 
         spend_micros = d.pop("spend_micros")
+        if not isinstance(spend_micros, str):
+            raise TypeError("Expected a string for spend_micros")
 
         if cls is ObservationUsageView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

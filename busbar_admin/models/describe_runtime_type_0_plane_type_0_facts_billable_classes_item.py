@@ -40,8 +40,12 @@ class DescribeRuntimeType0PlaneType0FactsBillableClassesItem:
             raise TypeError("DescribeRuntimeType0PlaneType0FactsBillableClassesItem.from_dict requires a mapping")
         d = dict(src_dict)
         class_ = d.pop("class")
+        if not isinstance(class_, str):
+            raise TypeError("Expected a string for class")
 
         family = d.pop("family")
+        if not isinstance(family, str):
+            raise TypeError("Expected a string for family")
 
         if cls is DescribeRuntimeType0PlaneType0FactsBillableClassesItem:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

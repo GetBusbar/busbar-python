@@ -104,10 +104,29 @@ def _consume_response_bytes(budget: _ResponseBudget, size: int) -> None:
     budget.remaining -= size
 
 
+def _require_private_attribute(obj, name):
+    try:
+        return getattr(obj, name)
+    except AttributeError as exc:
+        raise RuntimeError(f"Unsupported httpx2 version: missing private attribute {name}") from exc
+
+
+# A streaming response only acquires _content when buffered.
+_HAS_RESPONSE_CONTENT_CACHE = hasattr(httpx2.Response(200, content=b""), "_content")
+
+
+def _check_response_content_cache(response: httpx2.Response) -> None:
+    if response.is_stream_consumed:
+        _require_private_attribute(response, "_content")
+    elif not _HAS_RESPONSE_CONTENT_CACHE:
+        raise RuntimeError("Unsupported httpx2 version: missing private attribute _content")
+
+
 def _limit_response(response: httpx2.Response) -> None:
     budget = _response_budget(response)
     if budget is None:
         return
+    _check_response_content_cache(response)
     if response.is_stream_consumed:
         _consume_response_bytes(budget, len(response.content))
     else:
@@ -146,6 +165,7 @@ async def _limit_async_response(response: httpx2.Response) -> None:
     budget = _response_budget(response)
     if budget is None:
         return
+    _check_response_content_cache(response)
     if response.is_stream_consumed:
         _consume_response_bytes(budget, len(response.content))
     else:
@@ -280,8 +300,10 @@ def _wrap_transports(client, wrapper_type, *, managed=False, header_name=None):
                 wrappers[key] = wrapper_type(transport, client.base_url, header_name, managed=managed)
             return wrappers[key]
 
-        client._transport = wrap(client._transport)
-        client._mounts = {pattern: wrap(transport) for pattern, transport in client._mounts.items()}
+        primary = _require_private_attribute(client, "_transport")
+        mounts = _require_private_attribute(client, "_mounts")
+        client._transport = wrap(primary)
+        client._mounts = {pattern: wrap(transport) for pattern, transport in mounts.items()}
 
 
 def _configured_transports(args):
@@ -291,11 +313,13 @@ def _configured_transports(args):
 def _detach_shared_transports(client, args, empty_transport):
     # An unpublished client owns only the transports HTTPX2 constructed for it.
     shared = _configured_transports(args)
-    if any(client._transport.transport is transport for transport in shared):
+    primary = _require_private_attribute(client, "_transport")
+    mounts = _require_private_attribute(client, "_mounts")
+    if any(primary.transport is transport for transport in shared):
         client._transport = empty_transport()
     client._mounts = {
         pattern: wrapper
-        for pattern, wrapper in client._mounts.items()
+        for pattern, wrapper in mounts.items()
         if wrapper is None or not any(wrapper.transport is transport for transport in shared)
     }
 
@@ -448,6 +472,12 @@ def _encode_request(request_kwargs: dict[str, Any]) -> dict[str, Any]:
     return kwargs
 
 
+def _stream_timeout(timeout: httpx2.Timeout | None) -> httpx2.Timeout | None:
+    if timeout is None:
+        return None
+    return httpx2.Timeout(connect=timeout.connect, read=None, write=timeout.write, pool=timeout.pool)
+
+
 {% set attrs_info = {
     "raise_on_unexpected_status": namespace(
         type="bool",
@@ -555,7 +585,10 @@ class Client:
             self.get_httpx_client()
         primary: BaseException | None = None
         try:
-            with client.stream(auth=_BudgetAuth(client.auth, budget), **_encode_request(request_kwargs)) as response:
+            kwargs = _encode_request(request_kwargs)
+            if stream_success:
+                kwargs = {**kwargs, "timeout": _stream_timeout(client.timeout)}
+            with client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs) as response:
                 _limit_response(response)
                 yield response
         except BaseException as exc:
@@ -600,7 +633,10 @@ class Client:
             self.get_async_httpx_client()
         primary: BaseException | None = None
         try:
-            async with client.stream(auth=_BudgetAuth(client.auth, budget), **_encode_request(request_kwargs)) as response:
+            kwargs = _encode_request(request_kwargs)
+            if stream_success:
+                kwargs = {**kwargs, "timeout": _stream_timeout(client.timeout)}
+            async with client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs) as response:
                 await _limit_async_response(response)
                 yield response
         except BaseException as exc:
@@ -780,15 +816,17 @@ class Client:
 
     def __enter__(self: _ClientT) -> _ClientT:
         """Enter a context manager for self.client—you cannot enter twice (see httpx docs)"""
-        self.get_httpx_client()
-        with self._sync_client_lock:
-            if self._context_client is not None:
-                raise RuntimeError("Cannot enter the client context twice")
-            client = self._client
-            assert client is not None
-            self._context_client = client
-            owned = self._owns_client
-            self._context_client_owned = owned
+        while True:
+            with self._sync_client_lock:
+                if self._context_client is not None:
+                    raise RuntimeError("Cannot enter the client context twice")
+                client = self._client
+                if client is not None:
+                    self._context_client = client
+                    owned = self._owns_client
+                    self._context_client_owned = owned
+                    break
+            self.get_httpx_client()
         try:
             client.__enter__()
         except BaseException as entry_exc:
@@ -964,15 +1002,17 @@ class Client:
 
     async def __aenter__(self: _ClientT) -> _ClientT:
         """Enter a context manager for underlying httpx2.AsyncClient—you cannot enter twice (see httpx docs)"""
-        self.get_async_httpx_client()
-        with self._async_client_lock:
-            if self._async_context_client is not None:
-                raise RuntimeError("Cannot enter the async client context twice")
-            client = self._async_client
-            assert client is not None
-            self._async_context_client = client
-            owned = self._owns_async_client
-            self._async_context_client_owned = owned
+        while True:
+            with self._async_client_lock:
+                if self._async_context_client is not None:
+                    raise RuntimeError("Cannot enter the async client context twice")
+                client = self._async_client
+                if client is not None:
+                    self._async_context_client = client
+                    owned = self._owns_async_client
+                    self._async_context_client_owned = owned
+                    break
+            self.get_async_httpx_client()
         try:
             await client.__aenter__()
         except BaseException as entry_exc:

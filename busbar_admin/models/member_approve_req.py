@@ -35,6 +35,8 @@ class MemberApproveReq:
             raise TypeError("MemberApproveReq.from_dict requires a mapping")
         d = dict(src_dict)
         fingerprint = d.pop("fingerprint")
+        if not isinstance(fingerprint, str):
+            raise TypeError("Expected a string for fingerprint")
 
         member_approve_req = cls(
             fingerprint=fingerprint,

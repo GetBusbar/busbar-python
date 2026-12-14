@@ -81,14 +81,22 @@ class AuditChainHeadView:
             raise TypeError("AuditChainHeadView.from_dict requires a mapping")
         d = dict(src_dict)
         algorithm = d.pop("algorithm")
+        if not isinstance(algorithm, str):
+            raise TypeError("Expected a string for algorithm")
 
         head = _parse_head(d.pop("head"))
 
         next_seq = d.pop("next_seq")
+        if not isinstance(next_seq, int) or isinstance(next_seq, bool):
+            raise TypeError("Expected an integer for next_seq")
 
         recipe = d.pop("recipe")
+        if not isinstance(recipe, str):
+            raise TypeError("Expected a string for recipe")
 
         signature_domain = d.pop("signature_domain")
+        if not isinstance(signature_domain, str):
+            raise TypeError("Expected a string for signature_domain")
 
         if cls is AuditChainHeadView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

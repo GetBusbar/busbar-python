@@ -78,18 +78,32 @@ class LedgerTotalsRow:
             raise TypeError("LedgerTotalsRow.from_dict requires a mapping")
         d = dict(src_dict)
         bucket = d.pop("bucket")
+        if not isinstance(bucket, str):
+            raise TypeError("Expected a string for bucket")
 
         day = d.pop("day")
+        if not isinstance(day, int) or isinstance(day, bool):
+            raise TypeError("Expected an integer for day")
 
         fee_count = d.pop("fee_count")
+        if not isinstance(fee_count, int) or isinstance(fee_count, bool):
+            raise TypeError("Expected an integer for fee_count")
 
         lane = d.pop("lane")
+        if not isinstance(lane, str):
+            raise TypeError("Expected a string for lane")
 
         priced_micros = d.pop("priced_micros")
+        if not isinstance(priced_micros, str):
+            raise TypeError("Expected a string for priced_micros")
 
         priced_nanos = d.pop("priced_nanos")
+        if not isinstance(priced_nanos, str):
+            raise TypeError("Expected a string for priced_nanos")
 
         provider = d.pop("provider")
+        if not isinstance(provider, str):
+            raise TypeError("Expected a string for provider")
 
         if cls is LedgerTotalsRow:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

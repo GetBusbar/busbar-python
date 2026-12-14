@@ -60,14 +60,24 @@ class AuditChainSpan:
             raise TypeError("AuditChainSpan.from_dict requires a mapping")
         d = dict(src_dict)
         chain = d.pop("chain")
+        if not isinstance(chain, str):
+            raise TypeError("Expected a string for chain")
 
         head_hash = d.pop("head_hash")
+        if not isinstance(head_hash, str):
+            raise TypeError("Expected a string for head_hash")
 
         retained_count = d.pop("retained_count")
+        if not isinstance(retained_count, str):
+            raise TypeError("Expected a string for retained_count")
 
         retained_from = d.pop("retained_from")
+        if not isinstance(retained_from, str):
+            raise TypeError("Expected a string for retained_from")
 
         retained_to = d.pop("retained_to")
+        if not isinstance(retained_to, str):
+            raise TypeError("Expected a string for retained_to")
 
         if cls is AuditChainSpan:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -94,15 +94,23 @@ class MetricFamily:
             raise TypeError("MetricFamily.from_dict requires a mapping")
         d = dict(src_dict)
         help_ = d.pop("help")
+        if not isinstance(help_, str):
+            raise TypeError("Expected a string for help")
 
         _labels = d.pop("labels")
         if not isinstance(_labels, list):
             raise TypeError("Expected a list for labels")
+        if not all(isinstance(item, str) for item in _labels):
+            raise TypeError("Invalid list element for labels")
         labels = cast("list[str]", _labels)
 
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         owner = d.pop("owner")
+        if not isinstance(owner, str):
+            raise TypeError("Expected a string for owner")
 
         _series = d.pop("series")
         if not isinstance(_series, list):
@@ -114,6 +122,8 @@ class MetricFamily:
             series.append(series_item)
 
         type_ = d.pop("type")
+        if not isinstance(type_, str):
+            raise TypeError("Expected a string for type")
 
         if cls is MetricFamily:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

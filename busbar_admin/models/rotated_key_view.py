@@ -98,16 +98,15 @@ def _parse_allow_caller_credential(data: object) -> list[str] | None | Unset:
         return data
     if isinstance(data, Unset):
         return data
-    try:
-        if isinstance(data, list):
-            _allow_caller_credential_type_0 = data
-            if not isinstance(_allow_caller_credential_type_0, list):
-                raise TypeError("Expected a list for allow_caller_credential_type_0")
-            allow_caller_credential_type_0 = cast("list[str]", _allow_caller_credential_type_0)
+    if isinstance(data, list):
+        _allow_caller_credential_type_0 = data
+        if not isinstance(_allow_caller_credential_type_0, list):
+            raise TypeError("Expected a list for allow_caller_credential_type_0")
+        if not all(isinstance(item, str) for item in _allow_caller_credential_type_0):
+            raise TypeError("Invalid list element for allow_caller_credential_type_0")
+        allow_caller_credential_type_0 = cast("list[str]", _allow_caller_credential_type_0)
 
-            return allow_caller_credential_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+        return allow_caller_credential_type_0
     raise ValueError("Invalid value for allow_caller_credential")
 
 
@@ -154,16 +153,15 @@ def _parse_token(data: object) -> None | str | Unset:
 def _parse_additional_property(data: object) -> list[str] | None:
     if data is None:
         return data
-    try:
-        if isinstance(data, list):
-            _additional_property_type_0 = data
-            if not isinstance(_additional_property_type_0, list):
-                raise TypeError("Expected a list for AdditionalProperty_type_0")
-            additional_property_type_0 = cast("list[str]", _additional_property_type_0)
+    if isinstance(data, list):
+        _additional_property_type_0 = data
+        if not isinstance(_additional_property_type_0, list):
+            raise TypeError("Expected a list for AdditionalProperty_type_0")
+        if not all(isinstance(item, str) for item in _additional_property_type_0):
+            raise TypeError("Invalid list element for AdditionalProperty_type_0")
+        additional_property_type_0 = cast("list[str]", _additional_property_type_0)
 
-            return additional_property_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+        return additional_property_type_0
     raise ValueError("Invalid value for additional_property")
 
 
@@ -385,6 +383,8 @@ class RotatedKeyView:
         binding_mode = _parse_binding_mode(d.pop("binding_mode"))
 
         created_at = d.pop("created_at")
+        if not isinstance(created_at, int) or isinstance(created_at, bool):
+            raise TypeError("Expected an integer for created_at")
 
         _credentials = d.pop("credentials")
         if not isinstance(_credentials, list):
@@ -398,10 +398,14 @@ class RotatedKeyView:
             raise TypeError("Expected a boolean for enabled")
 
         etag = d.pop("etag")
+        if not isinstance(etag, str):
+            raise TypeError("Expected a string for etag")
 
         group = _parse_group(d.pop("group"))
 
         id = d.pop("id")
+        if not isinstance(id, str):
+            raise TypeError("Expected a string for id")
 
         idp_subject = _parse_idp_subject(d.pop("idp_subject"))
 
@@ -412,6 +416,8 @@ class RotatedKeyView:
         minted_via = _parse_minted_via(d.pop("minted_via"))
 
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         origin = d.pop("origin")
 
@@ -420,6 +426,8 @@ class RotatedKeyView:
         rotation = KeyRotationView.from_dict(d.pop("rotation"))
 
         state = d.pop("state")
+        if not isinstance(state, str):
+            raise TypeError("Expected a string for state")
 
         allow_caller_credential = _parse_allow_caller_credential(d.pop("allow_caller_credential", UNSET))
 

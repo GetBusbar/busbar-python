@@ -257,16 +257,28 @@ class RateHistoryEntry:
             raise TypeError("RateHistoryEntry.from_dict requires a mapping")
         d = dict(src_dict)
         actor = d.pop("actor")
+        if not isinstance(actor, str):
+            raise TypeError("Expected a string for actor")
 
         appended_at_ms = d.pop("appended_at_ms")
+        if not isinstance(appended_at_ms, int) or isinstance(appended_at_ms, bool):
+            raise TypeError("Expected an integer for appended_at_ms")
 
         author = d.pop("author")
+        if not isinstance(author, str):
+            raise TypeError("Expected a string for author")
 
         authored_from_ms = d.pop("authored_from_ms")
+        if not isinstance(authored_from_ms, int) or isinstance(authored_from_ms, bool):
+            raise TypeError("Expected an integer for authored_from_ms")
 
         effective_from_ms = d.pop("effective_from_ms")
+        if not isinstance(effective_from_ms, int) or isinstance(effective_from_ms, bool):
+            raise TypeError("Expected an integer for effective_from_ms")
 
         entry_id = d.pop("entry_id")
+        if not isinstance(entry_id, str):
+            raise TypeError("Expected a string for entry_id")
 
         _in_force = d.pop("in_force")
         if not isinstance(_in_force, list):
@@ -274,12 +286,16 @@ class RateHistoryEntry:
         in_force = [RateHistorySpan.from_dict(in_force_item_data) for in_force_item_data in _in_force]
 
         key = d.pop("key")
+        if not isinstance(key, str):
+            raise TypeError("Expected a string for key")
 
         rate_card = RateHistoryRateCard.from_dict(d.pop("rate_card"))
 
         _set_fields = d.pop("set_fields")
         if not isinstance(_set_fields, list):
             raise TypeError("Expected a list for set_fields")
+        if not all(isinstance(item, str) for item in _set_fields):
+            raise TypeError("Invalid list element for set_fields")
         set_fields = cast("list[str]", _set_fields)
 
         voided = d.pop("voided")
@@ -287,8 +303,12 @@ class RateHistoryEntry:
             raise TypeError("Expected a boolean for voided")
 
         writer_node = d.pop("writer_node")
+        if not isinstance(writer_node, str):
+            raise TypeError("Expected a string for writer_node")
 
         written_as = d.pop("written_as")
+        if not isinstance(written_as, str):
+            raise TypeError("Expected a string for written_as")
 
         base_key = _parse_base_key(d.pop("base_key", UNSET))
 

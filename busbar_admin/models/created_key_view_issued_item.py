@@ -46,10 +46,16 @@ class CreatedKeyViewIssuedItem:
             raise TypeError("CreatedKeyViewIssuedItem.from_dict requires a mapping")
         d = dict(src_dict)
         kind = d.pop("kind")
+        if not isinstance(kind, str):
+            raise TypeError("Expected a string for kind")
 
         public_id = d.pop("public_id")
+        if not isinstance(public_id, str):
+            raise TypeError("Expected a string for public_id")
 
         secret = d.pop("secret")
+        if not isinstance(secret, str):
+            raise TypeError("Expected a string for secret")
 
         if cls is CreatedKeyViewIssuedItem:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

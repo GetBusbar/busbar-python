@@ -45,6 +45,8 @@ class TrustStanding:
             raise TypeError("Expected a boolean for attached")
 
         snapshot_generation = d.pop("snapshot_generation")
+        if not isinstance(snapshot_generation, str):
+            raise TypeError("Expected a string for snapshot_generation")
 
         if cls is TrustStanding:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

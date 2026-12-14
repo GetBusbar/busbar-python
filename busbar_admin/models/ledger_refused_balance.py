@@ -68,16 +68,28 @@ class LedgerRefusedBalance:
             raise TypeError("LedgerRefusedBalance.from_dict requires a mapping")
         d = dict(src_dict)
         bucket = d.pop("bucket")
+        if not isinstance(bucket, str):
+            raise TypeError("Expected a string for bucket")
 
         day = d.pop("day")
+        if not isinstance(day, int) or isinstance(day, bool):
+            raise TypeError("Expected an integer for day")
 
         dimension = d.pop("dimension")
+        if not isinstance(dimension, str):
+            raise TypeError("Expected a string for dimension")
 
         lane = d.pop("lane")
+        if not isinstance(lane, str):
+            raise TypeError("Expected a string for lane")
 
         refusal = d.pop("refusal")
+        if not isinstance(refusal, str):
+            raise TypeError("Expected a string for refusal")
 
         scope = d.pop("scope")
+        if not isinstance(scope, str):
+            raise TypeError("Expected a string for scope")
 
         if cls is LedgerRefusedBalance:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

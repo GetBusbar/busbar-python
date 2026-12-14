@@ -48,6 +48,10 @@ class ConfigInputLimitType30:
             raise TypeError("ConfigInputLimitType30.from_dict requires a mapping")
         d = dict(src_dict)
         image_tool_text_input_cache_unknown_tokens = d.pop("image_tool_text_input_cache_unknown_tokens")
+        if not isinstance(image_tool_text_input_cache_unknown_tokens, int) or isinstance(
+            image_tool_text_input_cache_unknown_tokens, bool
+        ):
+            raise TypeError("Expected an integer for image_tool_text_input_cache_unknown_tokens")
 
         per = ConfigInputLimitType30Per(d.pop("per"))
 

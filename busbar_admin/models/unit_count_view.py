@@ -7,6 +7,8 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import _JSON_NUMBER_TYPES
+
 T = TypeVar("T", bound="UnitCountView")
 
 
@@ -43,8 +45,12 @@ class UnitCountView:
             raise TypeError("UnitCountView.from_dict requires a mapping")
         d = dict(src_dict)
         count = d.pop("count")
+        if not isinstance(count, _JSON_NUMBER_TYPES) or isinstance(count, bool):
+            raise TypeError("Expected a number for count")
 
         unit = d.pop("unit")
+        if not isinstance(unit, str):
+            raise TypeError("Expected a string for unit")
 
         if cls is UnitCountView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

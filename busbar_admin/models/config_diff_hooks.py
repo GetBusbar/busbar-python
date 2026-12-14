@@ -50,16 +50,22 @@ class ConfigDiffHooks:
         _added = d.pop("added")
         if not isinstance(_added, list):
             raise TypeError("Expected a list for added")
+        if not all(isinstance(item, str) for item in _added):
+            raise TypeError("Invalid list element for added")
         added = cast("list[str]", _added)
 
         _changed = d.pop("changed")
         if not isinstance(_changed, list):
             raise TypeError("Expected a list for changed")
+        if not all(isinstance(item, str) for item in _changed):
+            raise TypeError("Invalid list element for changed")
         changed = cast("list[str]", _changed)
 
         _removed = d.pop("removed")
         if not isinstance(_removed, list):
             raise TypeError("Expected a list for removed")
+        if not all(isinstance(item, str) for item in _removed):
+            raise TypeError("Invalid list element for removed")
         removed = cast("list[str]", _removed)
 
         if cls is ConfigDiffHooks:

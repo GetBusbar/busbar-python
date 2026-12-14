@@ -21,9 +21,11 @@ def _get_kwargs(
     if not isinstance(principal, Unset) and principal is not None:
         params["principal"] = principal
 
-    _path_key = str(key)
-    if _path_key == "":
+    if not isinstance(key, str):
+        raise TypeError("path parameter key must be a string")
+    if key == "":
         raise ValueError("path parameter key must not be empty")
+    _path_key = str(key)
 
     _kwargs: dict[str, Any] = {
         "method": "get",

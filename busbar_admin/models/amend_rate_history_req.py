@@ -114,10 +114,16 @@ class AmendRateHistoryReq:
             raise TypeError("AmendRateHistoryReq.from_dict requires a mapping")
         d = dict(src_dict)
         effective_from = d.pop("effective_from")
+        if not isinstance(effective_from, int) or isinstance(effective_from, bool):
+            raise TypeError("Expected an integer for effective_from")
 
         effective_until = d.pop("effective_until")
+        if not isinstance(effective_until, int) or isinstance(effective_until, bool):
+            raise TypeError("Expected an integer for effective_until")
 
         reason = d.pop("reason")
+        if not isinstance(reason, str):
+            raise TypeError("Expected a string for reason")
 
         per_request_fee = _parse_per_request_fee(d.pop("per_request_fee", UNSET))
 

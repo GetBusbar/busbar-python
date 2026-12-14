@@ -56,8 +56,12 @@ class KeyRotationView:
             raise TypeError("KeyRotationView.from_dict requires a mapping")
         d = dict(src_dict)
         count = d.pop("count")
+        if not isinstance(count, str):
+            raise TypeError("Expected a string for count")
 
         generation = d.pop("generation")
+        if not isinstance(generation, str):
+            raise TypeError("Expected a string for generation")
 
         rotated_at = _parse_rotated_at(d.pop("rotated_at"))
 

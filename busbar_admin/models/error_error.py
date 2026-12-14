@@ -78,21 +78,25 @@ class ErrorError:
             raise TypeError("ErrorError.from_dict requires a mapping")
         d = dict(src_dict)
         code = d.pop("code")
+        if not isinstance(code, str):
+            raise TypeError("Expected a string for code")
 
         details = ErrorErrorDetails.from_dict(d.pop("details"))
 
         message = d.pop("message")
+        if not isinstance(message, str):
+            raise TypeError("Expected a string for message")
 
         reason = _parse_reason(d.pop("reason"))
 
         request_id = d.pop("request_id")
+        if not isinstance(request_id, str):
+            raise TypeError("Expected a string for request_id")
 
         retryable = d.pop("retryable")
         if not isinstance(retryable, bool):
             raise TypeError("Expected a boolean for retryable")
 
-        if not isinstance(code, str):
-            raise TypeError("Expected a string for error.code")
         if cls is ErrorError:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,

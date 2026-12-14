@@ -48,6 +48,8 @@ class ConfigInputLimitType42:
             raise TypeError("ConfigInputLimitType42.from_dict requires a mapping")
         d = dict(src_dict)
         hosted_shell_completed_calls = d.pop("hosted_shell_completed_calls")
+        if not isinstance(hosted_shell_completed_calls, int) or isinstance(hosted_shell_completed_calls, bool):
+            raise TypeError("Expected an integer for hosted_shell_completed_calls")
 
         per = ConfigInputLimitType42Per(d.pop("per"))
 

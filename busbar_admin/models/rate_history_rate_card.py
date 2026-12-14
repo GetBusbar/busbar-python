@@ -76,6 +76,8 @@ class RateHistoryRateCard:
         ]
 
         per_request_fee_minor = d.pop("per_request_fee_minor")
+        if not isinstance(per_request_fee_minor, str):
+            raise TypeError("Expected a string for per_request_fee_minor")
 
         _plane_fees = d.pop("plane_fees")
         if not isinstance(_plane_fees, list):

@@ -48,6 +48,8 @@ class ConfigInputLimitType43:
             raise TypeError("ConfigInputLimitType43.from_dict requires a mapping")
         d = dict(src_dict)
         characters = d.pop("characters")
+        if not isinstance(characters, int) or isinstance(characters, bool):
+            raise TypeError("Expected an integer for characters")
 
         per = ConfigInputLimitType43Per(d.pop("per"))
 

@@ -50,6 +50,8 @@ class ConfigInputLimitType61:
         per = ConfigInputLimitType61Per(d.pop("per"))
 
         per_session = d.pop("per_session")
+        if not isinstance(per_session, int) or isinstance(per_session, bool):
+            raise TypeError("Expected an integer for per_session")
 
         pool = d.pop("pool", UNSET)
 

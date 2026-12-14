@@ -158,6 +158,8 @@ class GroupView:
         limits = [LimitView.from_dict(limits_item_data) for limits_item_data in _limits]
 
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         child_default = _parse_child_default(d.pop("child_default", UNSET))
 

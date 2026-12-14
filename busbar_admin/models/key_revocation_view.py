@@ -41,8 +41,12 @@ class KeyRevocationView:
             raise TypeError("KeyRevocationView.from_dict requires a mapping")
         d = dict(src_dict)
         at = d.pop("at")
+        if not isinstance(at, int) or isinstance(at, bool):
+            raise TypeError("Expected an integer for at")
 
         reason = d.pop("reason")
+        if not isinstance(reason, str):
+            raise TypeError("Expected a string for reason")
 
         if cls is KeyRevocationView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

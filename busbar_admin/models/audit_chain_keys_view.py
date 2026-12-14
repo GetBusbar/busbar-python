@@ -72,6 +72,8 @@ class AuditChainKeysView:
             raise TypeError("AuditChainKeysView.from_dict requires a mapping")
         d = dict(src_dict)
         algorithm = d.pop("algorithm")
+        if not isinstance(algorithm, str):
+            raise TypeError("Expected a string for algorithm")
 
         _items = d.pop("items")
         if not isinstance(_items, list):
@@ -81,8 +83,12 @@ class AuditChainKeysView:
         next_cursor = _parse_next_cursor(d.pop("next_cursor"))
 
         recipe = d.pop("recipe")
+        if not isinstance(recipe, str):
+            raise TypeError("Expected a string for recipe")
 
         signature_domain = d.pop("signature_domain")
+        if not isinstance(signature_domain, str):
+            raise TypeError("Expected a string for signature_domain")
 
         if cls is AuditChainKeysView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

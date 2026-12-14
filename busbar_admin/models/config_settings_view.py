@@ -179,6 +179,8 @@ class ConfigSettingsView:
             raise TypeError("Expected a boolean for applied")
 
         config_version = d.pop("config_version")
+        if not isinstance(config_version, int) or isinstance(config_version, bool):
+            raise TypeError("Expected an integer for config_version")
 
         settings = d.pop("settings")
 
@@ -200,6 +202,8 @@ class ConfigSettingsView:
         if _reload_to_apply is not UNSET:
             if not isinstance(_reload_to_apply, list):
                 raise TypeError("Expected a list for reload_to_apply")
+            if not all(isinstance(item, str) for item in _reload_to_apply):
+                raise TypeError("Invalid list element for reload_to_apply")
             reload_to_apply = cast("list[str]", _reload_to_apply)
 
         settings_source = d.pop("settings_source", UNSET)

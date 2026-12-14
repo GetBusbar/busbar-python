@@ -25,9 +25,11 @@ def _get_kwargs(
     if not isinstance(idempotency_key, Unset):
         headers["Idempotency-Key"] = idempotency_key
 
-    _path_section = str(section)
-    if _path_section == "":
+    if not isinstance(section, str):
+        raise TypeError("path parameter section must be a string")
+    if section == "":
         raise ValueError("path parameter section must not be empty")
+    _path_section = str(section)
 
     _kwargs: dict[str, Any] = {
         "method": "delete",

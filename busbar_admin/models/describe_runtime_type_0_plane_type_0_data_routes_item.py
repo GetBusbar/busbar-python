@@ -60,18 +60,28 @@ class DescribeRuntimeType0PlaneType0DataRoutesItem:
         _auth = d.pop("auth")
         if not isinstance(_auth, list):
             raise TypeError("Expected a list for auth")
+        if not all(isinstance(item, str) for item in _auth):
+            raise TypeError("Invalid list element for auth")
         auth = cast("list[str]", _auth)
 
         _methods = d.pop("methods")
         if not isinstance(_methods, list):
             raise TypeError("Expected a list for methods")
+        if not all(isinstance(item, str) for item in _methods):
+            raise TypeError("Invalid list element for methods")
         methods = cast("list[str]", _methods)
 
         path = d.pop("path")
+        if not isinstance(path, str):
+            raise TypeError("Expected a string for path")
 
         route = d.pop("route")
+        if not isinstance(route, int) or isinstance(route, bool):
+            raise TypeError("Expected an integer for route")
 
         surface = d.pop("surface")
+        if not isinstance(surface, str):
+            raise TypeError("Expected a string for surface")
 
         if cls is DescribeRuntimeType0PlaneType0DataRoutesItem:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

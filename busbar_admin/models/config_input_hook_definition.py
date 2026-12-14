@@ -294,12 +294,16 @@ class ConfigInputHookDefinition:
             raise TypeError("ConfigInputHookDefinition.from_dict requires a mapping")
         d = dict(src_dict)
         module = d.pop("module")
+        if not isinstance(module, str):
+            raise TypeError("Expected a string for module")
 
         _groups = d.pop("groups", UNSET)
         groups: list[str] | Unset = UNSET
         if _groups is not UNSET:
             if not isinstance(_groups, list):
                 raise TypeError("Expected a list for groups")
+            if not all(isinstance(item, str) for item in _groups):
+                raise TypeError("Invalid list element for groups")
             groups = cast("list[str]", _groups)
 
         kind = _parse_kind(d.pop("kind", UNSET))

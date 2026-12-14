@@ -184,8 +184,12 @@ class UnitBilling:
             raise TypeError("Expected a boolean for caller_bytes_committed")
 
         dispatched = d.pop("dispatched")
+        if not isinstance(dispatched, int) or isinstance(dispatched, bool):
+            raise TypeError("Expected an integer for dispatched")
 
         disposition = d.pop("disposition")
+        if not isinstance(disposition, str):
+            raise TypeError("Expected a string for disposition")
 
         era = BillingEra.from_dict(d.pop("era"))
 
@@ -200,6 +204,8 @@ class UnitBilling:
         logical_preparation = _parse_logical_preparation(d.pop("logical_preparation"))
 
         logical_request = d.pop("logical_request")
+        if not isinstance(logical_request, str):
+            raise TypeError("Expected a string for logical_request")
 
         _partitions = d.pop("partitions")
         if not isinstance(_partitions, list):
@@ -209,18 +215,30 @@ class UnitBilling:
         reason = _parse_reason(d.pop("reason"))
 
         request_set = d.pop("request_set")
+        if not isinstance(request_set, str):
+            raise TypeError("Expected a string for request_set")
 
         revision = d.pop("revision")
+        if not isinstance(revision, str):
+            raise TypeError("Expected a string for revision")
 
         routing_generation = d.pop("routing_generation")
+        if not isinstance(routing_generation, str):
+            raise TypeError("Expected a string for routing_generation")
 
         session_instance = d.pop("session_instance")
+        if not isinstance(session_instance, str):
+            raise TypeError("Expected a string for session_instance")
 
         session_lane = d.pop("session_lane")
+        if not isinstance(session_lane, str):
+            raise TypeError("Expected a string for session_lane")
 
         session_provider = _parse_session_provider(d.pop("session_provider"))
 
         version = d.pop("version")
+        if not isinstance(version, int) or isinstance(version, bool):
+            raise TypeError("Expected an integer for version")
 
         if cls is UnitBilling:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

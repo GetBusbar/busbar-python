@@ -48,6 +48,8 @@ class PostHooksBody:
         config = ConfigInputHook.from_dict(d.pop("config"))
 
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         if cls is PostHooksBody:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

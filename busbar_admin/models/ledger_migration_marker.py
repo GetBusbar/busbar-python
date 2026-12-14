@@ -72,18 +72,32 @@ class LedgerMigrationMarker:
             raise TypeError("LedgerMigrationMarker.from_dict requires a mapping")
         d = dict(src_dict)
         balances = d.pop("balances")
+        if not isinstance(balances, int) or isinstance(balances, bool):
+            raise TypeError("Expected an integer for balances")
 
         body_hash = d.pop("body_hash")
+        if not isinstance(body_hash, str):
+            raise TypeError("Expected a string for body_hash")
 
         cells_read = d.pop("cells_read")
+        if not isinstance(cells_read, int) or isinstance(cells_read, bool):
+            raise TypeError("Expected an integer for cells_read")
 
         checkpoint_seq = d.pop("checkpoint_seq")
+        if not isinstance(checkpoint_seq, int) or isinstance(checkpoint_seq, bool):
+            raise TypeError("Expected an integer for checkpoint_seq")
 
         node = d.pop("node")
+        if not isinstance(node, int) or isinstance(node, bool):
+            raise TypeError("Expected an integer for node")
 
         rate_card_version = d.pop("rate_card_version")
+        if not isinstance(rate_card_version, int) or isinstance(rate_card_version, bool):
+            raise TypeError("Expected an integer for rate_card_version")
 
         sealed_at = d.pop("sealed_at")
+        if not isinstance(sealed_at, int) or isinstance(sealed_at, bool):
+            raise TypeError("Expected an integer for sealed_at")
 
         if cls is LedgerMigrationMarker:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

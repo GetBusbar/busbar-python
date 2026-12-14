@@ -56,10 +56,16 @@ class PutConfigSettingsBodyType2InstanceEdit:
         edit = PutConfigSettingsBodyType2InstanceEditEdit.from_dict(d.pop("edit"))
 
         id = d.pop("id")
+        if not isinstance(id, str):
+            raise TypeError("Expected a string for id")
 
         kind = d.pop("kind")
+        if not isinstance(kind, str):
+            raise TypeError("Expected a string for kind")
 
         target_revision = d.pop("target_revision")
+        if not isinstance(target_revision, str):
+            raise TypeError("Expected a string for target_revision")
 
         if d:
             raise ValueError("Unexpected fields for PutConfigSettingsBodyType2InstanceEdit")

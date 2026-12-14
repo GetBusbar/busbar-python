@@ -34,6 +34,8 @@ class ConfigInputPlaneRouteMedia:
             raise TypeError("ConfigInputPlaneRouteMedia.from_dict requires a mapping")
         d = dict(src_dict)
         listen = d.pop("listen")
+        if not isinstance(listen, str):
+            raise TypeError("Expected a string for listen")
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputPlaneRouteMedia")

@@ -53,6 +53,8 @@ class HookTransportView:
             raise TypeError("HookTransportView.from_dict requires a mapping")
         d = dict(src_dict)
         kind = d.pop("kind")
+        if not isinstance(kind, str):
+            raise TypeError("Expected a string for kind")
 
         target = _parse_target(d.pop("target"))
 

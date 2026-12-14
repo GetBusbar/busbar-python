@@ -226,7 +226,7 @@ class AuditPageView:
             complete = UNSET
         else:
             complete = d.pop("complete")
-        if not isinstance(complete, bool):
+        if complete is not UNSET and (not isinstance(complete, bool)):
             raise TypeError("Expected a boolean for complete")
 
         _items = d.pop("items")
@@ -239,6 +239,8 @@ class AuditPageView:
             raise TypeError("Expected a boolean for late")
 
         late_rows = d.pop("late_rows")
+        if not isinstance(late_rows, str):
+            raise TypeError("Expected a string for late_rows")
 
         missing = d.pop("missing")
         if not isinstance(missing, bool):
@@ -264,6 +266,8 @@ class AuditPageView:
             retention_limit = UNSET
         else:
             retention_limit = d.pop("retention_limit")
+        if retention_limit is not UNSET and (not isinstance(retention_limit, str)):
+            raise TypeError("Expected a string for retention_limit")
 
         if "returned_from" not in d:
             returned_from = UNSET
@@ -279,12 +283,14 @@ class AuditPageView:
             semantics = UNSET
         else:
             semantics = d.pop("semantics")
+        if semantics is not UNSET and (not isinstance(semantics, str)):
+            raise TypeError("Expected a string for semantics")
 
         if "truncated" not in d:
             truncated = UNSET
         else:
             truncated = d.pop("truncated")
-        if not isinstance(truncated, bool):
+        if truncated is not UNSET and (not isinstance(truncated, bool)):
             raise TypeError("Expected a boolean for truncated")
 
         if cls is AuditPageView:

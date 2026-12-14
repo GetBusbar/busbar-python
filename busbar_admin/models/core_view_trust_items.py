@@ -109,16 +109,22 @@ class CoreViewTrustItems:
         approved = _parse_approved(d.pop("approved"))
 
         counterparty = d.pop("counterparty")
+        if not isinstance(counterparty, str):
+            raise TypeError("Expected a string for counterparty")
 
         demoted = d.pop("demoted")
         if not isinstance(demoted, bool):
             raise TypeError("Expected a boolean for demoted")
 
         instance = d.pop("instance")
+        if not isinstance(instance, str):
+            raise TypeError("Expected a string for instance")
 
         item = _parse_item(d.pop("item"))
 
         key = d.pop("key")
+        if not isinstance(key, str):
+            raise TypeError("Expected a string for key")
 
         seen = _parse_seen(d.pop("seen"))
 

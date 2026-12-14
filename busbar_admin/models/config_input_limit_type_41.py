@@ -48,6 +48,8 @@ class ConfigInputLimitType41:
             raise TypeError("ConfigInputLimitType41.from_dict requires a mapping")
         d = dict(src_dict)
         code_interpreter_completed_calls = d.pop("code_interpreter_completed_calls")
+        if not isinstance(code_interpreter_completed_calls, int) or isinstance(code_interpreter_completed_calls, bool):
+            raise TypeError("Expected an integer for code_interpreter_completed_calls")
 
         per = ConfigInputLimitType41Per(d.pop("per"))
 

@@ -55,6 +55,8 @@ class MetricHistogramBucketsItem:
         count = _parse_count(d.pop("count"))
 
         le = d.pop("le")
+        if not isinstance(le, str):
+            raise TypeError("Expected a string for le")
 
         if cls is MetricHistogramBucketsItem:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -245,16 +245,26 @@ class CoreViewTrustSubjects:
             raise TypeError("Expected a boolean for confirmed")
 
         counterparty = d.pop("counterparty")
+        if not isinstance(counterparty, str):
+            raise TypeError("Expected a string for counterparty")
 
         demoted_items = d.pop("demoted_items")
+        if not isinstance(demoted_items, int) or isinstance(demoted_items, bool):
+            raise TypeError("Expected an integer for demoted_items")
 
         drift_observations = d.pop("drift_observations")
+        if not isinstance(drift_observations, int) or isinstance(drift_observations, bool):
+            raise TypeError("Expected an integer for drift_observations")
 
         instance = d.pop("instance")
+        if not isinstance(instance, str):
+            raise TypeError("Expected a string for instance")
 
         item = _parse_item(d.pop("item"))
 
         key = d.pop("key")
+        if not isinstance(key, str):
+            raise TypeError("Expected a string for key")
 
         last_checked_ms = _parse_last_checked_ms(d.pop("last_checked_ms"))
 
@@ -277,6 +287,8 @@ class CoreViewTrustSubjects:
             raise TypeError("Expected a boolean for quarantined")
 
         recovery_backoff_ms = d.pop("recovery_backoff_ms")
+        if not isinstance(recovery_backoff_ms, int) or isinstance(recovery_backoff_ms, bool):
+            raise TypeError("Expected an integer for recovery_backoff_ms")
 
         revoked = d.pop("revoked")
         if not isinstance(revoked, bool):
@@ -287,6 +299,8 @@ class CoreViewTrustSubjects:
         state = CoreViewTrustSubjectsState(d.pop("state"))
 
         ttl_ms = d.pop("ttl_ms")
+        if not isinstance(ttl_ms, int) or isinstance(ttl_ms, bool):
+            raise TypeError("Expected an integer for ttl_ms")
 
         if cls is CoreViewTrustSubjects:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -48,6 +48,10 @@ class ConfigInputLimitType16:
             raise TypeError("ConfigInputLimitType16.from_dict requires a mapping")
         d = dict(src_dict)
         guardrail_automated_reasoning_policies = d.pop("guardrail_automated_reasoning_policies")
+        if not isinstance(guardrail_automated_reasoning_policies, int) or isinstance(
+            guardrail_automated_reasoning_policies, bool
+        ):
+            raise TypeError("Expected an integer for guardrail_automated_reasoning_policies")
 
         per = ConfigInputLimitType16Per(d.pop("per"))
 

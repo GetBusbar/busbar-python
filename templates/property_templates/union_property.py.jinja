@@ -8,11 +8,11 @@
 {% endif %}
 {% endfor %}
 {% set inner_properties = ordered.specialized + ordered.errors %}
-{% set variants = namespace(parses=false, fallback=[]) %}
+{% set variants = namespace(parses=0, fallback=[]) %}
 {% for inner_property in inner_properties %}
 {% import "property_templates/" + inner_property.template as inner_template %}
 {% if inner_template.construct %}
-{% set variants.parses = true %}
+{% set variants.parses = variants.parses + 1 %}
 {% elif inner_property.get_instance_type_string() != PythonCode("None") %}
 {% set variants.fallback = variants.fallback + [inner_property] %}
 {% endif %}
@@ -47,7 +47,14 @@ def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_stri
         {% if not inner_template.construct %}
             {% continue %}
         {% endif %}
-    {% if inner_template.check_type_for_construct and (not loop.last or variants.fallback) %}
+    {# Preserve element TypeError when a primitive list is the only non-null variant. #}
+    {% if inner_property.template == "list_property.py.jinja"
+        and (inner_property.inner_property.get_instance_type_string() | as_unembedded_code) in ["str", "int", "bool", "float"]
+        and variants.parses == 1 and not variants.fallback %}
+    if {{ inner_template.check_type_for_construct(inner_property, "data") }}:
+        {{ inner_template.construct(inner_property, "data") | indent(8) }}
+        return {{ inner_property.python_name }}
+    {% elif inner_template.check_type_for_construct and (not loop.last or variants.fallback) %}
     try:
         if {{ inner_template.check_type_for_construct(inner_property, "data") }}:
             {{ inner_template.construct(inner_property, "data") | indent(12) }}

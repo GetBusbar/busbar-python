@@ -47,8 +47,12 @@ class RateHistoryMigration:
             raise TypeError("RateHistoryMigration.from_dict requires a mapping")
         d = dict(src_dict)
         node = d.pop("node")
+        if not isinstance(node, str):
+            raise TypeError("Expected a string for node")
 
         node_seq = d.pop("node_seq")
+        if not isinstance(node_seq, str):
+            raise TypeError("Expected a string for node_seq")
 
         opening = d.pop("opening")
         if not isinstance(opening, bool):

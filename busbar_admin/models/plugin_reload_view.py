@@ -73,6 +73,8 @@ class PluginReloadView:
             raise TypeError("PluginReloadView.from_dict requires a mapping")
         d = dict(src_dict)
         note = d.pop("note")
+        if not isinstance(note, str):
+            raise TypeError("Expected a string for note")
 
         _plugins = d.pop("plugins")
         if not isinstance(_plugins, list):

@@ -42,8 +42,12 @@ class ProviderView:
             raise TypeError("ProviderView.from_dict requires a mapping")
         d = dict(src_dict)
         member_count = d.pop("member_count")
+        if not isinstance(member_count, int) or isinstance(member_count, bool):
+            raise TypeError("Expected an integer for member_count")
 
         provider = d.pop("provider")
+        if not isinstance(provider, str):
+            raise TypeError("Expected a string for provider")
 
         if cls is ProviderView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

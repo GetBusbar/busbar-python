@@ -85,10 +85,14 @@ class ConfigDiffView:
             raise TypeError("ConfigDiffView.from_dict requires a mapping")
         d = dict(src_dict)
         from_ = d.pop("from")
+        if not isinstance(from_, int) or isinstance(from_, bool):
+            raise TypeError("Expected an integer for from")
 
         hooks = ConfigDiffHooks.from_dict(d.pop("hooks"))
 
         to = d.pop("to")
+        if not isinstance(to, int) or isinstance(to, bool):
+            raise TypeError("Expected an integer for to")
 
         global_hooks = _parse_global_hooks(d.pop("global_hooks", UNSET))
 

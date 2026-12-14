@@ -121,12 +121,20 @@ class ConfigTreeView:
             raise TypeError("ConfigTreeView.from_dict requires a mapping")
         d = dict(src_dict)
         config_generation = d.pop("config_generation")
+        if not isinstance(config_generation, int) or isinstance(config_generation, bool):
+            raise TypeError("Expected an integer for config_generation")
 
         config_version = d.pop("config_version")
+        if not isinstance(config_version, int) or isinstance(config_version, bool):
+            raise TypeError("Expected an integer for config_version")
 
         layer = d.pop("layer")
+        if not isinstance(layer, str):
+            raise TypeError("Expected a string for layer")
 
         view = d.pop("view")
+        if not isinstance(view, str):
+            raise TypeError("Expected a string for view")
 
         _digest = d.pop("digest", UNSET)
         digest: ConfigTreeViewDigest | Unset
@@ -149,6 +157,8 @@ class ConfigTreeView:
         if _reload_to_apply is not UNSET:
             if not isinstance(_reload_to_apply, list):
                 raise TypeError("Expected a list for reload_to_apply")
+            if not all(isinstance(item, str) for item in _reload_to_apply):
+                raise TypeError("Invalid list element for reload_to_apply")
             reload_to_apply = cast("list[str]", _reload_to_apply)
 
         _sections = d.pop("sections", UNSET)
@@ -165,6 +175,8 @@ class ConfigTreeView:
         if _unavailable_from_resolved is not UNSET:
             if not isinstance(_unavailable_from_resolved, list):
                 raise TypeError("Expected a list for unavailable_from_resolved")
+            if not all(isinstance(item, str) for item in _unavailable_from_resolved):
+                raise TypeError("Invalid list element for unavailable_from_resolved")
             unavailable_from_resolved = cast("list[str]", _unavailable_from_resolved)
 
         if cls is ConfigTreeView:

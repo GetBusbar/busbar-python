@@ -165,8 +165,12 @@ class LibraryEntryView:
         insecure_transport = _parse_insecure_transport(d.pop("insecure_transport"))
 
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         protocol = d.pop("protocol")
+        if not isinstance(protocol, str):
+            raise TypeError("Expected a string for protocol")
 
         references = LibraryReferencesView.from_dict(d.pop("references"))
 

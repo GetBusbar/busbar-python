@@ -40,8 +40,12 @@ class TrustReverify:
             raise TypeError("TrustReverify.from_dict requires a mapping")
         d = dict(src_dict)
         recovery_backoff_ms = d.pop("recovery_backoff_ms")
+        if not isinstance(recovery_backoff_ms, int) or isinstance(recovery_backoff_ms, bool):
+            raise TypeError("Expected an integer for recovery_backoff_ms")
 
         ttl_ms = d.pop("ttl_ms")
+        if not isinstance(ttl_ms, int) or isinstance(ttl_ms, bool):
+            raise TypeError("Expected an integer for ttl_ms")
 
         if cls is TrustReverify:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

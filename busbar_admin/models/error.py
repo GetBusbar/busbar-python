@@ -45,6 +45,8 @@ class Error:
             raise TypeError("Error.from_dict requires a mapping")
         d = dict(src_dict)
         code = d.pop("code")
+        if not isinstance(code, str):
+            raise TypeError("Expected a string for code")
 
         error = ErrorError.from_dict(d.pop("error"))
 

@@ -69,14 +69,22 @@ class AmendRateHistoryView:
             raise TypeError("AmendRateHistoryView.from_dict requires a mapping")
         d = dict(src_dict)
         amended_at = d.pop("amended_at")
+        if not isinstance(amended_at, int) or isinstance(amended_at, bool):
+            raise TypeError("Expected an integer for amended_at")
 
         effective_from = d.pop("effective_from")
+        if not isinstance(effective_from, int) or isinstance(effective_from, bool):
+            raise TypeError("Expected an integer for effective_from")
 
         effective_until = _parse_effective_until(d.pop("effective_until"))
 
         history_seq = d.pop("history_seq")
+        if not isinstance(history_seq, int) or isinstance(history_seq, bool):
+            raise TypeError("Expected an integer for history_seq")
 
         reason_sha256 = d.pop("reason_sha256")
+        if not isinstance(reason_sha256, str):
+            raise TypeError("Expected a string for reason_sha256")
 
         if cls is AmendRateHistoryView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

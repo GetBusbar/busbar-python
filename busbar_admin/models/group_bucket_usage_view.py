@@ -159,8 +159,12 @@ class GroupBucketUsageView:
             raise TypeError("GroupBucketUsageView.from_dict requires a mapping")
         d = dict(src_dict)
         requests = d.pop("requests")
+        if not isinstance(requests, int) or isinstance(requests, bool):
+            raise TypeError("Expected an integer for requests")
 
         spend_cents = d.pop("spend_cents")
+        if not isinstance(spend_cents, int) or isinstance(spend_cents, bool):
+            raise TypeError("Expected an integer for spend_cents")
 
         _unit_caps = d.pop("unit_caps")
         if not isinstance(_unit_caps, list):
@@ -173,6 +177,8 @@ class GroupBucketUsageView:
         units = [UnitCountView.from_dict(units_item_data) for units_item_data in _units]
 
         window = d.pop("window")
+        if not isinstance(window, str):
+            raise TypeError("Expected a string for window")
 
         budget_cap = _parse_budget_cap(d.pop("budget_cap", UNSET))
 

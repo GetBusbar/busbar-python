@@ -42,10 +42,14 @@ class LibraryReferencesView:
             raise TypeError("LibraryReferencesView.from_dict requires a mapping")
         d = dict(src_dict)
         count = d.pop("count")
+        if not isinstance(count, int) or isinstance(count, bool):
+            raise TypeError("Expected an integer for count")
 
         _paths = d.pop("paths")
         if not isinstance(_paths, list):
             raise TypeError("Expected a list for paths")
+        if not all(isinstance(item, str) for item in _paths):
+            raise TypeError("Invalid list element for paths")
         paths = cast("list[str]", _paths)
 
         if cls is LibraryReferencesView:

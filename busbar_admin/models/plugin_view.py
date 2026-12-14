@@ -409,12 +409,18 @@ class PluginView:
             raise TypeError("Expected a boolean for has_schema")
 
         loader = d.pop("loader")
+        if not isinstance(loader, str):
+            raise TypeError("Expected a string for loader")
 
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         target = _parse_target(d.pop("target"))
 
         type_ = d.pop("type")
+        if not isinstance(type_, str):
+            raise TypeError("Expected a string for type")
 
         archive_sha256 = _parse_archive_sha256(d.pop("archive_sha256", UNSET))
 

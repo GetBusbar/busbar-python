@@ -143,10 +143,14 @@ class EffectiveConfigView:
         config_digest = _parse_config_digest(d.pop("config_digest"))
 
         config_generation = d.pop("config_generation")
+        if not isinstance(config_generation, int) or isinstance(config_generation, bool):
+            raise TypeError("Expected an integer for config_generation")
 
         _global_hooks = d.pop("global_hooks")
         if not isinstance(_global_hooks, list):
             raise TypeError("Expected a list for global_hooks")
+        if not all(isinstance(item, str) for item in _global_hooks):
+            raise TypeError("Invalid list element for global_hooks")
         global_hooks = cast("list[str]", _global_hooks)
 
         _hooks = d.pop("hooks")
@@ -167,12 +171,16 @@ class EffectiveConfigView:
         providers = [ProviderView.from_dict(providers_item_data) for providers_item_data in _providers]
 
         version = d.pop("version")
+        if not isinstance(version, int) or isinstance(version, bool):
+            raise TypeError("Expected an integer for version")
 
         _reload_to_apply = d.pop("reload_to_apply", UNSET)
         reload_to_apply: list[str] | Unset = UNSET
         if _reload_to_apply is not UNSET:
             if not isinstance(_reload_to_apply, list):
                 raise TypeError("Expected a list for reload_to_apply")
+            if not all(isinstance(item, str) for item in _reload_to_apply):
+                raise TypeError("Invalid list element for reload_to_apply")
             reload_to_apply = cast("list[str]", _reload_to_apply)
 
         if cls is EffectiveConfigView:

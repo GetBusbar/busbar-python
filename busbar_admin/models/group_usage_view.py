@@ -63,6 +63,8 @@ class GroupUsageView:
             raise TypeError("GroupUsageView.from_dict requires a mapping")
         d = dict(src_dict)
         as_of = d.pop("as_of")
+        if not isinstance(as_of, int) or isinstance(as_of, bool):
+            raise TypeError("Expected an integer for as_of")
 
         _buckets = d.pop("buckets")
         if not isinstance(_buckets, list):
@@ -74,6 +76,8 @@ class GroupUsageView:
             raise TypeError("Expected a boolean for enabled")
 
         group = d.pop("group")
+        if not isinstance(group, str):
+            raise TypeError("Expected a string for group")
 
         if cls is GroupUsageView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

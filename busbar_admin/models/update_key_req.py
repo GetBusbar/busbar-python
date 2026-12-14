@@ -30,16 +30,15 @@ def _parse_allow_caller_credential(data: object) -> list[str] | None | Unset:
         return data
     if isinstance(data, Unset):
         return data
-    try:
-        if isinstance(data, list):
-            _allow_caller_credential_type_0 = data
-            if not isinstance(_allow_caller_credential_type_0, list):
-                raise TypeError("Expected a list for allow_caller_credential_type_0")
-            allow_caller_credential_type_0 = cast("list[str]", _allow_caller_credential_type_0)
+    if isinstance(data, list):
+        _allow_caller_credential_type_0 = data
+        if not isinstance(_allow_caller_credential_type_0, list):
+            raise TypeError("Expected a list for allow_caller_credential_type_0")
+        if not all(isinstance(item, str) for item in _allow_caller_credential_type_0):
+            raise TypeError("Invalid list element for allow_caller_credential_type_0")
+        allow_caller_credential_type_0 = cast("list[str]", _allow_caller_credential_type_0)
 
-            return allow_caller_credential_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+        return allow_caller_credential_type_0
     raise ValueError("Invalid value for allow_caller_credential")
 
 

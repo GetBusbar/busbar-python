@@ -183,8 +183,12 @@ class LimitView:
             raise TypeError("LimitView.from_dict requires a mapping")
         d = dict(src_dict)
         amount = d.pop("amount")
+        if not isinstance(amount, int) or isinstance(amount, bool):
+            raise TypeError("Expected an integer for amount")
 
         metric = d.pop("metric")
+        if not isinstance(metric, str):
+            raise TypeError("Expected a string for metric")
 
         downgrade_to = _parse_downgrade_to(d.pop("downgrade_to", UNSET))
 

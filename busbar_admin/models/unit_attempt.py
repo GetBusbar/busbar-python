@@ -77,12 +77,18 @@ class UnitAttempt:
             raise TypeError("UnitAttempt.from_dict requires a mapping")
         d = dict(src_dict)
         n = d.pop("n")
+        if not isinstance(n, int) or isinstance(n, bool):
+            raise TypeError("Expected an integer for n")
 
         outcome = d.pop("outcome")
+        if not isinstance(outcome, str):
+            raise TypeError("Expected a string for outcome")
 
         reason = _parse_reason(d.pop("reason"))
 
         target = d.pop("target")
+        if not isinstance(target, str):
+            raise TypeError("Expected a string for target")
 
         us = _parse_us(d.pop("us"))
 

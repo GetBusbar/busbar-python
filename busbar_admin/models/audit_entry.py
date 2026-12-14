@@ -359,14 +359,20 @@ class AuditEntry:
             raise TypeError("AuditEntry.from_dict requires a mapping")
         d = dict(src_dict)
         action = d.pop("action")
+        if not isinstance(action, str):
+            raise TypeError("Expected a string for action")
 
         chain = d.pop("chain")
+        if not isinstance(chain, str):
+            raise TypeError("Expected a string for chain")
 
         config_generation = _parse_config_generation(d.pop("config_generation"))
 
         data = AuditData.from_dict(d.pop("data"))
 
         hash_ = d.pop("hash")
+        if not isinstance(hash_, str):
+            raise TypeError("Expected a string for hash")
 
         idempotency_key = _parse_idempotency_key(d.pop("idempotency_key"))
 
@@ -375,32 +381,52 @@ class AuditEntry:
         kind = _parse_kind(d.pop("kind"))
 
         message = d.pop("message")
+        if not isinstance(message, str):
+            raise TypeError("Expected a string for message")
 
         outcome = d.pop("outcome")
+        if not isinstance(outcome, str):
+            raise TypeError("Expected a string for outcome")
 
         prev_hash = d.pop("prev_hash")
+        if not isinstance(prev_hash, str):
+            raise TypeError("Expected a string for prev_hash")
 
         principal = d.pop("principal")
+        if not isinstance(principal, str):
+            raise TypeError("Expected a string for principal")
 
         request_id = _parse_request_id(d.pop("request_id"))
 
         resource = d.pop("resource")
+        if not isinstance(resource, str):
+            raise TypeError("Expected a string for resource")
 
         if "scheme" not in d:
             scheme = UNSET
         else:
             scheme = d.pop("scheme")
+        if scheme is not UNSET and (not isinstance(scheme, int) or isinstance(scheme, bool)):
+            raise TypeError("Expected an integer for scheme")
 
         _sections_changed = d.pop("sections_changed")
         if not isinstance(_sections_changed, list):
             raise TypeError("Expected a list for sections_changed")
+        if not all(isinstance(item, str) for item in _sections_changed):
+            raise TypeError("Invalid list element for sections_changed")
         sections_changed = cast("list[str]", _sections_changed)
 
         seq = d.pop("seq")
+        if not isinstance(seq, int) or isinstance(seq, bool):
+            raise TypeError("Expected an integer for seq")
 
         severity = d.pop("severity")
+        if not isinstance(severity, str):
+            raise TypeError("Expected a string for severity")
 
         ts = d.pop("ts")
+        if not isinstance(ts, int) or isinstance(ts, bool):
+            raise TypeError("Expected an integer for ts")
 
         at_ms = _parse_at_ms(d.pop("at_ms", UNSET))
 

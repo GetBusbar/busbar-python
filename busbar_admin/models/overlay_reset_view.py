@@ -55,8 +55,12 @@ class OverlayResetView:
             raise TypeError("Expected a boolean for changed")
 
         config_version = d.pop("config_version")
+        if not isinstance(config_version, int) or isinstance(config_version, bool):
+            raise TypeError("Expected an integer for config_version")
 
         reset = d.pop("reset")
+        if not isinstance(reset, str):
+            raise TypeError("Expected a string for reset")
 
         if cls is OverlayResetView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

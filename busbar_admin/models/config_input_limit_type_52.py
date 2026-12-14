@@ -50,6 +50,8 @@ class ConfigInputLimitType52:
         per = ConfigInputLimitType52Per(d.pop("per"))
 
         tool_calls = d.pop("tool_calls")
+        if not isinstance(tool_calls, int) or isinstance(tool_calls, bool):
+            raise TypeError("Expected an integer for tool_calls")
 
         pool = d.pop("pool", UNSET)
 

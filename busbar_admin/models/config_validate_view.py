@@ -48,6 +48,8 @@ class ConfigValidateView:
         _errors = d.pop("errors")
         if not isinstance(_errors, list):
             raise TypeError("Expected a list for errors")
+        if not all(isinstance(item, str) for item in _errors):
+            raise TypeError("Invalid list element for errors")
         errors = cast("list[str]", _errors)
 
         ok = d.pop("ok")

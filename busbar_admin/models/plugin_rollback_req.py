@@ -45,6 +45,8 @@ class PluginRollbackReq:
             raise TypeError("PluginRollbackReq.from_dict requires a mapping")
         d = dict(src_dict)
         file = d.pop("file")
+        if not isinstance(file, str):
+            raise TypeError("Expected a string for file")
 
         expected_archive_sha256 = d.pop("expected_archive_sha256", UNSET)
 

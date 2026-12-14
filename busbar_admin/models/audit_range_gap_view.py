@@ -40,8 +40,12 @@ class AuditRangeGapView:
             raise TypeError("AuditRangeGapView.from_dict requires a mapping")
         d = dict(src_dict)
         from_ = d.pop("from")
+        if not isinstance(from_, str):
+            raise TypeError("Expected a string for from")
 
         to = d.pop("to")
+        if not isinstance(to, str):
+            raise TypeError("Expected a string for to")
 
         if cls is AuditRangeGapView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

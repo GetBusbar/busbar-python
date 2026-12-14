@@ -113,12 +113,20 @@ class PluginInstallView:
             raise TypeError("PluginInstallView.from_dict requires a mapping")
         d = dict(src_dict)
         file = d.pop("file")
+        if not isinstance(file, str):
+            raise TypeError("Expected a string for file")
 
         interface_version = d.pop("interface_version")
+        if not isinstance(interface_version, int) or isinstance(interface_version, bool):
+            raise TypeError("Expected an integer for interface_version")
 
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         note = d.pop("note")
+        if not isinstance(note, str):
+            raise TypeError("Expected a string for note")
 
         trust = PluginTrustView.from_dict(d.pop("trust"))
 

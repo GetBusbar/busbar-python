@@ -70,16 +70,28 @@ class PluginRollbackView:
             raise TypeError("PluginRollbackView.from_dict requires a mapping")
         d = dict(src_dict)
         config_version = d.pop("config_version")
+        if not isinstance(config_version, int) or isinstance(config_version, bool):
+            raise TypeError("Expected an integer for config_version")
 
         file = d.pop("file")
+        if not isinstance(file, str):
+            raise TypeError("Expected a string for file")
 
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         note = d.pop("note")
+        if not isinstance(note, str):
+            raise TypeError("Expected a string for note")
 
         publisher = d.pop("publisher")
+        if not isinstance(publisher, str):
+            raise TypeError("Expected a string for publisher")
 
         version = d.pop("version")
+        if not isinstance(version, str):
+            raise TypeError("Expected a string for version")
 
         if cls is PluginRollbackView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

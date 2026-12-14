@@ -62,9 +62,16 @@ def _get_kwargs(
 {% endif %}
 
 {% for parameter in endpoint.path_parameters %}
-    _path_{{ parameter.python_name }} = str({{ parameter.python_name }})
-    if _path_{{ parameter.python_name }} == "":
+    {% if parameter.get_instance_type_string() == PythonCode("int") %}
+    if not isinstance({{ parameter.python_name }}, int) or isinstance({{ parameter.python_name }}, bool):
+        raise TypeError("path parameter {{ parameter.name | in_double_quote_literal }} must be an integer")
+    {% else %}
+    if not isinstance({{ parameter.python_name }}, str):
+        raise TypeError("path parameter {{ parameter.name | in_double_quote_literal }} must be a string")
+    if {{ parameter.python_name }} == "":
         raise ValueError("path parameter {{ parameter.name | in_double_quote_literal }} must not be empty")
+    {% endif %}
+    _path_{{ parameter.python_name }} = str({{ parameter.python_name }})
 {% endfor %}
 
     _kwargs: dict[str, Any] = {
@@ -99,7 +106,10 @@ def _get_kwargs(
 {% elif endpoint.bodies | length == 1 %}
 {% set body = endpoint.bodies[0] %}
     {{ body_to_kwarg(body) | indent(4) }}
-    {%- if body.content_type == "multipart/form-data" %}
+    {%- if body.content_type == "application/json" and not body.prop.required %}
+    if not isinstance(body, Unset):
+        headers["Content-Type"] = "application/json"
+    {% elif body.content_type == "multipart/form-data" %}
     headers["Content-Type"] = "multipart/form-data; boundary=+++"
     {% else %}
     headers["Content-Type"] = "{{ body.content_type | in_double_quote_literal }}"

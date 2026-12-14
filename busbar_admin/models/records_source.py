@@ -68,6 +68,8 @@ class RecordsSource:
         deployment_id = _parse_deployment_id(d.pop("deployment_id"))
 
         node_id = d.pop("node_id")
+        if not isinstance(node_id, str):
+            raise TypeError("Expected a string for node_id")
 
         process_boot_nonce = _parse_process_boot_nonce(d.pop("process_boot_nonce"))
 

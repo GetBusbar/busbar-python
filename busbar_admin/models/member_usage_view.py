@@ -94,12 +94,20 @@ class MemberUsageView:
         attributes = MemberUsageViewAttributes.from_dict(d.pop("attributes"))
 
         member = d.pop("member")
+        if not isinstance(member, str):
+            raise TypeError("Expected a string for member")
 
         provider = d.pop("provider")
+        if not isinstance(provider, str):
+            raise TypeError("Expected a string for provider")
 
         requests = d.pop("requests")
+        if not isinstance(requests, int) or isinstance(requests, bool):
+            raise TypeError("Expected an integer for requests")
 
         spend_micros = d.pop("spend_micros")
+        if not isinstance(spend_micros, int) or isinstance(spend_micros, bool):
+            raise TypeError("Expected an integer for spend_micros")
 
         _classes = d.pop("classes", UNSET)
         classes: MemberUsageViewClasses | Unset

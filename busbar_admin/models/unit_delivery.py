@@ -58,10 +58,14 @@ class UnitDelivery:
             raise TypeError("UnitDelivery.from_dict requires a mapping")
         d = dict(src_dict)
         body_bytes = d.pop("body_bytes")
+        if not isinstance(body_bytes, int) or isinstance(body_bytes, bool):
+            raise TypeError("Expected an integer for body_bytes")
 
         reason = _parse_reason(d.pop("reason"))
 
         state = d.pop("state")
+        if not isinstance(state, str):
+            raise TypeError("Expected a string for state")
 
         if cls is UnitDelivery:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -87,12 +87,18 @@ class InstancesPageItemsItem:
             raise TypeError("InstancesPageItemsItem.from_dict requires a mapping")
         d = dict(src_dict)
         etag = d.pop("etag")
+        if not isinstance(etag, str):
+            raise TypeError("Expected a string for etag")
 
         id = d.pop("id")
+        if not isinstance(id, str):
+            raise TypeError("Expected a string for id")
 
         labels = InstancesPageItemsItemLabels.from_dict(d.pop("labels"))
 
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         plugin = _parse_plugin(d.pop("plugin"))
 

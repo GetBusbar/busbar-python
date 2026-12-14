@@ -64,8 +64,12 @@ class RateHistoryCorrection:
             raise TypeError("RateHistoryCorrection.from_dict requires a mapping")
         d = dict(src_dict)
         from_ms = d.pop("from_ms")
+        if not isinstance(from_ms, int) or isinstance(from_ms, bool):
+            raise TypeError("Expected an integer for from_ms")
 
         reason_sha256 = d.pop("reason_sha256")
+        if not isinstance(reason_sha256, str):
+            raise TypeError("Expected a string for reason_sha256")
 
         until_ms = _parse_until_ms(d.pop("until_ms", UNSET))
 

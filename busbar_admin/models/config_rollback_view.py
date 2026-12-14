@@ -42,8 +42,12 @@ class ConfigRollbackView:
             raise TypeError("ConfigRollbackView.from_dict requires a mapping")
         d = dict(src_dict)
         config_version = d.pop("config_version")
+        if not isinstance(config_version, int) or isinstance(config_version, bool):
+            raise TypeError("Expected an integer for config_version")
 
         restored_version = d.pop("restored_version")
+        if not isinstance(restored_version, int) or isinstance(restored_version, bool):
+            raise TypeError("Expected an integer for restored_version")
 
         if cls is ConfigRollbackView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

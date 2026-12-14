@@ -70,8 +70,12 @@ class InstancesPageItemsItemState:
         reason = _parse_reason(d.pop("reason"))
 
         since = d.pop("since")
+        if not isinstance(since, int) or isinstance(since, bool):
+            raise TypeError("Expected an integer for since")
 
         status = d.pop("status")
+        if not isinstance(status, str):
+            raise TypeError("Expected a string for status")
 
         if cls is InstancesPageItemsItemState:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

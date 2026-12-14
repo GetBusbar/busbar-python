@@ -60,8 +60,12 @@ class RateHistoryRate:
             raise TypeError("RateHistoryRate.from_dict requires a mapping")
         d = dict(src_dict)
         class_ = d.pop("class")
+        if not isinstance(class_, str):
+            raise TypeError("Expected a string for class")
 
         micro_per_unit = d.pop("micro_per_unit")
+        if not isinstance(micro_per_unit, str):
+            raise TypeError("Expected a string for micro_per_unit")
 
         nanos_per_unit = _parse_nanos_per_unit(d.pop("nanos_per_unit"))
 

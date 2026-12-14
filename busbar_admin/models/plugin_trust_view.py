@@ -81,6 +81,8 @@ class PluginTrustView:
             raise TypeError("Expected a boolean for signature_present")
 
         verdict = d.pop("verdict")
+        if not isinstance(verdict, str):
+            raise TypeError("Expected a string for verdict")
 
         if cls is PluginTrustView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -235,6 +235,8 @@ class Describe:
         config_schema = _parse_config_schema(d.pop("config_schema"))
 
         etag = d.pop("etag")
+        if not isinstance(etag, str):
+            raise TypeError("Expected a string for etag")
 
         _health = d.pop("health")
         if not isinstance(_health, list):
@@ -242,6 +244,8 @@ class Describe:
         health = [DescribeHealthItem.from_dict(health_item_data) for health_item_data in _health]
 
         id = d.pop("id")
+        if not isinstance(id, str):
+            raise TypeError("Expected a string for id")
 
         labels = DescribeLabels.from_dict(d.pop("labels"))
 
@@ -253,6 +257,8 @@ class Describe:
         management = DescribeManagement.from_dict(d.pop("management"))
 
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         plugin = _parse_plugin(d.pop("plugin"))
 
@@ -272,6 +278,8 @@ class Describe:
         if _provider_protocols is not UNSET:
             if not isinstance(_provider_protocols, list):
                 raise TypeError("Expected a list for provider_protocols")
+            if not all(isinstance(item, str) for item in _provider_protocols):
+                raise TypeError("Invalid list element for provider_protocols")
             provider_protocols = cast("list[str]", _provider_protocols)
 
         _provider_schema = d.pop("provider_schema", UNSET)

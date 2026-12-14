@@ -150,6 +150,8 @@ class HookStatusView:
             raise TypeError("HookStatusView.from_dict requires a mapping")
         d = dict(src_dict)
         as_of = d.pop("as_of")
+        if not isinstance(as_of, int) or isinstance(as_of, bool):
+            raise TypeError("Expected an integer for as_of")
 
         desired = HookDesiredStatus.from_dict(d.pop("desired"))
 
@@ -158,6 +160,8 @@ class HookStatusView:
         _drift_keys = d.pop("drift_keys")
         if not isinstance(_drift_keys, list):
             raise TypeError("Expected a list for drift_keys")
+        if not all(isinstance(item, str) for item in _drift_keys):
+            raise TypeError("Invalid list element for drift_keys")
         drift_keys = cast("list[str]", _drift_keys)
 
         _metrics = d.pop("metrics")
@@ -166,10 +170,14 @@ class HookStatusView:
         metrics = cast("list[Any]", _metrics)
 
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         reported = _parse_reported(d.pop("reported"))
 
         source = d.pop("source")
+        if not isinstance(source, str):
+            raise TypeError("Expected a string for source")
 
         note = _parse_note(d.pop("note", UNSET))
 

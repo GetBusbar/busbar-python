@@ -8,6 +8,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+if sys.platform == "win32":
+    raise unittest.SkipTest("The generation publisher requires POSIX directory operations and locking")
+
 from scripts.publish_generated import _swap_directories, publish
 
 ROOT = Path(__file__).resolve().parents[1]

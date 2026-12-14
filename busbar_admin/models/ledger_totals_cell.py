@@ -179,42 +179,80 @@ class LedgerTotalsCell:
             raise TypeError("LedgerTotalsCell.from_dict requires a mapping")
         d = dict(src_dict)
         adjustments = d.pop("adjustments")
+        if not isinstance(adjustments, str):
+            raise TypeError("Expected a string for adjustments")
 
         bucket = d.pop("bucket")
+        if not isinstance(bucket, str):
+            raise TypeError("Expected a string for bucket")
 
         budget = d.pop("budget")
+        if not isinstance(budget, str):
+            raise TypeError("Expected a string for budget")
 
         cross_window_transfers = d.pop("cross_window_transfers")
+        if not isinstance(cross_window_transfers, str):
+            raise TypeError("Expected a string for cross_window_transfers")
 
         dimension = d.pop("dimension")
+        if not isinstance(dimension, str):
+            raise TypeError("Expected a string for dimension")
 
         disputed = d.pop("disputed")
+        if not isinstance(disputed, str):
+            raise TypeError("Expected a string for disputed")
 
         drawn = d.pop("drawn")
+        if not isinstance(drawn, str):
+            raise TypeError("Expected a string for drawn")
 
         oldest_dispute_age_secs = d.pop("oldest_dispute_age_secs")
+        if not isinstance(oldest_dispute_age_secs, int) or isinstance(oldest_dispute_age_secs, bool):
+            raise TypeError("Expected an integer for oldest_dispute_age_secs")
 
         oldest_open_hold_age_secs = d.pop("oldest_open_hold_age_secs")
+        if not isinstance(oldest_open_hold_age_secs, int) or isinstance(oldest_open_hold_age_secs, bool):
+            raise TypeError("Expected an integer for oldest_open_hold_age_secs")
 
         open_dispute_count = d.pop("open_dispute_count")
+        if not isinstance(open_dispute_count, int) or isinstance(open_dispute_count, bool):
+            raise TypeError("Expected an integer for open_dispute_count")
 
         open_holds = d.pop("open_holds")
+        if not isinstance(open_holds, str):
+            raise TypeError("Expected a string for open_holds")
 
         open_slice_remainders = d.pop("open_slice_remainders")
+        if not isinstance(open_slice_remainders, str):
+            raise TypeError("Expected a string for open_slice_remainders")
 
         overdraft_carried_in = d.pop("overdraft_carried_in")
+        if not isinstance(overdraft_carried_in, str):
+            raise TypeError("Expected a string for overdraft_carried_in")
 
         overdraft_carried_out = d.pop("overdraft_carried_out")
+        if not isinstance(overdraft_carried_out, str):
+            raise TypeError("Expected a string for overdraft_carried_out")
 
         released = d.pop("released")
+        if not isinstance(released, str):
+            raise TypeError("Expected a string for released")
 
         scope = d.pop("scope")
+        if not isinstance(scope, str):
+            raise TypeError("Expected a string for scope")
 
         settled = d.pop("settled")
+        if not isinstance(settled, str):
+            raise TypeError("Expected a string for settled")
 
         unreconciled = d.pop("unreconciled")
+        if not isinstance(unreconciled, str):
+            raise TypeError("Expected a string for unreconciled")
 
         window = d.pop("window")
+        if not isinstance(window, int) or isinstance(window, bool):
+            raise TypeError("Expected an integer for window")
 
         if cls is LedgerTotalsCell:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

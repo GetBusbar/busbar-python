@@ -45,6 +45,8 @@ class LibraryCredentialViewType2:
             raise ValueError(f"binding must match const 'instance', got '{binding}'")
 
         instance = d.pop("instance")
+        if not isinstance(instance, str):
+            raise TypeError("Expected a string for instance")
 
         if cls is LibraryCredentialViewType2:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -233,16 +233,13 @@ return field_dict
     {% else %}
         {{ property.python_name }} = {{ property_source }}
     {% endif %}
-    {% if property.get_instance_type_string() == PythonCode("bool") and not prop_template.construct %}
-        if not isinstance({{ property.python_name }}, {% if property.required %}bool{% else %}(bool, Unset){% endif %}):
-            raise TypeError("Expected a boolean for {{ property.name | in_double_quote_literal }}")
+    {% set kind = property.get_instance_type_string() | as_unembedded_code %}
+    {% if not prop_template.construct and (kind == "bool" or (property.required and kind in ["str", "int", "float"])) %}
+        if {% if (property.python_name | string) in legacy_omittable %}{{ property.python_name }} is not UNSET and ({% endif %}not isinstance({{ property.python_name }}, {% if not property.required %}(bool, Unset){% elif kind == "float" %}_JSON_NUMBER_TYPES{% else %}{{ kind }}{% endif %}){% if kind in ["int", "float"] %} or isinstance({{ property.python_name }}, bool){% endif %}{% if (property.python_name | string) in legacy_omittable %}){% endif %}:
+            raise TypeError("Expected {{ {"str": "a string", "int": "an integer", "float": "a number", "bool": "a boolean"}[kind] }} for {{ property.name | in_double_quote_literal }}")
     {% endif %}
 
 {% endfor %}
-{% endif %}
-{% if class_name | string == "ErrorError" %}
-        if not isinstance(code, str):
-            raise TypeError("Expected a string for error.code")
 {% endif %}
 {% if model.data.additionalProperties == False %}
         if d:

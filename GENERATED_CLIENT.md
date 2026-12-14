@@ -61,9 +61,9 @@ client = AuthenticatedClient(base_url="https://internal_api.example.com", token=
 
 Things to know:
 1. Every path/method combo becomes a Python module with four functions:
-    1. `sync`: Blocking request that returns parsed data (if successful) or `None`
-    1. `sync_detailed`: Blocking request that always returns a `Response`, optionally with `parsed` set if the request was successful.
-    1. `asyncio`: Like `sync` but async instead of blocking
+    1. `sync`: Blocking request that returns `sync_detailed(...).parsed`. This can be a success model, a declared error model such as `Error` (including a matching default response), or `None` when an undeclared or empty response has no parsed result.
+    1. `sync_detailed`: Blocking request that returns a `Response` with the status, headers, raw content, and parsed result.
+    1. `asyncio`: Asynchronous request that returns `(await asyncio_detailed(...)).parsed` under the same rules as `sync`.
     1. `asyncio_detailed`: Like `sync_detailed` but async instead of blocking
 
 1. All path/query params, and bodies become method arguments.

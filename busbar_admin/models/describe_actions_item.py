@@ -121,6 +121,8 @@ class DescribeActionsItem:
             raise ValueError(f"effect must match const 'mutation', got '{effect}'")
 
         etag = d.pop("etag")
+        if not isinstance(etag, str):
+            raise TypeError("Expected a string for etag")
 
         href = cast("Literal['/api/v1/admin/config/settings']", d.pop("href"))
         if href != "/api/v1/admin/config/settings":
@@ -163,6 +165,8 @@ class DescribeActionsItem:
         source = DescribeActionsItemSource.from_dict(d.pop("source"))
 
         target_revision = d.pop("target_revision")
+        if not isinstance(target_revision, str):
+            raise TypeError("Expected a string for target_revision")
 
         verb = cast("Literal['put_config_settings']", d.pop("verb"))
         if verb != "put_config_settings":

@@ -64,6 +64,8 @@ class AdminAuthPutView:
             raise TypeError("Expected a boolean for applied")
 
         config_version = d.pop("config_version")
+        if not isinstance(config_version, int) or isinstance(config_version, bool):
+            raise TypeError("Expected an integer for config_version")
 
         configured = d.pop("configured")
         if not isinstance(configured, bool):
@@ -72,9 +74,13 @@ class AdminAuthPutView:
         _modules = d.pop("modules")
         if not isinstance(_modules, list):
             raise TypeError("Expected a list for modules")
+        if not all(isinstance(item, str) for item in _modules):
+            raise TypeError("Invalid list element for modules")
         modules = cast("list[str]", _modules)
 
         note = d.pop("note")
+        if not isinstance(note, str):
+            raise TypeError("Expected a string for note")
 
         if cls is AdminAuthPutView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

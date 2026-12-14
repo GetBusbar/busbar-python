@@ -42,6 +42,8 @@ class HookSchemaView:
             raise TypeError("HookSchemaView.from_dict requires a mapping")
         d = dict(src_dict)
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         schema = d.pop("schema")
 

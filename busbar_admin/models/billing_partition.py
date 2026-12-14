@@ -179,12 +179,20 @@ class BillingPartition:
         dispatch = _parse_dispatch(d.pop("dispatch"))
 
         finality = d.pop("finality")
+        if not isinstance(finality, str):
+            raise TypeError("Expected a string for finality")
 
         instance = d.pop("instance")
+        if not isinstance(instance, str):
+            raise TypeError("Expected a string for instance")
 
         kind = d.pop("kind")
+        if not isinstance(kind, str):
+            raise TypeError("Expected a string for kind")
 
         lane = d.pop("lane")
+        if not isinstance(lane, str):
+            raise TypeError("Expected a string for lane")
 
         preparation = _parse_preparation(d.pop("preparation"))
 
@@ -195,6 +203,8 @@ class BillingPartition:
         resource = _parse_resource(d.pop("resource"))
 
         scope = d.pop("scope")
+        if not isinstance(scope, str):
+            raise TypeError("Expected a string for scope")
 
         selected_set = _parse_selected_set(d.pop("selected_set"))
 

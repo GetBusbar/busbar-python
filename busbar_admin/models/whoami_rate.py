@@ -47,10 +47,16 @@ class WhoamiRate:
             raise TypeError("WhoamiRate.from_dict requires a mapping")
         d = dict(src_dict)
         limit = d.pop("limit")
+        if not isinstance(limit, int) or isinstance(limit, bool):
+            raise TypeError("Expected an integer for limit")
 
         remaining = d.pop("remaining")
+        if not isinstance(remaining, int) or isinstance(remaining, bool):
+            raise TypeError("Expected an integer for remaining")
 
         window_s = d.pop("window_s")
+        if not isinstance(window_s, int) or isinstance(window_s, bool):
+            raise TypeError("Expected an integer for window_s")
 
         if cls is WhoamiRate:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

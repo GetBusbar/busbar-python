@@ -43,11 +43,15 @@ class ConfigDiffGlobalHooks:
         _from_ = d.pop("from")
         if not isinstance(_from_, list):
             raise TypeError("Expected a list for from")
+        if not all(isinstance(item, str) for item in _from_):
+            raise TypeError("Invalid list element for from")
         from_ = cast("list[str]", _from_)
 
         _to = d.pop("to")
         if not isinstance(_to, list):
             raise TypeError("Expected a list for to")
+        if not all(isinstance(item, str) for item in _to):
+            raise TypeError("Invalid list element for to")
         to = cast("list[str]", _to)
 
         if cls is ConfigDiffGlobalHooks:

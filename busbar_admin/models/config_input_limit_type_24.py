@@ -48,6 +48,8 @@ class ConfigInputLimitType24:
             raise TypeError("ConfigInputLimitType24.from_dict requires a mapping")
         d = dict(src_dict)
         guardrail_word_policy_units = d.pop("guardrail_word_policy_units")
+        if not isinstance(guardrail_word_policy_units, int) or isinstance(guardrail_word_policy_units, bool):
+            raise TypeError("Expected an integer for guardrail_word_policy_units")
 
         per = ConfigInputLimitType24Per(d.pop("per"))
 

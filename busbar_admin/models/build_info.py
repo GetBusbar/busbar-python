@@ -97,15 +97,21 @@ class BuildInfo:
             raise TypeError("BuildInfo.from_dict requires a mapping")
         d = dict(src_dict)
         arch = d.pop("arch")
+        if not isinstance(arch, str):
+            raise TypeError("Expected a string for arch")
 
         _auth_modules = d.pop("auth_modules")
         if not isinstance(_auth_modules, list):
             raise TypeError("Expected a list for auth_modules")
+        if not all(isinstance(item, str) for item in _auth_modules):
+            raise TypeError("Invalid list element for auth_modules")
         auth_modules = cast("list[str]", _auth_modules)
 
         _hook_plugins = d.pop("hook_plugins")
         if not isinstance(_hook_plugins, list):
             raise TypeError("Expected a list for hook_plugins")
+        if not all(isinstance(item, str) for item in _hook_plugins):
+            raise TypeError("Invalid list element for hook_plugins")
         hook_plugins = cast("list[str]", _hook_plugins)
 
         _plugins_loaded = d.pop("plugins_loaded")

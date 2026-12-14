@@ -50,6 +50,8 @@ class BillingEra:
             raise TypeError("BillingEra.from_dict requires a mapping")
         d = dict(src_dict)
         effective_from = d.pop("effective_from")
+        if not isinstance(effective_from, int) or isinstance(effective_from, bool):
+            raise TypeError("Expected an integer for effective_from")
 
         entry_id = _parse_entry_id(d.pop("entry_id"))
 

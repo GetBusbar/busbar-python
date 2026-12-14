@@ -68,6 +68,8 @@ class PluginFipsView:
             raise TypeError("Expected a boolean for compliant")
 
         status = d.pop("status")
+        if not isinstance(status, str):
+            raise TypeError("Expected a string for status")
 
         notice = _parse_notice(d.pop("notice", UNSET))
 

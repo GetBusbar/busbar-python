@@ -48,6 +48,8 @@ class ConfigInputLimitType27:
             raise TypeError("ConfigInputLimitType27.from_dict requires a mapping")
         d = dict(src_dict)
         code_execution_requests = d.pop("code_execution_requests")
+        if not isinstance(code_execution_requests, int) or isinstance(code_execution_requests, bool):
+            raise TypeError("Expected an integer for code_execution_requests")
 
         per = ConfigInputLimitType27Per(d.pop("per"))
 

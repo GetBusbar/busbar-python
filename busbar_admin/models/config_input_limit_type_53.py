@@ -48,6 +48,8 @@ class ConfigInputLimitType53:
             raise TypeError("ConfigInputLimitType53.from_dict requires a mapping")
         d = dict(src_dict)
         bytes_ = d.pop("bytes")
+        if not isinstance(bytes_, int) or isinstance(bytes_, bool):
+            raise TypeError("Expected an integer for bytes")
 
         per = ConfigInputLimitType53Per(d.pop("per"))
 

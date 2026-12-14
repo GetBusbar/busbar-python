@@ -215,6 +215,8 @@ class DescribeRuntimeType0PlaneType0Facts:
         if _fee_units is not UNSET:
             if not isinstance(_fee_units, list):
                 raise TypeError("Expected a list for fee_units")
+            if not all(isinstance(item, str) for item in _fee_units):
+                raise TypeError("Invalid list element for fee_units")
             fee_units = cast("list[str]", _fee_units)
 
         _metric_families = d.pop("metric_families", UNSET)
@@ -232,6 +234,8 @@ class DescribeRuntimeType0PlaneType0Facts:
         if _owned_config_sections is not UNSET:
             if not isinstance(_owned_config_sections, list):
                 raise TypeError("Expected a list for owned_config_sections")
+            if not all(isinstance(item, str) for item in _owned_config_sections):
+                raise TypeError("Invalid list element for owned_config_sections")
             owned_config_sections = cast("list[str]", _owned_config_sections)
 
         plane = d.pop("plane", UNSET)
@@ -241,6 +245,8 @@ class DescribeRuntimeType0PlaneType0Facts:
         if _record_kinds is not UNSET:
             if not isinstance(_record_kinds, list):
                 raise TypeError("Expected a list for record_kinds")
+            if not all(isinstance(item, str) for item in _record_kinds):
+                raise TypeError("Invalid list element for record_kinds")
             record_kinds = cast("list[str]", _record_kinds)
 
         root_term = d.pop("root_term", UNSET)
@@ -250,6 +256,8 @@ class DescribeRuntimeType0PlaneType0Facts:
         if _scope_kinds is not UNSET:
             if not isinstance(_scope_kinds, list):
                 raise TypeError("Expected a list for scope_kinds")
+            if not all(isinstance(item, str) for item in _scope_kinds):
+                raise TypeError("Invalid list element for scope_kinds")
             scope_kinds = cast("list[str]", _scope_kinds)
 
         _served_op_classes = d.pop("served_op_classes", UNSET)
@@ -283,6 +291,8 @@ class DescribeRuntimeType0PlaneType0Facts:
         if _units is not UNSET:
             if not isinstance(_units, list):
                 raise TypeError("Expected a list for units")
+            if not all(isinstance(item, str) for item in _units):
+                raise TypeError("Invalid list element for units")
             units = cast("list[str]", _units)
 
         if cls is DescribeRuntimeType0PlaneType0Facts:

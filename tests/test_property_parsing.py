@@ -1,4 +1,5 @@
 import unittest
+from decimal import Decimal
 
 from busbar_admin.models import (
     AuditChainRecordView,
@@ -9,6 +10,7 @@ from busbar_admin.models import (
     InfoView,
     KeyView,
     RotatedKeyView,
+    UnitCountView,
     UpdateKeyReq,
     UsageView,
 )
@@ -41,6 +43,33 @@ class PropertyParsing(unittest.TestCase):
     def test_nullable_integer_rejects_boolean(self):
         with self.assertRaises(TypeError):
             InfoView.from_dict({**INFO, "started_at_ms": True})
+
+    def test_key_view_validates_caller_credential_list_elements(self):
+        payload = key_metadata()
+        field = "allow_caller_credential"
+        self.assertIs(KeyView.from_dict(payload).allow_caller_credential, UNSET)
+        self.assertNotIn(field, KeyView.from_dict(payload).to_dict())
+        for value in (["credential"], [], None):
+            with self.subTest(value=value):
+                parsed = KeyView.from_dict({**payload, field: value})
+                self.assertEqual(parsed.allow_caller_credential, value)
+                self.assertEqual(parsed.to_dict()[field], value)
+        with self.assertRaises(TypeError):
+            KeyView.from_dict({**payload, field: [1]})
+
+    def test_required_scalar_fields_reject_wrong_types(self):
+        payload = key_metadata()
+        for field, value in (("created_at", True), ("created_at", "1"), ("name", 1), ("name", None)):
+            with self.subTest(field=field, value=value), self.assertRaises(TypeError):
+                KeyView.from_dict({**payload, field: value})
+
+    def test_required_number_accepts_json_number_types(self):
+        for value in (1, 1.5, Decimal("1.25")):
+            with self.subTest(value=value):
+                self.assertEqual(UnitCountView.from_dict({"unit": "tokens", "count": value}).count, value)
+        for value in (True, "1", None):
+            with self.subTest(value=value), self.assertRaises(TypeError):
+                UnitCountView.from_dict({"unit": "tokens", "count": value})
 
     def test_audit_recipe_rejects_non_string_scalars_and_elements(self):
         base = {"hash": "a" * 64, "signature": None, "key_id": None}

@@ -48,6 +48,10 @@ class ConfigInputLimitType47:
             raise TypeError("ConfigInputLimitType47.from_dict requires a mapping")
         d = dict(src_dict)
         interactions_flex_cache_read_tokens = d.pop("interactions_flex_cache_read_tokens")
+        if not isinstance(interactions_flex_cache_read_tokens, int) or isinstance(
+            interactions_flex_cache_read_tokens, bool
+        ):
+            raise TypeError("Expected an integer for interactions_flex_cache_read_tokens")
 
         per = ConfigInputLimitType47Per(d.pop("per"))
 

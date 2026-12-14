@@ -68,6 +68,8 @@ class RecordsPage:
         items = [UnitRecord.from_dict(items_item_data) for items_item_data in _items]
 
         next_cursor = d.pop("next_cursor")
+        if not isinstance(next_cursor, str):
+            raise TypeError("Expected a string for next_cursor")
 
         source = RecordsSource.from_dict(d.pop("source"))
 

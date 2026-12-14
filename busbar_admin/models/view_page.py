@@ -69,6 +69,8 @@ class ViewPage:
             raise TypeError("ViewPage.from_dict requires a mapping")
         d = dict(src_dict)
         as_of = d.pop("as_of")
+        if not isinstance(as_of, int) or isinstance(as_of, bool):
+            raise TypeError("Expected an integer for as_of")
 
         _fields = d.pop("fields")
         if not isinstance(_fields, list):

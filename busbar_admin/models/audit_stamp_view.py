@@ -149,36 +149,68 @@ class AuditStampView:
             raise TypeError("AuditStampView.from_dict requires a mapping")
         d = dict(src_dict)
         crypto = d.pop("crypto")
+        if not isinstance(crypto, str):
+            raise TypeError("Expected a string for crypto")
 
         down_from_ms = d.pop("down_from_ms")
+        if not isinstance(down_from_ms, int) or isinstance(down_from_ms, bool):
+            raise TypeError("Expected an integer for down_from_ms")
 
         down_to_ms = d.pop("down_to_ms")
+        if not isinstance(down_to_ms, int) or isinstance(down_to_ms, bool):
+            raise TypeError("Expected an integer for down_to_ms")
 
         every = d.pop("every")
+        if not isinstance(every, int) or isinstance(every, bool):
+            raise TypeError("Expected an integer for every")
 
         fingerprint = d.pop("fingerprint")
+        if not isinstance(fingerprint, str):
+            raise TypeError("Expected a string for fingerprint")
 
         from_ = d.pop("from")
+        if not isinstance(from_, int) or isinstance(from_, bool):
+            raise TypeError("Expected an integer for from")
 
         host = d.pop("host")
+        if not isinstance(host, str):
+            raise TypeError("Expected a string for host")
 
         key_cert = d.pop("key_cert")
+        if not isinstance(key_cert, int) or isinstance(key_cert, bool):
+            raise TypeError("Expected an integer for key_cert")
 
         key_id = d.pop("key_id")
+        if not isinstance(key_id, str):
+            raise TypeError("Expected a string for key_id")
 
         kind = d.pop("kind")
+        if not isinstance(kind, str):
+            raise TypeError("Expected a string for kind")
 
         node = d.pop("node")
+        if not isinstance(node, int) or isinstance(node, bool):
+            raise TypeError("Expected an integer for node")
 
         sealer = d.pop("sealer")
+        if not isinstance(sealer, int) or isinstance(sealer, bool):
+            raise TypeError("Expected an integer for sealer")
 
         sig_alg = d.pop("sig_alg")
+        if not isinstance(sig_alg, str):
+            raise TypeError("Expected a string for sig_alg")
 
         signature = d.pop("signature")
+        if not isinstance(signature, str):
+            raise TypeError("Expected a string for signature")
 
         stamped_ms = d.pop("stamped_ms")
+        if not isinstance(stamped_ms, int) or isinstance(stamped_ms, bool):
+            raise TypeError("Expected an integer for stamped_ms")
 
         to = d.pop("to")
+        if not isinstance(to, int) or isinstance(to, bool):
+            raise TypeError("Expected an integer for to")
 
         node_seq = _parse_node_seq(d.pop("node_seq", UNSET))
 

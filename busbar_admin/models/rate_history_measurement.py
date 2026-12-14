@@ -57,10 +57,16 @@ class RateHistoryMeasurement:
             raise TypeError("RateHistoryMeasurement.from_dict requires a mapping")
         d = dict(src_dict)
         kind = d.pop("kind")
+        if not isinstance(kind, str):
+            raise TypeError("Expected a string for kind")
 
         namespace = d.pop("namespace")
+        if not isinstance(namespace, str):
+            raise TypeError("Expected a string for namespace")
 
         rate_card_lane = d.pop("rate_card_lane")
+        if not isinstance(rate_card_lane, str):
+            raise TypeError("Expected a string for rate_card_lane")
 
         _rates = d.pop("rates")
         if not isinstance(_rates, list):

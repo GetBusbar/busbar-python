@@ -53,12 +53,20 @@ class MemberApproveView:
             raise TypeError("MemberApproveView.from_dict requires a mapping")
         d = dict(src_dict)
         fingerprint = d.pop("fingerprint")
+        if not isinstance(fingerprint, str):
+            raise TypeError("Expected a string for fingerprint")
 
         key = d.pop("key")
+        if not isinstance(key, str):
+            raise TypeError("Expected a string for key")
 
         member = d.pop("member")
+        if not isinstance(member, str):
+            raise TypeError("Expected a string for member")
 
         state = d.pop("state")
+        if not isinstance(state, str):
+            raise TypeError("Expected a string for state")
 
         if cls is MemberApproveView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

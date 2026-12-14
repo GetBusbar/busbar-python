@@ -43,9 +43,13 @@ class InsecureTransportView:
         _accept = d.pop("accept")
         if not isinstance(_accept, list):
             raise TypeError("Expected a list for accept")
+        if not all(isinstance(item, str) for item in _accept):
+            raise TypeError("Invalid list element for accept")
         accept = cast("list[str]", _accept)
 
         reason = d.pop("reason")
+        if not isinstance(reason, str):
+            raise TypeError("Expected a string for reason")
 
         if cls is InsecureTransportView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

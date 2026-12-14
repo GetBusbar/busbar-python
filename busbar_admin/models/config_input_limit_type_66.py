@@ -82,6 +82,8 @@ class ConfigInputLimitType66:
             raise TypeError("ConfigInputLimitType66.from_dict requires a mapping")
         d = dict(src_dict)
         budget = d.pop("budget")
+        if not isinstance(budget, int) or isinstance(budget, bool):
+            raise TypeError("Expected an integer for budget")
 
         per = ConfigInputLimitType66Per(d.pop("per"))
 

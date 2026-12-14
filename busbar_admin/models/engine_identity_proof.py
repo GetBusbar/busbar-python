@@ -64,12 +64,20 @@ class EngineIdentityProof:
             raise TypeError("EngineIdentityProof.from_dict requires a mapping")
         d = dict(src_dict)
         identity = d.pop("identity")
+        if not isinstance(identity, str):
+            raise TypeError("Expected a string for identity")
 
         observed_at_ms = d.pop("observed_at_ms")
+        if not isinstance(observed_at_ms, int) or isinstance(observed_at_ms, bool):
+            raise TypeError("Expected an integer for observed_at_ms")
 
         public_key = d.pop("public_key")
+        if not isinstance(public_key, str):
+            raise TypeError("Expected a string for public_key")
 
         signature = d.pop("signature")
+        if not isinstance(signature, str):
+            raise TypeError("Expected a string for signature")
 
         if cls is EngineIdentityProof:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

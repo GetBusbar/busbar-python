@@ -44,9 +44,13 @@ class HookDesiredStatus:
         _settings_keys = d.pop("settings_keys")
         if not isinstance(_settings_keys, list):
             raise TypeError("Expected a list for settings_keys")
+        if not all(isinstance(item, str) for item in _settings_keys):
+            raise TypeError("Invalid list element for settings_keys")
         settings_keys = cast("list[str]", _settings_keys)
 
         settings_version = d.pop("settings_version")
+        if not isinstance(settings_version, int) or isinstance(settings_version, bool):
+            raise TypeError("Expected an integer for settings_version")
 
         if cls is HookDesiredStatus:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

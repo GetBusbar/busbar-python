@@ -81,6 +81,8 @@ class BillingFee:
         priced_by = _parse_priced_by(d.pop("priced_by"))
 
         state = d.pop("state")
+        if not isinstance(state, str):
+            raise TypeError("Expected a string for state")
 
         if cls is BillingFee:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

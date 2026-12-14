@@ -127,6 +127,8 @@ class AuditChainRecordView:
             raise TypeError("AuditChainRecordView.from_dict requires a mapping")
         d = dict(src_dict)
         hash_ = d.pop("hash")
+        if not isinstance(hash_, str):
+            raise TypeError("Expected a string for hash")
 
         key_id = _parse_key_id(d.pop("key_id"))
 

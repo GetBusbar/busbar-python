@@ -35,6 +35,8 @@ class CacheFlushView:
             raise TypeError("CacheFlushView.from_dict requires a mapping")
         d = dict(src_dict)
         flushed = d.pop("flushed")
+        if not isinstance(flushed, int) or isinstance(flushed, bool):
+            raise TypeError("Expected an integer for flushed")
 
         cache_flush_view = cls(
             flushed=flushed,

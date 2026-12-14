@@ -250,12 +250,16 @@ class PluginSchemaView:
             raise TypeError("PluginSchemaView.from_dict requires a mapping")
         d = dict(src_dict)
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         schema = d.pop("schema")
 
         schema_error = _parse_schema_error(d.pop("schema_error"))
 
         source = d.pop("source")
+        if not isinstance(source, str):
+            raise TypeError("Expected a string for source")
 
         trust = PluginTrustView.from_dict(d.pop("trust"))
 

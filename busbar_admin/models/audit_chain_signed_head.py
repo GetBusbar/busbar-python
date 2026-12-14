@@ -77,14 +77,20 @@ class AuditChainSignedHead:
             raise TypeError("AuditChainSignedHead.from_dict requires a mapping")
         d = dict(src_dict)
         hash_ = d.pop("hash")
+        if not isinstance(hash_, str):
+            raise TypeError("Expected a string for hash")
 
         key_id = _parse_key_id(d.pop("key_id"))
 
         seq = d.pop("seq")
+        if not isinstance(seq, int) or isinstance(seq, bool):
+            raise TypeError("Expected an integer for seq")
 
         signature = _parse_signature(d.pop("signature"))
 
         wall = d.pop("wall")
+        if not isinstance(wall, int) or isinstance(wall, bool):
+            raise TypeError("Expected an integer for wall")
 
         if cls is AuditChainSignedHead:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -46,10 +46,16 @@ class KindsPageItemsItemDisplay:
             raise TypeError("KindsPageItemsItemDisplay.from_dict requires a mapping")
         d = dict(src_dict)
         description = d.pop("description")
+        if not isinstance(description, str):
+            raise TypeError("Expected a string for description")
 
         label = d.pop("label")
+        if not isinstance(label, str):
+            raise TypeError("Expected a string for label")
 
         plural = d.pop("plural")
+        if not isinstance(plural, str):
+            raise TypeError("Expected a string for plural")
 
         if cls is KindsPageItemsItemDisplay:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

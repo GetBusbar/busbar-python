@@ -52,6 +52,8 @@ class OperationResult:
             raise TypeError("OperationResult.from_dict requires a mapping")
         d = dict(src_dict)
         config_generation = d.pop("config_generation")
+        if not isinstance(config_generation, int) or isinstance(config_generation, bool):
+            raise TypeError("Expected an integer for config_generation")
 
         incarnation = _parse_incarnation(d.pop("incarnation"))
 

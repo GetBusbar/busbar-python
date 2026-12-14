@@ -87,6 +87,8 @@ class RestartView:
         incarnation_before = _parse_incarnation_before(d.pop("incarnation_before"))
 
         note = d.pop("note")
+        if not isinstance(note, str):
+            raise TypeError("Expected a string for note")
 
         restarting = d.pop("restarting")
         if not isinstance(restarting, bool):

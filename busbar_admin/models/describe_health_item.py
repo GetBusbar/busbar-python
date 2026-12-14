@@ -64,14 +64,20 @@ class DescribeHealthItem:
             raise TypeError("DescribeHealthItem.from_dict requires a mapping")
         d = dict(src_dict)
         check = d.pop("check")
+        if not isinstance(check, str):
+            raise TypeError("Expected a string for check")
 
         detail = d.pop("detail")
 
         observed_at = d.pop("observed_at")
+        if not isinstance(observed_at, int) or isinstance(observed_at, bool):
+            raise TypeError("Expected an integer for observed_at")
 
         plugin_diag = d.pop("plugin_diag")
 
         status = d.pop("status")
+        if not isinstance(status, str):
+            raise TypeError("Expected a string for status")
 
         text = d.pop("text")
 

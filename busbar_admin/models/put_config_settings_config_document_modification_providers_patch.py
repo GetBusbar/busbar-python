@@ -57,6 +57,8 @@ class PutConfigSettingsConfigDocumentModificationProvidersPatch:
         if _remove is not UNSET:
             if not isinstance(_remove, list):
                 raise TypeError("Expected a list for remove")
+            if not all(isinstance(item, str) for item in _remove):
+                raise TypeError("Invalid list element for remove")
             remove = cast("list[str]", _remove)
 
         _set_ = d.pop("set", UNSET)

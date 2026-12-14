@@ -46,13 +46,19 @@ class DescribeRuntimeType0PlaneType0FactsMetricFamiliesItem:
             raise TypeError("DescribeRuntimeType0PlaneType0FactsMetricFamiliesItem.from_dict requires a mapping")
         d = dict(src_dict)
         kind = d.pop("kind")
+        if not isinstance(kind, str):
+            raise TypeError("Expected a string for kind")
 
         _label_keys = d.pop("label_keys")
         if not isinstance(_label_keys, list):
             raise TypeError("Expected a list for label_keys")
+        if not all(isinstance(item, str) for item in _label_keys):
+            raise TypeError("Invalid list element for label_keys")
         label_keys = cast("list[str]", _label_keys)
 
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         if cls is DescribeRuntimeType0PlaneType0FactsMetricFamiliesItem:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

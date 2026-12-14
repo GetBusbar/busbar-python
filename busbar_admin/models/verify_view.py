@@ -105,12 +105,18 @@ class VerifyView:
             raise TypeError("Expected a boolean for book_verified")
 
         checkpoints = d.pop("checkpoints")
+        if not isinstance(checkpoints, int) or isinstance(checkpoints, bool):
+            raise TypeError("Expected an integer for checkpoints")
 
         discrepancies = d.pop("discrepancies")
+        if not isinstance(discrepancies, int) or isinstance(discrepancies, bool):
+            raise TypeError("Expected an integer for discrepancies")
 
         _findings = d.pop("findings")
         if not isinstance(_findings, list):
             raise TypeError("Expected a list for findings")
+        if not all(isinstance(item, str) for item in _findings):
+            raise TypeError("Invalid list element for findings")
         findings = cast("list[str]", _findings)
 
         identity_holds = d.pop("identity_holds")

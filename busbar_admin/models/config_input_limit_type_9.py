@@ -48,6 +48,8 @@ class ConfigInputLimitType9:
             raise TypeError("ConfigInputLimitType9.from_dict requires a mapping")
         d = dict(src_dict)
         cache_write = d.pop("cache_write")
+        if not isinstance(cache_write, int) or isinstance(cache_write, bool):
+            raise TypeError("Expected an integer for cache_write")
 
         per = ConfigInputLimitType9Per(d.pop("per"))
 

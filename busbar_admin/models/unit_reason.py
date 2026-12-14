@@ -82,8 +82,12 @@ class UnitReason:
             raise TypeError("UnitReason.from_dict requires a mapping")
         d = dict(src_dict)
         class_ = d.pop("class")
+        if not isinstance(class_, str):
+            raise TypeError("Expected a string for class")
 
         code = d.pop("code")
+        if not isinstance(code, str):
+            raise TypeError("Expected a string for code")
 
         stage = _parse_stage(d.pop("stage"))
 

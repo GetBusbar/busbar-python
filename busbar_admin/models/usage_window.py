@@ -41,8 +41,12 @@ class UsageWindow:
             raise TypeError("UsageWindow.from_dict requires a mapping")
         d = dict(src_dict)
         end = d.pop("end")
+        if not isinstance(end, int) or isinstance(end, bool):
+            raise TypeError("Expected an integer for end")
 
         start = d.pop("start")
+        if not isinstance(start, int) or isinstance(start, bool):
+            raise TypeError("Expected an integer for start")
 
         if cls is UsageWindow:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

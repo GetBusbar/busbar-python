@@ -54,6 +54,8 @@ class DescribeActionsItemSource:
             raise ValueError(f"document must match const 'config', got '{document}'")
 
         pointer = d.pop("pointer")
+        if not isinstance(pointer, str):
+            raise TypeError("Expected a string for pointer")
 
         if cls is DescribeActionsItemSource:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

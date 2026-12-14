@@ -50,6 +50,8 @@ class ConfigInputLimitType10:
         per = ConfigInputLimitType10Per(d.pop("per"))
 
         search_units = d.pop("search_units")
+        if not isinstance(search_units, int) or isinstance(search_units, bool):
+            raise TypeError("Expected an integer for search_units")
 
         pool = d.pop("pool", UNSET)
 

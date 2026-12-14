@@ -50,6 +50,8 @@ class ConfigInputLimitType13:
         per = ConfigInputLimitType13Per(d.pop("per"))
 
         unitemized_tokens = d.pop("unitemized_tokens")
+        if not isinstance(unitemized_tokens, int) or isinstance(unitemized_tokens, bool):
+            raise TypeError("Expected an integer for unitemized_tokens")
 
         pool = d.pop("pool", UNSET)
 

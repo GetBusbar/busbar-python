@@ -48,6 +48,8 @@ class ConfigInputLimitType11:
             raise TypeError("ConfigInputLimitType11.from_dict requires a mapping")
         d = dict(src_dict)
         classifications = d.pop("classifications")
+        if not isinstance(classifications, int) or isinstance(classifications, bool):
+            raise TypeError("Expected an integer for classifications")
 
         per = ConfigInputLimitType11Per(d.pop("per"))
 

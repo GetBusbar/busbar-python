@@ -50,6 +50,8 @@ class ConfigInputLimitType56:
         per = ConfigInputLimitType56Per(d.pop("per"))
 
         text_tokens_in = d.pop("text_tokens_in")
+        if not isinstance(text_tokens_in, int) or isinstance(text_tokens_in, bool):
+            raise TypeError("Expected an integer for text_tokens_in")
 
         pool = d.pop("pool", UNSET)
 

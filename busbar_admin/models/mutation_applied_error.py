@@ -81,10 +81,16 @@ class MutationAppliedError:
         error = MutationAppliedErrorError.from_dict(d.pop("error"))
 
         operation = d.pop("operation")
+        if not isinstance(operation, str):
+            raise TypeError("Expected a string for operation")
 
         recovery = d.pop("recovery")
+        if not isinstance(recovery, str):
+            raise TypeError("Expected a string for recovery")
 
         resource = d.pop("resource")
+        if not isinstance(resource, str):
+            raise TypeError("Expected a string for resource")
 
         if cls is MutationAppliedError:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

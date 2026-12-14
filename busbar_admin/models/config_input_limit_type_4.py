@@ -48,6 +48,8 @@ class ConfigInputLimitType4:
             raise TypeError("ConfigInputLimitType4.from_dict requires a mapping")
         d = dict(src_dict)
         input_tokens = d.pop("input_tokens")
+        if not isinstance(input_tokens, int) or isinstance(input_tokens, bool):
+            raise TypeError("Expected an integer for input_tokens")
 
         per = ConfigInputLimitType4Per(d.pop("per"))
 

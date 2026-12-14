@@ -114,18 +114,28 @@ class KeyMeteringView:
             raise TypeError("KeyMeteringView.from_dict requires a mapping")
         d = dict(src_dict)
         as_of = d.pop("as_of")
+        if not isinstance(as_of, int) or isinstance(as_of, bool):
+            raise TypeError("Expected an integer for as_of")
 
         budget_period = d.pop("budget_period")
+        if not isinstance(budget_period, str):
+            raise TypeError("Expected a string for budget_period")
 
         group = _parse_group(d.pop("group"))
 
         id = d.pop("id")
+        if not isinstance(id, str):
+            raise TypeError("Expected a string for id")
 
         rate_headroom = _parse_rate_headroom(d.pop("rate_headroom"))
 
         requests = d.pop("requests")
+        if not isinstance(requests, int) or isinstance(requests, bool):
+            raise TypeError("Expected an integer for requests")
 
         spend_cents = d.pop("spend_cents")
+        if not isinstance(spend_cents, int) or isinstance(spend_cents, bool):
+            raise TypeError("Expected an integer for spend_cents")
 
         _units = d.pop("units")
         if not isinstance(_units, list):
@@ -133,6 +143,8 @@ class KeyMeteringView:
         units = [UnitCountView.from_dict(units_item_data) for units_item_data in _units]
 
         window_start = d.pop("window_start")
+        if not isinstance(window_start, int) or isinstance(window_start, bool):
+            raise TypeError("Expected an integer for window_start")
 
         if cls is KeyMeteringView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

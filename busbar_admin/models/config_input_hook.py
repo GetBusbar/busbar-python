@@ -202,6 +202,8 @@ class ConfigInputHook:
         kind = ConfigInputHookKind(d.pop("kind"))
 
         module = d.pop("module")
+        if not isinstance(module, str):
+            raise TypeError("Expected a string for module")
 
         default = d.pop("default", UNSET)
         if not isinstance(default, (bool, Unset)):
@@ -216,6 +218,8 @@ class ConfigInputHook:
         if _groups is not UNSET:
             if not isinstance(_groups, list):
                 raise TypeError("Expected a list for groups")
+            if not all(isinstance(item, str) for item in _groups):
+                raise TypeError("Invalid list element for groups")
             groups = cast("list[str]", _groups)
 
         on_empty = _parse_on_empty(d.pop("on_empty", UNSET))

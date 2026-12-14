@@ -103,16 +103,24 @@ class TrustKeyView:
         approved = _parse_approved(d.pop("approved"))
 
         counterparty = d.pop("counterparty")
+        if not isinstance(counterparty, str):
+            raise TypeError("Expected a string for counterparty")
 
         instance = d.pop("instance")
+        if not isinstance(instance, str):
+            raise TypeError("Expected a string for instance")
 
         item = _parse_item(d.pop("item"))
 
         key = d.pop("key")
+        if not isinstance(key, str):
+            raise TypeError("Expected a string for key")
 
         seen = _parse_seen(d.pop("seen"))
 
         state = d.pop("state")
+        if not isinstance(state, str):
+            raise TypeError("Expected a string for state")
 
         if cls is TrustKeyView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

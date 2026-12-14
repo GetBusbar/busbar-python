@@ -35,6 +35,8 @@ class RollbackReq:
             raise TypeError("RollbackReq.from_dict requires a mapping")
         d = dict(src_dict)
         version = d.pop("version")
+        if not isinstance(version, int) or isinstance(version, bool):
+            raise TypeError("Expected an integer for version")
 
         rollback_req = cls(
             version=version,

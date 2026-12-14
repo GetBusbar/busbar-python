@@ -48,6 +48,8 @@ class ConfigInputLimitType6:
             raise TypeError("ConfigInputLimitType6.from_dict requires a mapping")
         d = dict(src_dict)
         input_ = d.pop("input")
+        if not isinstance(input_, int) or isinstance(input_, bool):
+            raise TypeError("Expected an integer for input")
 
         per = ConfigInputLimitType6Per(d.pop("per"))
 

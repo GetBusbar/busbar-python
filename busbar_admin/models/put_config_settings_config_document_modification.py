@@ -93,6 +93,8 @@ class PutConfigSettingsConfigDocumentModification:
         if _reset_document_paths is not UNSET:
             if not isinstance(_reset_document_paths, list):
                 raise TypeError("Expected a list for reset_document_paths")
+            if not all(isinstance(item, str) for item in _reset_document_paths):
+                raise TypeError("Invalid list element for reset_document_paths")
             reset_document_paths = cast("list[str]", _reset_document_paths)
 
         _reset_providers_paths = d.pop("reset_providers_paths", UNSET)
@@ -100,6 +102,8 @@ class PutConfigSettingsConfigDocumentModification:
         if _reset_providers_paths is not UNSET:
             if not isinstance(_reset_providers_paths, list):
                 raise TypeError("Expected a list for reset_providers_paths")
+            if not all(isinstance(item, str) for item in _reset_providers_paths):
+                raise TypeError("Invalid list element for reset_providers_paths")
             reset_providers_paths = cast("list[str]", _reset_providers_paths)
 
         if d:

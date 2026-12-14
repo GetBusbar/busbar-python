@@ -269,6 +269,8 @@ class AuditChainRangeView:
             raise TypeError("AuditChainRangeView.from_dict requires a mapping")
         d = dict(src_dict)
         algorithm = d.pop("algorithm")
+        if not isinstance(algorithm, str):
+            raise TypeError("Expected a string for algorithm")
 
         anchor = _parse_anchor(d.pop("anchor"))
 
@@ -287,6 +289,8 @@ class AuditChainRangeView:
         cover = [AuditChainRecordView.from_dict(cover_item_data) for cover_item_data in _cover]
 
         from_ = d.pop("from")
+        if not isinstance(from_, int) or isinstance(from_, bool):
+            raise TypeError("Expected an integer for from")
 
         _gaps = d.pop("gaps")
         if not isinstance(_gaps, list):
@@ -300,6 +304,8 @@ class AuditChainRangeView:
         next_cursor = _parse_next_cursor(d.pop("next_cursor"))
 
         recipe = d.pop("recipe")
+        if not isinstance(recipe, str):
+            raise TypeError("Expected a string for recipe")
 
         _records = d.pop("records")
         if not isinstance(_records, list):
@@ -313,16 +319,26 @@ class AuditChainRangeView:
         returned_to = _parse_returned_to(d.pop("returned_to"))
 
         scan_limit = d.pop("scan_limit")
+        if not isinstance(scan_limit, str):
+            raise TypeError("Expected a string for scan_limit")
 
         scanned_positions = d.pop("scanned_positions")
+        if not isinstance(scanned_positions, str):
+            raise TypeError("Expected a string for scanned_positions")
 
         seal_row = _parse_seal_row(d.pop("seal_row"))
 
         semantics = d.pop("semantics")
+        if not isinstance(semantics, str):
+            raise TypeError("Expected a string for semantics")
 
         signature_domain = d.pop("signature_domain")
+        if not isinstance(signature_domain, str):
+            raise TypeError("Expected a string for signature_domain")
 
         snapshot_to = d.pop("snapshot_to")
+        if not isinstance(snapshot_to, str):
+            raise TypeError("Expected a string for snapshot_to")
 
         _stamps = d.pop("stamps")
         if not isinstance(_stamps, list):
@@ -334,6 +350,8 @@ class AuditChainRangeView:
             stamps.append(stamps_item)
 
         to = d.pop("to")
+        if not isinstance(to, int) or isinstance(to, bool):
+            raise TypeError("Expected an integer for to")
 
         truncated = d.pop("truncated")
         if not isinstance(truncated, bool):

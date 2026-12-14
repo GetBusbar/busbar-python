@@ -41,8 +41,12 @@ class UnitMintedVia:
             raise TypeError("UnitMintedVia.from_dict requires a mapping")
         d = dict(src_dict)
         client = d.pop("client")
+        if not isinstance(client, str):
+            raise TypeError("Expected a string for client")
 
         issuer = d.pop("issuer")
+        if not isinstance(issuer, str):
+            raise TypeError("Expected a string for issuer")
 
         if cls is UnitMintedVia:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

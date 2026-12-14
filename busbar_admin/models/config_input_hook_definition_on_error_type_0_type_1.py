@@ -32,6 +32,8 @@ class ConfigInputHookDefinitionOnErrorType0Type1:
             raise TypeError("ConfigInputHookDefinitionOnErrorType0Type1.from_dict requires a mapping")
         d = dict(src_dict)
         hook = d.pop("hook")
+        if not isinstance(hook, str):
+            raise TypeError("Expected a string for hook")
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputHookDefinitionOnErrorType0Type1")

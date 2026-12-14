@@ -48,6 +48,8 @@ class ConfigInputLimitType54:
             raise TypeError("ConfigInputLimitType54.from_dict requires a mapping")
         d = dict(src_dict)
         audio_tokens_in = d.pop("audio_tokens_in")
+        if not isinstance(audio_tokens_in, int) or isinstance(audio_tokens_in, bool):
+            raise TypeError("Expected an integer for audio_tokens_in")
 
         per = ConfigInputLimitType54Per(d.pop("per"))
 

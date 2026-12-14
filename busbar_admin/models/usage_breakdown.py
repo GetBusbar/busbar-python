@@ -70,8 +70,12 @@ class UsageBreakdown:
             raise TypeError("UsageBreakdown.from_dict requires a mapping")
         d = dict(src_dict)
         requests = d.pop("requests")
+        if not isinstance(requests, int) or isinstance(requests, bool):
+            raise TypeError("Expected an integer for requests")
 
         spend_micros = d.pop("spend_micros")
+        if not isinstance(spend_micros, int) or isinstance(spend_micros, bool):
+            raise TypeError("Expected an integer for spend_micros")
 
         _classes = d.pop("classes", UNSET)
         classes: UsageBreakdownClasses | Unset

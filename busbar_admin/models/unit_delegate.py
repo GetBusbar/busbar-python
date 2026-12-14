@@ -92,13 +92,21 @@ class UnitDelegate:
         _chain = d.pop("chain")
         if not isinstance(_chain, list):
             raise TypeError("Expected a list for chain")
+        if not all(isinstance(item, str) for item in _chain):
+            raise TypeError("Invalid list element for chain")
         chain = cast("list[str]", _chain)
 
         exp = d.pop("exp")
+        if not isinstance(exp, int) or isinstance(exp, bool):
+            raise TypeError("Expected an integer for exp")
 
         id = d.pop("id")
+        if not isinstance(id, str):
+            raise TypeError("Expected a string for id")
 
         scope_digest = d.pop("scope_digest")
+        if not isinstance(scope_digest, str):
+            raise TypeError("Expected a string for scope_digest")
 
         if cls is UnitDelegate:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

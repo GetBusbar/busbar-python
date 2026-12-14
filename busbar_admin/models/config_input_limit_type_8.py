@@ -48,6 +48,8 @@ class ConfigInputLimitType8:
             raise TypeError("ConfigInputLimitType8.from_dict requires a mapping")
         d = dict(src_dict)
         cache_read = d.pop("cache_read")
+        if not isinstance(cache_read, int) or isinstance(cache_read, bool):
+            raise TypeError("Expected an integer for cache_read")
 
         per = ConfigInputLimitType8Per(d.pop("per"))
 

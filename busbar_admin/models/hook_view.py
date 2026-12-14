@@ -256,7 +256,7 @@ class HookView:
             default = UNSET
         else:
             default = d.pop("default")
-        if not isinstance(default, bool):
+        if default is not UNSET and (not isinstance(default, bool)):
             raise TypeError("Expected a boolean for default")
 
         if "fires_at" not in d:
@@ -265,6 +265,8 @@ class HookView:
             _fires_at = d.pop("fires_at")
             if not isinstance(_fires_at, list):
                 raise TypeError("Expected a list for fires_at")
+            if not all(isinstance(item, str) for item in _fires_at):
+                raise TypeError("Invalid list element for fires_at")
             fires_at = cast("list[str]", _fires_at)
 
         global_ = d.pop("global")
@@ -277,11 +279,17 @@ class HookView:
             _groups = d.pop("groups")
             if not isinstance(_groups, list):
                 raise TypeError("Expected a list for groups")
+            if not all(isinstance(item, str) for item in _groups):
+                raise TypeError("Invalid list element for groups")
             groups = cast("list[str]", _groups)
 
         kind = d.pop("kind")
+        if not isinstance(kind, str):
+            raise TypeError("Expected a string for kind")
 
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         if "on_empty" not in d:
             on_empty = UNSET
@@ -289,6 +297,8 @@ class HookView:
             on_empty = _parse_on_empty(d.pop("on_empty"))
 
         on_error = d.pop("on_error")
+        if not isinstance(on_error, str):
+            raise TypeError("Expected a string for on_error")
 
         if "phase" not in d:
             phase = UNSET
@@ -296,15 +306,23 @@ class HookView:
             _phase = d.pop("phase")
             if not isinstance(_phase, list):
                 raise TypeError("Expected a list for phase")
+            if not all(isinstance(item, str) for item in _phase):
+                raise TypeError("Invalid list element for phase")
             phase = cast("list[str]", _phase)
 
         priority = d.pop("priority")
+        if not isinstance(priority, int) or isinstance(priority, bool):
+            raise TypeError("Expected an integer for priority")
 
         prompt = d.pop("prompt")
+        if not isinstance(prompt, str):
+            raise TypeError("Expected a string for prompt")
 
         _settings_keys = d.pop("settings_keys")
         if not isinstance(_settings_keys, list):
             raise TypeError("Expected a list for settings_keys")
+        if not all(isinstance(item, str) for item in _settings_keys):
+            raise TypeError("Invalid list element for settings_keys")
         settings_keys = cast("list[str]", _settings_keys)
 
         if "signals" not in d:
@@ -313,13 +331,19 @@ class HookView:
             _signals = d.pop("signals")
             if not isinstance(_signals, list):
                 raise TypeError("Expected a list for signals")
+            if not all(isinstance(item, str) for item in _signals):
+                raise TypeError("Invalid list element for signals")
             signals = cast("list[str]", _signals)
 
         timeout_ms = d.pop("timeout_ms")
+        if not isinstance(timeout_ms, int) or isinstance(timeout_ms, bool):
+            raise TypeError("Expected an integer for timeout_ms")
 
         transport = HookTransportView.from_dict(d.pop("transport"))
 
         user = d.pop("user")
+        if not isinstance(user, str):
+            raise TypeError("Expected a string for user")
 
         health = _parse_health(d.pop("health", UNSET))
 

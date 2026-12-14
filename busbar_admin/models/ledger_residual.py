@@ -54,10 +54,16 @@ class LedgerResidual:
             raise TypeError("LedgerResidual.from_dict requires a mapping")
         d = dict(src_dict)
         accounted = d.pop("accounted")
+        if not isinstance(accounted, str):
+            raise TypeError("Expected a string for accounted")
 
         amount = d.pop("amount")
+        if not isinstance(amount, str):
+            raise TypeError("Expected a string for amount")
 
         drawn = d.pop("drawn")
+        if not isinstance(drawn, str):
+            raise TypeError("Expected a string for drawn")
 
         if cls is LedgerResidual:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

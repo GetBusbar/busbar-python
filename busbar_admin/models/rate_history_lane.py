@@ -53,8 +53,12 @@ class RateHistoryLane:
             raise TypeError("RateHistoryLane.from_dict requires a mapping")
         d = dict(src_dict)
         lane = d.pop("lane")
+        if not isinstance(lane, str):
+            raise TypeError("Expected a string for lane")
 
         rate_card_lane = d.pop("rate_card_lane")
+        if not isinstance(rate_card_lane, str):
+            raise TypeError("Expected a string for rate_card_lane")
 
         _rates = d.pop("rates")
         if not isinstance(_rates, list):

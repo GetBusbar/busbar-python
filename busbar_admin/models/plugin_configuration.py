@@ -101,17 +101,27 @@ class PluginConfiguration:
         _claims = d.pop("claims")
         if not isinstance(_claims, list):
             raise TypeError("Expected a list for claims")
+        if not all(isinstance(item, str) for item in _claims):
+            raise TypeError("Invalid list element for claims")
         claims = cast("list[str]", _claims)
 
         configuration_shape = d.pop("configuration_shape")
+        if not isinstance(configuration_shape, str):
+            raise TypeError("Expected a string for configuration_shape")
 
         declaration_availability = d.pop("declaration_availability")
+        if not isinstance(declaration_availability, str):
+            raise TypeError("Expected a string for declaration_availability")
 
         declaration_source = d.pop("declaration_source")
+        if not isinstance(declaration_source, str):
+            raise TypeError("Expected a string for declaration_source")
 
         _host_policy_paths = d.pop("host_policy_paths")
         if not isinstance(_host_policy_paths, list):
             raise TypeError("Expected a list for host_policy_paths")
+        if not all(isinstance(item, str) for item in _host_policy_paths):
+            raise TypeError("Invalid list element for host_policy_paths")
         host_policy_paths = cast("list[str]", _host_policy_paths)
 
         input_schema_complete = d.pop("input_schema_complete")
@@ -121,9 +131,13 @@ class PluginConfiguration:
         _root_keys = d.pop("root_keys")
         if not isinstance(_root_keys, list):
             raise TypeError("Expected a list for root_keys")
+        if not all(isinstance(item, str) for item in _root_keys):
+            raise TypeError("Invalid list element for root_keys")
         root_keys = cast("list[str]", _root_keys)
 
         root_source = d.pop("root_source")
+        if not isinstance(root_source, str):
+            raise TypeError("Expected a string for root_source")
 
         _sections = d.pop("sections")
         if not isinstance(_sections, list):
@@ -131,6 +145,8 @@ class PluginConfiguration:
         sections = [PluginConfigurationSection.from_dict(sections_item_data) for sections_item_data in _sections]
 
         settings_schema_scope = d.pop("settings_schema_scope")
+        if not isinstance(settings_schema_scope, str):
+            raise TypeError("Expected a string for settings_schema_scope")
 
         if cls is PluginConfiguration:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

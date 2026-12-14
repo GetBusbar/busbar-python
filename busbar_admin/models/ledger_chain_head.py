@@ -48,10 +48,16 @@ class LedgerChainHead:
             raise TypeError("LedgerChainHead.from_dict requires a mapping")
         d = dict(src_dict)
         hash_ = d.pop("hash")
+        if not isinstance(hash_, str):
+            raise TypeError("Expected a string for hash")
 
         node = d.pop("node")
+        if not isinstance(node, int) or isinstance(node, bool):
+            raise TypeError("Expected an integer for node")
 
         node_seq = d.pop("node_seq")
+        if not isinstance(node_seq, int) or isinstance(node_seq, bool):
+            raise TypeError("Expected an integer for node_seq")
 
         if cls is LedgerChainHead:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

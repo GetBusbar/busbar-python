@@ -252,6 +252,8 @@ class CoreViewTrustRulings:
         approved = _parse_approved(d.pop("approved"))
 
         counterparty = d.pop("counterparty")
+        if not isinstance(counterparty, str):
+            raise TypeError("Expected a string for counterparty")
 
         decided_by = _parse_decided_by(d.pop("decided_by"))
 
@@ -260,12 +262,16 @@ class CoreViewTrustRulings:
         decided_ms = _parse_decided_ms(d.pop("decided_ms"))
 
         decision = d.pop("decision")
+        if not isinstance(decision, str):
+            raise TypeError("Expected a string for decision")
 
         instance = _parse_instance(d.pop("instance"))
 
         item = _parse_item(d.pop("item"))
 
         key = d.pop("key")
+        if not isinstance(key, str):
+            raise TypeError("Expected a string for key")
 
         operation = _parse_operation(d.pop("operation"))
 
@@ -280,6 +286,8 @@ class CoreViewTrustRulings:
         reason = _parse_reason(d.pop("reason"))
 
         row_kind = d.pop("row_kind")
+        if not isinstance(row_kind, str):
+            raise TypeError("Expected a string for row_kind")
 
         via_instance = _parse_via_instance(d.pop("via_instance"))
 

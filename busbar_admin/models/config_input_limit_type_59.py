@@ -48,6 +48,8 @@ class ConfigInputLimitType59:
             raise TypeError("ConfigInputLimitType59.from_dict requires a mapping")
         d = dict(src_dict)
         image_tokens_in = d.pop("image_tokens_in")
+        if not isinstance(image_tokens_in, int) or isinstance(image_tokens_in, bool):
+            raise TypeError("Expected an integer for image_tokens_in")
 
         per = ConfigInputLimitType59Per(d.pop("per"))
 

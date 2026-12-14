@@ -44,6 +44,8 @@ class MutationAppliedErrorError:
             raise ValueError(f"code must match const 'mutation_applied', got '{code}'")
 
         message = d.pop("message")
+        if not isinstance(message, str):
+            raise TypeError("Expected a string for message")
 
         if cls is MutationAppliedErrorError:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

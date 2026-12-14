@@ -38,15 +38,21 @@ def _get_kwargs(
     if not isinstance(limit, Unset) and limit is not None:
         params["limit"] = limit
 
-    _path_kind = str(kind)
-    if _path_kind == "":
+    if not isinstance(kind, str):
+        raise TypeError("path parameter kind must be a string")
+    if kind == "":
         raise ValueError("path parameter kind must not be empty")
-    _path_id = str(id)
-    if _path_id == "":
+    _path_kind = str(kind)
+    if not isinstance(id, str):
+        raise TypeError("path parameter id must be a string")
+    if id == "":
         raise ValueError("path parameter id must not be empty")
-    _path_view = str(view)
-    if _path_view == "":
+    _path_id = str(id)
+    if not isinstance(view, str):
+        raise TypeError("path parameter view must be a string")
+    if view == "":
         raise ValueError("path parameter view must not be empty")
+    _path_view = str(view)
 
     _kwargs: dict[str, Any] = {
         "method": "get",

@@ -89,6 +89,8 @@ class HookHealthView:
         detail = _parse_detail(d.pop("detail"))
 
         name = d.pop("name")
+        if not isinstance(name, str):
+            raise TypeError("Expected a string for name")
 
         reachable = _parse_reachable(d.pop("reachable"))
 

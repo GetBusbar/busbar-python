@@ -233,12 +233,16 @@ class InfoView:
             raise TypeError("InfoView.from_dict requires a mapping")
         d = dict(src_dict)
         api_revision = d.pop("api_revision")
+        if not isinstance(api_revision, int) or isinstance(api_revision, bool):
+            raise TypeError("Expected an integer for api_revision")
 
         build = BuildInfo.from_dict(d.pop("build"))
 
         config_digest = _parse_config_digest(d.pop("config_digest"))
 
         config_generation = d.pop("config_generation")
+        if not isinstance(config_generation, int) or isinstance(config_generation, bool):
+            raise TypeError("Expected an integer for config_generation")
 
         crypto = InfoCrypto.from_dict(d.pop("crypto"))
 
@@ -249,6 +253,8 @@ class InfoView:
         started_at_ms = _parse_started_at_ms(d.pop("started_at_ms"))
 
         version = d.pop("version")
+        if not isinstance(version, str):
+            raise TypeError("Expected a string for version")
 
         _warnings = d.pop("warnings")
         if not isinstance(_warnings, list):

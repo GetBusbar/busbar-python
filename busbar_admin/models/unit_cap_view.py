@@ -41,8 +41,12 @@ class UnitCapView:
             raise TypeError("UnitCapView.from_dict requires a mapping")
         d = dict(src_dict)
         cap = d.pop("cap")
+        if not isinstance(cap, int) or isinstance(cap, bool):
+            raise TypeError("Expected an integer for cap")
 
         unit = d.pop("unit")
+        if not isinstance(unit, str):
+            raise TypeError("Expected a string for unit")
 
         if cls is UnitCapView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

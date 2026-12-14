@@ -62,6 +62,8 @@ class AdminAuthView:
         _modules = d.pop("modules")
         if not isinstance(_modules, list):
             raise TypeError("Expected a list for modules")
+        if not all(isinstance(item, str) for item in _modules):
+            raise TypeError("Invalid list element for modules")
         modules = cast("list[str]", _modules)
 
         if cls is AdminAuthView:

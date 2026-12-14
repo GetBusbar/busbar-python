@@ -53,6 +53,8 @@ class AuthView:
         _chain = d.pop("chain")
         if not isinstance(_chain, list):
             raise TypeError("Expected a list for chain")
+        if not all(isinstance(item, str) for item in _chain):
+            raise TypeError("Invalid list element for chain")
         chain = cast("list[str]", _chain)
 
         open_ = d.pop("open")
@@ -60,6 +62,8 @@ class AuthView:
             raise TypeError("Expected a boolean for open")
 
         upstream_credentials = d.pop("upstream_credentials")
+        if not isinstance(upstream_credentials, str):
+            raise TypeError("Expected a string for upstream_credentials")
 
         if cls is AuthView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

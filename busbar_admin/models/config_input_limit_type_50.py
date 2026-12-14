@@ -48,6 +48,10 @@ class ConfigInputLimitType50:
             raise TypeError("ConfigInputLimitType50.from_dict requires a mapping")
         d = dict(src_dict)
         interactions_priority_cache_read_tokens = d.pop("interactions_priority_cache_read_tokens")
+        if not isinstance(interactions_priority_cache_read_tokens, int) or isinstance(
+            interactions_priority_cache_read_tokens, bool
+        ):
+            raise TypeError("Expected an integer for interactions_priority_cache_read_tokens")
 
         per = ConfigInputLimitType50Per(d.pop("per"))
 

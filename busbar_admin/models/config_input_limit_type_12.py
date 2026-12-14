@@ -50,6 +50,8 @@ class ConfigInputLimitType12:
         per = ConfigInputLimitType12Per(d.pop("per"))
 
         web_fetch_requests = d.pop("web_fetch_requests")
+        if not isinstance(web_fetch_requests, int) or isinstance(web_fetch_requests, bool):
+            raise TypeError("Expected an integer for web_fetch_requests")
 
         pool = d.pop("pool", UNSET)
 

@@ -48,11 +48,17 @@ class DescribeRuntimeType0PlaneType0RoutesItem:
         _methods = d.pop("methods")
         if not isinstance(_methods, list):
             raise TypeError("Expected a list for methods")
+        if not all(isinstance(item, str) for item in _methods):
+            raise TypeError("Invalid list element for methods")
         methods = cast("list[str]", _methods)
 
         path = d.pop("path")
+        if not isinstance(path, str):
+            raise TypeError("Expected a string for path")
 
         route = d.pop("route")
+        if not isinstance(route, int) or isinstance(route, bool):
+            raise TypeError("Expected an integer for route")
 
         if cls is DescribeRuntimeType0PlaneType0RoutesItem:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

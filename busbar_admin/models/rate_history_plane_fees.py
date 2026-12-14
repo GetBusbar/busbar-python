@@ -47,10 +47,16 @@ class RateHistoryPlaneFees:
             raise TypeError("RateHistoryPlaneFees.from_dict requires a mapping")
         d = dict(src_dict)
         per_request_minor = d.pop("per_request_minor")
+        if not isinstance(per_request_minor, str):
+            raise TypeError("Expected a string for per_request_minor")
 
         per_session_minor = d.pop("per_session_minor")
+        if not isinstance(per_session_minor, str):
+            raise TypeError("Expected a string for per_session_minor")
 
         plane = d.pop("plane")
+        if not isinstance(plane, str):
+            raise TypeError("Expected a string for plane")
 
         if cls is RateHistoryPlaneFees:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -140,6 +140,8 @@ class AuditSealRowView:
             raise TypeError("AuditSealRowView.from_dict requires a mapping")
         d = dict(src_dict)
         outcome = d.pop("outcome")
+        if not isinstance(outcome, str):
+            raise TypeError("Expected a string for outcome")
 
         break_ = _parse_break_(d.pop("break", UNSET))
 

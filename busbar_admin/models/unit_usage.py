@@ -47,6 +47,8 @@ class UnitUsage:
         classes = UnitUsageClasses.from_dict(d.pop("classes"))
 
         fee_count = d.pop("fee_count")
+        if not isinstance(fee_count, int) or isinstance(fee_count, bool):
+            raise TypeError("Expected an integer for fee_count")
 
         if cls is UnitUsage:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

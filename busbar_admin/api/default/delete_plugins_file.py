@@ -24,9 +24,11 @@ def _get_kwargs(
     if not isinstance(expected_archive_sha256, Unset) and expected_archive_sha256 is not None:
         params["expected_archive_sha256"] = expected_archive_sha256
 
-    _path_file = str(file)
-    if _path_file == "":
+    if not isinstance(file, str):
+        raise TypeError("path parameter file must be a string")
+    if file == "":
         raise ValueError("path parameter file must not be empty")
+    _path_file = str(file)
 
     _kwargs: dict[str, Any] = {
         "method": "delete",

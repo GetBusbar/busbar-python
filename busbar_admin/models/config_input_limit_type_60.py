@@ -50,6 +50,8 @@ class ConfigInputLimitType60:
         per = ConfigInputLimitType60Per(d.pop("per"))
 
         video_tokens_in = d.pop("video_tokens_in")
+        if not isinstance(video_tokens_in, int) or isinstance(video_tokens_in, bool):
+            raise TypeError("Expected an integer for video_tokens_in")
 
         pool = d.pop("pool", UNSET)
 

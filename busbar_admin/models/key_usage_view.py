@@ -88,12 +88,18 @@ class KeyUsageView:
             raise TypeError("KeyUsageView.from_dict requires a mapping")
         d = dict(src_dict)
         id = d.pop("id")
+        if not isinstance(id, str):
+            raise TypeError("Expected a string for id")
 
         name = _parse_name(d.pop("name"))
 
         requests = d.pop("requests")
+        if not isinstance(requests, int) or isinstance(requests, bool):
+            raise TypeError("Expected an integer for requests")
 
         spend_micros = d.pop("spend_micros")
+        if not isinstance(spend_micros, int) or isinstance(spend_micros, bool):
+            raise TypeError("Expected an integer for spend_micros")
 
         _classes = d.pop("classes", UNSET)
         classes: KeyUsageViewClasses | Unset

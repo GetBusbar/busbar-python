@@ -47,10 +47,16 @@ class AuditChainKeyView:
             raise TypeError("AuditChainKeyView.from_dict requires a mapping")
         d = dict(src_dict)
         algorithm = d.pop("algorithm")
+        if not isinstance(algorithm, str):
+            raise TypeError("Expected a string for algorithm")
 
         key_id = d.pop("key_id")
+        if not isinstance(key_id, str):
+            raise TypeError("Expected a string for key_id")
 
         public_key = d.pop("public_key")
+        if not isinstance(public_key, str):
+            raise TypeError("Expected a string for public_key")
 
         if cls is AuditChainKeyView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

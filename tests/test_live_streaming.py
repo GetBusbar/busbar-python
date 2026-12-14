@@ -11,6 +11,8 @@ from tests.wire_fixtures import error_body
 
 FRAME = b"event: audit\ndata: {\"id\":1}\nid: 1\nretry: 500\n\n"
 HEARTBEAT = b": keepalive\n\n"
+CLIENT_TIMEOUT = httpx2.Timeout(connect=1, read=30, write=2, pool=3)
+STREAM_TIMEOUT = {"connect": 1, "read": None, "write": 2, "pool": 3}
 
 
 class LiveSyncStream(httpx2.SyncByteStream):
@@ -54,10 +56,12 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
 
                 def handle(request):
                     self.assertEqual(request.headers["accept"], "text/event-stream")
+                    self.assertEqual(request.headers["last-event-id"], "previous-event")
+                    self.assertEqual(request.extensions["timeout"], STREAM_TIMEOUT)
                     return httpx2.Response(200, stream=stream)
 
-                with self.client(handle, max_response_bytes=len(FRAME)) as client:
-                    with endpoint.stream_sync(client=client) as events:
+                with self.client(handle, max_response_bytes=len(FRAME), timeout=CLIENT_TIMEOUT) as client:
+                    with endpoint.stream_sync(client=client, last_event_id="previous-event") as events:
                         for frame in events:
                             self.assertEqual(frame, FRAME.decode())
                             self.assertFalse(stream.closed)
@@ -73,11 +77,13 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
 
                 async def handle(request):
                     self.assertEqual(request.headers.get("accept"), "text/event-stream")
+                    self.assertEqual(request.headers["last-event-id"], "previous-event")
+                    self.assertEqual(request.extensions["timeout"], STREAM_TIMEOUT)
                     return httpx2.Response(200, stream=stream)
 
                 async def consume():
-                    async with self.client(handle, max_response_bytes=len(FRAME)) as client:
-                        async with endpoint.stream_asyncio(client=client) as events:
+                    async with self.client(handle, max_response_bytes=len(FRAME), timeout=CLIENT_TIMEOUT) as client:
+                        async with endpoint.stream_asyncio(client=client, last_event_id="previous-event") as events:
                             async for frame in events:
                                 self.assertEqual(frame, FRAME.decode())
                                 self.assertFalse(stream.closed)

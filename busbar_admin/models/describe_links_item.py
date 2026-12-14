@@ -40,8 +40,12 @@ class DescribeLinksItem:
             raise TypeError("DescribeLinksItem.from_dict requires a mapping")
         d = dict(src_dict)
         id = d.pop("id")
+        if not isinstance(id, str):
+            raise TypeError("Expected a string for id")
 
         kind = d.pop("kind")
+        if not isinstance(kind, str):
+            raise TypeError("Expected a string for kind")
 
         if cls is DescribeLinksItem:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

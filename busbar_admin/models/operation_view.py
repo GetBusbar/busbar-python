@@ -167,20 +167,32 @@ class OperationView:
         config_generation = _parse_config_generation(d.pop("config_generation"))
 
         idempotency_key = d.pop("idempotency_key")
+        if not isinstance(idempotency_key, str):
+            raise TypeError("Expected a string for idempotency_key")
 
         operation_id = d.pop("operation_id")
+        if not isinstance(operation_id, str):
+            raise TypeError("Expected a string for operation_id")
 
         principal = d.pop("principal")
+        if not isinstance(principal, str):
+            raise TypeError("Expected a string for principal")
 
         received_at = d.pop("received_at")
+        if not isinstance(received_at, int) or isinstance(received_at, bool):
+            raise TypeError("Expected an integer for received_at")
 
         request_sha256 = d.pop("request_sha256")
+        if not isinstance(request_sha256, str):
+            raise TypeError("Expected a string for request_sha256")
 
         response = d.pop("response")
 
         result = _parse_result(d.pop("result"))
 
         state = d.pop("state")
+        if not isinstance(state, str):
+            raise TypeError("Expected a string for state")
 
         status = _parse_status(d.pop("status"))
 

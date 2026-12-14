@@ -99,10 +99,16 @@ class PlaneRecordWriteReq:
         body = d.pop("body")
 
         id = d.pop("id")
+        if not isinstance(id, str):
+            raise TypeError("Expected a string for id")
 
         kind = d.pop("kind")
+        if not isinstance(kind, str):
+            raise TypeError("Expected a string for kind")
 
         plane = d.pop("plane")
+        if not isinstance(plane, str):
+            raise TypeError("Expected a string for plane")
 
         parent = _parse_parent(d.pop("parent", UNSET))
 

@@ -95,14 +95,20 @@ class LedgerCheckpoint:
             raise TypeError("LedgerCheckpoint.from_dict requires a mapping")
         d = dict(src_dict)
         backup_watermark = d.pop("backup_watermark")
+        if not isinstance(backup_watermark, int) or isinstance(backup_watermark, bool):
+            raise TypeError("Expected an integer for backup_watermark")
 
         body_hash = d.pop("body_hash")
+        if not isinstance(body_hash, str):
+            raise TypeError("Expected a string for body_hash")
 
         body_hash_verifies = d.pop("body_hash_verifies")
         if not isinstance(body_hash_verifies, bool):
             raise TypeError("Expected a boolean for body_hash_verifies")
 
         checkpoint_seq = d.pop("checkpoint_seq")
+        if not isinstance(checkpoint_seq, int) or isinstance(checkpoint_seq, bool):
+            raise TypeError("Expected an integer for checkpoint_seq")
 
         _heads = d.pop("heads")
         if not isinstance(_heads, list):
@@ -110,12 +116,16 @@ class LedgerCheckpoint:
         heads = [LedgerChainHead.from_dict(heads_item_data) for heads_item_data in _heads]
 
         node = d.pop("node")
+        if not isinstance(node, int) or isinstance(node, bool):
+            raise TypeError("Expected an integer for node")
 
         signed = d.pop("signed")
         if not isinstance(signed, bool):
             raise TypeError("Expected a boolean for signed")
 
         store_seq_high_water = d.pop("store_seq_high_water")
+        if not isinstance(store_seq_high_water, int) or isinstance(store_seq_high_water, bool):
+            raise TypeError("Expected an integer for store_seq_high_water")
 
         _totals = d.pop("totals")
         if not isinstance(_totals, list):
@@ -123,6 +133,8 @@ class LedgerCheckpoint:
         totals = [LedgerTotalsCell.from_dict(totals_item_data) for totals_item_data in _totals]
 
         wall = d.pop("wall")
+        if not isinstance(wall, int) or isinstance(wall, bool):
+            raise TypeError("Expected an integer for wall")
 
         if cls is LedgerCheckpoint:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

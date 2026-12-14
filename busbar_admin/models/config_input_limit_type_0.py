@@ -50,6 +50,8 @@ class ConfigInputLimitType0:
         per = ConfigInputLimitType0Per(d.pop("per"))
 
         requests = d.pop("requests")
+        if not isinstance(requests, int) or isinstance(requests, bool):
+            raise TypeError("Expected an integer for requests")
 
         pool = d.pop("pool", UNSET)
 

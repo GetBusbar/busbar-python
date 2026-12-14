@@ -50,6 +50,8 @@ class ConfigInputLimitType44:
         per = ConfigInputLimitType44Per(d.pop("per"))
 
         tool_use_prompt_tokens = d.pop("tool_use_prompt_tokens")
+        if not isinstance(tool_use_prompt_tokens, int) or isinstance(tool_use_prompt_tokens, bool):
+            raise TypeError("Expected an integer for tool_use_prompt_tokens")
 
         pool = d.pop("pool", UNSET)
 

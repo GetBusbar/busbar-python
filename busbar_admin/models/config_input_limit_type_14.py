@@ -48,6 +48,8 @@ class ConfigInputLimitType14:
             raise TypeError("ConfigInputLimitType14.from_dict requires a mapping")
         d = dict(src_dict)
         images = d.pop("images")
+        if not isinstance(images, int) or isinstance(images, bool):
+            raise TypeError("Expected an integer for images")
 
         per = ConfigInputLimitType14Per(d.pop("per"))
 

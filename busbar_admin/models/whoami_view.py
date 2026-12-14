@@ -87,6 +87,8 @@ class WhoamiView:
         credential = WhoamiCredential.from_dict(d.pop("credential"))
 
         principal = d.pop("principal")
+        if not isinstance(principal, str):
+            raise TypeError("Expected a string for principal")
 
         rate = WhoamiRates.from_dict(d.pop("rate"))
 
@@ -99,6 +101,8 @@ class WhoamiView:
         _verbs = d.pop("verbs")
         if not isinstance(_verbs, list):
             raise TypeError("Expected a list for verbs")
+        if not all(isinstance(item, str) for item in _verbs):
+            raise TypeError("Invalid list element for verbs")
         verbs = cast("list[str]", _verbs)
 
         verbs_all = d.pop("verbs_all")

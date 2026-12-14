@@ -52,6 +52,8 @@ class CoreStateTrust:
             raise TypeError("CoreStateTrust.from_dict requires a mapping")
         d = dict(src_dict)
         generation = d.pop("generation")
+        if not isinstance(generation, str):
+            raise TypeError("Expected a string for generation")
 
         reverify = TrustReverify.from_dict(d.pop("reverify"))
 

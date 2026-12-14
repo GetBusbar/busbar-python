@@ -47,10 +47,14 @@ class KeyAdminView:
             raise TypeError("KeyAdminView.from_dict requires a mapping")
         d = dict(src_dict)
         scope = d.pop("scope")
+        if not isinstance(scope, str):
+            raise TypeError("Expected a string for scope")
 
         _verbs = d.pop("verbs")
         if not isinstance(_verbs, list):
             raise TypeError("Expected a list for verbs")
+        if not all(isinstance(item, str) for item in _verbs):
+            raise TypeError("Invalid list element for verbs")
         verbs = cast("list[str]", _verbs)
 
         verbs_all = d.pop("verbs_all")

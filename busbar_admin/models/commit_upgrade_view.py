@@ -53,12 +53,20 @@ class CommitUpgradeView:
             raise TypeError("CommitUpgradeView.from_dict requires a mapping")
         d = dict(src_dict)
         committed = d.pop("committed")
+        if not isinstance(committed, str):
+            raise TypeError("Expected a string for committed")
 
         committed_at = d.pop("committed_at")
+        if not isinstance(committed_at, int) or isinstance(committed_at, bool):
+            raise TypeError("Expected an integer for committed_at")
 
         hash_ = d.pop("hash")
+        if not isinstance(hash_, str):
+            raise TypeError("Expected a string for hash")
 
         seq = d.pop("seq")
+        if not isinstance(seq, int) or isinstance(seq, bool):
+            raise TypeError("Expected an integer for seq")
 
         if cls is CommitUpgradeView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

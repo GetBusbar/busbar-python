@@ -32,6 +32,8 @@ class ConfigInputLimitType67:
             raise TypeError("ConfigInputLimitType67.from_dict requires a mapping")
         d = dict(src_dict)
         concurrent = d.pop("concurrent")
+        if not isinstance(concurrent, int) or isinstance(concurrent, bool):
+            raise TypeError("Expected an integer for concurrent")
 
         if d:
             raise ValueError("Unexpected fields for ConfigInputLimitType67")

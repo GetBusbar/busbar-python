@@ -157,6 +157,8 @@ class UsageView:
             raise TypeError("UsageView.from_dict requires a mapping")
         d = dict(src_dict)
         as_of = d.pop("as_of")
+        if not isinstance(as_of, int) or isinstance(as_of, bool):
+            raise TypeError("Expected an integer for as_of")
 
         _by_key = d.pop("by_key")
         if not isinstance(_by_key, list):
@@ -173,6 +175,8 @@ class UsageView:
         by_member = [MemberUsageView.from_dict(by_member_item_data) for by_member_item_data in _by_member]
 
         currency = d.pop("currency")
+        if not isinstance(currency, str):
+            raise TypeError("Expected a string for currency")
 
         if "rate_card_version" not in d:
             rate_card_version = UNSET
