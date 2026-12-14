@@ -581,17 +581,24 @@ class _ClientShutdown:
         return all(close.completed for close in self.transports.values())
 
     @contextmanager
-    def _track_client_close(self, *, for_exit: bool = False):
+    def _track_client_close(self, *, for_exit: bool = False, skip_plain_ids: set[int] = set()):
         # HTTPX2 marks itself closed before visiting its transports. Record each
         # successful close as it happens; context exits track every slot so
         # aliased transports receive one __exit__/__aexit__ per __enter__/__aenter__.
+        def plain_wrapper(transport: Any) -> Any:
+            if transport is None:
+                return None
+            if id(transport) in skip_plain_ids:
+                return _TransportClose(transport, skip_close=True)
+            return self.transports.get(id(transport))
+
         if self.primary is not None:
-            self.client._transport = self.exit_primary if for_exit else self.transports[id(self.primary)]
+            self.client._transport = self.exit_primary if for_exit else plain_wrapper(self.primary)
         if self.mounts is not None:
             self.client._mounts = (
                 dict(self.exit_mounts)
                 if for_exit
-                else {pattern: self.transports.get(id(transport)) for pattern, transport in self.mounts.items()}
+                else {pattern: plain_wrapper(transport) for pattern, transport in self.mounts.items()}
             )
         try:
             yield
@@ -656,11 +663,12 @@ class _ClientShutdown:
             if for_exit
             else self._retry_targets(asynchronous=False)
         )
+        skip_plain_ids = {id(close.transport) for use_exit, close in pending if use_exit}
         first_error = None
         if not self.client_close_attempted or not self.transports:
             self.client_close_attempted = True
             try:
-                with self._track_client_close(for_exit=for_exit):
+                with self._track_client_close(for_exit=for_exit, skip_plain_ids=skip_plain_ids):
                     if exit_args is None:
                         self.client.close()
                     else:
@@ -696,11 +704,12 @@ class _ClientShutdown:
             if for_exit
             else self._retry_targets(asynchronous=True)
         )
+        skip_plain_ids = {id(close.transport) for use_exit, close in pending if use_exit}
         first_error = None
         if not self.client_close_attempted or not self.transports:
             self.client_close_attempted = True
             try:
-                with self._track_client_close(for_exit=for_exit):
+                with self._track_client_close(for_exit=for_exit, skip_plain_ids=skip_plain_ids):
                     if exit_args is None:
                         await self.client.aclose()
                     else:
