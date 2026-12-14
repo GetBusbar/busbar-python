@@ -173,8 +173,12 @@ class _SyncTransport(_TransportGuard, httpx2.BaseTransport):
         response.request = request
         try:
             _limit_response(response)
-        except BaseException:
-            response.close()
+        except BaseException as exc:
+            try:
+                response.close()
+            except Exception as close_err:
+                if exc.__cause__ is None:
+                    exc.__cause__ = close_err
             raise
         if response.is_closed:
             response.elapsed = timedelta(seconds=perf_counter() - started)
@@ -199,8 +203,12 @@ class _AsyncTransport(_TransportGuard, httpx2.AsyncBaseTransport):
         response.request = request
         try:
             await _limit_async_response(response)
-        except BaseException:
-            await response.aclose()
+        except BaseException as exc:
+            try:
+                await response.aclose()
+            except Exception as close_err:
+                if exc.__cause__ is None:
+                    exc.__cause__ = close_err
             raise
         if response.is_closed:
             response.elapsed = timedelta(seconds=perf_counter() - started)
@@ -344,6 +352,8 @@ class Client:
     _owns_client: bool = field(default=False, init=False, repr=False, eq=False)
     _owns_async_client: bool = field(default=False, init=False, repr=False, eq=False)
     _displaced_async_clients: list[httpx2.AsyncClient] = field(factory=list, init=False, repr=False, eq=False)
+    _closing_clients: set[httpx2.Client] = field(factory=set, init=False, repr=False, eq=False)
+    _closing_async_clients: set[httpx2.AsyncClient] = field(factory=set, init=False, repr=False, eq=False)
     _has_manual_client: bool = field(default=False, init=False, repr=False)
     _sync_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _async_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
@@ -427,6 +437,8 @@ class Client:
         **NOTE**: This will override any other settings on the client, including cookies, headers, and timeout.
         """
         with self._sync_client_lock:
+            if client in self._closing_clients or client.is_closed:
+                raise RuntimeError("Cannot install a closed or closing httpx client")
             _wrap_transports(client, _SyncTransport)
             displaced = None
             if client is not self._client:
@@ -435,9 +447,19 @@ class Client:
                 self._owns_client = False
             self._client = client
             self._has_manual_client = True
-        if displaced is not None and not displaced.is_closed:
-            displaced.close()
+            if displaced is not None:
+                self._closing_clients.add(displaced)
+        if displaced is not None:
+            self._close_displaced_client(displaced)
         return self
+
+    def _close_displaced_client(self, client: httpx2.Client) -> None:
+        try:
+            if not client.is_closed:
+                client.close()
+        finally:
+            with self._sync_client_lock:
+                self._closing_clients.remove(client)
 
     def get_httpx_client(self) -> httpx2.Client:
         """Get the underlying httpx2.Client, constructing it on first use."""
@@ -483,9 +505,11 @@ class Client:
         except BaseException:
             with self._sync_client_lock:
                 self._context_client = None
-                displaced = client is not self._client
-            if owned and displaced and not client.is_closed:
-                client.close()
+                displaced = owned and client is not self._client
+                if displaced:
+                    self._closing_clients.add(client)
+            if displaced:
+                self._close_displaced_client(client)
             raise
         return self
 
@@ -508,6 +532,8 @@ class Client:
         Displaced SDK clients are closed on async context exit or by awaiting aclose_displaced_clients().
         """
         with self._async_client_lock:
+            if async_client in self._closing_async_clients or async_client.is_closed:
+                raise RuntimeError("Cannot install a closed or closing httpx client")
             _wrap_transports(async_client, _AsyncTransport)
             previous = self._async_client
             if async_client is not previous:
@@ -524,14 +550,19 @@ class Client:
         """Close replaced SDK-owned async clients outside a client context."""
         with self._async_client_lock:
             displaced, self._displaced_async_clients = self._displaced_async_clients, []
+            self._closing_async_clients.update(displaced)
         for index, client in enumerate(displaced):
+            completed = False
             try:
                 if not client.is_closed:
                     await client.aclose()
-            except BaseException:
+                completed = True
+            finally:
                 with self._async_client_lock:
-                    self._displaced_async_clients[:0] = displaced[index:]
-                raise
+                    self._closing_async_clients.remove(client)
+                    if not completed:
+                        self._closing_async_clients.difference_update(displaced[index + 1:])
+                        self._displaced_async_clients[:0] = displaced[index:]
 
     def get_async_httpx_client(self) -> httpx2.AsyncClient:
         """Get the underlying httpx2.AsyncClient, constructing it on first use."""

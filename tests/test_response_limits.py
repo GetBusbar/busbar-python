@@ -9,6 +9,39 @@ from busbar_admin.api.default import get_api_v1_admin_openapi_json
 
 
 class ResponseLimits(unittest.TestCase):
+    def test_size_limit_preserves_error_when_stream_close_fails(self):
+        class Body(httpx2.SyncByteStream, httpx2.AsyncByteStream):
+            def __iter__(self):
+                yield b"x" * 64
+
+            async def __aiter__(self):
+                yield b"x" * 64
+
+            def close(self):
+                raise OSError("stream close failed")
+
+            async def aclose(self):
+                self.close()
+
+        client = Client(
+            base_url="https://example.test",
+            max_response_bytes=16,
+            httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(200, stream=Body()))},
+        )
+
+        async def run():
+            async with client:
+                await get_api_v1_admin_openapi_json.asyncio_detailed(client=client)
+
+        with self.subTest(asynchronous=False), client:
+            with self.assertRaisesRegex(ValueError, "response.*limit") as raised:
+                get_api_v1_admin_openapi_json.sync_detailed(client=client)
+            self.assertIsInstance(raised.exception.__cause__, OSError)
+        with self.subTest(asynchronous=True):
+            with self.assertRaisesRegex(ValueError, "response.*limit") as raised:
+                asyncio.run(run())
+            self.assertIsInstance(raised.exception.__cause__, OSError)
+
     def test_sync_size_limit_closes_response(self):
         class Body(httpx2.SyncByteStream):
             closed = False
