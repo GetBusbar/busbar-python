@@ -390,11 +390,32 @@ def _detach_shared_transports(client, args, empty_transport):
     }
 
 
+def _underlying_transports(client) -> tuple[Any, ...]:
+    if client is None:
+        return ()
+    primary = getattr(client, "_transport", None)
+    mounts = getattr(client, "_mounts", None) or {}
+    raw = []
+    for transport in (primary, *mounts.values()):
+        if transport is None:
+            continue
+        raw.append(transport.transport if isinstance(transport, _TransportGuard) else transport)
+    return tuple(raw)
+
+
+def _transport_excluded(transport: Any, excluded: tuple[Any, ...]) -> bool:
+    if not excluded:
+        return False
+    raw = transport.transport if isinstance(transport, _TransportGuard) else transport
+    return any(raw is target for target in excluded)
+
+
 class _TransportClose:
-    def __init__(self, transport):
+    def __init__(self, transport, *, skip_close: bool = False):
         self.transport = transport
-        self.attempted = False
-        self.completed = False
+        self.skip_close = skip_close
+        self.attempted = skip_close
+        self.completed = skip_close
 
     def handle_request(self, request: httpx2.Request) -> httpx2.Response:
         raise RuntimeError("Cannot send request on a closing httpx client")
@@ -428,17 +449,25 @@ class _TransportClose:
 
 
 class _ClientShutdown:
-    def __init__(self, client):
+    def __init__(self, client, *, exclude: tuple[Any, ...] = ()):
         self.client = client
         self.client_close_attempted = False
         self.client_closed = False
         self.transports: dict[int, _TransportClose] = {}
         self.primary = getattr(client, "_transport", None)
         self.mounts = getattr(client, "_mounts", None)
-        self.exit_primary = _TransportClose(self.primary) if self.primary is not None else None
+        self.exit_primary = (
+            _TransportClose(self.primary, skip_close=_transport_excluded(self.primary, exclude))
+            if self.primary is not None
+            else None
+        )
         self.exit_mounts = (
             {
-                pattern: (_TransportClose(transport) if transport is not None else None)
+                pattern: (
+                    _TransportClose(transport, skip_close=_transport_excluded(transport, exclude))
+                    if transport is not None
+                    else None
+                )
                 for pattern, transport in self.mounts.items()
             }
             if self.mounts is not None
@@ -451,7 +480,9 @@ class _ClientShutdown:
         ]
         for transport in (self.primary, *(self.mounts or {}).values()):
             if transport is not None and id(transport) not in self.transports:
-                self.transports[id(transport)] = _TransportClose(transport)
+                self.transports[id(transport)] = _TransportClose(
+                    transport, skip_close=_transport_excluded(transport, exclude)
+                )
 
     def _sync_exit_completion(self) -> None:
         # Mark a unique transport completed for subsequent close()/aclose() calls
@@ -883,15 +914,16 @@ class Client:
                 self._owns_client = False
             self._client = client
             self._has_manual_client = True
-            close = displaced is not None and self._schedule_displaced_sync_close(displaced)
+            exclude = _underlying_transports(client)
+            close = displaced is not None and self._schedule_displaced_sync_close(displaced, exclude=exclude)
         if close and displaced is not None:
             self._close_displaced_client(displaced)
         return self
 
-    def _schedule_displaced_sync_close(self, client: httpx2.Client) -> bool:
+    def _schedule_displaced_sync_close(self, client: httpx2.Client, *, exclude: tuple[Any, ...] = ()) -> bool:
         """Mark a displaced client under the sync lock and return whether to close it now."""
         if client not in self._displaced_clients:
-            self._displaced_clients[client] = _ClientShutdown(client)
+            self._displaced_clients[client] = _ClientShutdown(client, exclude=exclude)
         if client in self._closing_clients or self._active_sync_requests.get(client, 0):
             return False
         self._closing_clients.add(client)
@@ -1052,7 +1084,9 @@ class Client:
                     and previous is not self._async_context_client
                     and previous not in self._displaced_async_clients
                 ):
-                    self._displaced_async_clients[previous] = _ClientShutdown(previous)
+                    self._displaced_async_clients[previous] = _ClientShutdown(
+                        previous, exclude=_underlying_transports(async_client)
+                    )
                 self._async_client = async_client
                 self._owns_async_client = False
             self._has_manual_client = True
