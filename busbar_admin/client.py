@@ -505,12 +505,19 @@ class _TransportClose:
 
 
 class _ClientShutdown:
-    def __init__(self, client, *, exclude: tuple[Any, ...] = ()):
+    def __init__(
+        self,
+        client,
+        *,
+        exclude: tuple[Any, ...] = (),
+        exit_args: tuple[Any, Any, Any] | None = None,
+        entered_counts: dict[int, int] | None = None,
+    ):
         self.client = client
         self.client_close_attempted = False
         self.client_closed = False
-        self.from_exit = False
-        self.exit_args: tuple[Any, Any, Any] | None = None
+        self.from_exit = exit_args is not None
+        self.exit_args: tuple[Any, Any, Any] | None = exit_args
         self.transports: dict[int, _TransportClose] = {}
         self.primary = getattr(client, "_transport", None)
         self.mounts = getattr(client, "_mounts", None)
@@ -531,9 +538,22 @@ class _ClientShutdown:
             if self.mounts is not None
             else None
         )
-        self.exit_slots: list[_TransportClose] = [
-            close for close in (self.exit_primary, *(self.exit_mounts or {}).values()) if close is not None
-        ]
+        if entered_counts is not None:
+            self.exit_slots: list[_TransportClose] = []
+            seen_wrappers: set[int] = set()
+            for transport in (self.primary, *(self.mounts or {}).values()):
+                if transport is None or id(transport) in seen_wrappers:
+                    continue
+                seen_wrappers.add(id(transport))
+                count = entered_counts.get(id(transport), 0)
+                if count > 0:
+                    skip = _transport_excluded(transport, exclude)
+                    for _ in range(count):
+                        self.exit_slots.append(_TransportClose(transport, skip_close=skip))
+        else:
+            self.exit_slots = [
+                close for close in (self.exit_primary, *(self.exit_mounts or {}).values()) if close is not None
+            ]
         for transport in (self.primary, *(self.mounts or {}).values()):
             if transport is not None and id(transport) not in self.transports:
                 self.transports[id(transport)] = _TransportClose(
@@ -612,13 +632,14 @@ class _ClientShutdown:
             if close.completed:
                 continue
             if self.from_exit and self._has_custom_exit(close.transport, asynchronous=asynchronous):
-                for slot in slots_by_id.get(tid, ()):
-                    if not slot.completed:
+                pending_slots = [slot for slot in slots_by_id.get(tid, ()) if not slot.completed]
+                if pending_slots:
+                    for slot in pending_slots:
                         slot.attempted = False
                         targets.append((True, slot))
-            else:
-                close.attempted = False
-                targets.append((False, close))
+                    continue
+            close.attempted = False
+            targets.append((False, close))
         return targets
 
     def close(self, *, exit_args=None, exclude: tuple[Any, ...] = (), claim_close=None) -> None:
@@ -1086,10 +1107,19 @@ class Client:
             self._close_displaced_client(displaced)
         return self
 
-    def _schedule_displaced_sync_close(self, client: httpx2.Client, *, exclude: tuple[Any, ...] = ()) -> bool:
+    def _schedule_displaced_sync_close(
+        self,
+        client: httpx2.Client,
+        *,
+        exclude: tuple[Any, ...] = (),
+        exit_args: tuple[Any, Any, Any] | None = None,
+        entered_counts: dict[int, int] | None = None,
+    ) -> bool:
         """Mark a displaced client under the sync lock and return whether to close it now."""
         if client not in self._displaced_clients:
-            self._displaced_clients[client] = _ClientShutdown(client, exclude=exclude)
+            self._displaced_clients[client] = _ClientShutdown(
+                client, exclude=exclude, exit_args=exit_args, entered_counts=entered_counts
+            )
         if client in self._closing_clients or self._active_sync_requests.get(client, 0):
             return False
         self._closing_clients.add(client)
@@ -1208,6 +1238,7 @@ class Client:
             client.__enter__()
         except BaseException as entry_exc:
             exited: list[Any] = []
+            failed_counts: dict[int, int] = {}
             interrupted = False
             try:
                 if owned:
@@ -1229,6 +1260,7 @@ class Client:
                                     closed = True
                                 except BaseException as exit_err:
                                     all_ok = False
+                                    failed_counts[id(wrapper)] = failed_counts.get(id(wrapper), 0) + 1
                                     if not isinstance(exit_err, (Exception, GeneratorExit)) and isinstance(
                                         entry_exc, (Exception, GeneratorExit)
                                     ):
@@ -1241,6 +1273,17 @@ class Client:
                             if had_entries and all_ok:
                                 exited.append(wrapper.transport)
             finally:
+                entered_counts: dict[int, int] = {}
+                if owned:
+                    for wrapper in (
+                        getattr(client, "_transport", None),
+                        *(getattr(client, "_mounts", None) or {}).values(),
+                    ):
+                        if isinstance(wrapper, _SyncTransport):
+                            rem = failed_counts.get(id(wrapper), 0) + wrapper._entry_count
+                            if rem > 0:
+                                entered_counts[id(wrapper)] = rem
+                entry_exit_args = (type(entry_exc), entry_exc, entry_exc.__traceback__) if entered_counts else None
                 with self._sync_client_lock:
                     self._context_client = None
                     self._context_client_owned = False
@@ -1251,10 +1294,20 @@ class Client:
                         self._owns_client = False
                     if owned and interrupted:
                         if client not in self._displaced_clients:
-                            self._displaced_clients[client] = _ClientShutdown(client, exclude=tuple(exited))
+                            self._displaced_clients[client] = _ClientShutdown(
+                                client,
+                                exclude=tuple(exited),
+                                exit_args=entry_exit_args,
+                                entered_counts=entered_counts or None,
+                            )
                         close = False
                     else:
-                        close = owned and self._schedule_displaced_sync_close(client, exclude=tuple(exited))
+                        close = owned and self._schedule_displaced_sync_close(
+                            client,
+                            exclude=tuple(exited),
+                            exit_args=entry_exit_args,
+                            entered_counts=entered_counts or None,
+                        )
             if close:
                 try:
                     self._close_displaced_client(client)
@@ -1502,6 +1555,7 @@ class Client:
             await client.__aenter__()
         except BaseException as entry_exc:
             exited: list[Any] = []
+            failed_counts: dict[int, int] = {}
             interrupted = False
             try:
                 if owned:
@@ -1523,6 +1577,7 @@ class Client:
                                     closed = True
                                 except BaseException as exit_err:
                                     all_ok = False
+                                    failed_counts[id(wrapper)] = failed_counts.get(id(wrapper), 0) + 1
                                     if not isinstance(exit_err, (Exception, GeneratorExit)) and isinstance(
                                         entry_exc, (Exception, GeneratorExit)
                                     ):
@@ -1535,6 +1590,17 @@ class Client:
                             if had_entries and all_ok:
                                 exited.append(wrapper.transport)
             finally:
+                entered_counts: dict[int, int] = {}
+                if owned:
+                    for wrapper in (
+                        getattr(client, "_transport", None),
+                        *(getattr(client, "_mounts", None) or {}).values(),
+                    ):
+                        if isinstance(wrapper, _AsyncTransport):
+                            rem = failed_counts.get(id(wrapper), 0) + wrapper._entry_count
+                            if rem > 0:
+                                entered_counts[id(wrapper)] = rem
+                entry_exit_args = (type(entry_exc), entry_exc, entry_exc.__traceback__) if entered_counts else None
                 with self._async_client_lock:
                     self._async_context_client = None
                     self._async_context_client_owned = False
@@ -1544,7 +1610,12 @@ class Client:
                         self._async_client = None
                         self._owns_async_client = False
                     if owned:
-                        self._displaced_async_clients[client] = _ClientShutdown(client, exclude=tuple(exited))
+                        self._displaced_async_clients[client] = _ClientShutdown(
+                            client,
+                            exclude=tuple(exited),
+                            exit_args=entry_exit_args,
+                            entered_counts=entered_counts or None,
+                        )
                     close = owned and not interrupted and not self._active_async_requests.get(client, 0)
                     if close:
                         self._closing_async_clients.add(client)
@@ -1947,10 +2018,19 @@ class AuthenticatedClient:
             self._close_displaced_client(displaced)
         return self
 
-    def _schedule_displaced_sync_close(self, client: httpx2.Client, *, exclude: tuple[Any, ...] = ()) -> bool:
+    def _schedule_displaced_sync_close(
+        self,
+        client: httpx2.Client,
+        *,
+        exclude: tuple[Any, ...] = (),
+        exit_args: tuple[Any, Any, Any] | None = None,
+        entered_counts: dict[int, int] | None = None,
+    ) -> bool:
         """Mark a displaced client under the sync lock and return whether to close it now."""
         if client not in self._displaced_clients:
-            self._displaced_clients[client] = _ClientShutdown(client, exclude=exclude)
+            self._displaced_clients[client] = _ClientShutdown(
+                client, exclude=exclude, exit_args=exit_args, entered_counts=entered_counts
+            )
         if client in self._closing_clients or self._active_sync_requests.get(client, 0):
             return False
         self._closing_clients.add(client)
@@ -2069,6 +2149,7 @@ class AuthenticatedClient:
             client.__enter__()
         except BaseException as entry_exc:
             exited: list[Any] = []
+            failed_counts: dict[int, int] = {}
             interrupted = False
             try:
                 if owned:
@@ -2090,6 +2171,7 @@ class AuthenticatedClient:
                                     closed = True
                                 except BaseException as exit_err:
                                     all_ok = False
+                                    failed_counts[id(wrapper)] = failed_counts.get(id(wrapper), 0) + 1
                                     if not isinstance(exit_err, (Exception, GeneratorExit)) and isinstance(
                                         entry_exc, (Exception, GeneratorExit)
                                     ):
@@ -2102,6 +2184,17 @@ class AuthenticatedClient:
                             if had_entries and all_ok:
                                 exited.append(wrapper.transport)
             finally:
+                entered_counts: dict[int, int] = {}
+                if owned:
+                    for wrapper in (
+                        getattr(client, "_transport", None),
+                        *(getattr(client, "_mounts", None) or {}).values(),
+                    ):
+                        if isinstance(wrapper, _SyncTransport):
+                            rem = failed_counts.get(id(wrapper), 0) + wrapper._entry_count
+                            if rem > 0:
+                                entered_counts[id(wrapper)] = rem
+                entry_exit_args = (type(entry_exc), entry_exc, entry_exc.__traceback__) if entered_counts else None
                 with self._sync_client_lock:
                     self._context_client = None
                     self._context_client_owned = False
@@ -2112,10 +2205,20 @@ class AuthenticatedClient:
                         self._owns_client = False
                     if owned and interrupted:
                         if client not in self._displaced_clients:
-                            self._displaced_clients[client] = _ClientShutdown(client, exclude=tuple(exited))
+                            self._displaced_clients[client] = _ClientShutdown(
+                                client,
+                                exclude=tuple(exited),
+                                exit_args=entry_exit_args,
+                                entered_counts=entered_counts or None,
+                            )
                         close = False
                     else:
-                        close = owned and self._schedule_displaced_sync_close(client, exclude=tuple(exited))
+                        close = owned and self._schedule_displaced_sync_close(
+                            client,
+                            exclude=tuple(exited),
+                            exit_args=entry_exit_args,
+                            entered_counts=entered_counts or None,
+                        )
             if close:
                 try:
                     self._close_displaced_client(client)
@@ -2363,6 +2466,7 @@ class AuthenticatedClient:
             await client.__aenter__()
         except BaseException as entry_exc:
             exited: list[Any] = []
+            failed_counts: dict[int, int] = {}
             interrupted = False
             try:
                 if owned:
@@ -2384,6 +2488,7 @@ class AuthenticatedClient:
                                     closed = True
                                 except BaseException as exit_err:
                                     all_ok = False
+                                    failed_counts[id(wrapper)] = failed_counts.get(id(wrapper), 0) + 1
                                     if not isinstance(exit_err, (Exception, GeneratorExit)) and isinstance(
                                         entry_exc, (Exception, GeneratorExit)
                                     ):
@@ -2396,6 +2501,17 @@ class AuthenticatedClient:
                             if had_entries and all_ok:
                                 exited.append(wrapper.transport)
             finally:
+                entered_counts: dict[int, int] = {}
+                if owned:
+                    for wrapper in (
+                        getattr(client, "_transport", None),
+                        *(getattr(client, "_mounts", None) or {}).values(),
+                    ):
+                        if isinstance(wrapper, _AsyncTransport):
+                            rem = failed_counts.get(id(wrapper), 0) + wrapper._entry_count
+                            if rem > 0:
+                                entered_counts[id(wrapper)] = rem
+                entry_exit_args = (type(entry_exc), entry_exc, entry_exc.__traceback__) if entered_counts else None
                 with self._async_client_lock:
                     self._async_context_client = None
                     self._async_context_client_owned = False
@@ -2405,7 +2521,12 @@ class AuthenticatedClient:
                         self._async_client = None
                         self._owns_async_client = False
                     if owned:
-                        self._displaced_async_clients[client] = _ClientShutdown(client, exclude=tuple(exited))
+                        self._displaced_async_clients[client] = _ClientShutdown(
+                            client,
+                            exclude=tuple(exited),
+                            exit_args=entry_exit_args,
+                            entered_counts=entered_counts or None,
+                        )
                     close = owned and not interrupted and not self._active_async_requests.get(client, 0)
                     if close:
                         self._closing_async_clients.add(client)
