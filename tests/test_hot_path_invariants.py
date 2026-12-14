@@ -57,7 +57,7 @@ class PositionalConstruction(unittest.TestCase):
             def __init__(self, *, state, **kwargs):
                 super().__init__(state=state, **kwargs)
 
-        data = {**key_metadata(), "extra": 1}
+        data = {**key_metadata(), "allowed_llm": ["gpt-4"]}
         parsed = Reordered.from_dict(data)
         self.assertIs(type(parsed), Reordered)
         self.assertEqual(parsed.to_dict(), data)

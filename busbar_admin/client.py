@@ -419,7 +419,10 @@ class _ClientShutdown:
                 first_error = exc
         for close in pending:
             try:
-                close.close()
+                if exit_args is None:
+                    close.close()
+                else:
+                    close.__exit__(*exit_args)
             except Exception as exc:
                 if first_error is None:
                     first_error = exc
@@ -438,11 +441,18 @@ class _ClientShutdown:
                     else:
                         await self.client.__aexit__(*exit_args)
                 self.client_closed = True
+            except asyncio.CancelledError as exc:
+                if exit_args is None:
+                    raise
+                first_error = exc
             except Exception as exc:
                 first_error = exc
         for close in pending:
             try:
-                await close.aclose()
+                if exit_args is None:
+                    await close.aclose()
+                else:
+                    await close.__aexit__(*exit_args)
             except asyncio.CancelledError as exc:
                 if first_error is None or exit_args is None:
                     raise

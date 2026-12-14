@@ -162,7 +162,8 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
 
     def test_hook_and_plugin_schema_documents_export_with_standard_json(self):
         hook = {"name": "example", "schema": {"type": "number", "default": 0.5}}
-        plugin = {**hook, "schema_error": None, "trust": "signed", "source": "installed_archive"}
+        trust = {"key_fingerprint": None, "keys_doc_version": None, "signature_present": False, "verdict": "unverified"}
+        plugin = {**hook, "schema_error": None, "trust": trust, "source": "installed_archive"}
         cases = (
             (get_hooks_name_schema, {"name": "example"}, hook),
             (get_plugins_file_schema, {"file": "example.tar.gz"}, plugin),

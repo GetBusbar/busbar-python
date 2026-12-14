@@ -62,6 +62,15 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
         chunks = (b": keepalive\n: keep", b"alive", b"\n: keepalive\n", frame)
         self.assertEqual(list(_iter_sse(iter(chunks), len(frame))), [frame.decode()])
 
+    def test_oversized_split_leading_heartbeat_does_not_count_against_frame_limit(self):
+        max_response_bytes = len(FRAME)
+        for chunks in (
+            (b": keepalive " + b"x" * max_response_bytes, b" continued\r", b"\n" + FRAME),
+            (b":", b" keepalive " + b"x" * max_response_bytes + b"\n" + FRAME),
+        ):
+            with self.subTest(chunks=chunks):
+                self.assertEqual(list(_iter_sse(iter(chunks), max_response_bytes)), [FRAME.decode()])
+
     def test_sync_delivers_before_eof_and_closes_on_exit(self):
         for endpoint in (get_audit_stream, get_records_stream):
             with self.subTest(endpoint=endpoint.__name__):

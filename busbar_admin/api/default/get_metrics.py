@@ -94,10 +94,10 @@ def sync_detailed(
     client: AuthenticatedClient,
 ) -> Response[Error | MetricsDocument]:
     """Every metric family of the registry: core's and the plugins', in the representation `Accept`
-
-        Sends Accept: application/json to negotiate the typed metrics response.
     selects: text exposition 0.0.4 (absent, `*/*`, `text/plain` or nothing recognised), OpenMetrics
     text, or JSON
+
+    Sends Accept: application/json to negotiate the typed metrics response.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -119,10 +119,10 @@ def sync(
     client: AuthenticatedClient,
 ) -> Error | MetricsDocument | None:
     """Every metric family of the registry: core's and the plugins', in the representation `Accept`
-
-        Sends Accept: application/json to negotiate the typed metrics response.
     selects: text exposition 0.0.4 (absent, `*/*`, `text/plain` or nothing recognised), OpenMetrics
     text, or JSON
+
+    Sends Accept: application/json to negotiate the typed metrics response.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -142,10 +142,10 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
 ) -> Response[Error | MetricsDocument]:
     """Every metric family of the registry: core's and the plugins', in the representation `Accept`
-
-        Sends Accept: application/json to negotiate the typed metrics response.
     selects: text exposition 0.0.4 (absent, `*/*`, `text/plain` or nothing recognised), OpenMetrics
     text, or JSON
+
+    Sends Accept: application/json to negotiate the typed metrics response.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
@@ -167,10 +167,10 @@ async def asyncio(
     client: AuthenticatedClient,
 ) -> Error | MetricsDocument | None:
     """Every metric family of the registry: core's and the plugins', in the representation `Accept`
-
-        Sends Accept: application/json to negotiate the typed metrics response.
     selects: text exposition 0.0.4 (absent, `*/*`, `text/plain` or nothing recognised), OpenMetrics
     text, or JSON
+
+    Sends Accept: application/json to negotiate the typed metrics response.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.

@@ -33,7 +33,7 @@ def _get_kwargs(
         raise TypeError("path parameter file must be a string")
     if file == "":
         raise ValueError("path parameter file must not be empty")
-    _path_file = str(file)
+    _path_file = str.__str__(file)
 
     _kwargs: dict[str, Any] = {
         "method": "get",

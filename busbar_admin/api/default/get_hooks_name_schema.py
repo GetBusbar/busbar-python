@@ -19,7 +19,7 @@ def _get_kwargs(
         raise TypeError("path parameter name must be a string")
     if name == "":
         raise ValueError("path parameter name must not be empty")
-    _path_name = str(name)
+    _path_name = str.__str__(name)
 
     _kwargs: dict[str, Any] = {
         "method": "get",

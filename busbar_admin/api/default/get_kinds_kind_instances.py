@@ -28,7 +28,7 @@ def _get_kwargs(
         raise TypeError("path parameter kind must be a string")
     if kind == "":
         raise ValueError("path parameter kind must not be empty")
-    _path_kind = str(kind)
+    _path_kind = str.__str__(kind)
 
     _kwargs: dict[str, Any] = {
         "method": "get",

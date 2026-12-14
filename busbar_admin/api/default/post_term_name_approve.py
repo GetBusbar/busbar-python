@@ -27,12 +27,12 @@ def _get_kwargs(
         raise TypeError("path parameter term must be a string")
     if term == "":
         raise ValueError("path parameter term must not be empty")
-    _path_term = str(term)
+    _path_term = str.__str__(term)
     if not isinstance(name, str):
         raise TypeError("path parameter name must be a string")
     if name == "":
         raise ValueError("path parameter name must not be empty")
-    _path_name = str(name)
+    _path_name = str.__str__(name)
 
     _kwargs: dict[str, Any] = {
         "method": "post",

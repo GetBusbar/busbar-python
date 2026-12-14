@@ -40,12 +40,18 @@ class _SSEFrames:
         self.line_start = 0
         self.after_cr = False
         self.has_field = False
+        self.discarding_comment = False
         self.bom_prefix: bytes | None = b""
 
     def _append(self, chunk: bytes, start: int, end: int) -> None:
         if len(self.frame) + end - start > self.limit:
             raise ValueError("Admin SSE frame exceeds configured size limit")
         self.frame.extend(memoryview(chunk)[start:end])
+
+    def _is_leading_comment(self, chunk: bytes, start: int, end: int) -> bool:
+        return self.discarding_comment or (
+            start < end and not self.has_field and not self.frame and chunk[start] == ord(":")
+        )
 
     def feed(self, chunk: bytes) -> Iterator[str]:
         start = 0
@@ -69,14 +75,14 @@ class _SSEFrames:
                 start = end + 1
                 continue
             self.after_cr = newline == 13
+            if self._is_leading_comment(chunk, start, end):
+                self.discarding_comment = False
+                start = end + 1
+                continue
             self._append(chunk, start, end)
             start = end + 1
             line_end = len(self.frame)
             line_start = self.line_start
-            if line_start != line_end and not self.has_field and self.frame[line_start] == ord(":"):
-                del self.frame[line_start:]
-                self.line_start = len(self.frame)
-                continue
             self._append(b"\n", 0, 1)
             if line_start == line_end:
                 frame = self.frame.decode("utf-8", errors="replace") if self.has_field else None
@@ -90,7 +96,10 @@ class _SSEFrames:
                 self.line_start = len(self.frame)
         if start < len(chunk):
             self.after_cr = False
-            self._append(chunk, start, len(chunk))
+            if self._is_leading_comment(chunk, start, len(chunk)):
+                self.discarding_comment = True
+            else:
+                self._append(chunk, start, len(chunk))
 
 
 def _iter_sse(chunks: Iterator[bytes], limit: int) -> Iterator[str]:

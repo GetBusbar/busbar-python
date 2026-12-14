@@ -17,7 +17,7 @@ def _get_kwargs(
 
     if not isinstance(v, int) or isinstance(v, bool):
         raise TypeError("path parameter v must be an integer")
-    _path_v = str(v)
+    _path_v = int.__str__(int.__int__(v))
 
     _kwargs: dict[str, Any] = {
         "method": "get",

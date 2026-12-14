@@ -28,7 +28,7 @@ def _get_kwargs(
         raise TypeError("path parameter id must be a string")
     if id == "":
         raise ValueError("path parameter id must not be empty")
-    _path_id = str(id)
+    _path_id = str.__str__(id)
 
     _kwargs: dict[str, Any] = {
         "method": "delete",

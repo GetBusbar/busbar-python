@@ -140,9 +140,6 @@ def sync_detailed(
 ) -> Response[Error | str]:
     """The admin audit log as a live event stream
 
-        Buffers the response and returns only when the server closes the stream.
-        Prefer stream_sync or stream_asyncio to receive events as they arrive.
-
      Every row `GET /audit` serves, of one chain, in `seq` order, as each is appended: event `audit`,
     `data` an `AuditEntry`, `id` the row's position. With no `Last-Event-ID` the stream starts at the
     oldest retained row. The grant that admits `GET /audit` admits it, and no other. Each event is `id`,
@@ -152,6 +149,9 @@ def sync_detailed(
     ends. A stream also ends with a `close` event when the node drains (`draining`), when the chain does
     not answer (`unavailable`) or when its position is no longer retained (`cursor_expired`). Reconnect
     with `Last-Event-ID` to read on.
+
+    Buffers the response and returns only when the server closes the stream.
+    Prefer stream_sync or stream_asyncio to receive events as they arrive.
 
     Args:
         chain (str | Unset):
@@ -201,9 +201,6 @@ def sync(
 ) -> Error | str | None:
     """The admin audit log as a live event stream
 
-        Buffers the response and returns only when the server closes the stream.
-        Prefer stream_sync or stream_asyncio to receive events as they arrive.
-
      Every row `GET /audit` serves, of one chain, in `seq` order, as each is appended: event `audit`,
     `data` an `AuditEntry`, `id` the row's position. With no `Last-Event-ID` the stream starts at the
     oldest retained row. The grant that admits `GET /audit` admits it, and no other. Each event is `id`,
@@ -213,6 +210,9 @@ def sync(
     ends. A stream also ends with a `close` event when the node drains (`draining`), when the chain does
     not answer (`unavailable`) or when its position is no longer retained (`cursor_expired`). Reconnect
     with `Last-Event-ID` to read on.
+
+    Buffers the response and returns only when the server closes the stream.
+    Prefer stream_sync or stream_asyncio to receive events as they arrive.
 
     Args:
         chain (str | Unset):
@@ -259,9 +259,6 @@ async def asyncio_detailed(
 ) -> Response[Error | str]:
     """The admin audit log as a live event stream
 
-        Buffers the response and returns only when the server closes the stream.
-        Prefer stream_sync or stream_asyncio to receive events as they arrive.
-
      Every row `GET /audit` serves, of one chain, in `seq` order, as each is appended: event `audit`,
     `data` an `AuditEntry`, `id` the row's position. With no `Last-Event-ID` the stream starts at the
     oldest retained row. The grant that admits `GET /audit` admits it, and no other. Each event is `id`,
@@ -271,6 +268,9 @@ async def asyncio_detailed(
     ends. A stream also ends with a `close` event when the node drains (`draining`), when the chain does
     not answer (`unavailable`) or when its position is no longer retained (`cursor_expired`). Reconnect
     with `Last-Event-ID` to read on.
+
+    Buffers the response and returns only when the server closes the stream.
+    Prefer stream_sync or stream_asyncio to receive events as they arrive.
 
     Args:
         chain (str | Unset):
@@ -320,9 +320,6 @@ async def asyncio(
 ) -> Error | str | None:
     """The admin audit log as a live event stream
 
-        Buffers the response and returns only when the server closes the stream.
-        Prefer stream_sync or stream_asyncio to receive events as they arrive.
-
      Every row `GET /audit` serves, of one chain, in `seq` order, as each is appended: event `audit`,
     `data` an `AuditEntry`, `id` the row's position. With no `Last-Event-ID` the stream starts at the
     oldest retained row. The grant that admits `GET /audit` admits it, and no other. Each event is `id`,
@@ -332,6 +329,9 @@ async def asyncio(
     ends. A stream also ends with a `close` event when the node drains (`draining`), when the chain does
     not answer (`unavailable`) or when its position is no longer retained (`cursor_expired`). Reconnect
     with `Last-Event-ID` to read on.
+
+    Buffers the response and returns only when the server closes the stream.
+    Prefer stream_sync or stream_asyncio to receive events as they arrive.
 
     Args:
         chain (str | Unset):

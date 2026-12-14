@@ -94,6 +94,7 @@ class GenerationRecipe(unittest.TestCase):
             "from sys import argv\n"
             "from compatibility import main\n"
             "package, spec = map(Path, argv[1:])\n"
+            "assert spec.name == 'canonical-openapi.json'\n"
             "try:\n"
             "    main(package, spec)\n"
             "finally:\n"
@@ -108,6 +109,7 @@ class GenerationRecipe(unittest.TestCase):
         original_alias = b"# installed compatibility wrapper\r\n"
         installed_alias.write_bytes(original_alias)
         result = self.make("test-fixture", (
+            'echo "{}" > openapi.json\n'
             'while [ "$1" != "--output-path" ]; do shift; done\n'
             'mkdir -p "$2/busbar_admin/api/default"\n'
             'touch "$2/busbar_admin/api/default/delete_hooks_name.py"\n'

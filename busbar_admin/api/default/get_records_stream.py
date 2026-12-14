@@ -164,9 +164,6 @@ def sync_detailed(
 ) -> Response[Error | str]:
     """Per-unit records as a live event stream
 
-        Buffers the response and returns only when the server closes the stream.
-        Prefer stream_sync or stream_asyncio to receive events as they arrive.
-
      Every record `GET /records` serves, in chain order, as each unit is sealed: event `record`, `data` a
     `UnitRecord` priced as `GET /records` prices it, `id` the cursor that resumes after it. With no
     `Last-Event-ID`, no cursor and no `from_ms` the stream starts at the oldest retained record. The
@@ -177,6 +174,9 @@ def sync_detailed(
     ends with a `close` event when the node drains (`draining`), when the chain does not answer
     (`unavailable`) or when its position is no longer retained (`cursor_expired`). Reconnect with `Last-
     Event-ID` to read on.
+
+    Buffers the response and returns only when the server closes the stream.
+    Prefer stream_sync or stream_asyncio to receive events as they arrive.
 
     Args:
         cursor (str | Unset):
@@ -244,9 +244,6 @@ def sync(
 ) -> Error | str | None:
     """Per-unit records as a live event stream
 
-        Buffers the response and returns only when the server closes the stream.
-        Prefer stream_sync or stream_asyncio to receive events as they arrive.
-
      Every record `GET /records` serves, in chain order, as each unit is sealed: event `record`, `data` a
     `UnitRecord` priced as `GET /records` prices it, `id` the cursor that resumes after it. With no
     `Last-Event-ID`, no cursor and no `from_ms` the stream starts at the oldest retained record. The
@@ -257,6 +254,9 @@ def sync(
     ends with a `close` event when the node drains (`draining`), when the chain does not answer
     (`unavailable`) or when its position is no longer retained (`cursor_expired`). Reconnect with `Last-
     Event-ID` to read on.
+
+    Buffers the response and returns only when the server closes the stream.
+    Prefer stream_sync or stream_asyncio to receive events as they arrive.
 
     Args:
         cursor (str | Unset):
@@ -321,9 +321,6 @@ async def asyncio_detailed(
 ) -> Response[Error | str]:
     """Per-unit records as a live event stream
 
-        Buffers the response and returns only when the server closes the stream.
-        Prefer stream_sync or stream_asyncio to receive events as they arrive.
-
      Every record `GET /records` serves, in chain order, as each unit is sealed: event `record`, `data` a
     `UnitRecord` priced as `GET /records` prices it, `id` the cursor that resumes after it. With no
     `Last-Event-ID`, no cursor and no `from_ms` the stream starts at the oldest retained record. The
@@ -334,6 +331,9 @@ async def asyncio_detailed(
     ends with a `close` event when the node drains (`draining`), when the chain does not answer
     (`unavailable`) or when its position is no longer retained (`cursor_expired`). Reconnect with `Last-
     Event-ID` to read on.
+
+    Buffers the response and returns only when the server closes the stream.
+    Prefer stream_sync or stream_asyncio to receive events as they arrive.
 
     Args:
         cursor (str | Unset):
@@ -401,9 +401,6 @@ async def asyncio(
 ) -> Error | str | None:
     """Per-unit records as a live event stream
 
-        Buffers the response and returns only when the server closes the stream.
-        Prefer stream_sync or stream_asyncio to receive events as they arrive.
-
      Every record `GET /records` serves, in chain order, as each unit is sealed: event `record`, `data` a
     `UnitRecord` priced as `GET /records` prices it, `id` the cursor that resumes after it. With no
     `Last-Event-ID`, no cursor and no `from_ms` the stream starts at the oldest retained record. The
@@ -414,6 +411,9 @@ async def asyncio(
     ends with a `close` event when the node drains (`draining`), when the chain does not answer
     (`unavailable`) or when its position is no longer retained (`cursor_expired`). Reconnect with `Last-
     Event-ID` to read on.
+
+    Buffers the response and returns only when the server closes the stream.
+    Prefer stream_sync or stream_asyncio to receive events as they arrive.
 
     Args:
         cursor (str | Unset):

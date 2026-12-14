@@ -29,7 +29,7 @@ def _get_kwargs(
         raise TypeError("path parameter section must be a string")
     if section == "":
         raise ValueError("path parameter section must not be empty")
-    _path_section = str(section)
+    _path_section = str.__str__(section)
 
     _kwargs: dict[str, Any] = {
         "method": "delete",

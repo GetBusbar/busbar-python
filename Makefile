@@ -17,12 +17,13 @@ GENERATED := $(PACKAGE) setup.py GENERATED_CLIENT.md openapi.json
 # The publisher keeps its recovery marker present until publication or rollback completes.
 # Afterwards the diff against the committed client is printed (stat, then the first 200 lines), so drift is visible in the log.
 generate: check-generator
-	@sh scripts/check-openapi-sha256.sh
 	@set -eu; \
 	stage=$$(mktemp -d .sdk-generation.XXXXXXXX); \
 	trap 'if [ -e "$$stage/recovery-needed" ]; then echo "Backups retained in $$stage" >&2; else rm -rf "$$stage"; fi' EXIT; \
 	trap 'exit 1' HUP INT TERM; \
-	$(PYTHON) scripts/prepare_spec.py "$(SPEC)" "$$stage/openapi.json"; \
+	cp "$(SPEC)" "$$stage/canonical-openapi.json"; \
+	sh scripts/check-openapi-sha256.sh "$$stage/canonical-openapi.json"; \
+	$(PYTHON) scripts/prepare_spec.py "$$stage/canonical-openapi.json" "$$stage/openapi.json"; \
 	$(PYTHON) -m openapi_python_client generate \
 		--path "$$stage/openapi.json" \
 		--meta setup \
@@ -31,7 +32,7 @@ generate: check-generator
 		--output-path "$$stage/project"; \
 	$(PYTHON) -m ruff check --fix-only --quiet "$$stage/project"; \
 	$(PYTHON) -m ruff format --quiet "$$stage/project"; \
-	$(PYTHON) scripts/generate_compatibility.py "$$stage/project/$(PACKAGE)" "$(SPEC)"; \
+	$(PYTHON) scripts/generate_compatibility.py "$$stage/project/$(PACKAGE)" "$$stage/canonical-openapi.json"; \
 	$(PYTHON) scripts/hoist_parsers.py "$$stage/project/$(PACKAGE)"; \
 	$(PYTHON) scripts/publish_generated.py "$$stage" "$(PACKAGE)"
 	@echo "Generated $(PACKAGE)/ from $(SPEC)."

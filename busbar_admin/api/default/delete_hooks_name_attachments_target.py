@@ -25,12 +25,12 @@ def _get_kwargs(
         raise TypeError("path parameter name must be a string")
     if name == "":
         raise ValueError("path parameter name must not be empty")
-    _path_name = str(name)
+    _path_name = str.__str__(name)
     if not isinstance(target, str):
         raise TypeError("path parameter target must be a string")
     if target == "":
         raise ValueError("path parameter target must not be empty")
-    _path_target = str(target)
+    _path_target = str.__str__(target)
 
     _kwargs: dict[str, Any] = {
         "method": "delete",

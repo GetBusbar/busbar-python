@@ -65,13 +65,14 @@ def _get_kwargs(
     {% if parameter.get_instance_type_string() == PythonCode("int") %}
     if not isinstance({{ parameter.python_name }}, int) or isinstance({{ parameter.python_name }}, bool):
         raise TypeError("path parameter {{ parameter.name | in_double_quote_literal }} must be an integer")
+    _path_{{ parameter.python_name }} = int.__str__(int.__int__({{ parameter.python_name }}))
     {% else %}
     if not isinstance({{ parameter.python_name }}, str):
         raise TypeError("path parameter {{ parameter.name | in_double_quote_literal }} must be a string")
     if {{ parameter.python_name }} == "":
         raise ValueError("path parameter {{ parameter.name | in_double_quote_literal }} must not be empty")
+    _path_{{ parameter.python_name }} = str.__str__({{ parameter.python_name }})
     {% endif %}
-    _path_{{ parameter.python_name }} = str({{ parameter.python_name }})
 {% endfor %}
 
     _kwargs: dict[str, Any] = {
@@ -140,10 +141,11 @@ def _get_kwargs(
     "If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True."
 ) %}
 {% endif %}
-{% if json_accept %}
-{% set operation_doc = operation_doc | replace('\n', '\n\n    Sends Accept: application/json to negotiate the typed metrics response.\n', 1) %}
-{% elif sse %}
-{% set operation_doc = operation_doc | replace('\n', '\n\n    Buffers the response and returns only when the server closes the stream.\n    Prefer stream_sync or stream_asyncio to receive events as they arrive.\n', 1) %}
+{% if json_accept or sse %}
+{% set note = 'Sends Accept: application/json to negotiate the typed metrics response.' if json_accept else
+    'Buffers the response and returns only when the server closes the stream.\nPrefer stream_sync or stream_asyncio to receive events as they arrive.' %}
+{% set section = '\n\nArgs:' if endpoint.list_all_parameters() else '\n\nRaises:' %}
+{% set operation_doc = operation_doc | replace(section, '\n\n' + note + section, 1) %}
 {% endif %}
 {{ operation_doc }}
 {% endmacro %}
