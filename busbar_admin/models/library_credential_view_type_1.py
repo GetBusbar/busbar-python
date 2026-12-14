@@ -36,7 +36,7 @@ class LibraryCredentialViewType1:
         d = dict(src_dict)
         binding = cast("Literal['inline']", d.pop("binding"))
         if binding != "inline":
-            raise ValueError(f"binding must match const 'inline', got '{binding}'")
+            raise ValueError("binding must match const 'inline'")
 
         library_credential_view_type_1 = cls(
             binding=binding,

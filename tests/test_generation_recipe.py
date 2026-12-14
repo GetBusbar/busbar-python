@@ -1,3 +1,4 @@
+import fcntl
 import hashlib
 import os
 import shlex
@@ -128,6 +129,8 @@ class GenerationRecipe(unittest.TestCase):
     def staged_project(self):
         stage = self.staging_root / "stage"
         project = stage / "project"
+        stage.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(self.root / "openapi.json", stage / "canonical-openapi.json")
         for name in PACKAGE_FILES:
             path = project / "busbar_admin" / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -140,6 +143,33 @@ class GenerationRecipe(unittest.TestCase):
         stage, project = self.staged_project()
         (project / "busbar_admin/client.py").write_text("malformed !\n")
         with self.assertRaises(SyntaxError):
+            publish(stage, "busbar_admin", self.root)
+        self.assert_original_sources()
+        self.assertFalse((stage / "recovery-needed").exists())
+
+    def test_publication_rejects_schema_changed_before_lock_acquisition(self):
+        stage, _ = self.staged_project()
+        flock = fcntl.flock
+        changed = b'{"openapi":"3.1.0"}\n'
+
+        def finish_schema_update(fd, operation):
+            self.assertEqual(operation, fcntl.LOCK_EX)
+            (self.root / "openapi.json").write_bytes(changed)
+            (self.root / ".busbar-openapi-sha256").write_text(hashlib.sha256(changed).hexdigest() + "\n")
+            flock(fd, operation)
+
+        with patch("scripts.publish_generated.fcntl.flock", side_effect=finish_schema_update) as lock:
+            with self.assertRaisesRegex(RuntimeError, "snapshot differs from current openapi.json"):
+                publish(stage, "busbar_admin", self.root)
+
+        lock.assert_called_once()
+        self.assert_original_sources()
+        self.assertFalse((stage / "recovery-needed").exists())
+
+    def test_publication_rejects_current_schema_with_bad_pin(self):
+        stage, _ = self.staged_project()
+        (self.root / ".busbar-openapi-sha256").write_text("0" * 64 + "\n")
+        with self.assertRaisesRegex(RuntimeError, "SHA-256 does not match"):
             publish(stage, "busbar_admin", self.root)
         self.assert_original_sources()
         self.assertFalse((stage / "recovery-needed").exists())

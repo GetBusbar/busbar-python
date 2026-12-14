@@ -72,11 +72,11 @@ class MutationAppliedError:
         d = dict(src_dict)
         credential_recoverable = cast("Literal[False]", d.pop("credential_recoverable"))
         if credential_recoverable is not False:
-            raise ValueError(f"credential_recoverable must match const False, got '{credential_recoverable}'")
+            raise ValueError("credential_recoverable must match const False")
 
         effect = cast("Literal['applied']", d.pop("effect"))
         if effect != "applied":
-            raise ValueError(f"effect must match const 'applied', got '{effect}'")
+            raise ValueError("effect must match const 'applied'")
 
         error = MutationAppliedErrorError.from_dict(d.pop("error"))
 

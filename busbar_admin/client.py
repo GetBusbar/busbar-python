@@ -2,14 +2,14 @@ import asyncio
 import logging
 import ssl
 import warnings
-from _thread import LockType
+from _thread import LockType, RLock
 from collections.abc import AsyncGenerator, Generator
 from contextlib import asynccontextmanager, contextmanager
 from datetime import timedelta
 from threading import Lock
 from time import perf_counter
 from typing import Any, TypeVar
-from weakref import WeakSet
+from weakref import ReferenceType, ref
 
 import httpx2
 from attrs import define, evolve, field
@@ -543,9 +543,9 @@ class Client:
     _active_sync_requests: dict[httpx2.Client, int] = field(factory=dict, init=False, repr=False, eq=False)
     _active_async_requests: dict[httpx2.AsyncClient, int] = field(factory=dict, init=False, repr=False, eq=False)
     _has_manual_client: bool = field(default=False, init=False, repr=False)
-    _retired_transports: WeakSet[Any] = field(factory=WeakSet, init=False, repr=False, eq=False)
-    _retired_transport_ids: set[int] = field(factory=set, init=False, repr=False, eq=False)
-    _retired_transports_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
+    _retired_transports: dict[int, ReferenceType[Any]] = field(factory=dict, init=False, repr=False, eq=False)
+    _retired_strong_transports: dict[int, Any] = field(factory=dict, init=False, repr=False, eq=False)
+    _retired_transports_lock: RLock = field(factory=RLock, init=False, repr=False, eq=False)
     _sync_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _async_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _context_client: httpx2.Client | None = field(default=None, init=False, repr=False, eq=False)
@@ -657,20 +657,36 @@ class Client:
 
     def _retire_transports(self, client: httpx2.Client | httpx2.AsyncClient) -> None:
         # Read the transports installed on the failed client, since httpx_args may have changed.
-        with self._retired_transports_lock:
+        retired = self._retired_transports
+        lock = self._retired_transports_lock
+        with lock:
             for wrapper in (client._transport, *client._mounts.values()):
                 if wrapper is not None:
                     transport = wrapper.transport
+                    transport_id = id(transport)
+
+                    def discard(dead: ReferenceType[Any], transport_id: int = transport_id) -> None:
+                        # Finalizers can run on any thread, including while this lock is held.
+                        with lock:
+                            if retired.get(transport_id) is dead:
+                                del retired[transport_id]
+
                     try:
-                        self._retired_transports.add(transport)
+                        retired[transport_id] = ref(transport, discard)
                     except TypeError:
-                        self._retired_transport_ids.add(id(transport))
+                        self._retired_strong_transports[transport_id] = transport
 
     def _uses_retired_transport(self, args: dict[str, Any]) -> bool:
-        return any(
-            id(transport) in self._retired_transport_ids or transport in self._retired_transports
-            for transport in _configured_transports(args)
-        )
+        for transport in _configured_transports(args):
+            if transport is None:
+                continue
+            transport_id = id(transport)
+            retired = self._retired_transports.get(transport_id)
+            if retired is not None and retired() is transport:
+                return True
+            if self._retired_strong_transports.get(transport_id) is transport:
+                return True
+        return False
 
     def _ensure_copyable(self) -> None:
         if self._has_manual_client:
@@ -1113,9 +1129,9 @@ class AuthenticatedClient:
     _active_sync_requests: dict[httpx2.Client, int] = field(factory=dict, init=False, repr=False, eq=False)
     _active_async_requests: dict[httpx2.AsyncClient, int] = field(factory=dict, init=False, repr=False, eq=False)
     _has_manual_client: bool = field(default=False, init=False, repr=False)
-    _retired_transports: WeakSet[Any] = field(factory=WeakSet, init=False, repr=False, eq=False)
-    _retired_transport_ids: set[int] = field(factory=set, init=False, repr=False, eq=False)
-    _retired_transports_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
+    _retired_transports: dict[int, ReferenceType[Any]] = field(factory=dict, init=False, repr=False, eq=False)
+    _retired_strong_transports: dict[int, Any] = field(factory=dict, init=False, repr=False, eq=False)
+    _retired_transports_lock: RLock = field(factory=RLock, init=False, repr=False, eq=False)
     _sync_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _async_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _context_client: httpx2.Client | None = field(default=None, init=False, repr=False, eq=False)
@@ -1244,20 +1260,36 @@ class AuthenticatedClient:
 
     def _retire_transports(self, client: httpx2.Client | httpx2.AsyncClient) -> None:
         # Read the transports installed on the failed client, since httpx_args may have changed.
-        with self._retired_transports_lock:
+        retired = self._retired_transports
+        lock = self._retired_transports_lock
+        with lock:
             for wrapper in (client._transport, *client._mounts.values()):
                 if wrapper is not None:
                     transport = wrapper.transport
+                    transport_id = id(transport)
+
+                    def discard(dead: ReferenceType[Any], transport_id: int = transport_id) -> None:
+                        # Finalizers can run on any thread, including while this lock is held.
+                        with lock:
+                            if retired.get(transport_id) is dead:
+                                del retired[transport_id]
+
                     try:
-                        self._retired_transports.add(transport)
+                        retired[transport_id] = ref(transport, discard)
                     except TypeError:
-                        self._retired_transport_ids.add(id(transport))
+                        self._retired_strong_transports[transport_id] = transport
 
     def _uses_retired_transport(self, args: dict[str, Any]) -> bool:
-        return any(
-            id(transport) in self._retired_transport_ids or transport in self._retired_transports
-            for transport in _configured_transports(args)
-        )
+        for transport in _configured_transports(args):
+            if transport is None:
+                continue
+            transport_id = id(transport)
+            retired = self._retired_transports.get(transport_id)
+            if retired is not None and retired() is transport:
+                return True
+            if self._retired_strong_transports.get(transport_id) is transport:
+                return True
+        return False
 
     def _ensure_copyable(self) -> None:
         if self._has_manual_client:

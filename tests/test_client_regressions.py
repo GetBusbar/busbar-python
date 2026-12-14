@@ -93,6 +93,12 @@ class ClientRegressions(unittest.TestCase):
                     self.assertIn(phase, doc)
                 self.assertNotIn("longer than client.timeout", doc)
 
+    def test_unexpected_status_docstring_explains_default_response_parsing(self):
+        doc = " ".join(UnexpectedStatus.__doc__.split())
+        self.assertIn("when raise_on_unexpected_status is True", doc)
+        self.assertIn("A declared default response parser handles undocumented status codes when parsing succeeds", doc)
+        self.assertIn("if no default parser is declared or if the default parser fails", doc)
+
     def test_unexpected_status_pickle_round_trip(self):
         err = UnexpectedStatus(599, b"private-body")
         restored = pickle.loads(pickle.dumps(err))

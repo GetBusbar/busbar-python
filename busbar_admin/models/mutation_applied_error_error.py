@@ -41,7 +41,7 @@ class MutationAppliedErrorError:
         d = dict(src_dict)
         code = cast("Literal['mutation_applied']", d.pop("code"))
         if code != "mutation_applied":
-            raise ValueError(f"code must match const 'mutation_applied', got '{code}'")
+            raise ValueError("code must match const 'mutation_applied'")
 
         message = d.pop("message")
         if not isinstance(message, str):

@@ -1,6 +1,7 @@
 import asyncio
 import unittest
 import warnings
+from dataclasses import dataclass
 from unittest.mock import patch
 
 import httpx2
@@ -30,6 +31,11 @@ class CloseSensitiveTransport(httpx2.MockTransport):
 
     async def aclose(self):
         self.close()
+
+
+@dataclass(init=False)
+class UnhashableTransport(CloseSensitiveTransport):
+    pass
 
 
 class ClientContextOwnership(unittest.TestCase):
@@ -160,7 +166,7 @@ class ClientContextOwnership(unittest.TestCase):
     def test_sync_context_retires_client_after_mount_entry_failure(self):
         for cls in (Client, AuthenticatedClient):
             with self.subTest(client=cls.__name__):
-                primary = CloseSensitiveTransport()
+                primary = UnhashableTransport()
                 mount = CloseSensitiveTransport()
                 client = make_client(cls, transport=primary, mounts={"http://mount.test": mount})
                 original = client.get_httpx_client()
@@ -190,7 +196,9 @@ class ClientContextOwnership(unittest.TestCase):
                     client._httpx_args["transport"] = primary
                     with self.assertRaisesRegex(RuntimeError, "transport retired"):
                         client.get_httpx_client()
-                    client._httpx_args["transport"] = CloseSensitiveTransport()
+                    replacement = UnhashableTransport()
+                    self.assertEqual(primary, replacement)
+                    client._httpx_args["transport"] = replacement
                     with client:
                         recovered = client.get_httpx_client()
                         self.assertIsNot(recovered, original)
@@ -440,7 +448,7 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
     async def test_async_context_retires_client_after_mount_entry_failure(self):
         for cls in (Client, AuthenticatedClient):
             with self.subTest(client=cls.__name__):
-                primary = CloseSensitiveTransport()
+                primary = UnhashableTransport()
                 mount = CloseSensitiveTransport()
                 client = make_client(cls, transport=primary, mounts={"http://mount.test": mount})
                 original = client.get_async_httpx_client()
@@ -470,7 +478,9 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
                     client._httpx_args["transport"] = primary
                     with self.assertRaisesRegex(RuntimeError, "transport retired"):
                         client.get_async_httpx_client()
-                    client._httpx_args["transport"] = CloseSensitiveTransport()
+                    replacement = UnhashableTransport()
+                    self.assertEqual(primary, replacement)
+                    client._httpx_args["transport"] = replacement
                     async with client:
                         recovered = client.get_async_httpx_client()
                         self.assertIsNot(recovered, original)

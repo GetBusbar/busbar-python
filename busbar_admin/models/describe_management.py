@@ -62,7 +62,7 @@ class DescribeManagement:
 
         plugin_schema_scope = cast("Literal['lifecycle_settings']", d.pop("plugin_schema_scope"))
         if plugin_schema_scope != "lifecycle_settings":
-            raise ValueError(f"plugin_schema_scope must match const 'lifecycle_settings', got '{plugin_schema_scope}'")
+            raise ValueError("plugin_schema_scope must match const 'lifecycle_settings'")
 
         reason = _parse_reason(d.pop("reason"))
 

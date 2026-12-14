@@ -118,7 +118,7 @@ class DescribeActionsItem:
         d = dict(src_dict)
         effect = cast("Literal['mutation']", d.pop("effect"))
         if effect != "mutation":
-            raise ValueError(f"effect must match const 'mutation', got '{effect}'")
+            raise ValueError("effect must match const 'mutation'")
 
         etag = d.pop("etag")
         if not isinstance(etag, str):
@@ -126,41 +126,39 @@ class DescribeActionsItem:
 
         href = cast("Literal['/api/v1/admin/config/settings']", d.pop("href"))
         if href != "/api/v1/admin/config/settings":
-            raise ValueError(f"href must match const '/api/v1/admin/config/settings', got '{href}'")
+            raise ValueError("href must match const '/api/v1/admin/config/settings'")
 
         id = cast("Literal['settings']", d.pop("id"))
         if id != "settings":
-            raise ValueError(f"id must match const 'settings', got '{id}'")
+            raise ValueError("id must match const 'settings'")
 
         input_schema = DescribeActionsItemInputSchema.from_dict(d.pop("input_schema"))
 
         method = cast("Literal['PUT']", d.pop("method"))
         if method != "PUT":
-            raise ValueError(f"method must match const 'PUT', got '{method}'")
+            raise ValueError("method must match const 'PUT'")
 
         operation_id = cast("Literal['PutConfigSettings']", d.pop("operation_id"))
         if operation_id != "PutConfigSettings":
-            raise ValueError(f"operation_id must match const 'PutConfigSettings', got '{operation_id}'")
+            raise ValueError("operation_id must match const 'PutConfigSettings'")
 
         output_schema_ref = cast(
             "Literal['#/components/schemas/ConfigDocumentMutationView']", d.pop("output_schema_ref")
         )
         if output_schema_ref != "#/components/schemas/ConfigDocumentMutationView":
-            raise ValueError(
-                f"output_schema_ref must match const '#/components/schemas/ConfigDocumentMutationView', got '{output_schema_ref}'"
-            )
+            raise ValueError("output_schema_ref must match const '#/components/schemas/ConfigDocumentMutationView'")
 
         request_mode = cast("Literal['instance_edit']", d.pop("request_mode"))
         if request_mode != "instance_edit":
-            raise ValueError(f"request_mode must match const 'instance_edit', got '{request_mode}'")
+            raise ValueError("request_mode must match const 'instance_edit'")
 
         required_scope = cast("Literal['full']", d.pop("required_scope"))
         if required_scope != "full":
-            raise ValueError(f"required_scope must match const 'full', got '{required_scope}'")
+            raise ValueError("required_scope must match const 'full'")
 
         semantics = cast("Literal['explicit_top_level_set_remove']", d.pop("semantics"))
         if semantics != "explicit_top_level_set_remove":
-            raise ValueError(f"semantics must match const 'explicit_top_level_set_remove', got '{semantics}'")
+            raise ValueError("semantics must match const 'explicit_top_level_set_remove'")
 
         source = DescribeActionsItemSource.from_dict(d.pop("source"))
 
@@ -170,7 +168,7 @@ class DescribeActionsItem:
 
         verb = cast("Literal['put_config_settings']", d.pop("verb"))
         if verb != "put_config_settings":
-            raise ValueError(f"verb must match const 'put_config_settings', got '{verb}'")
+            raise ValueError("verb must match const 'put_config_settings'")
 
         if cls is DescribeActionsItem:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
