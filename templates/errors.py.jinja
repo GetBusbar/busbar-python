@@ -1,11 +1,12 @@
 """ Contains shared errors types that can be raised from API functions """
 
 class UnexpectedStatus(Exception):
-    """Raised for undocumented status codes when raise_on_unexpected_status is True.
+    """Raised for undocumented status codes or unparseable error responses when raise_on_unexpected_status is True.
 
     A declared default response parser handles undocumented status codes when
     parsing succeeds. This exception is raised if no default parser is declared
-    or if the default parser fails.
+    or if the default parser fails, or if parsing a documented error response
+    fails.
     """
 
     def __init__(self, status_code: int, content: bytes):

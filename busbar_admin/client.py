@@ -683,6 +683,9 @@ def _encode_request(request_kwargs: dict[str, Any]) -> dict[str, Any]:
     return kwargs
 
 
+_SSE_STREAM_PATHS = frozenset({"/api/v1/admin/audit/stream", "/api/v1/admin/records/stream"})
+
+
 def _stream_timeout(timeout: httpx2.Timeout | None) -> httpx2.Timeout | None:
     if timeout is None:
         return None
@@ -805,7 +808,7 @@ class Client:
         primary: BaseException | None = None
         try:
             kwargs = _encode_request(request_kwargs)
-            if stream_success:
+            if stream_success or kwargs.get("url") in _SSE_STREAM_PATHS:
                 kwargs = {**kwargs, "timeout": _stream_timeout(client.timeout)}
             else:
                 lp_timeout = _long_poll_timeout(client.timeout, kwargs.get("params"), getattr(client, "params", None))
@@ -870,7 +873,7 @@ class Client:
         primary: BaseException | None = None
         try:
             kwargs = _encode_request(request_kwargs)
-            if stream_success:
+            if stream_success or kwargs.get("url") in _SSE_STREAM_PATHS:
                 kwargs = {**kwargs, "timeout": _stream_timeout(client.timeout)}
             else:
                 lp_timeout = _long_poll_timeout(client.timeout, kwargs.get("params"), getattr(client, "params", None))
@@ -1590,7 +1593,7 @@ class AuthenticatedClient:
         primary: BaseException | None = None
         try:
             kwargs = _encode_request(request_kwargs)
-            if stream_success:
+            if stream_success or kwargs.get("url") in _SSE_STREAM_PATHS:
                 kwargs = {**kwargs, "timeout": _stream_timeout(client.timeout)}
             else:
                 lp_timeout = _long_poll_timeout(client.timeout, kwargs.get("params"), getattr(client, "params", None))
@@ -1655,7 +1658,7 @@ class AuthenticatedClient:
         primary: BaseException | None = None
         try:
             kwargs = _encode_request(request_kwargs)
-            if stream_success:
+            if stream_success or kwargs.get("url") in _SSE_STREAM_PATHS:
                 kwargs = {**kwargs, "timeout": _stream_timeout(client.timeout)}
             else:
                 lp_timeout = _long_poll_timeout(client.timeout, kwargs.get("params"), getattr(client, "params", None))
