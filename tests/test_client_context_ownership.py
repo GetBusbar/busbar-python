@@ -735,6 +735,7 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
     async def test_cannot_install_replacement_sharing_closing_or_closed_async_transport(self):
         started = asyncio.Event()
         release = asyncio.Event()
+        self.addCleanup(release.set)
 
         class BlockingAsyncTransport(httpx2.AsyncBaseTransport):
             def __init__(self):

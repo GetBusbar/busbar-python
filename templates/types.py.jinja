@@ -124,7 +124,7 @@ async def _aiter_sse(chunks: AsyncIterator[bytes], limit: int) -> AsyncIterator[
             try:
                 await aclose()
             except BaseException as close_err:
-                if active_exc is None:
+                if active_exc is None or (not isinstance(close_err, Exception) and isinstance(active_exc, Exception)):
                     raise
                 if active_exc.__cause__ is None and close_err is not active_exc:
                     active_exc.__cause__ = close_err
