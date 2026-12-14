@@ -352,6 +352,54 @@ class ClientContextOwnership(unittest.TestCase):
         second = get_api_v1_admin_openapi_json.sync_detailed(client=client)
         self.assertEqual(second.status_code, 200)
 
+    def test_exiting_sync_context_preserves_transport_shared_with_replacement(self):
+        class TrackedTransport(httpx2.BaseTransport):
+            def __init__(self):
+                self.closed = False
+
+            def handle_request(self, request):
+                if self.closed:
+                    raise RuntimeError("transport is closed")
+                return httpx2.Response(200, content=b'{"ok":true}')
+
+            def close(self):
+                self.closed = True
+
+        shared = TrackedTransport()
+        replacement = httpx2.Client(base_url="https://example.test", transport=shared)
+        self.addCleanup(replacement.close)
+        client = Client(base_url="https://example.test", httpx_args={"transport": shared})
+        with client:
+            client.set_httpx_client(replacement)
+        self.assertFalse(shared.closed)
+        resp = get_api_v1_admin_openapi_json.sync_detailed(client=client)
+        self.assertEqual(resp.status_code, 200)
+
+    def test_failed_mount_entry_balances_entered_primary_exit(self):
+        class CountingTransport(httpx2.BaseTransport):
+            def __init__(self):
+                self.entries = 0
+                self.exits = 0
+
+            def __enter__(self):
+                self.entries += 1
+                return self
+
+            def __exit__(self, *args):
+                self.exits += 1
+
+        class FailingMount(httpx2.BaseTransport):
+            def __enter__(self):
+                raise ValueError("mount boom")
+
+        primary = CountingTransport()
+        client = Client(base_url="https://example.test", httpx_args={"transport": primary, "mounts": {"https://m.test": FailingMount()}})
+        with self.assertRaisesRegex(ValueError, "mount boom"):
+            with client:
+                self.fail("must fail entry")
+        self.assertEqual(primary.entries, 1)
+        self.assertEqual(primary.exits, 1)
+
 
 class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
     async def test_completed_request_returns_response_when_displaced_close_fails(self):
