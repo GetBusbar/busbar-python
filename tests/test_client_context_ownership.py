@@ -4,9 +4,31 @@ from unittest.mock import patch
 import httpx2
 
 from busbar_admin import AuthenticatedClient, Client
+from busbar_admin.api.default import get_api_v1_admin_openapi_json
 
 
 class ClientContextOwnership(unittest.TestCase):
+    def test_replacing_sdk_client_defers_close_until_request_finishes(self):
+        with httpx2.Client() as replacement:
+            def handle(request):
+                client.set_httpx_client(replacement)
+                self.assertFalse(original.is_closed)
+                with self.assertRaisesRegex(RuntimeError, "closed or closing"):
+                    client.set_httpx_client(original)
+                return httpx2.Response(200, json={})
+
+            client = Client(
+                base_url="https://example.test", httpx_args={"transport": httpx2.MockTransport(handle)}
+            )
+            original = client.get_httpx_client()
+            self.addCleanup(original.close)
+            with patch.object(original, "close", wraps=original.close) as closing:
+                response = get_api_v1_admin_openapi_json.sync_detailed(client=client)
+                closing.assert_called_once()
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.content, b"{}")
+            self.assertTrue(original.is_closed)
+
     def test_cannot_reinstall_closing_or_closed_sync_client(self):
         for enter_fails in (False, True):
             with self.subTest(enter_fails=enter_fails), httpx2.Client() as replacement:
@@ -86,6 +108,47 @@ class ClientContextOwnership(unittest.TestCase):
 
 
 class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
+    async def test_replacing_sdk_client_defers_close_until_request_finishes(self):
+        async with httpx2.AsyncClient() as replacement:
+            async def handle(request):
+                client.set_async_httpx_client(replacement)
+                await client.aclose_displaced_clients()
+                self.assertFalse(original.is_closed)
+                return httpx2.Response(200, json={})
+
+            client = Client(
+                base_url="https://example.test", httpx_args={"transport": httpx2.MockTransport(handle)}
+            )
+            original = client.get_async_httpx_client()
+            self.addAsyncCleanup(original.aclose)
+            with patch.object(original, "aclose", wraps=original.aclose) as closing:
+                response = await get_api_v1_admin_openapi_json.asyncio_detailed(client=client)
+                self.assertTrue(original.is_closed)
+                await client.aclose_displaced_clients()
+                closing.assert_awaited_once()
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.content, b"{}")
+
+    async def test_async_context_preserves_body_error_when_displaced_close_fails(self):
+        class BodyError(Exception):
+            pass
+
+        client = Client(base_url="https://example.test")
+        original = client.get_async_httpx_client()
+        self.addAsyncCleanup(original.aclose)
+        replacement = httpx2.AsyncClient()
+        self.addAsyncCleanup(replacement.aclose)
+        client.set_async_httpx_client(replacement)
+        body_error = BodyError("body failed")
+        close_error = OSError("close failed")
+
+        with patch.object(original, "aclose", side_effect=close_error):
+            with self.assertRaises(BodyError) as raised:
+                async with client:
+                    raise body_error
+        self.assertIs(raised.exception, body_error)
+        self.assertIs(raised.exception.__cause__, close_error)
+
     async def test_cannot_reinstall_closing_or_closed_async_client(self):
         client = Client(base_url="https://example.test")
         original = client.get_async_httpx_client()

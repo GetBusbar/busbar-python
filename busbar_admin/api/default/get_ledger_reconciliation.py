@@ -83,7 +83,7 @@ def sync_detailed(
     /usage`.
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
@@ -109,7 +109,7 @@ def sync(
     /usage`.
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
@@ -133,7 +133,7 @@ async def asyncio_detailed(
     /usage`.
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
@@ -159,7 +159,7 @@ async def asyncio(
     /usage`.
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:

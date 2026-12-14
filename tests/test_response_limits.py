@@ -90,6 +90,59 @@ class ResponseLimits(unittest.TestCase):
         asyncio.run(run())
         self.assertTrue(body.closed)
 
+    def test_compressed_response_exceeding_decoded_limit_closes_stream(self):
+        data = b'{"body":"' + b"x" * 1024 + b'"}'
+        compressed = gzip.compress(data)
+        limit = 64
+        self.assertLess(len(compressed), limit)
+        self.assertGreater(len(data), limit)
+
+        class Body(httpx2.SyncByteStream, httpx2.AsyncByteStream):
+            closed = False
+
+            def __iter__(self):
+                yield compressed
+
+            async def __aiter__(self):
+                yield compressed
+
+            def close(self):
+                self.closed = True
+
+            async def aclose(self):
+                self.close()
+
+        for asynchronous in (False, True):
+            with self.subTest(asynchronous=asynchronous):
+                body = Body()
+                client = Client(
+                    base_url="https://example.test",
+                    max_response_bytes=limit,
+                    httpx_args={
+                        "transport": httpx2.MockTransport(
+                            lambda request: httpx2.Response(
+                                200,
+                                headers={"content-encoding": "gzip", "content-length": str(len(compressed))},
+                                stream=body,
+                            )
+                        )
+                    },
+                )
+
+                async def run():
+                    async with client:
+                        with self.assertRaisesRegex(ValueError, "response.*limit"):
+                            await get_api_v1_admin_openapi_json.asyncio_detailed(client=client)
+                        self.assertTrue(body.closed)
+
+                if asynchronous:
+                    asyncio.run(run())
+                else:
+                    with client:
+                        with self.assertRaisesRegex(ValueError, "response.*limit"):
+                            get_api_v1_admin_openapi_json.sync_detailed(client=client)
+                        self.assertTrue(body.closed)
+
     def test_compressed_response_is_decoded_once_and_headers_preserved(self):
         data = b'{"example":"ok"}'
         compressed = gzip.compress(data)
