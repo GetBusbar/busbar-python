@@ -33,6 +33,8 @@ def _parse_response(
                 raise ValueError("response_503 must match const 'not ready'")
             return response_503
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            if client.raise_on_unexpected_status:
+                raise errors.UnexpectedStatus(response.status_code, response.content) from None
             return None
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)

@@ -46,6 +46,8 @@ def _parse_response(
 
             return response_400
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            if client.raise_on_unexpected_status:
+                raise errors.UnexpectedStatus(response.status_code, response.content) from None
             return None
     if response.status_code == 401:
         try:
@@ -53,6 +55,8 @@ def _parse_response(
 
             return response_401
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            if client.raise_on_unexpected_status:
+                raise errors.UnexpectedStatus(response.status_code, response.content) from None
             return None
     if response.status_code == 403:
         try:
@@ -60,6 +64,8 @@ def _parse_response(
 
             return response_403
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            if client.raise_on_unexpected_status:
+                raise errors.UnexpectedStatus(response.status_code, response.content) from None
             return None
     if response.status_code == 409:
         try:
@@ -67,6 +73,8 @@ def _parse_response(
 
             return response_409
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            if client.raise_on_unexpected_status:
+                raise errors.UnexpectedStatus(response.status_code, response.content) from None
             return None
     if response.status_code == 413:
         try:
@@ -74,6 +82,8 @@ def _parse_response(
 
             return response_413
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            if client.raise_on_unexpected_status:
+                raise errors.UnexpectedStatus(response.status_code, response.content) from None
             return None
     if response.status_code == 429:
         try:
@@ -81,6 +91,8 @@ def _parse_response(
 
             return response_429
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            if client.raise_on_unexpected_status:
+                raise errors.UnexpectedStatus(response.status_code, response.content) from None
             return None
     if response.status_code == 500:
         try:
@@ -88,6 +100,8 @@ def _parse_response(
 
             return response_500
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            if client.raise_on_unexpected_status:
+                raise errors.UnexpectedStatus(response.status_code, response.content) from None
             return None
     if response.status_code == 503:
         try:
@@ -95,6 +109,8 @@ def _parse_response(
 
             return response_503
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            if client.raise_on_unexpected_status:
+                raise errors.UnexpectedStatus(response.status_code, response.content) from None
             return None
     try:
         response_default = Error.from_dict(_decode_json(response.content))
