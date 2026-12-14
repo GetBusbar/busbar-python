@@ -879,7 +879,7 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
                 raise ValueError("body failed")
 
         task = asyncio.create_task(run())
-        await started.wait()
+        await asyncio.wait_for(started.wait(), timeout=5)
         task.cancel()
         with self.assertRaises(asyncio.CancelledError):
             await task
@@ -888,6 +888,9 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
         unwinding = asyncio.Event()
 
         class BlockingUnwindPrimary(httpx2.AsyncBaseTransport):
+            def __init__(self):
+                self.first = True
+
             async def handle_async_request(self, request):
                 return httpx2.Response(200)
 
@@ -895,8 +898,10 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
                 return self
 
             async def __aexit__(self, *args):
-                unwinding.set()
-                await asyncio.Future()
+                if self.first:
+                    self.first = False
+                    unwinding.set()
+                    await asyncio.Future()
 
         class FailingMount(httpx2.AsyncBaseTransport):
             async def handle_async_request(self, request):
@@ -915,7 +920,7 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
                 pass
 
         task = asyncio.create_task(enter())
-        await unwinding.wait()
+        await asyncio.wait_for(unwinding.wait(), timeout=5)
         task.cancel()
         with self.assertRaises(asyncio.CancelledError):
             await task
@@ -1081,3 +1086,51 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
         await client.aclose_displaced_clients()
         self.assertEqual((transport.entered, transport.exits), (1, 1))
         self.assertEqual(seen_exc, [(ValueError, body_err), (ValueError, body_err)])
+
+    async def test_failed_entry_unwind_retry_calls_custom_transport_aexit(self):
+        unwinding = asyncio.Event()
+        exited = []
+
+        class LeasePrimary(httpx2.AsyncBaseTransport):
+            def __init__(self):
+                self.first = True
+
+            async def handle_async_request(self, request):
+                return httpx2.Response(200)
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, exc_type, exc_val, exc_tb):
+                if self.first:
+                    self.first = False
+                    unwinding.set()
+                    await asyncio.Future()
+                exited.append((exc_type, exc_val))
+
+        mount_err = OSError("mount entry failed")
+
+        class FailingMount(httpx2.AsyncBaseTransport):
+            async def handle_async_request(self, request):
+                return httpx2.Response(200)
+
+            async def __aenter__(self):
+                raise mount_err
+
+        client = Client(
+            base_url="https://example.test",
+            httpx_args={"transport": LeasePrimary(), "mounts": {"https://m.test": FailingMount()}},
+        )
+
+        async def enter():
+            async with client:
+                pass
+
+        task = asyncio.create_task(enter())
+        await asyncio.wait_for(unwinding.wait(), timeout=5)
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+        self.assertEqual(exited, [])
+        await client.aclose_displaced_clients()
+        self.assertEqual(exited, [(OSError, mount_err)])
