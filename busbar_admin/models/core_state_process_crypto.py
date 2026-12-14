@@ -76,6 +76,8 @@ class CoreStateProcessCrypto:
         module = d.pop("module")
 
         validated_mode = d.pop("validated_mode")
+        if not isinstance(validated_mode, bool):
+            raise TypeError("Expected a boolean for validated_mode")
 
         validation = _parse_validation(d.pop("validation"))
 

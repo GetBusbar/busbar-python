@@ -360,6 +360,8 @@ class CreatedKeyView:
         deleted_at = _parse_deleted_at(d.pop("deleted_at"))
 
         enabled = d.pop("enabled")
+        if not isinstance(enabled, bool):
+            raise TypeError("Expected a boolean for enabled")
 
         etag = d.pop("etag")
 
@@ -368,6 +370,8 @@ class CreatedKeyView:
         group = _parse_group(d.pop("group"))
 
         group_provisioned = d.pop("group_provisioned")
+        if not isinstance(group_provisioned, bool):
+            raise TypeError("Expected a boolean for group_provisioned")
 
         id = d.pop("id")
 

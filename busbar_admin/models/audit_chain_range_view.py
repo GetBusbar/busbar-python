@@ -278,6 +278,8 @@ class AuditChainRangeView:
         certs = [AuditChainRecordView.from_dict(certs_item_data) for certs_item_data in _certs]
 
         complete = d.pop("complete")
+        if not isinstance(complete, bool):
+            raise TypeError("Expected a boolean for complete")
 
         _cover = d.pop("cover")
         if not isinstance(_cover, list):
@@ -292,6 +294,8 @@ class AuditChainRangeView:
         gaps = [AuditRangeGapView.from_dict(gaps_item_data) for gaps_item_data in _gaps]
 
         incomplete = d.pop("incomplete")
+        if not isinstance(incomplete, bool):
+            raise TypeError("Expected a boolean for incomplete")
 
         next_cursor = _parse_next_cursor(d.pop("next_cursor"))
 
@@ -332,6 +336,8 @@ class AuditChainRangeView:
         to = d.pop("to")
 
         truncated = d.pop("truncated")
+        if not isinstance(truncated, bool):
+            raise TypeError("Expected a boolean for truncated")
 
         if cls is AuditChainRangeView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

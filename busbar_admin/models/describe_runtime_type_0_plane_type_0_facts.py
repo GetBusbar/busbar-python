@@ -207,6 +207,8 @@ class DescribeRuntimeType0PlaneType0Facts:
         config_section = d.pop("config_section", UNSET)
 
         fallback = d.pop("fallback", UNSET)
+        if not isinstance(fallback, (bool, Unset)):
+            raise TypeError("Expected a boolean for fallback")
 
         _fee_units = d.pop("fee_units", UNSET)
         fee_units: list[str] | Unset = UNSET
@@ -261,6 +263,8 @@ class DescribeRuntimeType0PlaneType0Facts:
             ]
 
         signing = d.pop("signing", UNSET)
+        if not isinstance(signing, (bool, Unset)):
+            raise TypeError("Expected a boolean for signing")
 
         subject_noun = d.pop("subject_noun", UNSET)
 

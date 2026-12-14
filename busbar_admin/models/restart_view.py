@@ -89,6 +89,8 @@ class RestartView:
         note = d.pop("note")
 
         restarting = d.pop("restarting")
+        if not isinstance(restarting, bool):
+            raise TypeError("Expected a boolean for restarting")
 
         operation_key = _parse_operation_key(d.pop("operation_key", UNSET))
 

@@ -51,6 +51,8 @@ class RateHistoryMigration:
         node_seq = d.pop("node_seq")
 
         opening = d.pop("opening")
+        if not isinstance(opening, bool):
+            raise TypeError("Expected a boolean for opening")
 
         if cls is RateHistoryMigration:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

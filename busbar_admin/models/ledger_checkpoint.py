@@ -99,6 +99,8 @@ class LedgerCheckpoint:
         body_hash = d.pop("body_hash")
 
         body_hash_verifies = d.pop("body_hash_verifies")
+        if not isinstance(body_hash_verifies, bool):
+            raise TypeError("Expected a boolean for body_hash_verifies")
 
         checkpoint_seq = d.pop("checkpoint_seq")
 
@@ -110,6 +112,8 @@ class LedgerCheckpoint:
         node = d.pop("node")
 
         signed = d.pop("signed")
+        if not isinstance(signed, bool):
+            raise TypeError("Expected a boolean for signed")
 
         store_seq_high_water = d.pop("store_seq_high_water")
 

@@ -24,6 +24,13 @@ def _normalize(node: object) -> None:
 
 def main(source: Path, destination: Path) -> None:
     spec = json.loads(source.read_text(encoding="utf-8"))
+    schemas = spec.get("components", {}).get("schemas", {})
+    for name in ("CreateKeyReq", "UpdateKeyReq"):
+        if name in schemas:
+            # The generator lacks patternProperties support. The model template
+            # enforces the pattern on the typed additional properties.
+            schema = schemas[name]
+            schema["additionalProperties"] = schema["patternProperties"][r"^allowed_[a-z][a-z0-9_]*$"]
     _normalize(spec)
     destination.write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
 

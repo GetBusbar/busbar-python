@@ -17,7 +17,7 @@ with typed response models such as `InfoView` and `UsageView`.
 The SDK carries its **own** semantic version, independent of the busbar server /
 OpenAPI `info.version` (currently `1.6.0`). This first cut is **`0.1.0`**. A given
 SDK release targets the published `/api/v1/admin` schema. This snapshot targets
-Engine 1.6.0.
+Engine 1.6.0 (revision `9e99db22`).
 
 ## Install
 
@@ -27,9 +27,8 @@ pip install busbar-admin
 
 ## Usage
 
-The admin API authenticates with an `x-admin-token` header. Construct an
-`AuthenticatedClient` that sends the token under that header name (no `Bearer`
-prefix):
+Authenticate to the admin API with an `Authorization: Bearer` header.
+`AuthenticatedClient` sends this header when you supply your token.
 
 ```python
 from busbar_admin import AuthenticatedClient
@@ -39,9 +38,6 @@ from busbar_admin.models import InfoView
 client = AuthenticatedClient(
     base_url="http://localhost:8081",
     token="YOUR_ADMIN_TOKEN",
-    # send the credential as `x-admin-token: <token>` instead of Authorization: Bearer
-    auth_header_name="x-admin-token",
-    prefix="",
 )
 
 with client as client:
@@ -54,11 +50,14 @@ with client as client:
     print("config generation:", info.config_generation)
 ```
 
-> Prefer `Authorization: Bearer`? Drop the `auth_header_name`/`prefix` overrides —
-> the default `AuthenticatedClient` sends `Authorization: Bearer <token>`, which
-> the admin API also accepts.
-
 Async is available too (`get_api_v1_admin_info.asyncio` / `.asyncio_detailed`).
+
+Use `get_audit_stream.stream_sync` or `get_records_stream.stream_sync` as a
+context manager to iterate over live SSE frames. For async clients, use
+`stream_asyncio` with `async with` and `async for`. The context yields UTF-8
+frames with LF line endings on HTTP 200 and a detailed SDK response on other
+statuses. The response closes when you exit the context. Existing `sync` and
+`asyncio` calls buffer the stream until EOF.
 
 ## Regenerating the client
 

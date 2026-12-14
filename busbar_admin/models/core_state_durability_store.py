@@ -35,6 +35,8 @@ class CoreStateDurabilityStore:
             raise TypeError("CoreStateDurabilityStore.from_dict requires a mapping")
         d = dict(src_dict)
         persistence = d.pop("persistence")
+        if not isinstance(persistence, bool):
+            raise TypeError("Expected a boolean for persistence")
 
         core_state_durability_store = cls(
             persistence=persistence,

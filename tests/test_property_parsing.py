@@ -1,7 +1,7 @@
 import unittest
 
-from busbar_admin.models import AuditChainRecordView, BuildInfo, CreateKeyReq, InfoView, UsageView
-from busbar_admin.types import UNSET
+from busbar_admin.models import AuditChainRecordView, BuildInfo, CreateKeyReq, ErrorError, InfoView, UpdateKeyReq, UsageView
+from busbar_admin.types import UNSET, _decode_json
 from tests.test_wire_compatibility import INFO, USAGE
 
 
@@ -38,3 +38,42 @@ class PropertyParsing(unittest.TestCase):
 
         payload = {**base, "seq": "42", "group": ["43", {"seq": "44"}]}
         self.assertEqual(AuditChainRecordView.from_dict(payload).to_dict(), payload)
+
+    def test_dynamic_key_grants(self):
+        for model, payload in ((CreateKeyReq, {"name": "key"}), (UpdateKeyReq, {})):
+            with self.subTest(model=model):
+                grants = {"allowed_pools": ["*"], "allowed_llm": ["p1"], "allowed_other": None}
+                req = model.from_dict({**payload, **grants})
+                self.assertEqual(req.additional_properties, grants)
+                self.assertEqual(model.from_dict(req.to_dict()).additional_properties, grants)
+                self.assertEqual({key: req.to_dict()[key] for key in grants}, grants)
+                with self.assertRaises(ValueError):
+                    model.from_dict({**payload, "bogus": "x"})
+                with self.assertRaises(ValueError):
+                    req["allowed_"] = []
+                for invalid in ("*", [1], {"p1": True}):
+                    with self.assertRaises(TypeError):
+                        model.from_dict({**payload, "allowed_llm": invalid})
+                req["allowed_llm"] = None
+                self.assertIsNone(req.to_dict()["allowed_llm"])
+                req.additional_properties["bogus"] = []
+                with self.assertRaises(ValueError):
+                    req.to_dict()
+
+    def test_required_boolean_rejects_string(self):
+        payload = {
+            "code": "internal",
+            "details": {},
+            "message": "failed",
+            "reason": None,
+            "request_id": "req-1",
+            "retryable": False,
+        }
+        self.assertIs(ErrorError.from_dict(payload).retryable, False)
+        with self.assertRaises(TypeError):
+            ErrorError.from_dict({**payload, "retryable": "false"})
+
+    def test_json_decoder_rejects_nonfinite_constants(self):
+        for token in (b"NaN", b"Infinity", b"-Infinity"):
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                _decode_json(b'{"value":' + token + b"}")

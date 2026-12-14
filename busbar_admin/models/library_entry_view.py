@@ -151,10 +151,14 @@ class LibraryEntryView:
             raise TypeError("LibraryEntryView.from_dict requires a mapping")
         d = dict(src_dict)
         allow_private = d.pop("allow_private")
+        if not isinstance(allow_private, bool):
+            raise TypeError("Expected a boolean for allow_private")
 
         credential = _parse_credential(d.pop("credential"))
 
         deployed = d.pop("deployed")
+        if not isinstance(deployed, bool):
+            raise TypeError("Expected a boolean for deployed")
 
         host = _parse_host(d.pop("host"))
 

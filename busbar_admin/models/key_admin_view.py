@@ -54,6 +54,8 @@ class KeyAdminView:
         verbs = cast("list[str]", _verbs)
 
         verbs_all = d.pop("verbs_all")
+        if not isinstance(verbs_all, bool):
+            raise TypeError("Expected a boolean for verbs_all")
 
         if cls is KeyAdminView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -149,6 +149,8 @@ class GroupView:
             raise TypeError("GroupView.from_dict requires a mapping")
         d = dict(src_dict)
         enabled = d.pop("enabled")
+        if not isinstance(enabled, bool):
+            raise TypeError("Expected a boolean for enabled")
 
         _limits = d.pop("limits")
         if not isinstance(_limits, list):

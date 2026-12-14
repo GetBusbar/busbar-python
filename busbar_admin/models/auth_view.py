@@ -56,6 +56,8 @@ class AuthView:
         chain = cast("list[str]", _chain)
 
         open_ = d.pop("open")
+        if not isinstance(open_, bool):
+            raise TypeError("Expected a boolean for open")
 
         upstream_credentials = d.pop("upstream_credentials")
 

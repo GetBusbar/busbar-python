@@ -241,6 +241,8 @@ class CoreViewTrustSubjects:
         approved = _parse_approved(d.pop("approved"))
 
         confirmed = d.pop("confirmed")
+        if not isinstance(confirmed, bool):
+            raise TypeError("Expected a boolean for confirmed")
 
         counterparty = d.pop("counterparty")
 
@@ -259,6 +261,8 @@ class CoreViewTrustSubjects:
         last_drift_ms = _parse_last_drift_ms(d.pop("last_drift_ms"))
 
         pending = d.pop("pending")
+        if not isinstance(pending, bool):
+            raise TypeError("Expected a boolean for pending")
 
         pin_fingerprint = _parse_pin_fingerprint(d.pop("pin_fingerprint"))
 
@@ -269,10 +273,14 @@ class CoreViewTrustSubjects:
         pin_root = _parse_pin_root(d.pop("pin_root"))
 
         quarantined = d.pop("quarantined")
+        if not isinstance(quarantined, bool):
+            raise TypeError("Expected a boolean for quarantined")
 
         recovery_backoff_ms = d.pop("recovery_backoff_ms")
 
         revoked = d.pop("revoked")
+        if not isinstance(revoked, bool):
+            raise TypeError("Expected a boolean for revoked")
 
         seen = _parse_seen(d.pop("seen"))
 

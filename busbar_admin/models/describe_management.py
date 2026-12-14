@@ -57,6 +57,8 @@ class DescribeManagement:
             raise TypeError("DescribeManagement.from_dict requires a mapping")
         d = dict(src_dict)
         available = d.pop("available")
+        if not isinstance(available, bool):
+            raise TypeError("Expected a boolean for available")
 
         plugin_schema_scope = cast("Literal['lifecycle_settings']", d.pop("plugin_schema_scope"))
         if plugin_schema_scope != "lifecycle_settings":

@@ -545,6 +545,8 @@ class UnitRecord:
         outcome = d.pop("outcome")
 
         priced = d.pop("priced")
+        if not isinstance(priced, bool):
+            raise TypeError("Expected a boolean for priced")
 
         priced_by = _parse_priced_by(d.pop("priced_by"))
 

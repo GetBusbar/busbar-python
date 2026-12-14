@@ -256,6 +256,8 @@ class HookView:
             default = UNSET
         else:
             default = d.pop("default")
+        if not isinstance(default, bool):
+            raise TypeError("Expected a boolean for default")
 
         if "fires_at" not in d:
             fires_at = UNSET
@@ -266,6 +268,8 @@ class HookView:
             fires_at = cast("list[str]", _fires_at)
 
         global_ = d.pop("global")
+        if not isinstance(global_, bool):
+            raise TypeError("Expected a boolean for global")
 
         if "groups" not in d:
             groups = UNSET

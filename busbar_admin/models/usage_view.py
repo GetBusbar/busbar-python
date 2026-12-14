@@ -164,6 +164,8 @@ class UsageView:
         by_key = [KeyUsageView.from_dict(by_key_item_data) for by_key_item_data in _by_key]
 
         by_key_truncated = d.pop("by_key_truncated")
+        if not isinstance(by_key_truncated, bool):
+            raise TypeError("Expected a boolean for by_key_truncated")
 
         _by_member = d.pop("by_member")
         if not isinstance(_by_member, list):

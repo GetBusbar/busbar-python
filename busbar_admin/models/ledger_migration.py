@@ -67,6 +67,8 @@ class LedgerMigration:
         marker = _parse_marker(d.pop("marker"))
 
         migrated = d.pop("migrated")
+        if not isinstance(migrated, bool):
+            raise TypeError("Expected a boolean for migrated")
 
         if cls is LedgerMigration:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

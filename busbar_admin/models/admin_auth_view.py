@@ -52,8 +52,12 @@ class AdminAuthView:
             raise TypeError("AdminAuthView.from_dict requires a mapping")
         d = dict(src_dict)
         configured = d.pop("configured")
+        if not isinstance(configured, bool):
+            raise TypeError("Expected a boolean for configured")
 
         default = d.pop("default")
+        if not isinstance(default, bool):
+            raise TypeError("Expected a boolean for default")
 
         _modules = d.pop("modules")
         if not isinstance(_modules, list):

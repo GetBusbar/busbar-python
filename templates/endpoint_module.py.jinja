@@ -1,3 +1,10 @@
+{% set sse = endpoint.path in ["/api/v1/admin/audit/stream", "/api/v1/admin/records/stream"] %}
+{% set json_accept = endpoint.path in ["/metrics", "/metrics/hooks"] %}
+{% if sse %}
+from collections.abc import AsyncIterator, Iterator
+from contextlib import aclosing, asynccontextmanager, closing, contextmanager
+from ...types import _aiter_sse, _iter_sse
+{% endif %}
 from http import HTTPStatus
 from typing import Any, cast
 from urllib.parse import quote
@@ -28,6 +35,12 @@ def _get_kwargs(
     {{ arguments(endpoint, include_client=False) | indent(4) }}
 ) -> dict[str, Any]:
     {{ header_params(endpoint) | indent(4) }}
+{% if json_accept %}
+    {% if not endpoint.header_parameters %}
+    headers: dict[str, Any] = {}
+    {% endif %}
+    headers["Accept"] = "application/json"
+{% endif %}
 
     {{ cookie_params(endpoint) | indent(4) }}
 
@@ -87,7 +100,7 @@ def _get_kwargs(
     {% endif %}
 {% endif %}
 
-{% if endpoint.header_parameters or endpoint.bodies | length > 0 %}
+{% if json_accept or endpoint.header_parameters or endpoint.bodies | length > 0 %}
     _kwargs["headers"] = headers
 {% endif %}
     return _kwargs
@@ -110,6 +123,11 @@ def _get_kwargs(
     "If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.",
     "If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True."
 ) %}
+{% endif %}
+{% if json_accept %}
+{% set operation_doc = operation_doc | replace('\n', '\n\n    Sends Accept: application/json to negotiate the typed metrics response.\n', 1) %}
+{% elif sse %}
+{% set operation_doc = operation_doc | replace('\n', '\n\n    Buffers the response until EOF. Use stream_sync or stream_asyncio for live SSE.\n', 1) %}
 {% endif %}
 {{ operation_doc }}
 {% endmacro %}
@@ -203,4 +221,50 @@ async def asyncio(
     return (await asyncio_detailed(
         {{ kwargs(endpoint) }}
     )).parsed
+{% endif %}
+
+{% if sse %}
+{% set stream_return = "Response[" + (return_string | as_unembedded_code) + "]" %}
+@contextmanager
+def stream_sync(
+    {{ arguments(endpoint) | indent(4) }}
+) -> Iterator[Iterator[str] | {{ stream_return }}]:
+    """Yield live UTF-8 SSE frames or a detailed response for a non-200 status.
+
+    Frames use LF line endings and omit comment-only heartbeats. Each frame
+    is limited by client.max_response_bytes after line ending normalization.
+    Exiting closes the response.
+    """
+    kwargs = _get_kwargs(
+        {{ kwargs(endpoint, include_client=False) }}
+    )
+    kwargs.setdefault("headers", {})["Accept"] = "text/event-stream"
+    with client._stream_request(kwargs) as response:
+        if response.status_code != 200:
+            yield _build_response(client=client, response=response)
+        else:
+            with closing(_iter_sse(response.iter_bytes(), client.max_response_bytes)) as events:
+                yield events
+
+
+@asynccontextmanager
+async def stream_asyncio(
+    {{ arguments(endpoint) | indent(4) }}
+) -> AsyncIterator[AsyncIterator[str] | {{ stream_return }}]:
+    """Yield live UTF-8 SSE frames or a detailed response for a non-200 status.
+
+    Frames use LF line endings and omit comment-only heartbeats. Each frame
+    is limited by client.max_response_bytes after line ending normalization.
+    Exiting closes the response.
+    """
+    kwargs = _get_kwargs(
+        {{ kwargs(endpoint, include_client=False) }}
+    )
+    kwargs.setdefault("headers", {})["Accept"] = "text/event-stream"
+    async with client._async_stream_request(kwargs) as response:
+        if response.status_code != 200:
+            yield _build_response(client=client, response=response)
+        else:
+            async with aclosing(_aiter_sse(response.aiter_bytes(), client.max_response_bytes)) as events:
+                yield events
 {% endif %}

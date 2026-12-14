@@ -1,8 +1,9 @@
 """ Contains some shared types for properties """
 
 import json
+import re
 from decimal import Decimal, InvalidOperation
-from collections.abc import Mapping, MutableMapping
+from collections.abc import AsyncIterator, Iterator, Mapping, MutableMapping
 from http import HTTPStatus
 from typing import BinaryIO, Generic, TypeVar, Literal, IO, Any
 
@@ -18,8 +19,79 @@ def _parse_decimal(token: str) -> Decimal:
         raise ValueError("JSON number is out of range for Decimal") from exc
 
 
+def _reject_nonfinite_json_constant(token: str) -> None:
+    raise ValueError(f"Invalid JSON number: {token}")
+
+
 def _decode_json(content: bytes) -> Any:
-    return json.loads(content, parse_float=_parse_decimal)
+    return json.loads(content, parse_float=_parse_decimal, parse_constant=_reject_nonfinite_json_constant)
+
+
+_SSE_NEWLINE = re.compile(rb"[\r\n]")
+
+
+class _SSEFrames:
+    """Split decoded response bytes on SSE line endings, with a budget per frame."""
+
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        self.frame = bytearray()
+        self.line_start = 0
+        self.after_cr = False
+        self.has_field = False
+        self.first_line = True
+
+    def _append(self, chunk: bytes, start: int, end: int) -> None:
+        if len(self.frame) + end - start > self.limit:
+            raise ValueError("Admin SSE frame exceeds configured size limit")
+        self.frame.extend(memoryview(chunk)[start:end])
+
+    def feed(self, chunk: bytes) -> Iterator[str]:
+        start = 0
+        for match in _SSE_NEWLINE.finditer(chunk):
+            end = match.start()
+            newline = chunk[end]
+            if self.after_cr and start == end and newline == 10:
+                self.after_cr = False
+                start = end + 1
+                continue
+            self.after_cr = newline == 13
+            self._append(chunk, start, end)
+            start = end + 1
+            line_end = len(self.frame)
+            line_start = self.line_start
+            if self.first_line:
+                self.first_line = False
+                if self.frame.startswith(b"\xef\xbb\xbf"):
+                    del self.frame[:3]
+                    line_end -= 3
+            self._append(b"\n", 0, 1)
+            if line_start == line_end:
+                frame = self.frame.decode("utf-8", errors="replace") if self.has_field else None
+                self.frame.clear()
+                self.line_start = 0
+                self.has_field = False
+                if frame is not None:
+                    yield frame
+            else:
+                self.has_field |= self.frame[line_start] != 58  # Skip comment-only frames.
+                self.line_start = len(self.frame)
+        if start < len(chunk):
+            self.after_cr = False
+            self._append(chunk, start, len(chunk))
+
+
+def _iter_sse(chunks: Iterator[bytes], limit: int) -> Iterator[str]:
+    frames = _SSEFrames(limit)
+    for chunk in chunks:
+        yield from frames.feed(chunk)
+
+
+async def _aiter_sse(chunks: AsyncIterator[bytes], limit: int) -> AsyncIterator[str]:
+    frames = _SSEFrames(limit)
+    async for chunk in chunks:
+        for frame in frames.feed(chunk):
+            yield frame
 
 
 def _json_text(value: Any) -> str:

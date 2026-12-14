@@ -283,6 +283,8 @@ class RateHistoryEntry:
         set_fields = cast("list[str]", _set_fields)
 
         voided = d.pop("voided")
+        if not isinstance(voided, bool):
+            raise TypeError("Expected a boolean for voided")
 
         writer_node = d.pop("writer_node")
 

@@ -82,6 +82,8 @@ class PlaneRecordWriteView:
         plane = d.pop("plane")
 
         terminal = d.pop("terminal")
+        if not isinstance(terminal, bool):
+            raise TypeError("Expected a boolean for terminal")
 
         written_at = d.pop("written_at")
 

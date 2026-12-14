@@ -61,6 +61,8 @@ class ConfigApplyView:
             raise TypeError("ConfigApplyView.from_dict requires a mapping")
         d = dict(src_dict)
         applied = d.pop("applied")
+        if not isinstance(applied, bool):
+            raise TypeError("Expected a boolean for applied")
 
         config_version = d.pop("config_version")
 

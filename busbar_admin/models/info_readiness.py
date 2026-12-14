@@ -45,6 +45,8 @@ class InfoReadiness:
             raise TypeError("InfoReadiness.from_dict requires a mapping")
         d = dict(src_dict)
         ready = d.pop("ready")
+        if not isinstance(ready, bool):
+            raise TypeError("Expected a boolean for ready")
 
         _reasons = d.pop("reasons")
         if not isinstance(_reasons, list):

@@ -204,8 +204,12 @@ class ConfigInputHook:
         module = d.pop("module")
 
         default = d.pop("default", UNSET)
+        if not isinstance(default, (bool, Unset)):
+            raise TypeError("Expected a boolean for default")
 
         global_ = d.pop("global", UNSET)
+        if not isinstance(global_, (bool, Unset)):
+            raise TypeError("Expected a boolean for global")
 
         _groups = d.pop("groups", UNSET)
         groups: list[str] | Unset = UNSET

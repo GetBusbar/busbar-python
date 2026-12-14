@@ -64,6 +64,8 @@ class PluginFipsView:
             raise TypeError("PluginFipsView.from_dict requires a mapping")
         d = dict(src_dict)
         compliant = d.pop("compliant")
+        if not isinstance(compliant, bool):
+            raise TypeError("Expected a boolean for compliant")
 
         status = d.pop("status")
 

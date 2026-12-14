@@ -101,6 +101,8 @@ class VerifyView:
             raise TypeError("VerifyView.from_dict requires a mapping")
         d = dict(src_dict)
         book_verified = d.pop("book_verified")
+        if not isinstance(book_verified, bool):
+            raise TypeError("Expected a boolean for book_verified")
 
         checkpoints = d.pop("checkpoints")
 
@@ -112,8 +114,12 @@ class VerifyView:
         findings = cast("list[str]", _findings)
 
         identity_holds = d.pop("identity_holds")
+        if not isinstance(identity_holds, bool):
+            raise TypeError("Expected a boolean for identity_holds")
 
         ok = d.pop("ok")
+        if not isinstance(ok, bool):
+            raise TypeError("Expected a boolean for ok")
 
         since = _parse_since(d.pop("since"))
 

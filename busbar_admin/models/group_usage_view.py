@@ -70,6 +70,8 @@ class GroupUsageView:
         buckets = [GroupBucketUsageView.from_dict(buckets_item_data) for buckets_item_data in _buckets]
 
         enabled = d.pop("enabled")
+        if not isinstance(enabled, bool):
+            raise TypeError("Expected a boolean for enabled")
 
         group = d.pop("group")
 

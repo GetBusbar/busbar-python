@@ -77,6 +77,8 @@ class PluginTrustView:
         keys_doc_version = _parse_keys_doc_version(d.pop("keys_doc_version"))
 
         signature_present = d.pop("signature_present")
+        if not isinstance(signature_present, bool):
+            raise TypeError("Expected a boolean for signature_present")
 
         verdict = d.pop("verdict")
 

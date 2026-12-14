@@ -115,6 +115,8 @@ class PluginConfiguration:
         host_policy_paths = cast("list[str]", _host_policy_paths)
 
         input_schema_complete = d.pop("input_schema_complete")
+        if not isinstance(input_schema_complete, bool):
+            raise TypeError("Expected a boolean for input_schema_complete")
 
         _root_keys = d.pop("root_keys")
         if not isinstance(_root_keys, list):

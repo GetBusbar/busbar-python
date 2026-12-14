@@ -52,6 +52,8 @@ class InfoCrypto:
             raise TypeError("InfoCrypto.from_dict requires a mapping")
         d = dict(src_dict)
         validated_mode = d.pop("validated_mode")
+        if not isinstance(validated_mode, bool):
+            raise TypeError("Expected a boolean for validated_mode")
 
         validation = _parse_validation(d.pop("validation"))
 

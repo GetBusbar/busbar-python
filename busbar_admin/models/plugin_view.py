@@ -405,6 +405,8 @@ class PluginView:
         active = _parse_active(d.pop("active"))
 
         has_schema = d.pop("has_schema")
+        if not isinstance(has_schema, bool):
+            raise TypeError("Expected a boolean for has_schema")
 
         loader = d.pop("loader")
 

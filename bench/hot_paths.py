@@ -20,7 +20,8 @@ import json
 import sys
 import time
 import tracemalloc
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -158,48 +159,55 @@ def async_client_for(payload: bytes, status: int = 200) -> AuthenticatedClient:
     )
 
 
-def cases() -> dict[str, tuple[Callable[[], Any], int]]:
-    info_payload = body("InfoView")
-    info = client_for(info_payload)
-    key = client_for(body("KeyView"))
-    keys = client_for(body("KeyPageView", 200))
-    usage = client_for(body("UsageView", 200))
-    audit = client_for(body("AuditPageView", 200))
-    error = client_for(ERROR, 400)
-    update = UpdateKeyReq.from_dict(json.loads(body("UpdateKeyReq")))
-    async_info = async_client_for(info_payload)
-    loop = asyncio.new_event_loop()
+@contextmanager
+def cases() -> Iterator[dict[str, tuple[Callable[[], Any], int]]]:
+    with ExitStack() as stack:
+        info_payload = body("InfoView")
+        info = stack.enter_context(client_for(info_payload))
+        key = stack.enter_context(client_for(body("KeyView")))
+        keys = stack.enter_context(client_for(body("KeyPageView", 200)))
+        usage = stack.enter_context(client_for(body("UsageView", 200)))
+        audit = stack.enter_context(client_for(body("AuditPageView", 200)))
+        error = stack.enter_context(client_for(ERROR, 400))
+        update = UpdateKeyReq.from_dict(json.loads(body("UpdateKeyReq")))
+        async_info = async_client_for(info_payload)
+        loop = asyncio.new_event_loop()
+        stack.callback(loop.close)
+        loop.run_until_complete(async_info.__aenter__())
+        stack.callback(lambda: loop.run_until_complete(async_info.__aexit__(None, None, None)))
 
-    def run_async() -> Any:
-        return loop.run_until_complete(get_info.asyncio_detailed(client=async_info))
+        def run_async() -> Any:
+            return loop.run_until_complete(get_info.asyncio_detailed(client=async_info))
 
-    floor_headers = [(b"content-type", b"application/json"), (b"content-length", str(len(info_payload)).encode())]
+        floor_headers = [(b"content-type", b"application/json"), (b"content-length", str(len(info_payload)).encode())]
 
-    def handle_floor(request: httpx2.Request) -> httpx2.Response:
-        return httpx2.Response(200, headers=floor_headers, stream=_Stream(info_payload))
+        def handle_floor(request: httpx2.Request) -> httpx2.Response:
+            return httpx2.Response(200, headers=floor_headers, stream=_Stream(info_payload))
 
-    floor = httpx2.Client(
-        base_url="http://admin.test",
-        headers={"x-admin-token": "t" * 32},
-        transport=httpx2.MockTransport(handle_floor),
-    )
+        floor = stack.enter_context(
+            httpx2.Client(
+                base_url="http://admin.test",
+                headers={"x-admin-token": "t" * 32},
+                transport=httpx2.MockTransport(handle_floor),
+            )
+        )
 
-    def httpx_floor() -> Any:
-        # The same request and JSON decode through a bare HTTPX2 client.
-        response = floor.get("/api/v1/admin/info")
-        return response.json()
+        def httpx_floor() -> Any:
+            # The same request and JSON decode through a bare HTTPX2 client.
+            response = floor.get("/api/v1/admin/info")
+            return response.json()
 
-    return {
-        "httpx_floor": (httpx_floor, 2000),
-        "info": (lambda: get_info.sync_detailed(client=info), 2000),
-        "info_async": (run_async, 1000),
-        "key_by_id": (lambda: get_keys_id.sync_detailed("key/1.a", client=key), 2000),
-        "key_patch": (lambda: patch_keys_id.sync_detailed("key-1", client=key, body=update), 2000),
-        "keys_200": (lambda: get_keys.sync_detailed(client=keys, limit="200"), 100),
-        "usage_200": (lambda: get_usage.sync_detailed(client=usage), 50),
-        "audit_200": (lambda: get_audit.sync_detailed(client=audit), 100),
-        "error_400": (lambda: get_keys.sync_detailed(client=error, limit="x"), 2000),
-    }
+        yield {
+            "httpx_floor": (httpx_floor, 2000),
+            "info": (lambda: get_info.sync_detailed(client=info), 2000),
+            "info_async": (run_async, 1000),
+            "key_by_id": (lambda: get_keys_id.sync_detailed("key/1.a", client=key), 2000),
+            "key_patch": (lambda: patch_keys_id.sync_detailed("key-1", client=key, body=update), 2000),
+            "keys_200": (lambda: get_keys.sync_detailed(client=keys, limit="200"), 100),
+            "usage_200": (lambda: get_usage.sync_detailed(client=usage), 50),
+            "audit_200": (lambda: get_audit.sync_detailed(client=audit), 100),
+            "error_400": (lambda: get_keys.sync_detailed(client=error, limit="x"), 2000),
+        }
 
 
 def measure(fn: Callable[[], Any], n: int, rounds: int = 7) -> tuple[float, float, int, int, int]:
@@ -246,22 +254,23 @@ def measure(fn: Callable[[], Any], n: int, rounds: int = 7) -> tuple[float, floa
 
 
 def main() -> None:
-    if len(sys.argv) == 4 and sys.argv[1] == "--iterations":
-        # Run one case a fixed number of times and nothing else, for external counters
-        # (`/usr/bin/time -l` instructions retired, memray allocation totals).
-        fn, _ = cases()[sys.argv[2]]
-        fn()  # warm: builds the lazy httpx client, so n=0 subtracts it
-        for _ in range(int(sys.argv[3])):
-            fn()
-        return
-    selected = sys.argv[1] if len(sys.argv) > 1 else ""
-    print(f"python {sys.version.split()[0]}  httpx {httpx2.__version__}")
-    print(f"{'case':<12} {'wall us':>10} {'cpu us':>10} {'kept blk':>9} {'kept B':>10} {'peak B':>10}")
-    for name, (fn, n) in cases().items():
-        if selected and selected not in name:
-            continue
-        wall, cpu, blocks, kept, peak = measure(fn, n)
-        print(f"{name:<12} {wall * 1e6:>10.1f} {cpu * 1e6:>10.1f} {blocks:>9} {kept:>10} {peak:>10}")
+    with cases() as benchmarks:
+        if len(sys.argv) == 4 and sys.argv[1] == "--iterations":
+            # Run one case a fixed number of times and nothing else, for external counters
+            # (`/usr/bin/time -l` instructions retired, memray allocation totals).
+            fn, _ = benchmarks[sys.argv[2]]
+            fn()  # warm one request, so n=0 subtracts it
+            for _ in range(int(sys.argv[3])):
+                fn()
+            return
+        selected = sys.argv[1] if len(sys.argv) > 1 else ""
+        print(f"python {sys.version.split()[0]}  httpx {httpx2.__version__}")
+        print(f"{'case':<12} {'wall us':>10} {'cpu us':>10} {'kept blk':>9} {'kept B':>10} {'peak B':>10}")
+        for name, (fn, n) in benchmarks.items():
+            if selected and selected not in name:
+                continue
+            wall, cpu, blocks, kept, peak = measure(fn, n)
+            print(f"{name:<12} {wall * 1e6:>10.1f} {cpu * 1e6:>10.1f} {blocks:>9} {kept:>10} {peak:>10}")
 
 
 if __name__ == "__main__":

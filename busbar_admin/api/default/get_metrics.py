@@ -12,11 +12,15 @@ from ...types import Response, _decode_json
 
 def _get_kwargs() -> dict[str, Any]:
 
+    headers: dict[str, Any] = {}
+    headers["Accept"] = "application/json"
+
     _kwargs: dict[str, Any] = {
         "method": "get",
         "url": "/metrics",
     }
 
+    _kwargs["headers"] = headers
     return _kwargs
 
 
@@ -90,6 +94,8 @@ def sync_detailed(
     client: AuthenticatedClient,
 ) -> Response[Error | MetricsDocument]:
     """Every metric family of the registry: core's and the plugins', in the representation `Accept`
+
+        Sends Accept: application/json to negotiate the typed metrics response.
     selects: text exposition 0.0.4 (absent, `*/*`, `text/plain` or nothing recognised), OpenMetrics
     text, or JSON
 
@@ -113,6 +119,8 @@ def sync(
     client: AuthenticatedClient,
 ) -> Error | MetricsDocument | None:
     """Every metric family of the registry: core's and the plugins', in the representation `Accept`
+
+        Sends Accept: application/json to negotiate the typed metrics response.
     selects: text exposition 0.0.4 (absent, `*/*`, `text/plain` or nothing recognised), OpenMetrics
     text, or JSON
 
@@ -134,6 +142,8 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
 ) -> Response[Error | MetricsDocument]:
     """Every metric family of the registry: core's and the plugins', in the representation `Accept`
+
+        Sends Accept: application/json to negotiate the typed metrics response.
     selects: text exposition 0.0.4 (absent, `*/*`, `text/plain` or nothing recognised), OpenMetrics
     text, or JSON
 
@@ -157,6 +167,8 @@ async def asyncio(
     client: AuthenticatedClient,
 ) -> Error | MetricsDocument | None:
     """Every metric family of the registry: core's and the plugins', in the representation `Accept`
+
+        Sends Accept: application/json to negotiate the typed metrics response.
     selects: text exposition 0.0.4 (absent, `*/*`, `text/plain` or nothing recognised), OpenMetrics
     text, or JSON
 

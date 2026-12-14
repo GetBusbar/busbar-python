@@ -82,6 +82,8 @@ class AuditRetentionView:
         durable_from = _parse_durable_from(d.pop("durable_from"))
 
         durable_from_known = d.pop("durable_from_known")
+        if not isinstance(durable_from_known, bool):
+            raise TypeError("Expected a boolean for durable_from_known")
 
         ring_from = _parse_ring_from(d.pop("ring_from"))
 

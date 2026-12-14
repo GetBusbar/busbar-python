@@ -60,10 +60,14 @@ class AdminAuthPutView:
             raise TypeError("AdminAuthPutView.from_dict requires a mapping")
         d = dict(src_dict)
         applied = d.pop("applied")
+        if not isinstance(applied, bool):
+            raise TypeError("Expected a boolean for applied")
 
         config_version = d.pop("config_version")
 
         configured = d.pop("configured")
+        if not isinstance(configured, bool):
+            raise TypeError("Expected a boolean for configured")
 
         _modules = d.pop("modules")
         if not isinstance(_modules, list):

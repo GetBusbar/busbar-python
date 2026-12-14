@@ -41,6 +41,8 @@ class TrustStanding:
             raise TypeError("TrustStanding.from_dict requires a mapping")
         d = dict(src_dict)
         attached = d.pop("attached")
+        if not isinstance(attached, bool):
+            raise TypeError("Expected a boolean for attached")
 
         snapshot_generation = d.pop("snapshot_generation")
 

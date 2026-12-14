@@ -91,6 +91,8 @@ class WhoamiView:
         rate = WhoamiRates.from_dict(d.pop("rate"))
 
         require_if_match = d.pop("require_if_match")
+        if not isinstance(require_if_match, bool):
+            raise TypeError("Expected a boolean for require_if_match")
 
         scope = _parse_scope(d.pop("scope"))
 
@@ -100,6 +102,8 @@ class WhoamiView:
         verbs = cast("list[str]", _verbs)
 
         verbs_all = d.pop("verbs_all")
+        if not isinstance(verbs_all, bool):
+            raise TypeError("Expected a boolean for verbs_all")
 
         if cls is WhoamiView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -111,6 +111,8 @@ class CoreViewTrustItems:
         counterparty = d.pop("counterparty")
 
         demoted = d.pop("demoted")
+        if not isinstance(demoted, bool):
+            raise TypeError("Expected a boolean for demoted")
 
         instance = d.pop("instance")
 

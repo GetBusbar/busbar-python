@@ -58,14 +58,22 @@ class PluginConfigurationSection:
             raise TypeError("PluginConfigurationSection.from_dict requires a mapping")
         d = dict(src_dict)
         consumed = d.pop("consumed")
+        if not isinstance(consumed, bool):
+            raise TypeError("Expected a boolean for consumed")
 
         declaring = d.pop("declaring")
+        if not isinstance(declaring, bool):
+            raise TypeError("Expected a boolean for declaring")
 
         name = d.pop("name")
 
         required = d.pop("required")
+        if not isinstance(required, bool):
+            raise TypeError("Expected a boolean for required")
 
         selects = d.pop("selects")
+        if not isinstance(selects, bool):
+            raise TypeError("Expected a boolean for selects")
 
         if cls is PluginConfigurationSection:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -76,12 +76,16 @@ class ConfigDocumentMutationView:
             raise TypeError("ConfigDocumentMutationView.from_dict requires a mapping")
         d = dict(src_dict)
         applied = d.pop("applied")
+        if not isinstance(applied, bool):
+            raise TypeError("Expected a boolean for applied")
 
         config_version = d.pop("config_version")
 
         configuration = ConfigDocumentMutationViewConfiguration.from_dict(d.pop("configuration"))
 
         persisted = d.pop("persisted")
+        if not isinstance(persisted, bool):
+            raise TypeError("Expected a boolean for persisted")
 
         note = d.pop("note", UNSET)
 

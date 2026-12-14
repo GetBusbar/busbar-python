@@ -180,6 +180,8 @@ class UnitBilling:
             raise TypeError("UnitBilling.from_dict requires a mapping")
         d = dict(src_dict)
         caller_bytes_committed = d.pop("caller_bytes_committed")
+        if not isinstance(caller_bytes_committed, bool):
+            raise TypeError("Expected a boolean for caller_bytes_committed")
 
         dispatched = d.pop("dispatched")
 
@@ -188,6 +190,8 @@ class UnitBilling:
         era = BillingEra.from_dict(d.pop("era"))
 
         far_end_answered = d.pop("far_end_answered")
+        if not isinstance(far_end_answered, bool):
+            raise TypeError("Expected a boolean for far_end_answered")
 
         fee = BillingFee.from_dict(d.pop("fee"))
 

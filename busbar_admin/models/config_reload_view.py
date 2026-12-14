@@ -78,6 +78,8 @@ class ConfigReloadView:
         config_version = d.pop("config_version")
 
         reloaded = d.pop("reloaded")
+        if not isinstance(reloaded, bool):
+            raise TypeError("Expected a boolean for reloaded")
 
         note = _parse_note(d.pop("note", UNSET))
 

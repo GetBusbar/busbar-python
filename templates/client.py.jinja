@@ -4,7 +4,7 @@ import ssl
 import warnings
 from _thread import LockType
 from collections.abc import AsyncGenerator, Generator
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from datetime import timedelta
 from threading import Lock
 from time import perf_counter
@@ -32,6 +32,7 @@ def _validate_response_limit(instance: Any, attribute: Any, value: int) -> None:
 @define
 class _ResponseBudget:
     remaining: int
+    stream_success: bool = False
     active: bool = True
 
 
@@ -91,6 +92,8 @@ class _BudgetAuth(httpx2.Auth):
 def _response_budget(response: httpx2.Response) -> _ResponseBudget | None:
     budget = response.request.extensions.get(_RESPONSE_BUDGET)
     if budget is None or not budget.active or response.extensions.get(_RESPONSE_COUNTED) is budget:
+        return None
+    if budget.stream_success and response.status_code == 200:
         return None
     return budget
 
@@ -298,6 +301,12 @@ class _TransportClose:
         self.attempted = False
         self.completed = False
 
+    def handle_request(self, request: httpx2.Request) -> httpx2.Response:
+        raise RuntimeError("Cannot send request on a closing httpx client")
+
+    async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
+        raise RuntimeError("Cannot send request on a closing httpx client")
+
     def close(self) -> None:
         if not self.attempted:
             self.attempted = True
@@ -423,17 +432,6 @@ def _warn_displaced_close_failure(close_err: Exception) -> None:
         logger.warning("Failed to close displaced httpx client: %s", close_err)
 
 
-def _close_async_duplicate(client: httpx2.AsyncClient) -> None:
-    try:
-        loop = asyncio.get_running_loop()
-    except RuntimeError:
-        asyncio.run(client.aclose())
-    else:
-        task = loop.create_task(client.aclose())
-        _PENDING_CLOSES.add(task)
-        task.add_done_callback(_PENDING_CLOSES.discard)
-
-
 def _encode_request(request_kwargs: dict[str, Any]) -> dict[str, Any]:
     if "json" not in request_kwargs:
         return request_kwargs
@@ -533,7 +531,14 @@ class Client:
 {% endmacro %}{{ attributes() }}
 {% macro builders(self) %}
     def _request(self, request_kwargs: dict[str, Any]) -> httpx2.Response:
-        budget = _ResponseBudget(self.max_response_bytes)
+        with self._stream_request(request_kwargs, stream_success=False) as response:
+            return response
+
+    @contextmanager
+    def _stream_request(
+        self, request_kwargs: dict[str, Any], *, stream_success: bool = True
+    ) -> Generator[httpx2.Response, None, None]:
+        budget = _ResponseBudget(self.max_response_bytes, stream_success=stream_success)
         while True:
             with self._sync_client_lock:
                 client = self._client
@@ -545,7 +550,7 @@ class Client:
         try:
             with client.stream(auth=_BudgetAuth(client.auth, budget), **_encode_request(request_kwargs)) as response:
                 _limit_response(response)
-                return response
+                yield response
         except BaseException as exc:
             primary = exc
             raise
@@ -571,7 +576,14 @@ class Client:
                         primary.__cause__ = close_err
 
     async def _async_request(self, request_kwargs: dict[str, Any]) -> httpx2.Response:
-        budget = _ResponseBudget(self.max_response_bytes)
+        async with self._async_stream_request(request_kwargs, stream_success=False) as response:
+            return response
+
+    @asynccontextmanager
+    async def _async_stream_request(
+        self, request_kwargs: dict[str, Any], *, stream_success: bool = True
+    ) -> AsyncGenerator[httpx2.Response, None]:
+        budget = _ResponseBudget(self.max_response_bytes, stream_success=stream_success)
         while True:
             with self._async_client_lock:
                 client = self._async_client
@@ -583,7 +595,7 @@ class Client:
         try:
             async with client.stream(auth=_BudgetAuth(client.auth, budget), **_encode_request(request_kwargs)) as response:
                 await _limit_async_response(response)
-                return response
+                yield response
         except BaseException as exc:
             primary = exc
             raise
@@ -885,8 +897,40 @@ class Client:
                 self._owns_async_client = True
                 return candidate
         _detach_shared_transports(candidate, args, httpx2.AsyncBaseTransport)
-        _close_async_duplicate(candidate)
+        self._close_async_duplicate(candidate)
         return published
+
+    def _close_async_duplicate(self, client: httpx2.AsyncClient) -> None:
+        shutdown = _ClientShutdown(client)
+        with self._async_client_lock:
+            self._displaced_async_clients[client] = shutdown
+            self._closing_async_clients.add(client)
+
+        def release() -> None:
+            with self._async_client_lock:
+                self._closing_async_clients.remove(client)
+                if shutdown.completed:
+                    del self._displaced_async_clients[client]
+
+        def done(task: asyncio.Task[None]) -> None:
+            _PENDING_CLOSES.discard(task)
+            release()
+            if not task.cancelled() and (error := task.exception()) is not None:
+                _warn_displaced_close_failure(error)
+
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            try:
+                asyncio.run(shutdown.aclose())
+            except Exception as exc:
+                _warn_displaced_close_failure(exc)
+            finally:
+                release()
+        else:
+            task = loop.create_task(shutdown.aclose())
+            _PENDING_CLOSES.add(task)
+            task.add_done_callback(done)
 
     async def __aenter__(self: _ClientT) -> _ClientT:
         """Enter a context manager for underlying httpx2.AsyncClient—you cannot enter twice (see httpx docs)"""

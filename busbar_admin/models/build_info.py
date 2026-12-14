@@ -116,6 +116,8 @@ class BuildInfo:
         ]
 
         weighted_floor = d.pop("weighted_floor")
+        if not isinstance(weighted_floor, bool):
+            raise TypeError("Expected a boolean for weighted_floor")
 
         executable_sha256 = _parse_executable_sha256(d.pop("executable_sha256", UNSET))
 

@@ -64,6 +64,8 @@ class LedgerReconciliation:
         ]
 
         holds = d.pop("holds")
+        if not isinstance(holds, bool):
+            raise TypeError("Expected a boolean for holds")
 
         _refused = d.pop("refused")
         if not isinstance(_refused, list):

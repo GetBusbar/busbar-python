@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
+from attrs import field as _attrs_field
 
 from ..types import UNSET, Unset
 
@@ -12,6 +14,15 @@ if TYPE_CHECKING:
 
 
 T = TypeVar("T", bound="UpdateKeyReq")
+
+_GRANT_FIELD = re.compile(r"^allowed_[a-z][a-z0-9_]*$")
+
+
+def _validate_grant(key: str, value: list[str] | None) -> None:
+    if not isinstance(key, str) or _GRANT_FIELD.fullmatch(key) is None:
+        raise ValueError("Unexpected fields for UpdateKeyReq")
+    if value is not None and (not isinstance(value, list) or not all(isinstance(item, str) for item in value)):
+        raise TypeError("Key grants must be lists of strings or None")
 
 
 def _parse_allow_caller_credential(data: object) -> list[str] | None | Unset:
@@ -127,6 +138,8 @@ class UpdateKeyReq:
 
     labels: None | Unset | UpdateKeyReqLabelsType0 = UNSET
 
+    additional_properties: dict[str, list[str] | None] = _attrs_field(init=False, factory=dict)
+
     def to_dict(self) -> dict[str, Any]:
         allow_caller_credential: list[str] | None | Unset
         if isinstance(self.allow_caller_credential, Unset):
@@ -161,6 +174,9 @@ class UpdateKeyReq:
             labels = self.labels
 
         field_dict: dict[str, Any] = {}
+        for prop_name, prop in self.additional_properties.items():
+            _validate_grant(prop_name, prop)
+            field_dict[prop_name] = prop
         if not isinstance(allow_caller_credential, Unset):
             field_dict["allow_caller_credential"] = allow_caller_credential
         if not isinstance(enabled, Unset):
@@ -190,8 +206,6 @@ class UpdateKeyReq:
 
         labels = _parse_labels(d.pop("labels", UNSET))
 
-        if d:
-            raise ValueError("Unexpected fields for UpdateKeyReq")
         if cls is UpdateKeyReq:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
             # __init__ then binds without keyword matching. A subclass may override __init__,
@@ -212,7 +226,27 @@ class UpdateKeyReq:
                 labels=labels,
             )
 
+        for prop_name, prop in d.items():
+            _validate_grant(prop_name, prop)
+        update_key_req.additional_properties = d
         return update_key_req
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> list[str] | None:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: list[str] | None) -> None:
+        _validate_grant(key, value)
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties
 
 
 # Model imports run once, here, after this class exists (so import cycles between models

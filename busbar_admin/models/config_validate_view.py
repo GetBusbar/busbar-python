@@ -51,6 +51,8 @@ class ConfigValidateView:
         errors = cast("list[str]", _errors)
 
         ok = d.pop("ok")
+        if not isinstance(ok, bool):
+            raise TypeError("Expected a boolean for ok")
 
         if cls is ConfigValidateView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -88,6 +88,8 @@ class ErrorError:
         request_id = d.pop("request_id")
 
         retryable = d.pop("retryable")
+        if not isinstance(retryable, bool):
+            raise TypeError("Expected a boolean for retryable")
 
         if not isinstance(code, str):
             raise TypeError("Expected a string for error.code")

@@ -226,6 +226,8 @@ class AuditPageView:
             complete = UNSET
         else:
             complete = d.pop("complete")
+        if not isinstance(complete, bool):
+            raise TypeError("Expected a boolean for complete")
 
         _items = d.pop("items")
         if not isinstance(_items, list):
@@ -233,14 +235,20 @@ class AuditPageView:
         items = [AuditEntry.from_dict(items_item_data) for items_item_data in _items]
 
         late = d.pop("late")
+        if not isinstance(late, bool):
+            raise TypeError("Expected a boolean for late")
 
         late_rows = d.pop("late_rows")
 
         missing = d.pop("missing")
+        if not isinstance(missing, bool):
+            raise TypeError("Expected a boolean for missing")
 
         next_cursor = _parse_next_cursor(d.pop("next_cursor"))
 
         overflow = d.pop("overflow")
+        if not isinstance(overflow, bool):
+            raise TypeError("Expected a boolean for overflow")
 
         if "retained_from" not in d:
             retained_from = UNSET
@@ -276,6 +284,8 @@ class AuditPageView:
             truncated = UNSET
         else:
             truncated = d.pop("truncated")
+        if not isinstance(truncated, bool):
+            raise TypeError("Expected a boolean for truncated")
 
         if cls is AuditPageView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

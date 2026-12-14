@@ -132,6 +132,8 @@ class KindsPageItemsItem:
         category = d.pop("category")
 
         descriptors_uniform = d.pop("descriptors_uniform")
+        if not isinstance(descriptors_uniform, bool):
+            raise TypeError("Expected a boolean for descriptors_uniform")
 
         display = KindsPageItemsItemDisplay.from_dict(d.pop("display"))
 
@@ -155,6 +157,8 @@ class KindsPageItemsItem:
         root_term = d.pop("root_term", UNSET)
 
         served = d.pop("served", UNSET)
+        if not isinstance(served, (bool, Unset)):
+            raise TypeError("Expected a boolean for served")
 
         if cls is KindsPageItemsItem:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

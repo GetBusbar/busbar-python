@@ -51,6 +51,8 @@ class OverlayResetView:
             raise TypeError("OverlayResetView.from_dict requires a mapping")
         d = dict(src_dict)
         changed = d.pop("changed")
+        if not isinstance(changed, bool):
+            raise TypeError("Expected a boolean for changed")
 
         config_version = d.pop("config_version")
 

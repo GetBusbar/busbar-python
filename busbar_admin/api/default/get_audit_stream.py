@@ -1,3 +1,5 @@
+from collections.abc import AsyncIterator, Iterator
+from contextlib import aclosing, asynccontextmanager, closing, contextmanager
 from http import HTTPStatus
 from typing import Any
 
@@ -6,7 +8,7 @@ import httpx2
 from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
-from ...types import UNSET, Response, Unset, _decode_json
+from ...types import UNSET, Response, Unset, _aiter_sse, _decode_json, _iter_sse
 
 
 def _get_kwargs(
@@ -138,6 +140,8 @@ def sync_detailed(
 ) -> Response[Error | str]:
     """The admin audit log as a live event stream
 
+        Buffers the response until EOF. Use stream_sync or stream_asyncio for live SSE.
+
      Every row `GET /audit` serves, of one chain, in `seq` order, as each is appended: event `audit`,
     `data` an `AuditEntry`, `id` the row's position. With no `Last-Event-ID` the stream starts at the
     oldest retained row. The grant that admits `GET /audit` admits it, and no other. Each event is `id`,
@@ -196,6 +200,8 @@ def sync(
 ) -> Error | str | None:
     """The admin audit log as a live event stream
 
+        Buffers the response until EOF. Use stream_sync or stream_asyncio for live SSE.
+
      Every row `GET /audit` serves, of one chain, in `seq` order, as each is appended: event `audit`,
     `data` an `AuditEntry`, `id` the row's position. With no `Last-Event-ID` the stream starts at the
     oldest retained row. The grant that admits `GET /audit` admits it, and no other. Each event is `id`,
@@ -250,6 +256,8 @@ async def asyncio_detailed(
     last_event_id: str | Unset = UNSET,
 ) -> Response[Error | str]:
     """The admin audit log as a live event stream
+
+        Buffers the response until EOF. Use stream_sync or stream_asyncio for live SSE.
 
      Every row `GET /audit` serves, of one chain, in `seq` order, as each is appended: event `audit`,
     `data` an `AuditEntry`, `id` the row's position. With no `Last-Event-ID` the stream starts at the
@@ -309,6 +317,8 @@ async def asyncio(
 ) -> Error | str | None:
     """The admin audit log as a live event stream
 
+        Buffers the response until EOF. Use stream_sync or stream_asyncio for live SSE.
+
      Every row `GET /audit` serves, of one chain, in `seq` order, as each is appended: event `audit`,
     `data` an `AuditEntry`, `id` the row's position. With no `Last-Event-ID` the stream starts at the
     oldest retained row. The grant that admits `GET /audit` admits it, and no other. Each event is `id`,
@@ -350,3 +360,79 @@ async def asyncio(
             last_event_id=last_event_id,
         )
     ).parsed
+
+
+@contextmanager
+def stream_sync(
+    *,
+    client: AuthenticatedClient,
+    chain: str | Unset = UNSET,
+    action: str | Unset = UNSET,
+    resource: str | Unset = UNSET,
+    severity: str | Unset = UNSET,
+    kind: str | Unset = UNSET,
+    instance: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+    last_event_id: str | Unset = UNSET,
+) -> Iterator[Iterator[str] | Response[Error | str]]:
+    """Yield live UTF-8 SSE frames or a detailed response for a non-200 status.
+
+    Frames use LF line endings and omit comment-only heartbeats. Each frame
+    is limited by client.max_response_bytes after line ending normalization.
+    Exiting closes the response.
+    """
+    kwargs = _get_kwargs(
+        chain=chain,
+        action=action,
+        resource=resource,
+        severity=severity,
+        kind=kind,
+        instance=instance,
+        limit=limit,
+        last_event_id=last_event_id,
+    )
+    kwargs.setdefault("headers", {})["Accept"] = "text/event-stream"
+    with client._stream_request(kwargs) as response:
+        if response.status_code != 200:
+            yield _build_response(client=client, response=response)
+        else:
+            with closing(_iter_sse(response.iter_bytes(), client.max_response_bytes)) as events:
+                yield events
+
+
+@asynccontextmanager
+async def stream_asyncio(
+    *,
+    client: AuthenticatedClient,
+    chain: str | Unset = UNSET,
+    action: str | Unset = UNSET,
+    resource: str | Unset = UNSET,
+    severity: str | Unset = UNSET,
+    kind: str | Unset = UNSET,
+    instance: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
+    last_event_id: str | Unset = UNSET,
+) -> AsyncIterator[AsyncIterator[str] | Response[Error | str]]:
+    """Yield live UTF-8 SSE frames or a detailed response for a non-200 status.
+
+    Frames use LF line endings and omit comment-only heartbeats. Each frame
+    is limited by client.max_response_bytes after line ending normalization.
+    Exiting closes the response.
+    """
+    kwargs = _get_kwargs(
+        chain=chain,
+        action=action,
+        resource=resource,
+        severity=severity,
+        kind=kind,
+        instance=instance,
+        limit=limit,
+        last_event_id=last_event_id,
+    )
+    kwargs.setdefault("headers", {})["Accept"] = "text/event-stream"
+    async with client._async_stream_request(kwargs) as response:
+        if response.status_code != 200:
+            yield _build_response(client=client, response=response)
+        else:
+            async with aclosing(_aiter_sse(response.aiter_bytes(), client.max_response_bytes)) as events:
+                yield events

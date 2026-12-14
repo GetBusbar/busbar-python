@@ -38,6 +38,8 @@ class RestartReq:
             raise TypeError("RestartReq.from_dict requires a mapping")
         d = dict(src_dict)
         confirm = d.pop("confirm", UNSET)
+        if not isinstance(confirm, (bool, Unset)):
+            raise TypeError("Expected a boolean for confirm")
 
         if d:
             raise ValueError("Unexpected fields for RestartReq")

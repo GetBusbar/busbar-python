@@ -65,6 +65,8 @@ class ConfigInputPlaneRoute:
             raise TypeError("ConfigInputPlaneRoute.from_dict requires a mapping")
         d = dict(src_dict)
         allow_unread_output = d.pop("allow_unread_output", UNSET)
+        if not isinstance(allow_unread_output, (bool, Unset)):
+            raise TypeError("Expected a boolean for allow_unread_output")
 
         audience = d.pop("audience", UNSET)
 

@@ -59,6 +59,8 @@ class RecordsPage:
             raise TypeError("RecordsPage.from_dict requires a mapping")
         d = dict(src_dict)
         complete = d.pop("complete")
+        if not isinstance(complete, bool):
+            raise TypeError("Expected a boolean for complete")
 
         _items = d.pop("items")
         if not isinstance(_items, list):

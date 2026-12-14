@@ -394,6 +394,8 @@ class RotatedKeyView:
         deleted_at = _parse_deleted_at(d.pop("deleted_at"))
 
         enabled = d.pop("enabled")
+        if not isinstance(enabled, bool):
+            raise TypeError("Expected a boolean for enabled")
 
         etag = d.pop("etag")
 
