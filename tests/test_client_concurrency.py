@@ -1,3 +1,4 @@
+import asyncio
 import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -62,6 +63,67 @@ class ClientConcurrency(unittest.TestCase):
                     self.assertEqual(len(created), 2)
                     self.assertEqual(len(closed), 1)
                     self.assertNotIn(published_first, closed)
+
+    def test_losing_candidate_keeps_shared_transports_open(self):
+        class CloseSensitiveTransport(httpx2.MockTransport):
+            closed = False
+
+            def close(self):
+                self.closed = True
+
+            async def aclose(self):
+                self.close()
+
+        for asynchronous in (False, True):
+            for mounted in (False, True):
+                with self.subTest(asynchronous=asynchronous, mounted=mounted):
+                    def respond(request):
+                        if transport.closed:
+                            raise RuntimeError("shared transport is closed")
+                        return httpx2.Response(200, text="shared transport")
+
+                    transport = CloseSensitiveTransport(respond)
+                    options = {"mounts": {"https://example.test": transport}} if mounted else {"transport": transport}
+                    client = Client(base_url="https://example.test", httpx_args={"trust_env": False, **options})
+                    both_started = threading.Barrier(2)
+                    candidates = []
+                    candidates_lock = threading.Lock()
+                    constructor = httpx2.AsyncClient if asynchronous else httpx2.Client
+                    getter = client.get_async_httpx_client if asynchronous else client.get_httpx_client
+
+                    def construct(**kwargs):
+                        candidate = constructor(**kwargs)
+                        with candidates_lock:
+                            candidates.append(candidate)
+                        both_started.wait(timeout=5)
+                        return candidate
+
+                    async def request_and_close(winner):
+                        try:
+                            return await winner.get("/")
+                        finally:
+                            await winner.aclose()
+
+                    target = f"busbar_admin.client.httpx2.{constructor.__name__}"
+                    with patch(target, side_effect=construct), ThreadPoolExecutor(max_workers=2) as executor:
+                        first = executor.submit(getter)
+                        second = executor.submit(getter)
+                        winner = first.result(timeout=5)
+                        self.assertIs(winner, second.result(timeout=5))
+                    try:
+                        self.assertEqual(len(candidates), 2)
+                        loser = next(candidate for candidate in candidates if candidate is not winner)
+                        self.assertTrue(loser.is_closed)
+                        self.assertFalse(transport.closed)
+                        response = asyncio.run(request_and_close(winner)) if asynchronous else winner.get("/")
+                        self.assertEqual(response.status_code, 200)
+                        self.assertEqual(response.text, "shared transport")
+                    finally:
+                        if asynchronous:
+                            if not winner.is_closed:
+                                asyncio.run(winner.aclose())
+                        else:
+                            winner.close()
 
     def test_sync_construction_does_not_block_async_transport_access(self):
         for cls in (Client, AuthenticatedClient):

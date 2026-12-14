@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 import httpx2
 
@@ -6,6 +7,40 @@ from busbar_admin import AuthenticatedClient, Client
 
 
 class ClientContextOwnership(unittest.TestCase):
+    def test_cannot_reinstall_closing_or_closed_sync_client(self):
+        for enter_fails in (False, True):
+            with self.subTest(enter_fails=enter_fails), httpx2.Client() as replacement:
+                client = Client(base_url="https://example.test")
+                original = client.get_httpx_client()
+                close_original = original.close
+                self.addCleanup(close_original)
+
+                def assert_reinstall_rejected():
+                    with self.assertRaisesRegex(RuntimeError, "^Cannot install a closed or closing httpx client$"):
+                        client.set_httpx_client(original)
+                    self.assertIs(client.get_httpx_client(), replacement)
+
+                def close():
+                    self.assertFalse(original.is_closed)
+                    assert_reinstall_rejected()
+                    close_original()
+
+                def enter():
+                    client.set_httpx_client(replacement)
+                    raise ValueError("enter failed")
+
+                with patch.object(original, "close", side_effect=close) as closing:
+                    if enter_fails:
+                        with patch.object(original, "__enter__", side_effect=enter):
+                            with self.assertRaisesRegex(ValueError, "enter failed"):
+                                with client:
+                                    self.fail("context should fail to enter")
+                    else:
+                        client.set_httpx_client(replacement)
+                    closing.assert_called_once()
+                self.assertTrue(original.is_closed)
+                assert_reinstall_rejected()
+
     def test_replacing_warmed_sdk_client_closes_it_at_the_right_time(self):
         for in_context in (False, True):
             with self.subTest(in_context=in_context):
@@ -51,6 +86,30 @@ class ClientContextOwnership(unittest.TestCase):
 
 
 class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
+    async def test_cannot_reinstall_closing_or_closed_async_client(self):
+        client = Client(base_url="https://example.test")
+        original = client.get_async_httpx_client()
+        close_original = original.aclose
+        self.addAsyncCleanup(close_original)
+        async with httpx2.AsyncClient() as replacement:
+            client.set_async_httpx_client(replacement)
+
+            def assert_reinstall_rejected():
+                with self.assertRaisesRegex(RuntimeError, "^Cannot install a closed or closing httpx client$"):
+                    client.set_async_httpx_client(original)
+                self.assertIs(client.get_async_httpx_client(), replacement)
+
+            async def close():
+                self.assertFalse(original.is_closed)
+                assert_reinstall_rejected()
+                await close_original()
+
+            with patch.object(original, "aclose", side_effect=close) as closing:
+                await client.aclose_displaced_clients()
+                closing.assert_awaited_once()
+            self.assertTrue(original.is_closed)
+            assert_reinstall_rejected()
+
     async def test_replacing_warmed_sdk_client_cleans_it_up(self):
         for cleanup in ("explicit", "next_context", "entered_context"):
             with self.subTest(cleanup=cleanup):
