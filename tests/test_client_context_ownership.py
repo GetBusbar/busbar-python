@@ -882,3 +882,80 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
         task.cancel()
         with self.assertRaises(asyncio.CancelledError):
             await task
+
+    async def test_cancelled_unwind_after_mount_entry_failure_resets_context_slot(self):
+        unwinding = asyncio.Event()
+
+        class BlockingUnwindPrimary(httpx2.AsyncBaseTransport):
+            async def handle_async_request(self, request):
+                return httpx2.Response(200)
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                unwinding.set()
+                await asyncio.Future()
+
+        class FailingMount(httpx2.AsyncBaseTransport):
+            async def handle_async_request(self, request):
+                return httpx2.Response(200)
+
+            async def __aenter__(self):
+                raise OSError("mount entry failed")
+
+        client = Client(
+            base_url="https://example.test",
+            httpx_args={"transport": BlockingUnwindPrimary(), "mounts": {"https://m.test": FailingMount()}},
+        )
+
+        async def enter():
+            async with client:
+                pass
+
+        task = asyncio.create_task(enter())
+        await unwinding.wait()
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+
+        replacement = httpx2.AsyncClient(transport=httpx2.MockTransport(lambda r: httpx2.Response(200)))
+        self.addAsyncCleanup(replacement.aclose)
+        client.set_async_httpx_client(replacement)
+        async with client:
+            self.assertIs(client.get_async_httpx_client(), replacement)
+
+    async def test_async_context_exit_propagates_cancellation_after_earlier_transport_error(self):
+        primary_err = OSError("primary exit failed")
+        mount_started = asyncio.Event()
+
+        class FailingPrimary(httpx2.AsyncBaseTransport):
+            async def handle_async_request(self, request):
+                return httpx2.Response(200)
+
+            async def __aexit__(self, *args):
+                raise primary_err
+
+        class BlockingMount(httpx2.AsyncBaseTransport):
+            async def handle_async_request(self, request):
+                return httpx2.Response(200)
+
+            async def __aexit__(self, *args):
+                mount_started.set()
+                await asyncio.Future()
+
+        client = Client(
+            base_url="https://example.test",
+            httpx_args={"transport": FailingPrimary(), "mounts": {"https://m.test": BlockingMount()}},
+        )
+
+        async def run():
+            async with client:
+                pass
+
+        task = asyncio.create_task(run())
+        await mount_started.wait()
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError) as raised:
+            await task
+        self.assertIs(raised.exception.__cause__, primary_err)
