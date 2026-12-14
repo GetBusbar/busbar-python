@@ -400,6 +400,38 @@ class ClientContextOwnership(unittest.TestCase):
         self.assertEqual(primary.entries, 1)
         self.assertEqual(primary.exits, 1)
 
+    def test_failed_mount_entry_preserves_transport_shared_with_mid_entry_replacement(self):
+        class TrackedTransport(httpx2.BaseTransport):
+            def __init__(self):
+                self.closed = False
+
+            def handle_request(self, request):
+                if self.closed:
+                    raise RuntimeError("transport is closed")
+                return httpx2.Response(200, content=b'{"ok":true}')
+
+            def close(self):
+                self.closed = True
+
+        shared = TrackedTransport()
+        replacement = httpx2.Client(base_url="https://example.test", transport=shared)
+        self.addCleanup(replacement.close)
+
+        class ReplacingFailingMount(httpx2.BaseTransport):
+            def __enter__(self):
+                client.set_httpx_client(replacement)
+                raise ValueError("mount boom")
+
+        client = Client(
+            base_url="https://example.test",
+            httpx_args={"transport": shared, "mounts": {"https://m.test": ReplacingFailingMount()}},
+        )
+        with self.assertRaisesRegex(ValueError, "mount boom"):
+            with client:
+                self.fail("must fail entry")
+        self.assertFalse(shared.closed)
+        self.assertEqual(get_api_v1_admin_openapi_json.sync_detailed(client=client).status_code, 200)
+
 
 class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
     async def test_completed_request_returns_response_when_displaced_close_fails(self):

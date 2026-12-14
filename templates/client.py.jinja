@@ -647,6 +647,24 @@ def _stream_timeout(timeout: httpx2.Timeout | None) -> httpx2.Timeout | None:
     return httpx2.Timeout(connect=timeout.connect, read=read, write=timeout.write, pool=timeout.pool)
 
 
+def _long_poll_timeout(timeout: httpx2.Timeout | None, params: Any) -> httpx2.Timeout | None:
+    if timeout is None or timeout.read is None or not isinstance(params, dict):
+        return timeout
+    wait_raw = params.get("wait")
+    if wait_raw is None or isinstance(wait_raw, bool):
+        return timeout
+    try:
+        wait_seconds = float(wait_raw)
+    except (TypeError, ValueError):
+        return timeout
+    if wait_seconds <= 0:
+        return timeout
+    min_read = wait_seconds + 15.0
+    if timeout.read >= min_read:
+        return timeout
+    return httpx2.Timeout(connect=timeout.connect, read=min_read, write=timeout.write, pool=timeout.pool)
+
+
 {% set attrs_info = {
     "raise_on_unexpected_status": namespace(
         type="bool",
@@ -758,11 +776,26 @@ class Client:
             kwargs = _encode_request(request_kwargs)
             if stream_success:
                 kwargs = {**kwargs, "timeout": _stream_timeout(client.timeout)}
-            with client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs) as response:
+            else:
+                lp_timeout = _long_poll_timeout(client.timeout, kwargs.get("params"))
+                if lp_timeout is not client.timeout:
+                    kwargs = {**kwargs, "timeout": lp_timeout}
+            cm = client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs)
+            response = cm.__enter__()
+            try:
                 if stream_success and response.status_code == 200:
                     budget.streaming_final = True
                 _limit_response(response)
                 yield response
+            except BaseException as body_exc:
+                try:
+                    cm.__exit__(type(body_exc), body_exc, body_exc.__traceback__)
+                except BaseException as close_err:
+                    if body_exc.__cause__ is None and close_err is not body_exc:
+                        body_exc.__cause__ = close_err
+                raise
+            else:
+                cm.__exit__(None, None, None)
         except BaseException as exc:
             primary = exc
             raise
@@ -808,11 +841,26 @@ class Client:
             kwargs = _encode_request(request_kwargs)
             if stream_success:
                 kwargs = {**kwargs, "timeout": _stream_timeout(client.timeout)}
-            async with client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs) as response:
+            else:
+                lp_timeout = _long_poll_timeout(client.timeout, kwargs.get("params"))
+                if lp_timeout is not client.timeout:
+                    kwargs = {**kwargs, "timeout": lp_timeout}
+            cm = client.stream(auth=_BudgetAuth(client.auth, budget), **kwargs)
+            response = await cm.__aenter__()
+            try:
                 if stream_success and response.status_code == 200:
                     budget.streaming_final = True
                 await _limit_async_response(response)
                 yield response
+            except BaseException as body_exc:
+                try:
+                    await cm.__aexit__(type(body_exc), body_exc, body_exc.__traceback__)
+                except BaseException as close_err:
+                    if body_exc.__cause__ is None and close_err is not body_exc:
+                        body_exc.__cause__ = close_err
+                raise
+            else:
+                await cm.__aexit__(None, None, None)
         except BaseException as exc:
             primary = exc
             raise
@@ -1035,10 +1083,16 @@ class Client:
         try:
             client.__enter__()
         except BaseException as entry_exc:
+            with self._sync_client_lock:
+                active_exclude = _underlying_transports(self._client) if self._client is not client else ()
             exited: list[Any] = []
             if owned:
                 for wrapper in (getattr(client, "_transport", None), *(getattr(client, "_mounts", None) or {}).values()):
                     if isinstance(wrapper, _SyncTransport):
+                        if _transport_excluded(wrapper, active_exclude):
+                            wrapper._entry_count = 0
+                            exited.append(wrapper.transport)
+                            continue
                         while wrapper._entry_count > 0:
                             try:
                                 wrapper.__exit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
@@ -1243,10 +1297,16 @@ class Client:
         try:
             await client.__aenter__()
         except BaseException as entry_exc:
+            with self._async_client_lock:
+                active_exclude = _underlying_transports(self._async_client) if self._async_client is not client else ()
             exited: list[Any] = []
             if owned:
                 for wrapper in (getattr(client, "_transport", None), *(getattr(client, "_mounts", None) or {}).values()):
                     if isinstance(wrapper, _AsyncTransport):
+                        if _transport_excluded(wrapper, active_exclude):
+                            wrapper._entry_count = 0
+                            exited.append(wrapper.transport)
+                            continue
                         while wrapper._entry_count > 0:
                             try:
                                 await wrapper.__aexit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
