@@ -141,8 +141,6 @@ def client_for(payload: bytes, status: int = 200) -> AuthenticatedClient:
     return AuthenticatedClient(
         base_url="http://admin.test",
         token="t" * 32,
-        auth_header_name="x-admin-token",
-        prefix="",
         httpx_args={"transport": httpx2.MockTransport(handle)},
     )
 
@@ -156,8 +154,6 @@ def async_client_for(payload: bytes, status: int = 200) -> AuthenticatedClient:
     return AuthenticatedClient(
         base_url="http://admin.test",
         token="t" * 32,
-        auth_header_name="x-admin-token",
-        prefix="",
         httpx_args={"transport": httpx2.MockTransport(handle)},
     )
 
@@ -192,7 +188,7 @@ def cases() -> Iterator[dict[str, tuple[Callable[[], Any], int]]]:
         floor = stack.enter_context(
             httpx2.Client(
                 base_url="http://admin.test",
-                headers={"x-admin-token": "t" * 32},
+                headers={"Authorization": f"Bearer {'t' * 32}"},
                 transport=httpx2.MockTransport(handle_floor),
             )
         )
