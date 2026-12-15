@@ -169,7 +169,8 @@ def cases() -> Iterator[dict[str, tuple[Callable[[], Any], int]]]:
         audit = stack.enter_context(client_for(body("AuditPageView", 200)))
         error = stack.enter_context(client_for(ERROR, 400))
         response = get_keys.sync_detailed(client=error, limit="x")
-        assert isinstance(response.parsed, Error)
+        if not isinstance(response.parsed, Error):
+            raise RuntimeError(f"expected Error response, got {type(response.parsed).__name__}")
         update = UpdateKeyReq.from_dict(json.loads(body("UpdateKeyReq")))
         async_info = async_client_for(info_payload)
         loop = asyncio.new_event_loop()
