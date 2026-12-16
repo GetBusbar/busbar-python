@@ -1,21 +1,37 @@
-# busbar-admin (Python SDK)
+# busbar-python
 
-A typed Python client for the **Busbar Admin API** (`/api/v1/admin`).
+`busbar-admin` is a typed Python client for the Busbar 1.6.0 Admin API (`/api/v1/admin`). It is a standalone SDK that talks to a running Busbar server over HTTP. It is not linked into the default Busbar 1.6.0 distribution and is not a Busbar plugin.
 
-The client is generated from the typed OpenAPI 3.1 schema in
-[`openapi.json`](./openapi.json) with
-[`openapi-python-client`](https://github.com/openapi-generators/openapi-python-client),
-with typed response models such as `InfoView` and `UsageView`.
+| | |
+|---|---|
+| **Kind** | SDK (Admin API client) |
+| **PyPI package** | `busbar-admin` |
+| **Import** | `busbar_admin` |
+| **SDK version** | `0.5.0` |
+| **Busbar** | Engine 1.6.0 (revision `9e99db22`) |
+| **Python** | `>=3.10, <4` |
+| **License** | `Apache-2.0` |
 
-> **PyPI package name:** `busbar-admin`.
-> (`busbar` is already taken on PyPI, so the admin SDK ships as `busbar-admin`.)
+[Busbar](https://github.com/GetBusbar/busbar) · [Plugin Guide](https://github.com/GetBusbar/busbar/blob/main/docs/plugins.md) · [Security Policy](SECURITY.md)
+
+> **PyPI package name:** `busbar-admin`. The name `busbar` is already taken on PyPI, so the admin SDK ships as `busbar-admin`.
+
+## Overview
+
+- **Generated client:** The client is generated from the typed OpenAPI 3.1 schema in [`openapi.json`](openapi.json) using [`openapi-python-client`](https://github.com/openapi-generators/openapi-python-client). It includes typed response models such as `InfoView` and `UsageView`. See [GENERATED_CLIENT.md](GENERATED_CLIENT.md).
+- **Sync and async:** Each endpoint module provides `sync`, `sync_detailed`, `asyncio` and `asyncio_detailed`.
+- **Live SSE streams:** Streaming endpoints such as `get_audit_stream` and `get_records_stream` provide `stream_sync` and `stream_asyncio` context managers.
+- **Bearer authentication:** `AuthenticatedClient` sends `Authorization: Bearer <token>`.
+- **Redaction guarantees:**
+  - The text representations of clients, responses and models leave out credentials, payloads and fields.
+  - Unexpected-status exceptions leave the raw body out of their diagnostic text.
+  - Explicit attributes, `to_dict()` and an exception's `.content` still return the full data, which may include secrets.
+- **Redirect guarantees:** On cross-origin redirects, SDK-managed clients remove `Authorization`, `x-admin-token` and the configured `auth_header_name`. HTTPX clients you supply yourself keep their own authentication and redirect settings.
+- **Bounded responses:** Each SDK call stops reading after 32 MiB of decoded response body by default. Redirect responses count toward this limit.
 
 ## Versioning
 
-The SDK version is **`0.5.0`**. Its semantic version tracks independently of the
-Engine OpenAPI `info.version`. Each SDK release targets a published
-`/api/v1/admin` schema. This snapshot targets
-Engine 1.6.0 (revision `9e99db22`).
+The SDK version is **`0.5.0`**. It is versioned separately from the Engine OpenAPI `info.version`. Each SDK release targets one published `/api/v1/admin` schema. This release targets Busbar 1.6.0 (engine revision `9e99db22`).
 
 ## Install
 
@@ -25,8 +41,7 @@ pip install busbar-admin
 
 ## Usage
 
-Authenticate to the admin API with an `Authorization: Bearer` header.
-`AuthenticatedClient` sends this header when you supply your token.
+Authenticate to the Admin API with an `Authorization: Bearer` header. `AuthenticatedClient` sends this header when you pass it your token.
 
 ```python
 from busbar_admin import AuthenticatedClient
@@ -48,86 +63,91 @@ with client as client:
     print("config generation:", info.config_generation)
 ```
 
-Async is available too (`get_api_v1_admin_info.asyncio` / `.asyncio_detailed`).
+`http://localhost:8081` is a local plaintext development endpoint. In production, use an `https://` base URL so the admin token is sent over TLS.
 
-Use `get_audit_stream.stream_sync` or `get_records_stream.stream_sync` as a
-context manager to iterate over live SSE frames. For async clients, use
-`stream_asyncio` with `async with` and `async for`. The context yields UTF-8
-frames with LF line endings on HTTP 200 and a detailed SDK response on other
-statuses. The response closes when you exit the context. Existing `sync` and
-`asyncio` calls buffer the stream until EOF.
+The same calls are available in async form: `get_api_v1_admin_info.asyncio` and `.asyncio_detailed`.
 
-## Regenerating the client
+### Streaming (SSE)
 
-The committed client is generated from `openapi.json`. To re-derive it:
+To iterate over live SSE frames, use `get_audit_stream.stream_sync` or `get_records_stream.stream_sync` as a context manager. With async clients, use `stream_asyncio` with `async with` and `async for`.
 
-```bash
-make install-generator  # installs the pinned generation toolchain
-make generate           # verifies the pin before regenerating
-```
+- On HTTP 200, the context yields UTF-8 frames with LF line endings.
+- On any other status, it yields a detailed SDK response.
+- The response closes when you exit the context.
 
-Use Python 3.11 or newer for generation. Set `PYTHON` on both commands to select
-a specific interpreter. `make generate` requires macOS or Linux and a filesystem that supports atomic
-directory exchange (`renamex_np` with `RENAME_SWAP` on macOS or
-`renameat2` with `RENAME_EXCHANGE` on Linux).
-
-GitLab CI runs via the external project `ci_config_path`
-(`templates/sdk.yml@example-private/busbar-ci:main`), which verifies `openapi.json`
-against `.busbar-engine-rev`, runs `make generate` and `make test`, and fails
-on any modified or untracked generated files (`git status --porcelain`).
+The existing `sync` and `asyncio` calls read the whole stream into memory and return when it ends.
 
 ## Client safety and customization
 
-The checked-in `templates/` directory customizes the pinned generator. Keep it
-when regenerating: `make generate` applies these templates automatically.
-Client builder methods return independent configurations and do not mutate the
-original client's transports. Client and response representations omit credentials
-and payloads; model representations omit fields because arbitrary API settings
-and extension properties may contain secrets. Explicit attributes and `to_dict()`
-still expose the requested data. Unexpected-status exceptions retain the raw
-response in `.content`, but omit it from their diagnostic text. Nonstandard HTTP
-status codes are retained as integers; standard codes remain `HTTPStatus` values.
+- **Builder methods:** Client builder methods return independent configurations. They do not change the original client's transports.
+- **Representations:** Client and response representations leave out credentials and payloads. Model representations leave out fields, because API settings and extension properties can contain secrets. Explicit attributes and `to_dict()` still return the data you ask for.
+- **Unexpected-status exceptions:** These keep the raw response in `.content` but leave it out of their diagnostic text.
+- **Status codes:** Nonstandard HTTP status codes are kept as integers. Standard codes stay `HTTPStatus` values.
+- **Caller-supplied HTTPX clients:** After `set_httpx_client()` or `set_async_httpx_client()`, configure that HTTPX client directly. The `with_headers`, `with_cookies` and `with_timeout` builders refuse this combination: the SDK cannot safely copy a transport you own, and silently dropping it could change where requests go.
+- **Response size limit:** SDK endpoint calls stop reading after 32 MiB of decoded response body per call by default, and redirect responses count toward the limit. To allow larger trusted admin responses, set `max_response_bytes` to a positive integer on either client. An oversized response raises `ValueError` and its stream is closed. HTTPX still does the content decoding, so the limit caps what the SDK collects, not the decoder's temporary memory use. The limit also covers SDK calls made through an HTTPX client you supply. Other calls through that client behave as before.
 
 ## Admin API compatibility
 
-The SDK rejects malformed authentication fields, including control characters and
-surrounding header whitespace, before handing them to the
-HTTP transport, preventing malformed credentials from being echoed in transport
-errors. Well-formed credentials retain the same wire format.
+### Credential validation
 
-The SDK strips `Authorization`, `x-admin-token`, and the configured
-`auth_header_name` on cross-origin redirects with SDK-managed clients.
-Same-origin redirects retain the credential. Manually supplied HTTPX clients
-retain their own authentication and redirect configuration.
+The SDK rejects malformed authentication values, including control characters and leading or trailing whitespace in headers, before they reach the HTTP transport. This keeps malformed credentials out of transport error messages. Well-formed credentials go over the wire in the same format as before.
 
-Some newer response fields remain optional on decode for compatibility with
-older 1.5.x engines, as covered by `tests/test_wire_compatibility.py`.
+### Redirects
 
-After `set_httpx_client()` or `set_async_httpx_client()`, configure the supplied
-HTTPX client directly. The `with_headers`, `with_cookies`, and `with_timeout`
-builders reject this combination because a caller-owned transport cannot safely
-be copied; silently dropping it could change the request destination.
+On cross-origin redirects, SDK-managed clients remove `Authorization`, `x-admin-token` and the configured `auth_header_name`. Same-origin redirects keep the credential. HTTPX clients you supply yourself keep their own authentication and redirect settings.
 
-SDK endpoint calls limit accumulated decoded response bodies, including redirect
-responses, to 32 MiB per call by default.
-Set `max_response_bytes` to a positive integer on either client to allow larger
-trusted admin responses. Oversized responses raise `ValueError` and close their
-streams. HTTPX continues to handle content decoding; this limit bounds SDK
-accumulation rather than the decoder's transient allocation.
+### Schema
 
-The schema is the canonical 1.6.0 Admin API snapshot. Existing path-derived
-endpoint module imports remain available as compatibility aliases when their
-operation is present in the 1.6.0 schema. Use `get_kinds` and
-`get_kinds_kind_instances` for discovery. Request models carry the documented JSON bodies, and key
-responses expose signed `token` credentials and group metadata. Hook reads expose
-`settings_keys`, preserving the server's redacted projection. Models whose schemas
-forbid unknown fields reject them in `from_dict()` instead of silently dropping
-configuration such as removed key limits. Malformed nullable model objects raise
-a parsing error; a genuine JSON `null` remains accepted.
+The schema is the canonical Busbar 1.6.0 Admin API snapshot.
 
-The response budget also applies to SDK calls made through a manually supplied
-HTTPX client. Other calls through that HTTPX client keep their existing behavior.
+- **Endpoint modules:** Older endpoint module imports named after API paths still work as aliases, as long as their operation exists in the 1.6.0 schema.
+- **Discovery:** Use `get_kinds` and `get_kinds_kind_instances`.
+- **Request models:** These hold the documented JSON bodies.
+- **Key responses:** These include signed `token` credentials and group metadata.
+- **Hook reads:** These include `settings_keys`, keeping the server's redacted view.
+- **Unknown fields:** If a model's schema forbids unknown fields, `from_dict()` rejects them rather than silently dropping configuration such as removed key limits.
+- **Null handling:** A malformed nullable model object raises a parsing error. A real JSON `null` is still accepted.
+
+### Busbar 1.5.5 engines
+
+Some newer response fields are still optional when decoding, so the SDK keeps working with older 1.5.x engines such as 1.5.5. `tests/test_wire_compatibility.py` covers this behavior.
+
+## Regenerating and testing the client
+
+The committed client is generated from `openapi.json`. To regenerate it:
+
+```bash
+make install-generator  # installs the pinned generation toolchain
+make generate           # checks the pinned toolchain, then regenerates
+make test               # runs the test suite
+```
+
+Requirements:
+
+- **Python:** 3.11 or newer for generation. To use a specific interpreter, set `PYTHON` on both commands.
+- **Platform:** `make generate` needs macOS or Linux.
+- **Filesystem:** The filesystem must support atomic directory exchange: `renamex_np` with `RENAME_SWAP` on macOS, or `renameat2` with `RENAME_EXCHANGE` on Linux.
+
+The checked-in `templates/` directory customizes the pinned generator. Keep it when you regenerate; `make generate` applies it automatically.
+
+### Automated checks
+
+The repository's automated checks:
+
+1. Compare `openapi.json` with the engine revision in `.busbar-engine-rev`.
+2. Run `make generate`, then `make test`.
+3. Run `git status --porcelain`.
+
+A check fails if:
+
+- `openapi.json` does not match the pinned engine revision.
+- Generation or tests fail.
+- Regeneration modifies tracked generated files or creates untracked ones.
+
+## Security
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## License
 
-Apache-2.0 © Busbar, Inc.
+Apache-2.0. See [LICENSE](LICENSE).
