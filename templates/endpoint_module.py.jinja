@@ -1,5 +1,13 @@
 {% set sse = endpoint.path in ["/api/v1/admin/audit/stream", "/api/v1/admin/records/stream"] %}
 {% set json_accept = endpoint.path in ["/metrics", "/metrics/hooks"] %}
+{# A bodyless success parses to None, so an unparseable error body must raise instead of
+   returning the same None from sync/asyncio, whatever raise_on_unexpected_status says. #}
+{% set body_ns = namespace(bodyless_success=false) %}
+{% for response in endpoint.responses.patterns %}
+{% if response.status_code.range[1] < 300 and response.source.attribute == "None" %}
+{% set body_ns.bodyless_success = true %}
+{% endif %}
+{% endfor %}
 {% if sse %}
 from collections.abc import AsyncIterator, Iterator
 from contextlib import aclosing, asynccontextmanager, closing, contextmanager
@@ -135,7 +143,12 @@ def _get_kwargs(
 {% macro operation_docstring(endpoint, return_string, is_detailed) %}
 {% set operation_doc = docstring(endpoint, return_string, is_detailed=is_detailed)
    | replace("If the request takes longer than Client.timeout.", "If a connect, read, write, or pool timeout is exceeded.") %}
-{% if endpoint.responses.default %}
+{% if body_ns.bodyless_success %}
+{% set operation_doc = operation_doc | replace(
+    "If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.",
+    "If the server returns a non-success status whose body cannot be parsed, regardless of Client.raise_on_unexpected_status, because a None result means success for this operation."
+) %}
+{% elif endpoint.responses.default %}
 {% set operation_doc = operation_doc | replace(
     "If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.",
     "If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True."
@@ -162,9 +175,13 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
         try:
             {{ parse_body(parsed_responses, response) | trim | indent(12) }}
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            {% if body_ns.bodyless_success %}
+            raise errors.UnexpectedStatus(response.status_code, response.content) from None
+            {% else %}
             if client.raise_on_unexpected_status:
                 raise errors.UnexpectedStatus(response.status_code, response.content) from None
             return None
+            {% endif %}
         {% else %}
         {{ parse_body(parsed_responses, response) | trim | indent(8) }}
         {% endif %}
@@ -174,10 +191,17 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
         {{ parse_body(parsed_responses, endpoint.responses.default) | trim | indent(8) }}
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
         # An intermediary may return an undocumented non-JSON or malformed body.
+        {% if body_ns.bodyless_success %}
+        # None means success here, so always raise with the raw response.
+        raise errors.UnexpectedStatus(response.status_code, response.content) from None
+        {% else %}
         # Preserve the raw response and the caller's unexpected-status policy.
         if client.raise_on_unexpected_status:
             raise errors.UnexpectedStatus(response.status_code, response.content) from None
         return None
+        {% endif %}
+    {% elif body_ns.bodyless_success %}
+    raise errors.UnexpectedStatus(response.status_code, response.content)
     {% else %}
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)

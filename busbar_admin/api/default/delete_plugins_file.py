@@ -52,91 +52,71 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
             return response_400
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
-            if client.raise_on_unexpected_status:
-                raise errors.UnexpectedStatus(response.status_code, response.content) from None
-            return None
+            raise errors.UnexpectedStatus(response.status_code, response.content) from None
     if response.status_code == 401:
         try:
             response_401 = Error.from_dict(_decode_json(response.content))
 
             return response_401
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
-            if client.raise_on_unexpected_status:
-                raise errors.UnexpectedStatus(response.status_code, response.content) from None
-            return None
+            raise errors.UnexpectedStatus(response.status_code, response.content) from None
     if response.status_code == 403:
         try:
             response_403 = Error.from_dict(_decode_json(response.content))
 
             return response_403
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
-            if client.raise_on_unexpected_status:
-                raise errors.UnexpectedStatus(response.status_code, response.content) from None
-            return None
+            raise errors.UnexpectedStatus(response.status_code, response.content) from None
     if response.status_code == 404:
         try:
             response_404 = Error.from_dict(_decode_json(response.content))
 
             return response_404
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
-            if client.raise_on_unexpected_status:
-                raise errors.UnexpectedStatus(response.status_code, response.content) from None
-            return None
+            raise errors.UnexpectedStatus(response.status_code, response.content) from None
     if response.status_code == 409:
         try:
             response_409 = Error.from_dict(_decode_json(response.content))
 
             return response_409
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
-            if client.raise_on_unexpected_status:
-                raise errors.UnexpectedStatus(response.status_code, response.content) from None
-            return None
+            raise errors.UnexpectedStatus(response.status_code, response.content) from None
     if response.status_code == 413:
         try:
             response_413 = Error.from_dict(_decode_json(response.content))
 
             return response_413
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
-            if client.raise_on_unexpected_status:
-                raise errors.UnexpectedStatus(response.status_code, response.content) from None
-            return None
+            raise errors.UnexpectedStatus(response.status_code, response.content) from None
     if response.status_code == 429:
         try:
             response_429 = Error.from_dict(_decode_json(response.content))
 
             return response_429
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
-            if client.raise_on_unexpected_status:
-                raise errors.UnexpectedStatus(response.status_code, response.content) from None
-            return None
+            raise errors.UnexpectedStatus(response.status_code, response.content) from None
     if response.status_code == 500:
         try:
             response_500 = Error.from_dict(_decode_json(response.content))
 
             return response_500
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
-            if client.raise_on_unexpected_status:
-                raise errors.UnexpectedStatus(response.status_code, response.content) from None
-            return None
+            raise errors.UnexpectedStatus(response.status_code, response.content) from None
     if response.status_code == 503:
         try:
             response_503 = Error.from_dict(_decode_json(response.content))
 
             return response_503
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
-            if client.raise_on_unexpected_status:
-                raise errors.UnexpectedStatus(response.status_code, response.content) from None
-            return None
+            raise errors.UnexpectedStatus(response.status_code, response.content) from None
     try:
         response_default = Error.from_dict(_decode_json(response.content))
 
         return response_default
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
         # An intermediary may return an undocumented non-JSON or malformed body.
-        # Preserve the raw response and the caller's unexpected-status policy.
-        if client.raise_on_unexpected_status:
-            raise errors.UnexpectedStatus(response.status_code, response.content) from None
-        return None
+        # None means success here, so always raise with the raw response.
+        raise errors.UnexpectedStatus(response.status_code, response.content) from None
 
 
 def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Response[Any | Error]:
@@ -164,7 +144,7 @@ def sync_detailed(
         idempotency_key (str | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns a non-success status whose body cannot be parsed, regardless of Client.raise_on_unexpected_status, because a None result means success for this operation.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
@@ -198,7 +178,7 @@ def sync(
         idempotency_key (str | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns a non-success status whose body cannot be parsed, regardless of Client.raise_on_unexpected_status, because a None result means success for this operation.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
@@ -229,7 +209,7 @@ async def asyncio_detailed(
         idempotency_key (str | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns a non-success status whose body cannot be parsed, regardless of Client.raise_on_unexpected_status, because a None result means success for this operation.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
@@ -263,7 +243,7 @@ async def asyncio(
         idempotency_key (str | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns a non-success status whose body cannot be parsed, regardless of Client.raise_on_unexpected_status, because a None result means success for this operation.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
