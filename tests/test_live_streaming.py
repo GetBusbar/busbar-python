@@ -138,6 +138,20 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
             with self.subTest(chunks=chunks):
                 self.assertEqual(list(_iter_sse(iter(chunks), len(frame))), [frame.decode()])
 
+    async def test_incomplete_trailing_frame_is_discarded_at_end_of_stream(self):
+        complete = b"id: 4\ndata: {\"id\":4}\n\n"
+        for truncated in (b"id: 5\ndata: {\"id\":", b"id: 5\ndata: {\"id\":5}\n"):
+            with self.subTest(truncated=truncated):
+                chunks = (complete, truncated)
+                limit = len(complete) + len(truncated)
+                self.assertEqual(list(_iter_sse(iter(chunks), limit)), [complete.decode()])
+
+                async def achunks(items=chunks):
+                    for item in items:
+                        yield item
+
+                self.assertEqual([frame async for frame in _aiter_sse(achunks(), limit)], [complete.decode()])
+
     async def test_consecutive_sse_frames_reset_state_and_per_frame_budget(self):
         frame1 = b"event: audit\nid: 1\ndata: alpha\n\n"
         frame2 = b"event: audit\nid: 2\ndata: beta-second\n\n"
@@ -682,7 +696,12 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(asyncio.run(collect_async(async_chunks(parts))), [first.decode(), second.decode()])
 
     async def test_stream_accepts_valid_event_stream_parameters_and_rejects_incompatible_media_types(self):
-        for content_type in ("text/event-stream; charset=utf-8", 'TEXT/EVENT-STREAM; charset="UTF-8"'):
+        for content_type in (
+            "text/event-stream; charset=utf-8",
+            'TEXT/EVENT-STREAM; charset="UTF-8"',
+            "text/event-stream;",
+            "text/event-stream; charset=utf-8;",
+        ):
             with self.subTest(valid=content_type):
                 with self.client(
                     lambda _r, ct=content_type: httpx2.Response(

@@ -1,7 +1,10 @@
+import base64
 import asyncio
 import pickle
+import ssl
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 from threading import Event
 from unittest.mock import patch
 
@@ -80,6 +83,26 @@ class ClientRegressions(unittest.TestCase):
                     self.addCleanup(lambda transport=async_client: asyncio.run(transport.aclose()))
                     self.assertEqual(sync.timeout, expected)
                     self.assertEqual(async_client.timeout, expected)
+
+    def test_verify_ssl_defaults_on_and_is_forwarded_to_both_transports(self):
+        context = ssl.create_default_context()
+        for cls in (Client, AuthenticatedClient):
+            auth = {"token": "token"} if cls is AuthenticatedClient else {}
+            for options, expected in (({}, True), ({"verify_ssl": False}, False), ({"verify_ssl": context}, context)):
+                with self.subTest(client=cls.__name__, options=options):
+                    client = cls(base_url="https://example.test", **auth, **options)
+                    with (
+                        patch("busbar_admin.client.httpx2.Client", wraps=httpx2.Client) as sync_ctor,
+                        patch("busbar_admin.client.httpx2.AsyncClient", wraps=httpx2.AsyncClient) as async_ctor,
+                    ):
+                        sync = client.get_httpx_client()
+                        async_client = client.get_async_httpx_client()
+                    self.addCleanup(sync.close)
+                    self.addCleanup(lambda transport=async_client: asyncio.run(transport.aclose()))
+                    sync_ctor.assert_called_once()
+                    async_ctor.assert_called_once()
+                    self.assertIs(sync_ctor.call_args.kwargs["verify"], expected)
+                    self.assertIs(async_ctor.call_args.kwargs["verify"], expected)
 
     def test_timeout_docstrings_describe_transport_timeout_phases(self):
         for documented in (
@@ -195,18 +218,30 @@ class ClientRegressions(unittest.TestCase):
         ) as client:
             self.assertEqual(client.get_httpx_client().get("/").status_code, 204)
 
+    def assertRejectedWithoutEcho(self, client, value):
+        for build in (client.get_httpx_client, client.get_async_httpx_client):
+            with self.assertRaises(ValueError) as raised:
+                build()
+            for rendered in (str(raised.exception), repr(raised.exception)):
+                for echoed in (value.strip(), repr(value)[1:-1]):
+                    if echoed:
+                        self.assertNotIn(echoed, rendered)
+
     def test_invalid_credentials_are_rejected_without_echo(self):
         for token in ("", "secret\nvalue", "secret\x00value", "secret\x7fvalue", "secret-trailing ", "secret token"):
-            client = AuthenticatedClient(base_url="https://example.test", token=token)
-            with self.assertRaises(ValueError) as raised:
-                client.get_httpx_client()
-            self.assertNotIn("secret", str(raised.exception))
-        for bad_header in ("", "X Bad", "X-Bad:Header"):
-            client = AuthenticatedClient(
-                base_url="https://example.test", token="private-token", auth_header_name=bad_header
-            )
-            with self.assertRaises(ValueError):
-                client.get_httpx_client()
+            with self.subTest(token=token):
+                client = AuthenticatedClient(base_url="https://example.test", token=token)
+                self.assertRejectedWithoutEcho(client, token)
+        for prefix in ("Bearer\r\nX-Evil: 1", "Bear\x00er", "B\u00e9arer", "Bear er", "Bearer\x7f"):
+            with self.subTest(prefix=prefix):
+                client = AuthenticatedClient(base_url="https://example.test", token="private-token", prefix=prefix)
+                self.assertRejectedWithoutEcho(client, prefix)
+        for bad_header in ("", "X Bad", "X-Bad:Header", "X-B\u00e4d", "X-Bad\r\nX-Evil"):
+            with self.subTest(auth_header_name=bad_header):
+                client = AuthenticatedClient(
+                    base_url="https://example.test", token="private-token", auth_header_name=bad_header
+                )
+                self.assertRejectedWithoutEcho(client, bad_header)
 
     def test_caller_supplied_credential_headers_are_rejected_without_echo(self):
         for header in ("Authorization", "x-admin-token", "X-Admin-Token"):
@@ -223,11 +258,7 @@ class ClientRegressions(unittest.TestCase):
                 )
                 for client in clients:
                     with self.subTest(header=header, value=value, client=type(client).__name__):
-                        with self.assertRaises(ValueError) as raised:
-                            client.get_httpx_client()
-                        self.assertNotIn("secret", str(raised.exception))
-                        with self.assertRaises(ValueError):
-                            client.get_async_httpx_client()
+                        self.assertRejectedWithoutEcho(client, value)
         # The SDK's own auth header replaces a caller-supplied entry of the same name.
         client = AuthenticatedClient(
             base_url="https://example.test", token="private-token", headers={"authorization": "stale\n"}
@@ -301,7 +332,7 @@ class ClientRegressions(unittest.TestCase):
             token="private-token",
             prefix="",
             auth_header_name="x-custom-auth",
-            headers={"X-Admin-Token": "caller-token", "Proxy-Authorization": "Basic dXNlcjpwYXNz"},
+            headers={"X-Admin-Token": "caller-token", "Proxy-Authorization": "Basic " + base64.b64encode(b"user:pass").decode("ascii")},
             follow_redirects=True,
             httpx_args={"transport": httpx2.MockTransport(handle)},
         )
@@ -309,7 +340,7 @@ class ClientRegressions(unittest.TestCase):
             client.get_httpx_client().get("/")
         self.assertEqual(seen[0].headers["x-custom-auth"], "private-token")
         self.assertEqual(seen[0].headers["x-admin-token"], "caller-token")
-        self.assertEqual(seen[0].headers["proxy-authorization"], "Basic dXNlcjpwYXNz")
+        self.assertEqual(seen[0].headers["proxy-authorization"], "Basic " + base64.b64encode(b"user:pass").decode("ascii"))
         self.assertNotIn("x-custom-auth", seen[1].headers)
         self.assertNotIn("x-admin-token", seen[1].headers)
         self.assertNotIn("proxy-authorization", seen[1].headers)
@@ -602,7 +633,7 @@ class ClientRegressions(unittest.TestCase):
 
         def handle(request):
             seen_timeouts.append(request.extensions.get("timeout"))
-            return httpx2.Response(200, content=b":\n\n")
+            return httpx2.Response(200, headers={"content-type": "text/event-stream"}, content=b":\n\n")
 
         with Client(base_url="https://example.test", httpx_args={"transport": httpx2.MockTransport(handle)}) as client:
             resp = get_audit_stream.sync_detailed(client=client)
@@ -620,6 +651,67 @@ class ClientRegressions(unittest.TestCase):
         for timeout in seen_timeouts:
             self.assertIsNotNone(timeout)
             self.assertGreaterEqual(timeout["read"], 90.0)
+
+    def test_buffered_sse_calls_reject_non_event_stream_success(self):
+        from busbar_admin.api.default import get_audit_stream, get_records_stream
+
+        body = b"<html>sign in</html>"
+        for headers in ({}, {"content-type": "text/html"}):
+            for raise_on_unexpected_status in (False, True):
+                with self.subTest(headers=headers, raise_on_unexpected_status=raise_on_unexpected_status):
+
+                    def make_client(h=headers, strict=raise_on_unexpected_status):
+                        transport = httpx2.MockTransport(lambda request: httpx2.Response(200, headers=h, content=body))
+                        return Client(
+                            base_url="https://example.test",
+                            raise_on_unexpected_status=strict,
+                            httpx_args={"transport": transport},
+                        )
+
+                    with make_client() as client:
+                        with self.assertRaisesRegex(ValueError, "text/event-stream") as raised:
+                            get_audit_stream.sync(client=client)
+                    self.assertEqual(raised.exception.status_code, 200)
+                    self.assertEqual(raised.exception.content, body)
+
+                    async def run():
+                        async with make_client() as client:
+                            return await get_records_stream.asyncio_detailed(client=client)
+
+                    with self.assertRaisesRegex(ValueError, "text/event-stream") as raised:
+                        asyncio.run(run())
+                    self.assertEqual(raised.exception.status_code, 200)
+                    self.assertEqual(raised.exception.content, body)
+
+    def test_invalid_utf8_success_body_error_does_not_echo_payload(self):
+        body = b'{"token":"bb_live_secret_value","note":"\xe9"}'
+        transport = httpx2.MockTransport(
+            lambda request: httpx2.Response(200, headers={"content-type": "application/json"}, content=body)
+        )
+        with AuthenticatedClient(base_url="https://example.test", token="admin", httpx_args={"transport": transport}) as client:
+            with self.assertRaisesRegex(ValueError, "not valid UTF-8") as raised:
+                get_api_v1_admin_info.sync_detailed(client=client)
+        self.assertNotIsInstance(raised.exception, UnicodeDecodeError)
+        for rendered in (str(raised.exception), repr(raised.exception)):
+            self.assertNotIn("bb_live_secret_value", rendered)
+        self.assertEqual(raised.exception.status_code, 200)
+        self.assertEqual(raised.exception.content, body)
+
+    def test_unencodable_request_text_error_does_not_echo_body(self):
+        def handle(request):
+            raise AssertionError("an unencodable body must not reach the transport")
+
+        for body in (
+            {"secret": "plugin-secret-value", "path": "\udce9"},
+            {"secret": "plugin-secret-value", "amount": Decimal("1.5"), "path": "\udce9"},
+        ):
+            with self.subTest(body=sorted(body)):
+                with Client(base_url="https://example.test", httpx_args={"transport": httpx2.MockTransport(handle)}) as client:
+                    with self.assertRaisesRegex(ValueError, "cannot be encoded as UTF-8") as raised:
+                        client._request({"method": "POST", "url": "/write", "json": body})
+                self.assertNotIsInstance(raised.exception, UnicodeEncodeError)
+                for rendered in (str(raised.exception), repr(raised.exception)):
+                    self.assertNotIn("plugin-secret-value", rendered)
 
 
 if __name__ == "__main__":

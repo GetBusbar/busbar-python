@@ -30,6 +30,8 @@ def _decode_json(content: bytes) -> Any:
         return json.loads(content, parse_float=_parse_decimal, parse_constant=_reject_nonfinite_json_constant)
     except RecursionError as exc:
         raise ValueError("JSON document is nested too deeply") from exc
+    except UnicodeDecodeError:
+        raise ValueError("JSON document is not valid UTF-8") from None
 
 
 _AMOUNT_PATTERN = re.compile(r"-?[0-9]+")
@@ -53,7 +55,9 @@ def _validate_sse_content_type(response: Any) -> None:
         raise ValueError(f"Expected text/event-stream Content-Type, got {media_type!r}")
     for param in parts[1:]:
         param = param.strip()
-        if not param or "=" not in param:
+        if not param:
+            continue
+        if "=" not in param:
             raise ValueError(f"Malformed Content-Type parameter for text/event-stream: {param!r}")
         name, value = param.split("=", 1)
         name = name.strip().lower()
@@ -252,9 +256,13 @@ def _json_text(value: Any) -> str:
 def _encode_json(value: Any) -> bytes:
     try:
         # Preserve the standard encoder's behavior for ordinary request bodies.
-        return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+        text = json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     except TypeError:
-        return _json_text(value).encode()
+        text = _json_text(value)
+    try:
+        return text.encode()
+    except UnicodeEncodeError:
+        raise ValueError("Request body contains text that cannot be encoded as UTF-8") from None
 
 
 try:

@@ -901,6 +901,8 @@ class Client:
         factory=dict, init=False, repr=False, eq=False
     )
     _has_manual_client: bool = field(default=False, init=False, repr=False)
+    _manual_sync_client_closed: bool = field(default=False, init=False, repr=False, eq=False)
+    _manual_async_client_closed: bool = field(default=False, init=False, repr=False, eq=False)
     _retired_transports: dict[int, ReferenceType[Any]] = field(factory=dict, init=False, repr=False, eq=False)
     _retired_strong_transports: dict[int, Any] = field(factory=dict, init=False, repr=False, eq=False)
     _retired_transports_lock: RLock = field(factory=RLock, init=False, repr=False, eq=False)
@@ -1159,6 +1161,7 @@ class Client:
                 self._owns_client = False
             self._client = client
             self._has_manual_client = True
+            self._manual_sync_client_closed = False
             exclude = _underlying_transports(client)
             close = displaced is not None and self._schedule_displaced_sync_close(displaced, exclude=exclude)
         if close and displaced is not None:
@@ -1198,7 +1201,7 @@ class Client:
                 return None
             if any(
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
-                for other, tokens in self._active_sync_requests.items()
+                for other, tokens in self._active_sync_requests.copy().items()
             ):
                 return None
             _, count = self._closing_sync_transports.get(tid, (raw, 0))
@@ -1256,6 +1259,8 @@ class Client:
             published = self._client
             if published is not None:
                 return published
+            if self._manual_sync_client_closed:
+                raise RuntimeError("Manual httpx client was closed by context exit; call set_httpx_client()")
             args = dict(self._httpx_args)
             if args.get("mounts") is not None:
                 args["mounts"] = dict(args["mounts"])
@@ -1402,6 +1407,7 @@ class Client:
             exclude = _underlying_transports(self._client) if self._client is not client else ()
             deferred = False
             if self._client is client:
+                self._manual_sync_client_closed = not self._owns_client
                 self._client = None
                 self._owns_client = False
             if self._active_sync_requests.get(client):
@@ -1508,6 +1514,7 @@ class Client:
                 self._async_client = async_client
                 self._owns_async_client = False
             self._has_manual_client = True
+            self._manual_async_client_closed = False
         return self
 
     async def aclose_displaced_clients(self) -> None:
@@ -1547,7 +1554,7 @@ class Client:
                 return None
             if any(
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
-                for other, tokens in self._active_async_requests.items()
+                for other, tokens in self._active_async_requests.copy().items()
             ):
                 return None
             _, count = self._closing_async_transports.get(tid, (raw, 0))
@@ -1583,6 +1590,8 @@ class Client:
             published = self._async_client
             if published is not None:
                 return published
+            if self._manual_async_client_closed:
+                raise RuntimeError("Manual httpx client was closed by context exit; call set_async_httpx_client()")
             args = dict(self._httpx_args)
             if args.get("mounts") is not None:
                 args["mounts"] = dict(args["mounts"])
@@ -1755,6 +1764,7 @@ class Client:
             exclude = _underlying_transports(self._async_client) if self._async_client is not client else ()
             deferred = False
             if self._async_client is client:
+                self._manual_async_client_closed = not self._owns_async_client
                 self._async_client = None
                 self._owns_async_client = False
             if self._active_async_requests.get(client):
@@ -1886,6 +1896,8 @@ class AuthenticatedClient:
         factory=dict, init=False, repr=False, eq=False
     )
     _has_manual_client: bool = field(default=False, init=False, repr=False)
+    _manual_sync_client_closed: bool = field(default=False, init=False, repr=False, eq=False)
+    _manual_async_client_closed: bool = field(default=False, init=False, repr=False, eq=False)
     _retired_transports: dict[int, ReferenceType[Any]] = field(factory=dict, init=False, repr=False, eq=False)
     _retired_strong_transports: dict[int, Any] = field(factory=dict, init=False, repr=False, eq=False)
     _retired_transports_lock: RLock = field(factory=RLock, init=False, repr=False, eq=False)
@@ -2160,6 +2172,7 @@ class AuthenticatedClient:
                 self._owns_client = False
             self._client = client
             self._has_manual_client = True
+            self._manual_sync_client_closed = False
             exclude = _underlying_transports(client)
             close = displaced is not None and self._schedule_displaced_sync_close(displaced, exclude=exclude)
         if close and displaced is not None:
@@ -2199,7 +2212,7 @@ class AuthenticatedClient:
                 return None
             if any(
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
-                for other, tokens in self._active_sync_requests.items()
+                for other, tokens in self._active_sync_requests.copy().items()
             ):
                 return None
             _, count = self._closing_sync_transports.get(tid, (raw, 0))
@@ -2257,6 +2270,8 @@ class AuthenticatedClient:
             published = self._client
             if published is not None:
                 return published
+            if self._manual_sync_client_closed:
+                raise RuntimeError("Manual httpx client was closed by context exit; call set_httpx_client()")
             args = dict(self._httpx_args)
             if args.get("mounts") is not None:
                 args["mounts"] = dict(args["mounts"])
@@ -2403,6 +2418,7 @@ class AuthenticatedClient:
             exclude = _underlying_transports(self._client) if self._client is not client else ()
             deferred = False
             if self._client is client:
+                self._manual_sync_client_closed = not self._owns_client
                 self._client = None
                 self._owns_client = False
             if self._active_sync_requests.get(client):
@@ -2509,6 +2525,7 @@ class AuthenticatedClient:
                 self._async_client = async_client
                 self._owns_async_client = False
             self._has_manual_client = True
+            self._manual_async_client_closed = False
         return self
 
     async def aclose_displaced_clients(self) -> None:
@@ -2548,7 +2565,7 @@ class AuthenticatedClient:
                 return None
             if any(
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
-                for other, tokens in self._active_async_requests.items()
+                for other, tokens in self._active_async_requests.copy().items()
             ):
                 return None
             _, count = self._closing_async_transports.get(tid, (raw, 0))
@@ -2584,6 +2601,8 @@ class AuthenticatedClient:
             published = self._async_client
             if published is not None:
                 return published
+            if self._manual_async_client_closed:
+                raise RuntimeError("Manual httpx client was closed by context exit; call set_async_httpx_client()")
             args = dict(self._httpx_args)
             if args.get("mounts") is not None:
                 args["mounts"] = dict(args["mounts"])
@@ -2756,6 +2775,7 @@ class AuthenticatedClient:
             exclude = _underlying_transports(self._async_client) if self._async_client is not client else ()
             deferred = False
             if self._async_client is client:
+                self._manual_async_client_closed = not self._owns_async_client
                 self._async_client = None
                 self._owns_async_client = False
             if self._active_async_requests.get(client):

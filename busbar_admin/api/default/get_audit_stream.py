@@ -64,6 +64,7 @@ def _get_kwargs(
 def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | str | None:
     if response.status_code == 200:
         try:
+            _validate_sse_content_type(response)
             response_200 = response.text
             return response_200
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
