@@ -4,7 +4,7 @@ import unittest
 
 import httpx2
 
-from busbar_admin import Client
+from busbar_admin import AuthenticatedClient, Client
 from busbar_admin.api.default import get_api_v1_admin_openapi_json
 
 
