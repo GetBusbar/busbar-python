@@ -23,7 +23,14 @@ ORIGINAL = {
     "GENERATED_CLIENT.md": "original readme\n",
 }
 PACKAGE_FILES = (
-    "__init__.py", "client.py", "types.py", "py.typed", "api/default/__init__.py", "models/__init__.py",
+    "__init__.py",
+    "client.py",
+    "errors.py",
+    "types.py",
+    "py.typed",
+    "api/__init__.py",
+    "api/default/__init__.py",
+    "models/__init__.py",
 )
 
 
@@ -252,4 +259,74 @@ class GenerationRecipe(unittest.TestCase):
         with patch("scripts.publish_generated._swap_directories") as swap:
             publish(stage, "busbar_admin", self.root)
         swap.assert_not_called()
+        self.assertEqual((self.root / "busbar_admin/__init__.py").read_text(), "# new package\n")
+
+    def test_publication_requires_errors_and_api_init(self):
+        for missing in ("errors.py", "api/__init__.py"):
+            with self.subTest(missing=missing):
+                stage, project = self.staged_project()
+                (project / "busbar_admin" / missing).unlink()
+                with self.assertRaisesRegex(RuntimeError, f"Missing staged SDK file: busbar_admin/{missing}"):
+                    publish(stage, "busbar_admin", self.root)
+                self.assert_original_sources()
+                shutil.rmtree(stage)
+
+    def test_publication_validates_operation_coverage_and_internal_imports(self):
+        stage, project = self.staged_project()
+        spec = b'{"paths": {"/api/v1/admin/info": {"get": {"operationId": "GetInfo"}}}}\n'
+        (self.root / "openapi.json").write_bytes(spec)
+        (self.root / ".busbar-openapi-sha256").write_text(hashlib.sha256(spec).hexdigest() + "\n")
+        shutil.copyfile(self.root / "openapi.json", stage / "canonical-openapi.json")
+        with self.assertRaisesRegex(RuntimeError, "Missing generated operation module: busbar_admin/api/default/get_info.py"):
+            publish(stage, "busbar_admin", self.root)
+
+        op_file = project / "busbar_admin/api/default/get_info.py"
+        op_file.write_text("from ...models.missing_model import MissingModel\n")
+        with self.assertRaisesRegex(RuntimeError, "Broken internal import"):
+            publish(stage, "busbar_admin", self.root)
+
+        op_file.write_text("from ... import errors\n")
+        publish(stage, "busbar_admin", self.root)
+        self.assertTrue((self.root / "busbar_admin/api/default/get_info.py").is_file())
+
+    def test_publication_refuses_dirty_or_untracked_package_files_unless_forced(self):
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        subprocess.run(["git", "-C", str(self.root), "add", "busbar_admin", "setup.py", "GENERATED_CLIENT.md", "openapi.json", ".busbar-openapi-sha256"], check=True)
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(self.root),
+                "-c",
+                "core.hooksPath=/dev/null",
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.invalid",
+                "commit",
+                "--no-gpg-sign",
+                "-qm",
+                "fixture",
+            ],
+            check=True,
+        )
+
+        # Untracked file under busbar_admin/ is refused without force=True.
+        untracked = self.root / "busbar_admin/local_notes.py"
+        untracked.write_text("# local\n")
+        stage, _ = self.staged_project()
+        with self.assertRaisesRegex(RuntimeError, "Refusing to overwrite dirty or untracked"):
+            publish(stage, "busbar_admin", self.root)
+        self.assertEqual(untracked.read_text(), "# local\n")
+        self.assert_original_sources()
+
+        # Dirty tracked file under busbar_admin/ is also refused without force=True.
+        untracked.unlink()
+        (self.root / "busbar_admin/__init__.py").write_text("# dirty edit\n")
+        with self.assertRaisesRegex(RuntimeError, "Refusing to overwrite dirty or untracked"):
+            publish(stage, "busbar_admin", self.root)
+        self.assertEqual((self.root / "busbar_admin/__init__.py").read_text(), "# dirty edit\n")
+
+        # force=True replaces cleanly.
+        publish(stage, "busbar_admin", self.root, force=True)
         self.assertEqual((self.root / "busbar_admin/__init__.py").read_text(), "# new package\n")

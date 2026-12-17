@@ -11,7 +11,7 @@ from ..models.config_input_hook_phase_item import ConfigInputHookPhaseItem
 from ..models.config_input_hook_prompt import ConfigInputHookPrompt
 from ..models.config_input_hook_signals_item import ConfigInputHookSignalsItem
 from ..models.config_input_hook_user import ConfigInputHookUser
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 if TYPE_CHECKING:
     from ..models.config_input_hook_settings import ConfigInputHookSettings
@@ -105,6 +105,23 @@ class ConfigInputHook:
 
     user: ConfigInputHookUser | Unset = ConfigInputHookUser.NO
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.output_window_bytes, int) and not isinstance(self.output_window_bytes, bool):
+            if self.output_window_bytes < 0:
+                raise ValueError("output_window_bytes must be >= 0")
+            if self.output_window_bytes > 18446744073709551615:
+                raise ValueError("output_window_bytes must be <= 18446744073709551615")
+        if isinstance(self.priority, int) and not isinstance(self.priority, bool):
+            if self.priority < 0:
+                raise ValueError("priority must be >= 0")
+            if self.priority > 65535:
+                raise ValueError("priority must be <= 65535")
+        if isinstance(self.timeout_ms, int) and not isinstance(self.timeout_ms, bool):
+            if self.timeout_ms < 0:
+                raise ValueError("timeout_ms must be >= 0")
+            if self.timeout_ms > 18446744073709551615:
+                raise ValueError("timeout_ms must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
         kind = self.kind.value
 
@@ -128,6 +145,11 @@ class ConfigInputHook:
 
         on_error = self.on_error
 
+        if isinstance(self.output_window_bytes, int) and not isinstance(self.output_window_bytes, bool):
+            if self.output_window_bytes < 0:
+                raise ValueError("output_window_bytes must be >= 0")
+            if self.output_window_bytes > 18446744073709551615:
+                raise ValueError("output_window_bytes must be <= 18446744073709551615")
         output_window_bytes: int | None | Unset
         if isinstance(self.output_window_bytes, Unset):
             output_window_bytes = UNSET
@@ -141,6 +163,11 @@ class ConfigInputHook:
                 phase_item = phase_item_data.value
                 phase.append(phase_item)
 
+        if isinstance(self.priority, int) and not isinstance(self.priority, bool):
+            if self.priority < 0:
+                raise ValueError("priority must be >= 0")
+            if self.priority > 65535:
+                raise ValueError("priority must be <= 65535")
         priority = self.priority
 
         prompt: str | Unset = UNSET
@@ -158,6 +185,11 @@ class ConfigInputHook:
                 signals_item = signals_item_data.value
                 signals.append(signals_item)
 
+        if isinstance(self.timeout_ms, int) and not isinstance(self.timeout_ms, bool):
+            if self.timeout_ms < 0:
+                raise ValueError("timeout_ms must be >= 0")
+            if self.timeout_ms > 18446744073709551615:
+                raise ValueError("timeout_ms must be <= 18446744073709551615")
         timeout_ms = self.timeout_ms
 
         user: str | Unset = UNSET
@@ -197,6 +229,9 @@ class ConfigInputHook:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -233,6 +268,12 @@ class ConfigInputHook:
 
         output_window_bytes = _parse_output_window_bytes(d.pop("output_window_bytes", UNSET))
 
+        if isinstance(output_window_bytes, int) and not isinstance(output_window_bytes, bool):
+            if output_window_bytes < 0:
+                raise ValueError("output_window_bytes must be >= 0")
+            if output_window_bytes > 18446744073709551615:
+                raise ValueError("output_window_bytes must be <= 18446744073709551615")
+
         _phase = d.pop("phase", UNSET)
         phase: list[ConfigInputHookPhaseItem] | Unset = UNSET
         if _phase is not UNSET:
@@ -243,6 +284,11 @@ class ConfigInputHook:
         priority = d.pop("priority", UNSET)
         if not isinstance(priority, Unset) and (not isinstance(priority, int) or isinstance(priority, bool)):
             raise TypeError("Expected an integer for priority")
+        if isinstance(priority, int) and not isinstance(priority, bool):
+            if priority < 0:
+                raise ValueError("priority must be >= 0")
+            if priority > 65535:
+                raise ValueError("priority must be <= 65535")
 
         _prompt = d.pop("prompt", UNSET)
         prompt: ConfigInputHookPrompt | Unset
@@ -268,6 +314,11 @@ class ConfigInputHook:
         timeout_ms = d.pop("timeout_ms", UNSET)
         if not isinstance(timeout_ms, Unset) and (not isinstance(timeout_ms, int) or isinstance(timeout_ms, bool)):
             raise TypeError("Expected an integer for timeout_ms")
+        if isinstance(timeout_ms, int) and not isinstance(timeout_ms, bool):
+            if timeout_ms < 0:
+                raise ValueError("timeout_ms must be >= 0")
+            if timeout_ms > 18446744073709551615:
+                raise ValueError("timeout_ms must be <= 18446744073709551615")
 
         _user = d.pop("user", UNSET)
         user: ConfigInputHookUser | Unset

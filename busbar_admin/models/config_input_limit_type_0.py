@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 
 from ..models.config_input_limit_type_0_per import ConfigInputLimitType0Per
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="ConfigInputLimitType0")
 
@@ -26,9 +26,21 @@ class ConfigInputLimitType0:
 
     pool: str | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.requests, int) and not isinstance(self.requests, bool):
+            if self.requests < 0:
+                raise ValueError("requests must be >= 0")
+            if self.requests > 18446744073709551615:
+                raise ValueError("requests must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
         per = self.per.value
 
+        if isinstance(self.requests, int) and not isinstance(self.requests, bool):
+            if self.requests < 0:
+                raise ValueError("requests must be >= 0")
+            if self.requests > 18446744073709551615:
+                raise ValueError("requests must be <= 18446744073709551615")
         requests = self.requests
 
         pool = self.pool
@@ -42,6 +54,9 @@ class ConfigInputLimitType0:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -52,6 +67,11 @@ class ConfigInputLimitType0:
         requests = d.pop("requests")
         if not isinstance(requests, int) or isinstance(requests, bool):
             raise TypeError("Expected an integer for requests")
+        if isinstance(requests, int) and not isinstance(requests, bool):
+            if requests < 0:
+                raise ValueError("requests must be >= 0")
+            if requests > 18446744073709551615:
+                raise ValueError("requests must be <= 18446744073709551615")
 
         pool = d.pop("pool", UNSET)
         if not isinstance(pool, Unset) and (not isinstance(pool, str)):

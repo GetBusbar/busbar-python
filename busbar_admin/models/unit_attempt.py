@@ -6,6 +6,8 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="UnitAttempt")
 
 
@@ -49,7 +51,18 @@ class UnitAttempt:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.n, int) and not isinstance(self.n, bool):
+            if self.n < 0:
+                raise ValueError("n must be >= 0")
+        if isinstance(self.us, int) and not isinstance(self.us, bool):
+            if self.us < 0:
+                raise ValueError("us must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.n, int) and not isinstance(self.n, bool):
+            if self.n < 0:
+                raise ValueError("n must be >= 0")
         n = self.n
 
         outcome = self.outcome
@@ -59,6 +72,9 @@ class UnitAttempt:
 
         target = self.target
 
+        if isinstance(self.us, int) and not isinstance(self.us, bool):
+            if self.us < 0:
+                raise ValueError("us must be >= 0")
         us: int | None
         us = self.us
 
@@ -71,6 +87,9 @@ class UnitAttempt:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -79,6 +98,9 @@ class UnitAttempt:
         n = d.pop("n")
         if not isinstance(n, int) or isinstance(n, bool):
             raise TypeError("Expected an integer for n")
+        if isinstance(n, int) and not isinstance(n, bool):
+            if n < 0:
+                raise ValueError("n must be >= 0")
 
         outcome = d.pop("outcome")
         if not isinstance(outcome, str):
@@ -91,6 +113,10 @@ class UnitAttempt:
             raise TypeError("Expected a string for target")
 
         us = _parse_us(d.pop("us"))
+
+        if isinstance(us, int) and not isinstance(us, bool):
+            if us < 0:
+                raise ValueError("us must be >= 0")
 
         if cls is UnitAttempt:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

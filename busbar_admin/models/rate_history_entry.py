@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 if TYPE_CHECKING:
     from ..models.rate_history_correction import RateHistoryCorrection
@@ -35,7 +35,7 @@ def _parse_correction(data: object) -> None | RateHistoryCorrection | Unset:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "from_ms" in data and "reason_sha256" in data:
             correction_type_0 = RateHistoryCorrection.from_dict(data)
 
             return correction_type_0
@@ -73,7 +73,7 @@ def _parse_migrated_from(data: object) -> None | RateHistoryMigration | Unset:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "node" in data and "node_seq" in data and "opening" in data:
             migrated_from_type_0 = RateHistoryMigration.from_dict(data)
 
             return migrated_from_type_0
@@ -169,15 +169,38 @@ class RateHistoryEntry:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.appended_at_ms, int) and not isinstance(self.appended_at_ms, bool):
+            if self.appended_at_ms < 0:
+                raise ValueError("appended_at_ms must be >= 0")
+        if isinstance(self.authored_from_ms, int) and not isinstance(self.authored_from_ms, bool):
+            if self.authored_from_ms < 0:
+                raise ValueError("authored_from_ms must be >= 0")
+        if isinstance(self.effective_from_ms, int) and not isinstance(self.effective_from_ms, bool):
+            if self.effective_from_ms < 0:
+                raise ValueError("effective_from_ms must be >= 0")
+        if isinstance(self.effective_until_ms, int) and not isinstance(self.effective_until_ms, bool):
+            if self.effective_until_ms < 0:
+                raise ValueError("effective_until_ms must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         actor = self.actor
 
+        if isinstance(self.appended_at_ms, int) and not isinstance(self.appended_at_ms, bool):
+            if self.appended_at_ms < 0:
+                raise ValueError("appended_at_ms must be >= 0")
         appended_at_ms = self.appended_at_ms
 
         author = self.author
 
+        if isinstance(self.authored_from_ms, int) and not isinstance(self.authored_from_ms, bool):
+            if self.authored_from_ms < 0:
+                raise ValueError("authored_from_ms must be >= 0")
         authored_from_ms = self.authored_from_ms
 
+        if isinstance(self.effective_from_ms, int) and not isinstance(self.effective_from_ms, bool):
+            if self.effective_from_ms < 0:
+                raise ValueError("effective_from_ms must be >= 0")
         effective_from_ms = self.effective_from_ms
 
         entry_id = self.entry_id
@@ -210,6 +233,9 @@ class RateHistoryEntry:
         else:
             correction = self.correction
 
+        if isinstance(self.effective_until_ms, int) and not isinstance(self.effective_until_ms, bool):
+            if self.effective_until_ms < 0:
+                raise ValueError("effective_until_ms must be >= 0")
         effective_until_ms: int | None | Unset
         if isinstance(self.effective_until_ms, Unset):
             effective_until_ms = UNSET
@@ -257,6 +283,9 @@ class RateHistoryEntry:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -269,6 +298,9 @@ class RateHistoryEntry:
         appended_at_ms = d.pop("appended_at_ms")
         if not isinstance(appended_at_ms, int) or isinstance(appended_at_ms, bool):
             raise TypeError("Expected an integer for appended_at_ms")
+        if isinstance(appended_at_ms, int) and not isinstance(appended_at_ms, bool):
+            if appended_at_ms < 0:
+                raise ValueError("appended_at_ms must be >= 0")
 
         author = d.pop("author")
         if not isinstance(author, str):
@@ -277,10 +309,16 @@ class RateHistoryEntry:
         authored_from_ms = d.pop("authored_from_ms")
         if not isinstance(authored_from_ms, int) or isinstance(authored_from_ms, bool):
             raise TypeError("Expected an integer for authored_from_ms")
+        if isinstance(authored_from_ms, int) and not isinstance(authored_from_ms, bool):
+            if authored_from_ms < 0:
+                raise ValueError("authored_from_ms must be >= 0")
 
         effective_from_ms = d.pop("effective_from_ms")
         if not isinstance(effective_from_ms, int) or isinstance(effective_from_ms, bool):
             raise TypeError("Expected an integer for effective_from_ms")
+        if isinstance(effective_from_ms, int) and not isinstance(effective_from_ms, bool):
+            if effective_from_ms < 0:
+                raise ValueError("effective_from_ms must be >= 0")
 
         entry_id = d.pop("entry_id")
         if not isinstance(entry_id, str):
@@ -321,6 +359,10 @@ class RateHistoryEntry:
         correction = _parse_correction(d.pop("correction", UNSET))
 
         effective_until_ms = _parse_effective_until_ms(d.pop("effective_until_ms", UNSET))
+
+        if isinstance(effective_until_ms, int) and not isinstance(effective_until_ms, bool):
+            if effective_until_ms < 0:
+                raise ValueError("effective_until_ms must be >= 0")
 
         envelope = _parse_envelope(d.pop("envelope", UNSET))
 

@@ -6,6 +6,8 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="InfoReadinessReason")
 
 
@@ -25,9 +27,17 @@ class InfoReadinessReason:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.since_ms, int) and not isinstance(self.since_ms, bool):
+            if self.since_ms < 0:
+                raise ValueError("since_ms must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         code = self.code
 
+        if isinstance(self.since_ms, int) and not isinstance(self.since_ms, bool):
+            if self.since_ms < 0:
+                raise ValueError("since_ms must be >= 0")
         since_ms = self.since_ms
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -35,6 +45,9 @@ class InfoReadinessReason:
         field_dict["since_ms"] = since_ms
 
         return field_dict
+
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
@@ -48,6 +61,9 @@ class InfoReadinessReason:
         since_ms = d.pop("since_ms")
         if not isinstance(since_ms, int) or isinstance(since_ms, bool):
             raise TypeError("Expected an integer for since_ms")
+        if isinstance(since_ms, int) and not isinstance(since_ms, bool):
+            if since_ms < 0:
+                raise ValueError("since_ms must be >= 0")
 
         if cls is InfoReadinessReason:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

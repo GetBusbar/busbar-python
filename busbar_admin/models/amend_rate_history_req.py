@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 if TYPE_CHECKING:
     from ..models.amend_rate_row import AmendRateRow
@@ -72,13 +72,33 @@ class AmendRateHistoryReq:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.effective_from, int) and not isinstance(self.effective_from, bool):
+            if self.effective_from < 0:
+                raise ValueError("effective_from must be >= 0")
+        if isinstance(self.effective_until, int) and not isinstance(self.effective_until, bool):
+            if self.effective_until < 0:
+                raise ValueError("effective_until must be >= 0")
+        if isinstance(self.per_request_fee, int) and not isinstance(self.per_request_fee, bool):
+            if self.per_request_fee < 0:
+                raise ValueError("per_request_fee must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.effective_from, int) and not isinstance(self.effective_from, bool):
+            if self.effective_from < 0:
+                raise ValueError("effective_from must be >= 0")
         effective_from = self.effective_from
 
+        if isinstance(self.effective_until, int) and not isinstance(self.effective_until, bool):
+            if self.effective_until < 0:
+                raise ValueError("effective_until must be >= 0")
         effective_until = self.effective_until
 
         reason = self.reason
 
+        if isinstance(self.per_request_fee, int) and not isinstance(self.per_request_fee, bool):
+            if self.per_request_fee < 0:
+                raise ValueError("per_request_fee must be >= 0")
         per_request_fee: int | None | Unset
         if isinstance(self.per_request_fee, Unset):
             per_request_fee = UNSET
@@ -108,6 +128,9 @@ class AmendRateHistoryReq:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -116,16 +139,26 @@ class AmendRateHistoryReq:
         effective_from = d.pop("effective_from")
         if not isinstance(effective_from, int) or isinstance(effective_from, bool):
             raise TypeError("Expected an integer for effective_from")
+        if isinstance(effective_from, int) and not isinstance(effective_from, bool):
+            if effective_from < 0:
+                raise ValueError("effective_from must be >= 0")
 
         effective_until = d.pop("effective_until")
         if not isinstance(effective_until, int) or isinstance(effective_until, bool):
             raise TypeError("Expected an integer for effective_until")
+        if isinstance(effective_until, int) and not isinstance(effective_until, bool):
+            if effective_until < 0:
+                raise ValueError("effective_until must be >= 0")
 
         reason = d.pop("reason")
         if not isinstance(reason, str):
             raise TypeError("Expected a string for reason")
 
         per_request_fee = _parse_per_request_fee(d.pop("per_request_fee", UNSET))
+
+        if isinstance(per_request_fee, int) and not isinstance(per_request_fee, bool):
+            if per_request_fee < 0:
+                raise ValueError("per_request_fee must be >= 0")
 
         plane = _parse_plane(d.pop("plane", UNSET))
 

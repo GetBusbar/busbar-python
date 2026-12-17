@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 if TYPE_CHECKING:
     from ..models.audit_data import AuditData
@@ -242,6 +242,22 @@ class AuditEntry:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.scheme, int) and not isinstance(self.scheme, bool):
+            if self.scheme < 0:
+                raise ValueError("scheme must be >= 0")
+            if self.scheme > 255:
+                raise ValueError("scheme must be <= 255")
+        if isinstance(self.seq, int) and not isinstance(self.seq, bool):
+            if self.seq < 0:
+                raise ValueError("seq must be >= 0")
+        if isinstance(self.ts, int) and not isinstance(self.ts, bool):
+            if self.ts < 0:
+                raise ValueError("ts must be >= 0")
+        if isinstance(self.at_ms, int) and not isinstance(self.at_ms, bool):
+            if self.at_ms < 0:
+                raise ValueError("at_ms must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         action = self.action
 
@@ -276,6 +292,11 @@ class AuditEntry:
 
         resource = self.resource
 
+        if isinstance(self.scheme, int) and not isinstance(self.scheme, bool):
+            if self.scheme < 0:
+                raise ValueError("scheme must be >= 0")
+            if self.scheme > 255:
+                raise ValueError("scheme must be <= 255")
         if isinstance(self.scheme, Unset):
             scheme = UNSET
         else:
@@ -283,12 +304,21 @@ class AuditEntry:
 
         sections_changed = self.sections_changed
 
+        if isinstance(self.seq, int) and not isinstance(self.seq, bool):
+            if self.seq < 0:
+                raise ValueError("seq must be >= 0")
         seq = self.seq
 
         severity = self.severity
 
+        if isinstance(self.ts, int) and not isinstance(self.ts, bool):
+            if self.ts < 0:
+                raise ValueError("ts must be >= 0")
         ts = self.ts
 
+        if isinstance(self.at_ms, int) and not isinstance(self.at_ms, bool):
+            if self.at_ms < 0:
+                raise ValueError("at_ms must be >= 0")
         at_ms: int | None | Unset
         if isinstance(self.at_ms, Unset):
             at_ms = UNSET
@@ -353,6 +383,9 @@ class AuditEntry:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -408,6 +441,11 @@ class AuditEntry:
             scheme = d.pop("scheme")
         if scheme is not UNSET and (not isinstance(scheme, int) or isinstance(scheme, bool)):
             raise TypeError("Expected an integer for scheme")
+        if isinstance(scheme, int) and not isinstance(scheme, bool):
+            if scheme < 0:
+                raise ValueError("scheme must be >= 0")
+            if scheme > 255:
+                raise ValueError("scheme must be <= 255")
 
         _sections_changed = d.pop("sections_changed")
         if not isinstance(_sections_changed, list):
@@ -419,6 +457,9 @@ class AuditEntry:
         seq = d.pop("seq")
         if not isinstance(seq, int) or isinstance(seq, bool):
             raise TypeError("Expected an integer for seq")
+        if isinstance(seq, int) and not isinstance(seq, bool):
+            if seq < 0:
+                raise ValueError("seq must be >= 0")
 
         severity = d.pop("severity")
         if not isinstance(severity, str):
@@ -427,8 +468,15 @@ class AuditEntry:
         ts = d.pop("ts")
         if not isinstance(ts, int) or isinstance(ts, bool):
             raise TypeError("Expected an integer for ts")
+        if isinstance(ts, int) and not isinstance(ts, bool):
+            if ts < 0:
+                raise ValueError("ts must be >= 0")
 
         at_ms = _parse_at_ms(d.pop("at_ms", UNSET))
+
+        if isinstance(at_ms, int) and not isinstance(at_ms, bool):
+            if at_ms < 0:
+                raise ValueError("at_ms must be >= 0")
 
         client_request_id = _parse_client_request_id(d.pop("client_request_id", UNSET))
 

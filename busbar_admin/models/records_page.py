@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 if TYPE_CHECKING:
     from ..models.records_source import RecordsSource
     from ..models.unit_record import UnitRecord
@@ -52,6 +54,9 @@ class RecordsPage:
         field_dict["source"] = source
 
         return field_dict
+
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:

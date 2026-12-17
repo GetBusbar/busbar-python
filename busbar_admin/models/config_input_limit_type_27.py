@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 
 from ..models.config_input_limit_type_27_per import ConfigInputLimitType27Per
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="ConfigInputLimitType27")
 
@@ -26,7 +26,19 @@ class ConfigInputLimitType27:
 
     pool: str | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.code_execution_requests, int) and not isinstance(self.code_execution_requests, bool):
+            if self.code_execution_requests < 0:
+                raise ValueError("code_execution_requests must be >= 0")
+            if self.code_execution_requests > 18446744073709551615:
+                raise ValueError("code_execution_requests must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.code_execution_requests, int) and not isinstance(self.code_execution_requests, bool):
+            if self.code_execution_requests < 0:
+                raise ValueError("code_execution_requests must be >= 0")
+            if self.code_execution_requests > 18446744073709551615:
+                raise ValueError("code_execution_requests must be <= 18446744073709551615")
         code_execution_requests = self.code_execution_requests
 
         per = self.per.value
@@ -42,6 +54,9 @@ class ConfigInputLimitType27:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -50,6 +65,11 @@ class ConfigInputLimitType27:
         code_execution_requests = d.pop("code_execution_requests")
         if not isinstance(code_execution_requests, int) or isinstance(code_execution_requests, bool):
             raise TypeError("Expected an integer for code_execution_requests")
+        if isinstance(code_execution_requests, int) and not isinstance(code_execution_requests, bool):
+            if code_execution_requests < 0:
+                raise ValueError("code_execution_requests must be >= 0")
+            if code_execution_requests > 18446744073709551615:
+                raise ValueError("code_execution_requests must be <= 18446744073709551615")
 
         per = ConfigInputLimitType27Per(d.pop("per"))
 

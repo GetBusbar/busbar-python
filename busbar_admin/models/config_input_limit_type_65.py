@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 
 from ..models.config_input_limit_type_65_per import ConfigInputLimitType65Per
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="ConfigInputLimitType65")
 
@@ -26,9 +26,21 @@ class ConfigInputLimitType65:
 
     pool: str | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.tasks, int) and not isinstance(self.tasks, bool):
+            if self.tasks < 0:
+                raise ValueError("tasks must be >= 0")
+            if self.tasks > 18446744073709551615:
+                raise ValueError("tasks must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
         per = self.per.value
 
+        if isinstance(self.tasks, int) and not isinstance(self.tasks, bool):
+            if self.tasks < 0:
+                raise ValueError("tasks must be >= 0")
+            if self.tasks > 18446744073709551615:
+                raise ValueError("tasks must be <= 18446744073709551615")
         tasks = self.tasks
 
         pool = self.pool
@@ -42,6 +54,9 @@ class ConfigInputLimitType65:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -52,6 +67,11 @@ class ConfigInputLimitType65:
         tasks = d.pop("tasks")
         if not isinstance(tasks, int) or isinstance(tasks, bool):
             raise TypeError("Expected an integer for tasks")
+        if isinstance(tasks, int) and not isinstance(tasks, bool):
+            if tasks < 0:
+                raise ValueError("tasks must be >= 0")
+            if tasks > 18446744073709551615:
+                raise ValueError("tasks must be <= 18446744073709551615")
 
         pool = d.pop("pool", UNSET)
         if not isinstance(pool, Unset) and (not isinstance(pool, str)):

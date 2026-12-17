@@ -6,6 +6,8 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="CoreViewTrustRulings")
 
 
@@ -174,6 +176,11 @@ class CoreViewTrustRulings:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.decided_ms, int) and not isinstance(self.decided_ms, bool):
+            if self.decided_ms < 0:
+                raise ValueError("decided_ms must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         approved: None | str
         approved = self.approved
@@ -186,6 +193,9 @@ class CoreViewTrustRulings:
         decided_by_kind: None | str
         decided_by_kind = self.decided_by_kind
 
+        if isinstance(self.decided_ms, int) and not isinstance(self.decided_ms, bool):
+            if self.decided_ms < 0:
+                raise ValueError("decided_ms must be >= 0")
         decided_ms: int | None
         decided_ms = self.decided_ms
 
@@ -243,6 +253,9 @@ class CoreViewTrustRulings:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -260,6 +273,10 @@ class CoreViewTrustRulings:
         decided_by_kind = _parse_decided_by_kind(d.pop("decided_by_kind"))
 
         decided_ms = _parse_decided_ms(d.pop("decided_ms"))
+
+        if isinstance(decided_ms, int) and not isinstance(decided_ms, bool):
+            if decided_ms < 0:
+                raise ValueError("decided_ms must be >= 0")
 
         decision = d.pop("decision")
         if not isinstance(decision, str):

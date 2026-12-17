@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 
 from ..models.config_input_limit_type_62_per import ConfigInputLimitType62Per
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="ConfigInputLimitType62")
 
@@ -26,9 +26,21 @@ class ConfigInputLimitType62:
 
     pool: str | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.session_ms, int) and not isinstance(self.session_ms, bool):
+            if self.session_ms < 0:
+                raise ValueError("session_ms must be >= 0")
+            if self.session_ms > 18446744073709551615:
+                raise ValueError("session_ms must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
         per = self.per.value
 
+        if isinstance(self.session_ms, int) and not isinstance(self.session_ms, bool):
+            if self.session_ms < 0:
+                raise ValueError("session_ms must be >= 0")
+            if self.session_ms > 18446744073709551615:
+                raise ValueError("session_ms must be <= 18446744073709551615")
         session_ms = self.session_ms
 
         pool = self.pool
@@ -42,6 +54,9 @@ class ConfigInputLimitType62:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -52,6 +67,11 @@ class ConfigInputLimitType62:
         session_ms = d.pop("session_ms")
         if not isinstance(session_ms, int) or isinstance(session_ms, bool):
             raise TypeError("Expected an integer for session_ms")
+        if isinstance(session_ms, int) and not isinstance(session_ms, bool):
+            if session_ms < 0:
+                raise ValueError("session_ms must be >= 0")
+            if session_ms > 18446744073709551615:
+                raise ValueError("session_ms must be <= 18446744073709551615")
 
         pool = d.pop("pool", UNSET)
         if not isinstance(pool, Unset) and (not isinstance(pool, str)):

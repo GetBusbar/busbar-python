@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from http import HTTPStatus
 from typing import Any
 
@@ -7,7 +8,7 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.records_page import RecordsPage
-from ...types import UNSET, Response, Unset, _decode_json
+from ...types import UNSET, Response, Unset, _build_response_async, _decode_json
 
 
 def _get_kwargs(
@@ -26,6 +27,7 @@ def _get_kwargs(
     outcome: str | Unset = UNSET,
     reason: str | Unset = UNSET,
     unit: str | Unset = UNSET,
+    attributes: Mapping[str, str] | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -57,6 +59,15 @@ def _get_kwargs(
         params["reason"] = reason
     if not isinstance(unit, Unset) and unit is not None:
         params["unit"] = unit
+    if not isinstance(attributes, Unset):
+        if not isinstance(attributes, Mapping):
+            raise TypeError("attributes must be a mapping")
+        for attr_name, attr_value in attributes.items():
+            if not isinstance(attr_name, str) or not isinstance(attr_value, str):
+                raise TypeError("attribute filter keys and values must be strings")
+            if not attr_name:
+                raise ValueError("attribute filter key must not be empty")
+            params[f"attr.{attr_name}"] = attr_value
 
     _kwargs: dict[str, Any] = {
         "method": "get",
@@ -166,6 +177,7 @@ def sync_detailed(
     outcome: str | Unset = UNSET,
     reason: str | Unset = UNSET,
     unit: str | Unset = UNSET,
+    attributes: Mapping[str, str] | Unset = UNSET,
 ) -> Response[Error | RecordsPage]:
     """Per-unit records: the sealed audit chain, one record per unit, as a feed
 
@@ -193,10 +205,12 @@ def sync_detailed(
         outcome (str | Unset):
         reason (str | Unset):
         unit (str | Unset):
+            attributes (Mapping[str, str] | Unset): Exact record attribute filters emitted as `attr.<name>`.
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Response[Error | RecordsPage]
@@ -217,6 +231,7 @@ def sync_detailed(
         outcome=outcome,
         reason=reason,
         unit=unit,
+        attributes=attributes,
     )
 
     response = client._request(kwargs)
@@ -241,6 +256,7 @@ def sync(
     outcome: str | Unset = UNSET,
     reason: str | Unset = UNSET,
     unit: str | Unset = UNSET,
+    attributes: Mapping[str, str] | Unset = UNSET,
 ) -> Error | RecordsPage | None:
     """Per-unit records: the sealed audit chain, one record per unit, as a feed
 
@@ -268,10 +284,12 @@ def sync(
         outcome (str | Unset):
         reason (str | Unset):
         unit (str | Unset):
+            attributes (Mapping[str, str] | Unset): Exact record attribute filters emitted as `attr.<name>`.
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Error | RecordsPage
@@ -293,6 +311,7 @@ def sync(
         outcome=outcome,
         reason=reason,
         unit=unit,
+        attributes=attributes,
     ).parsed
 
 
@@ -313,6 +332,7 @@ async def asyncio_detailed(
     outcome: str | Unset = UNSET,
     reason: str | Unset = UNSET,
     unit: str | Unset = UNSET,
+    attributes: Mapping[str, str] | Unset = UNSET,
 ) -> Response[Error | RecordsPage]:
     """Per-unit records: the sealed audit chain, one record per unit, as a feed
 
@@ -340,10 +360,12 @@ async def asyncio_detailed(
         outcome (str | Unset):
         reason (str | Unset):
         unit (str | Unset):
+            attributes (Mapping[str, str] | Unset): Exact record attribute filters emitted as `attr.<name>`.
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Response[Error | RecordsPage]
@@ -364,11 +386,12 @@ async def asyncio_detailed(
         outcome=outcome,
         reason=reason,
         unit=unit,
+        attributes=attributes,
     )
 
     response = await client._async_request(kwargs)
 
-    return _build_response(client=client, response=response)
+    return await _build_response_async(_build_response, client=client, response=response)
 
 
 async def asyncio(
@@ -388,6 +411,7 @@ async def asyncio(
     outcome: str | Unset = UNSET,
     reason: str | Unset = UNSET,
     unit: str | Unset = UNSET,
+    attributes: Mapping[str, str] | Unset = UNSET,
 ) -> Error | RecordsPage | None:
     """Per-unit records: the sealed audit chain, one record per unit, as a feed
 
@@ -415,10 +439,12 @@ async def asyncio(
         outcome (str | Unset):
         reason (str | Unset):
         unit (str | Unset):
+            attributes (Mapping[str, str] | Unset): Exact record attribute filters emitted as `attr.<name>`.
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Error | RecordsPage
@@ -441,5 +467,6 @@ async def asyncio(
             outcome=outcome,
             reason=reason,
             unit=unit,
+            attributes=attributes,
         )
     ).parsed

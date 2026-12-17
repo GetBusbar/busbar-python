@@ -8,7 +8,7 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.hook_schema_view import HookSchemaView
-from ...types import Response
+from ...types import Response, _build_response_async, _decode_json
 
 
 def _get_kwargs(
@@ -35,12 +35,12 @@ def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
 ) -> Error | HookSchemaView | None:
     if response.status_code == 200:
-        response_200 = HookSchemaView.from_dict(response.json())
+        response_200 = HookSchemaView.from_dict(_decode_json(response.content))
 
         return response_200
     if response.status_code == 400:
         try:
-            response_400 = Error.from_dict(response.json())
+            response_400 = Error.from_dict(_decode_json(response.content))
 
             return response_400
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
@@ -49,7 +49,7 @@ def _parse_response(
             return None
     if response.status_code == 401:
         try:
-            response_401 = Error.from_dict(response.json())
+            response_401 = Error.from_dict(_decode_json(response.content))
 
             return response_401
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
@@ -58,7 +58,7 @@ def _parse_response(
             return None
     if response.status_code == 403:
         try:
-            response_403 = Error.from_dict(response.json())
+            response_403 = Error.from_dict(_decode_json(response.content))
 
             return response_403
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
@@ -67,7 +67,7 @@ def _parse_response(
             return None
     if response.status_code == 404:
         try:
-            response_404 = Error.from_dict(response.json())
+            response_404 = Error.from_dict(_decode_json(response.content))
 
             return response_404
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
@@ -76,7 +76,7 @@ def _parse_response(
             return None
     if response.status_code == 413:
         try:
-            response_413 = Error.from_dict(response.json())
+            response_413 = Error.from_dict(_decode_json(response.content))
 
             return response_413
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
@@ -85,7 +85,7 @@ def _parse_response(
             return None
     if response.status_code == 500:
         try:
-            response_500 = Error.from_dict(response.json())
+            response_500 = Error.from_dict(_decode_json(response.content))
 
             return response_500
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
@@ -94,7 +94,7 @@ def _parse_response(
             return None
     if response.status_code == 503:
         try:
-            response_503 = Error.from_dict(response.json())
+            response_503 = Error.from_dict(_decode_json(response.content))
 
             return response_503
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
@@ -102,7 +102,7 @@ def _parse_response(
                 raise errors.UnexpectedStatus(response.status_code, response.content) from None
             return None
     try:
-        response_default = Error.from_dict(response.json())
+        response_default = Error.from_dict(_decode_json(response.content))
 
         return response_default
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
@@ -135,8 +135,9 @@ def sync_detailed(
         name (str):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Response[Error | HookSchemaView]
@@ -162,8 +163,9 @@ def sync(
         name (str):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Error | HookSchemaView
@@ -186,8 +188,9 @@ async def asyncio_detailed(
         name (str):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Response[Error | HookSchemaView]
@@ -199,7 +202,7 @@ async def asyncio_detailed(
 
     response = await client._async_request(kwargs)
 
-    return _build_response(client=client, response=response)
+    return await _build_response_async(_build_response, client=client, response=response)
 
 
 async def asyncio(
@@ -213,8 +216,9 @@ async def asyncio(
         name (str):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Error | HookSchemaView

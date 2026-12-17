@@ -7,13 +7,14 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.page_group_view import PageGroupView
-from ...types import UNSET, Response, Unset, _decode_json
+from ...types import UNSET, Response, Unset, _build_response_async, _decode_json
 
 
 def _get_kwargs(
     *,
     limit: int | Unset = 200,
     cursor: str | Unset = UNSET,
+    include: str | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -21,6 +22,8 @@ def _get_kwargs(
         params["limit"] = limit
     if not isinstance(cursor, Unset) and cursor is not None:
         params["cursor"] = cursor
+    if not isinstance(include, Unset) and include is not None:
+        params["include"] = include
 
     _kwargs: dict[str, Any] = {
         "method": "get",
@@ -118,16 +121,19 @@ def sync_detailed(
     client: AuthenticatedClient,
     limit: int | Unset = 200,
     cursor: str | Unset = UNSET,
+    include: str | Unset = UNSET,
 ) -> Response[Error | PageGroupView]:
     """Group registry: the limit tree (parent chain, limits, child_default budget template)
 
     Args:
         limit (int | Unset):  Default: 200.
         cursor (str | Unset):
+        include (str | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Response[Error | PageGroupView]
@@ -136,6 +142,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         limit=limit,
         cursor=cursor,
+        include=include,
     )
 
     response = client._request(kwargs)
@@ -148,16 +155,19 @@ def sync(
     client: AuthenticatedClient,
     limit: int | Unset = 200,
     cursor: str | Unset = UNSET,
+    include: str | Unset = UNSET,
 ) -> Error | PageGroupView | None:
     """Group registry: the limit tree (parent chain, limits, child_default budget template)
 
     Args:
         limit (int | Unset):  Default: 200.
         cursor (str | Unset):
+        include (str | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Error | PageGroupView
@@ -167,6 +177,7 @@ def sync(
         client=client,
         limit=limit,
         cursor=cursor,
+        include=include,
     ).parsed
 
 
@@ -175,16 +186,19 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     limit: int | Unset = 200,
     cursor: str | Unset = UNSET,
+    include: str | Unset = UNSET,
 ) -> Response[Error | PageGroupView]:
     """Group registry: the limit tree (parent chain, limits, child_default budget template)
 
     Args:
         limit (int | Unset):  Default: 200.
         cursor (str | Unset):
+        include (str | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Response[Error | PageGroupView]
@@ -193,11 +207,12 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         limit=limit,
         cursor=cursor,
+        include=include,
     )
 
     response = await client._async_request(kwargs)
 
-    return _build_response(client=client, response=response)
+    return await _build_response_async(_build_response, client=client, response=response)
 
 
 async def asyncio(
@@ -205,16 +220,19 @@ async def asyncio(
     client: AuthenticatedClient,
     limit: int | Unset = 200,
     cursor: str | Unset = UNSET,
+    include: str | Unset = UNSET,
 ) -> Error | PageGroupView | None:
     """Group registry: the limit tree (parent chain, limits, child_default budget template)
 
     Args:
         limit (int | Unset):  Default: 200.
         cursor (str | Unset):
+        include (str | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Error | PageGroupView
@@ -225,5 +243,6 @@ async def asyncio(
             client=client,
             limit=limit,
             cursor=cursor,
+            include=include,
         )
     ).parsed

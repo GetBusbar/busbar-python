@@ -8,6 +8,8 @@ GENERATOR_VERSION := 0.30.0
 CONFIG := openapi-python-client.yaml
 SPEC := openapi.json
 PACKAGE := busbar_admin
+FORCE ?= 0
+PUBLISH_FLAGS := $(if $(filter 1 true yes,$(FORCE)),--force,)
 GENERATED := $(PACKAGE) setup.py GENERATED_CLIENT.md openapi.json
 
 .PHONY: generate verify test install-generator check-generator clean
@@ -35,7 +37,7 @@ generate: check-generator
 	$(PYTHON) -m ruff format --quiet "$$stage/project"; \
 	$(PYTHON) scripts/generate_compatibility.py "$$stage/project/$(PACKAGE)" "$$stage/canonical-openapi.json"; \
 	$(PYTHON) scripts/hoist_parsers.py "$$stage/project/$(PACKAGE)"; \
-	$(PYTHON) scripts/publish_generated.py "$$stage" "$(PACKAGE)"
+	$(PYTHON) scripts/publish_generated.py "$$stage" "$(PACKAGE)" $(PUBLISH_FLAGS)
 	@echo "Generated $(PACKAGE)/ from $(SPEC)."
 	@git status --porcelain=v1 --untracked-files=all -- $(GENERATED) | head -50
 	@git --no-pager diff --stat HEAD -- $(GENERATED) | tail -30

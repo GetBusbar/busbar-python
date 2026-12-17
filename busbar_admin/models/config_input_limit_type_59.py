@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 
 from ..models.config_input_limit_type_59_per import ConfigInputLimitType59Per
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="ConfigInputLimitType59")
 
@@ -26,7 +26,19 @@ class ConfigInputLimitType59:
 
     pool: str | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.image_tokens_in, int) and not isinstance(self.image_tokens_in, bool):
+            if self.image_tokens_in < 0:
+                raise ValueError("image_tokens_in must be >= 0")
+            if self.image_tokens_in > 18446744073709551615:
+                raise ValueError("image_tokens_in must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.image_tokens_in, int) and not isinstance(self.image_tokens_in, bool):
+            if self.image_tokens_in < 0:
+                raise ValueError("image_tokens_in must be >= 0")
+            if self.image_tokens_in > 18446744073709551615:
+                raise ValueError("image_tokens_in must be <= 18446744073709551615")
         image_tokens_in = self.image_tokens_in
 
         per = self.per.value
@@ -42,6 +54,9 @@ class ConfigInputLimitType59:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -50,6 +65,11 @@ class ConfigInputLimitType59:
         image_tokens_in = d.pop("image_tokens_in")
         if not isinstance(image_tokens_in, int) or isinstance(image_tokens_in, bool):
             raise TypeError("Expected an integer for image_tokens_in")
+        if isinstance(image_tokens_in, int) and not isinstance(image_tokens_in, bool):
+            if image_tokens_in < 0:
+                raise ValueError("image_tokens_in must be >= 0")
+            if image_tokens_in > 18446744073709551615:
+                raise ValueError("image_tokens_in must be <= 18446744073709551615")
 
         per = ConfigInputLimitType59Per(d.pop("per"))
 

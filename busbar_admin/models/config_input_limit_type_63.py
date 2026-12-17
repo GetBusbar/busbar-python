@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 
 from ..models.config_input_limit_type_63_per import ConfigInputLimitType63Per
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="ConfigInputLimitType63")
 
@@ -26,7 +26,19 @@ class ConfigInputLimitType63:
 
     pool: str | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.a2a_request_bytes, int) and not isinstance(self.a2a_request_bytes, bool):
+            if self.a2a_request_bytes < 0:
+                raise ValueError("a2a.request_bytes must be >= 0")
+            if self.a2a_request_bytes > 18446744073709551615:
+                raise ValueError("a2a.request_bytes must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.a2a_request_bytes, int) and not isinstance(self.a2a_request_bytes, bool):
+            if self.a2a_request_bytes < 0:
+                raise ValueError("a2a.request_bytes must be >= 0")
+            if self.a2a_request_bytes > 18446744073709551615:
+                raise ValueError("a2a.request_bytes must be <= 18446744073709551615")
         a2a_request_bytes = self.a2a_request_bytes
 
         per = self.per.value
@@ -42,6 +54,9 @@ class ConfigInputLimitType63:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -50,6 +65,11 @@ class ConfigInputLimitType63:
         a2a_request_bytes = d.pop("a2a.request_bytes")
         if not isinstance(a2a_request_bytes, int) or isinstance(a2a_request_bytes, bool):
             raise TypeError("Expected an integer for a2a.request_bytes")
+        if isinstance(a2a_request_bytes, int) and not isinstance(a2a_request_bytes, bool):
+            if a2a_request_bytes < 0:
+                raise ValueError("a2a.request_bytes must be >= 0")
+            if a2a_request_bytes > 18446744073709551615:
+                raise ValueError("a2a.request_bytes must be <= 18446744073709551615")
 
         per = ConfigInputLimitType63Per(d.pop("per"))
 

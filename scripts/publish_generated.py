@@ -1,15 +1,230 @@
 """Validate the staged SDK and atomically replace each artifact under an exclusive lock."""
 
+import argparse
 import ast
 import ctypes
 import errno
 import fcntl
 import hashlib
+import json
+import keyword
 import os
+import re
 import shutil
 import signal
+import subprocess
 import sys
 from pathlib import Path
+
+REQUIRED_PACKAGE_FILES = (
+    "__init__.py",
+    "client.py",
+    "errors.py",
+    "types.py",
+    "py.typed",
+    "api/__init__.py",
+    "api/default/__init__.py",
+    "models/__init__.py",
+)
+
+_HTTP_METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
+
+
+def _python_identifier(value: str) -> str:
+    try:
+        from openapi_python_client.strings import PythonIdentifier
+
+        return str(PythonIdentifier(value, prefix="field_"))
+    except ImportError:
+        cleaned = re.sub(r"[^0-9A-Za-z_]", "_", value)
+        parts = re.findall(r"[A-Z]+(?=[A-Z][a-z]|\b)|[A-Z]?[a-z]+|[0-9]+", cleaned)
+        ident = "_".join(parts).lower() if parts else cleaned.lower()
+        if keyword.iskeyword(ident):
+            ident = f"{ident}_"
+        if not ident or not ident.isidentifier() or ident.startswith("_"):
+            ident = f"field_{ident}"
+        return ident
+
+
+def _extract_exported_names(tree: ast.Module) -> tuple[set[str], dict[str, str]]:
+    names: set[str] = set()
+    lazy_exports: dict[str, str] = {}
+
+    def visit(stmts: list[ast.stmt]) -> None:
+        for node in stmts:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                names.add(node.name)
+            elif isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if isinstance(target, ast.Name):
+                        names.add(target.id)
+                        if target.id == "_EXPORTS" and isinstance(node.value, ast.Dict):
+                            for key, val in zip(node.value.keys, node.value.values):
+                                if (
+                                    isinstance(key, ast.Constant)
+                                    and isinstance(key.value, str)
+                                    and isinstance(val, ast.Constant)
+                                    and isinstance(val.value, str)
+                                ):
+                                    lazy_exports[key.value] = val.value
+                                    names.add(key.value)
+            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                names.add(node.target.id)
+                if node.target.id == "_EXPORTS" and isinstance(node.value, ast.Dict):
+                    for key, val in zip(node.value.keys, node.value.values):
+                        if (
+                            isinstance(key, ast.Constant)
+                            and isinstance(key.value, str)
+                            and isinstance(val, ast.Constant)
+                            and isinstance(val.value, str)
+                        ):
+                            lazy_exports[key.value] = val.value
+                            names.add(key.value)
+            elif isinstance(node, (ast.Import, ast.ImportFrom)):
+                for alias in node.names:
+                    names.add(alias.asname or alias.name.split(".")[0])
+            elif isinstance(node, ast.If):
+                visit(node.body)
+                visit(node.orelse)
+            elif isinstance(node, ast.Try):
+                visit(node.body)
+                for handler in node.handlers:
+                    visit(handler.body)
+                visit(node.orelse)
+                visit(node.finalbody)
+            elif isinstance(node, ast.With):
+                visit(node.body)
+
+    visit(tree.body)
+    return names, lazy_exports
+
+
+def _validate_staged_tree(project: Path, package: str, canonical_bytes: bytes) -> None:
+    for name in REQUIRED_PACKAGE_FILES:
+        if not (project / package / name).is_file():
+            raise RuntimeError(f"Missing staged SDK file: {package}/{name}")
+
+    setup = project / "setup.py"
+    readme = project / "README.md"
+    if not readme.read_bytes().strip():
+        raise RuntimeError("Generated README is empty")
+
+    ast.parse(setup.read_bytes(), filename=str(setup), feature_version=(3, 10))
+
+    modules: dict[str, tuple[Path, ast.Module, bool]] = {}
+    exported_names: dict[str, set[str]] = {}
+    lazy_exports_by_mod: dict[str, dict[str, str]] = {}
+
+    for path in sorted((project / package).rglob("*.py")):
+        tree = ast.parse(path.read_bytes(), filename=str(path), feature_version=(3, 10))
+        rel = path.relative_to(project)
+        if rel.name == "__init__.py":
+            mod_name = ".".join(rel.parts[:-1])
+            is_pkg = True
+        else:
+            mod_name = ".".join((*rel.parts[:-1], rel.stem))
+            is_pkg = False
+        modules[mod_name] = (path, tree, is_pkg)
+        names, lazy = _extract_exported_names(tree)
+        exported_names[mod_name] = names
+        if lazy:
+            lazy_exports_by_mod[mod_name] = lazy
+
+    spec = json.loads(canonical_bytes.decode("utf-8"))
+    paths = spec.get("paths") or {}
+    if isinstance(paths, dict):
+        for path_item in paths.values():
+            if not isinstance(path_item, dict):
+                continue
+            for method in _HTTP_METHODS:
+                operation = path_item.get(method)
+                if not isinstance(operation, dict):
+                    continue
+                op_id = operation.get("operationId")
+                if not isinstance(op_id, str) or not op_id:
+                    continue
+                tags = operation.get("tags")
+                tag = _python_identifier(tags[0]) if isinstance(tags, list) and tags else "default"
+                op_mod = _python_identifier(op_id)
+                init_mod = f"{package}.api.{tag}"
+                target_mod = f"{init_mod}.{op_mod}"
+                if init_mod not in modules:
+                    raise RuntimeError(f"Missing generated API tag package: {package}/api/{tag}/__init__.py")
+                if target_mod not in modules:
+                    raise RuntimeError(f"Missing generated operation module: {package}/api/{tag}/{op_mod}.py")
+
+    for mod_name, lazy in lazy_exports_by_mod.items():
+        for symbol, submod in lazy.items():
+            target_mod = f"{mod_name}.{submod}"
+            if target_mod not in modules:
+                raise RuntimeError(f"Broken lazy export in {mod_name}: missing module {target_mod}")
+            if symbol not in exported_names[target_mod]:
+                raise RuntimeError(f"Broken lazy export in {mod_name}: {symbol!r} not found in {target_mod}")
+
+    for mod_name, (path, tree, is_pkg) in modules.items():
+        pkg_parts = mod_name.split(".") if is_pkg else mod_name.split(".")[:-1]
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    if (alias.name == package or alias.name.startswith(f"{package}.")) and alias.name not in modules:
+                        raise RuntimeError(f"Broken internal import in {path}: {alias.name}")
+            elif isinstance(node, ast.ImportFrom):
+                if node.level > 0:
+                    if node.level - 1 >= len(pkg_parts):
+                        raise RuntimeError(f"Relative import escapes package in {path}")
+                    base_parts = pkg_parts[: len(pkg_parts) - (node.level - 1)]
+                    target_parts = [*base_parts, *(node.module.split(".") if node.module else [])]
+                    target_mod = ".".join(target_parts)
+                elif node.module == package or (node.module or "").startswith(f"{package}."):
+                    target_mod = node.module
+                else:
+                    continue
+                if target_mod not in modules:
+                    raise RuntimeError(f"Broken internal import in {path}: missing module {target_mod}")
+                for alias in node.names:
+                    if alias.name == "*":
+                        continue
+                    if (
+                        f"{target_mod}.{alias.name}" not in modules
+                        and alias.name not in exported_names[target_mod]
+                    ):
+                        raise RuntimeError(
+                            f"Broken internal import in {path}: cannot import {alias.name!r} from {target_mod!r}"
+                        )
+
+
+def _ensure_clean_destination(root: Path, package: str, *, force: bool) -> None:
+    if force:
+        return
+    probe = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
+        capture_output=True,
+        text=True,
+    )
+    if probe.returncode != 0 or Path(probe.stdout.strip()).resolve() != root.resolve():
+        return
+    status = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(root),
+            "status",
+            "--porcelain=v1",
+            "--untracked-files=all",
+            "--",
+            package,
+            "setup.py",
+            "GENERATED_CLIENT.md",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    if status.stdout.strip():
+        raise RuntimeError(
+            f"Refusing to overwrite dirty or untracked generated files under {package}/ "
+            f"(pass --force or FORCE=1 to replace):\n{status.stdout.rstrip()}"
+        )
 
 
 def _swap_directories(source: Path, destination: Path) -> None:
@@ -32,29 +247,23 @@ def _swap_directories(source: Path, destination: Path) -> None:
         raise OSError(error, os.strerror(error), str(source), None, str(destination))
 
 
-def publish(stage: Path, package: str, root: Path) -> None:
+def publish(stage: Path, package: str, root: Path, *, force: bool = False) -> None:
     project = stage / "project"
-    for name in ("__init__.py", "client.py", "types.py", "py.typed",
-                 "api/default/__init__.py", "models/__init__.py"):
-        if not (project / package / name).is_file():
-            raise RuntimeError(f"Missing staged SDK file: {package}/{name}")
-
+    canonical_staged = (stage / "canonical-openapi.json").read_bytes()
+    _validate_staged_tree(project, package, canonical_staged)
     setup = project / "setup.py"
     readme = project / "README.md"
-    if not readme.read_bytes().strip():
-        raise RuntimeError("Generated README is empty")
-    for path in [setup, *sorted((project / package).rglob("*.py"))]:
-        ast.parse(path.read_bytes(), filename=str(path), feature_version=(3, 10))
 
     # Keep the lock file in place so concurrent regenerations lock the same inode.
     with (root / ".sdk-generation.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         canonical = (root / "openapi.json").read_bytes()
-        if (stage / "canonical-openapi.json").read_bytes() != canonical:
+        if canonical_staged != canonical:
             raise RuntimeError("Staged canonical OpenAPI snapshot differs from current openapi.json")
         expected = (root / ".busbar-openapi-sha256").read_text().strip()
         if hashlib.sha256(canonical).hexdigest() != expected:
             raise RuntimeError("openapi.json SHA-256 does not match .busbar-openapi-sha256")
+        _ensure_clean_destination(root, package, force=force)
         _replace_artifacts(stage, package, root, project, setup, readme)
 
 
@@ -111,4 +320,9 @@ def _interrupt(signum, frame):
 if __name__ == "__main__":
     for signum in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, _interrupt)
-    publish(Path(sys.argv[1]), sys.argv[2], Path.cwd())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("stage", type=Path)
+    parser.add_argument("package")
+    parser.add_argument("--force", action="store_true")
+    cli_args = parser.parse_args()
+    publish(cli_args.stage, cli_args.package, Path.cwd(), force=cli_args.force)

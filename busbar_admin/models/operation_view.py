@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 if TYPE_CHECKING:
     from ..models.operation_result import OperationResult
 
@@ -42,7 +44,7 @@ def _parse_result(data: object) -> None | OperationResult:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "incarnation" in data and "config_generation" in data:
             result_type_0 = OperationResult.from_dict(data)
 
             return result_type_0
@@ -108,13 +110,41 @@ class OperationView:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.audit_seq, int) and not isinstance(self.audit_seq, bool):
+            if self.audit_seq < 0:
+                raise ValueError("audit_seq must be >= 0")
+        if isinstance(self.completed_at, int) and not isinstance(self.completed_at, bool):
+            if self.completed_at < 0:
+                raise ValueError("completed_at must be >= 0")
+        if isinstance(self.config_generation, int) and not isinstance(self.config_generation, bool):
+            if self.config_generation < 0:
+                raise ValueError("config_generation must be >= 0")
+        if isinstance(self.received_at, int) and not isinstance(self.received_at, bool):
+            if self.received_at < 0:
+                raise ValueError("received_at must be >= 0")
+        if isinstance(self.status, int) and not isinstance(self.status, bool):
+            if self.status < 0:
+                raise ValueError("status must be >= 0")
+            if self.status > 65535:
+                raise ValueError("status must be <= 65535")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.audit_seq, int) and not isinstance(self.audit_seq, bool):
+            if self.audit_seq < 0:
+                raise ValueError("audit_seq must be >= 0")
         audit_seq: int | None
         audit_seq = self.audit_seq
 
+        if isinstance(self.completed_at, int) and not isinstance(self.completed_at, bool):
+            if self.completed_at < 0:
+                raise ValueError("completed_at must be >= 0")
         completed_at: int | None
         completed_at = self.completed_at
 
+        if isinstance(self.config_generation, int) and not isinstance(self.config_generation, bool):
+            if self.config_generation < 0:
+                raise ValueError("config_generation must be >= 0")
         config_generation: int | None
         config_generation = self.config_generation
 
@@ -124,6 +154,9 @@ class OperationView:
 
         principal = self.principal
 
+        if isinstance(self.received_at, int) and not isinstance(self.received_at, bool):
+            if self.received_at < 0:
+                raise ValueError("received_at must be >= 0")
         received_at = self.received_at
 
         request_sha256 = self.request_sha256
@@ -138,6 +171,11 @@ class OperationView:
 
         state = self.state
 
+        if isinstance(self.status, int) and not isinstance(self.status, bool):
+            if self.status < 0:
+                raise ValueError("status must be >= 0")
+            if self.status > 65535:
+                raise ValueError("status must be <= 65535")
         status: int | None
         status = self.status
 
@@ -157,6 +195,9 @@ class OperationView:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -165,9 +206,21 @@ class OperationView:
 
         audit_seq = _parse_audit_seq(d.pop("audit_seq"))
 
+        if isinstance(audit_seq, int) and not isinstance(audit_seq, bool):
+            if audit_seq < 0:
+                raise ValueError("audit_seq must be >= 0")
+
         completed_at = _parse_completed_at(d.pop("completed_at"))
 
+        if isinstance(completed_at, int) and not isinstance(completed_at, bool):
+            if completed_at < 0:
+                raise ValueError("completed_at must be >= 0")
+
         config_generation = _parse_config_generation(d.pop("config_generation"))
+
+        if isinstance(config_generation, int) and not isinstance(config_generation, bool):
+            if config_generation < 0:
+                raise ValueError("config_generation must be >= 0")
 
         idempotency_key = d.pop("idempotency_key")
         if not isinstance(idempotency_key, str):
@@ -184,6 +237,9 @@ class OperationView:
         received_at = d.pop("received_at")
         if not isinstance(received_at, int) or isinstance(received_at, bool):
             raise TypeError("Expected an integer for received_at")
+        if isinstance(received_at, int) and not isinstance(received_at, bool):
+            if received_at < 0:
+                raise ValueError("received_at must be >= 0")
 
         request_sha256 = d.pop("request_sha256")
         if not isinstance(request_sha256, str):
@@ -198,6 +254,12 @@ class OperationView:
             raise TypeError("Expected a string for state")
 
         status = _parse_status(d.pop("status"))
+
+        if isinstance(status, int) and not isinstance(status, bool):
+            if status < 0:
+                raise ValueError("status must be >= 0")
+            if status > 65535:
+                raise ValueError("status must be <= 65535")
 
         if cls is OperationView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

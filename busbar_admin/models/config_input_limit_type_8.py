@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 
 from ..models.config_input_limit_type_8_per import ConfigInputLimitType8Per
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="ConfigInputLimitType8")
 
@@ -26,7 +26,19 @@ class ConfigInputLimitType8:
 
     pool: str | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.cache_read, int) and not isinstance(self.cache_read, bool):
+            if self.cache_read < 0:
+                raise ValueError("cache_read must be >= 0")
+            if self.cache_read > 18446744073709551615:
+                raise ValueError("cache_read must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.cache_read, int) and not isinstance(self.cache_read, bool):
+            if self.cache_read < 0:
+                raise ValueError("cache_read must be >= 0")
+            if self.cache_read > 18446744073709551615:
+                raise ValueError("cache_read must be <= 18446744073709551615")
         cache_read = self.cache_read
 
         per = self.per.value
@@ -42,6 +54,9 @@ class ConfigInputLimitType8:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -50,6 +65,11 @@ class ConfigInputLimitType8:
         cache_read = d.pop("cache_read")
         if not isinstance(cache_read, int) or isinstance(cache_read, bool):
             raise TypeError("Expected an integer for cache_read")
+        if isinstance(cache_read, int) and not isinstance(cache_read, bool):
+            if cache_read < 0:
+                raise ValueError("cache_read must be >= 0")
+            if cache_read > 18446744073709551615:
+                raise ValueError("cache_read must be <= 18446744073709551615")
 
         per = ConfigInputLimitType8Per(d.pop("per"))
 

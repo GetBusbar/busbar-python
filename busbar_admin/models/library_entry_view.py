@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 if TYPE_CHECKING:
     from ..models.insecure_transport_view import InsecureTransportView
     from ..models.library_credential_view_type_0 import LibraryCredentialViewType0
@@ -22,24 +24,26 @@ def _parse_credential(
 ) -> LibraryCredentialViewType0 | LibraryCredentialViewType1 | LibraryCredentialViewType2:
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "binding" in data:
             componentsschemas_library_credential_view_type_0 = LibraryCredentialViewType0.from_dict(data)
 
             return componentsschemas_library_credential_view_type_0
     except (TypeError, ValueError, AttributeError, KeyError) as exc:
         _last_err = exc
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "binding" in data:
             componentsschemas_library_credential_view_type_1 = LibraryCredentialViewType1.from_dict(data)
 
             return componentsschemas_library_credential_view_type_1
     except (TypeError, ValueError, AttributeError, KeyError) as exc:
         _last_err = exc
-    if not isinstance(data, dict):
-        raise TypeError()
-    componentsschemas_library_credential_view_type_2 = LibraryCredentialViewType2.from_dict(data)
+    try:
+        if isinstance(data, dict) and "binding" in data and "instance" in data:
+            componentsschemas_library_credential_view_type_2 = LibraryCredentialViewType2.from_dict(data)
 
-    return componentsschemas_library_credential_view_type_2
+            return componentsschemas_library_credential_view_type_2
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     if _last_err is not None:
         raise ValueError("Invalid value for credential") from _last_err
     raise ValueError("Invalid value for credential")
@@ -58,7 +62,7 @@ def _parse_insecure_transport(data: object) -> InsecureTransportView | None:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "accept" in data and "reason" in data:
             insecure_transport_type_0 = InsecureTransportView.from_dict(data)
 
             return insecure_transport_type_0
@@ -150,6 +154,9 @@ class LibraryEntryView:
         field_dict["references"] = references
 
         return field_dict
+
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:

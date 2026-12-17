@@ -6,6 +6,8 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="KeyRotationView")
 
 
@@ -35,11 +37,19 @@ class KeyRotationView:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.rotated_at, int) and not isinstance(self.rotated_at, bool):
+            if self.rotated_at < 0:
+                raise ValueError("rotated_at must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         count = self.count
 
         generation = self.generation
 
+        if isinstance(self.rotated_at, int) and not isinstance(self.rotated_at, bool):
+            if self.rotated_at < 0:
+                raise ValueError("rotated_at must be >= 0")
         rotated_at: int | None
         rotated_at = self.rotated_at
 
@@ -49,6 +59,9 @@ class KeyRotationView:
         field_dict["rotated_at"] = rotated_at
 
         return field_dict
+
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
@@ -64,6 +77,10 @@ class KeyRotationView:
             raise TypeError("Expected a string for generation")
 
         rotated_at = _parse_rotated_at(d.pop("rotated_at"))
+
+        if isinstance(rotated_at, int) and not isinstance(rotated_at, bool):
+            if rotated_at < 0:
+                raise ValueError("rotated_at must be >= 0")
 
         if cls is KeyRotationView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

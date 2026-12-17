@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 if TYPE_CHECKING:
     from ..models.audit_break_view import AuditBreakView
     from ..models.audit_chain_record_view import AuditChainRecordView
@@ -23,7 +25,25 @@ def _parse_anchor(data: object) -> AuditStampView | None:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if (
+            isinstance(data, dict)
+            and "node" in data
+            and "from" in data
+            and "to" in data
+            and "fingerprint" in data
+            and "kind" in data
+            and "sealer" in data
+            and "host" in data
+            and "every" in data
+            and "stamped_ms" in data
+            and "down_from_ms" in data
+            and "down_to_ms" in data
+            and "crypto" in data
+            and "sig_alg" in data
+            and "key_id" in data
+            and "key_cert" in data
+            and "signature" in data
+        ):
             anchor_type_0 = AuditStampView.from_dict(data)
 
             return anchor_type_0
@@ -63,7 +83,7 @@ def _parse_seal_row(data: object) -> AuditSealRowView | None:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "outcome" in data:
             seal_row_type_0 = AuditSealRowView.from_dict(data)
 
             return seal_row_type_0
@@ -77,17 +97,54 @@ def _parse_seal_row(data: object) -> AuditSealRowView | None:
 def _parse_stamps_item(data: object) -> AuditBreakView | AuditStampView:
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if (
+            isinstance(data, dict)
+            and "node" in data
+            and "from" in data
+            and "to" in data
+            and "fingerprint" in data
+            and "kind" in data
+            and "sealer" in data
+            and "host" in data
+            and "every" in data
+            and "stamped_ms" in data
+            and "down_from_ms" in data
+            and "down_to_ms" in data
+            and "crypto" in data
+            and "sig_alg" in data
+            and "key_id" in data
+            and "key_cert" in data
+            and "signature" in data
+        ):
             componentsschemas_audit_evidence_view_type_0 = AuditStampView.from_dict(data)
 
             return componentsschemas_audit_evidence_view_type_0
     except (TypeError, ValueError, AttributeError, KeyError) as exc:
         _last_err = exc
-    if not isinstance(data, dict):
-        raise TypeError()
-    componentsschemas_audit_evidence_view_type_1 = AuditBreakView.from_dict(data)
+    try:
+        if (
+            isinstance(data, dict)
+            and "kind" in data
+            and "node" in data
+            and "sealer" in data
+            and "last_good" in data
+            and "unsealed_from" in data
+            and "unsealed_to" in data
+            and "journal_from" in data
+            and "journal_to" in data
+            and "reason" in data
+            and "detected_ms" in data
+            and "host" in data
+            and "crypto" in data
+            and "sig_alg" in data
+            and "key_id" in data
+            and "signature" in data
+        ):
+            componentsschemas_audit_evidence_view_type_1 = AuditBreakView.from_dict(data)
 
-    return componentsschemas_audit_evidence_view_type_1
+            return componentsschemas_audit_evidence_view_type_1
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     if _last_err is not None:
         raise ValueError("Invalid value for stamps_item") from _last_err
     raise ValueError("Invalid value for stamps_item")
@@ -179,6 +236,14 @@ class AuditChainRangeView:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.from_, int) and not isinstance(self.from_, bool):
+            if self.from_ < 0:
+                raise ValueError("from must be >= 0")
+        if isinstance(self.to, int) and not isinstance(self.to, bool):
+            if self.to < 0:
+                raise ValueError("to must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         algorithm = self.algorithm
 
@@ -194,6 +259,9 @@ class AuditChainRangeView:
 
         cover = [cover_item_data.to_dict() for cover_item_data in self.cover]
 
+        if isinstance(self.from_, int) and not isinstance(self.from_, bool):
+            if self.from_ < 0:
+                raise ValueError("from must be >= 0")
         from_ = self.from_
 
         gaps = [gaps_item_data.to_dict() for gaps_item_data in self.gaps]
@@ -241,6 +309,9 @@ class AuditChainRangeView:
 
             stamps.append(stamps_item)
 
+        if isinstance(self.to, int) and not isinstance(self.to, bool):
+            if self.to < 0:
+                raise ValueError("to must be >= 0")
         to = self.to
 
         truncated = self.truncated
@@ -272,6 +343,9 @@ class AuditChainRangeView:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -300,6 +374,9 @@ class AuditChainRangeView:
         from_ = d.pop("from")
         if not isinstance(from_, int) or isinstance(from_, bool):
             raise TypeError("Expected an integer for from")
+        if isinstance(from_, int) and not isinstance(from_, bool):
+            if from_ < 0:
+                raise ValueError("from must be >= 0")
 
         _gaps = d.pop("gaps")
         if not isinstance(_gaps, list):
@@ -361,6 +438,9 @@ class AuditChainRangeView:
         to = d.pop("to")
         if not isinstance(to, int) or isinstance(to, bool):
             raise TypeError("Expected an integer for to")
+        if isinstance(to, int) and not isinstance(to, bool):
+            if to < 0:
+                raise ValueError("to must be >= 0")
 
         truncated = d.pop("truncated")
         if not isinstance(truncated, bool):

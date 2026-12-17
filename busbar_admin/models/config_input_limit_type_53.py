@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 
 from ..models.config_input_limit_type_53_per import ConfigInputLimitType53Per
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="ConfigInputLimitType53")
 
@@ -26,7 +26,19 @@ class ConfigInputLimitType53:
 
     pool: str | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.bytes_, int) and not isinstance(self.bytes_, bool):
+            if self.bytes_ < 0:
+                raise ValueError("bytes must be >= 0")
+            if self.bytes_ > 18446744073709551615:
+                raise ValueError("bytes must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.bytes_, int) and not isinstance(self.bytes_, bool):
+            if self.bytes_ < 0:
+                raise ValueError("bytes must be >= 0")
+            if self.bytes_ > 18446744073709551615:
+                raise ValueError("bytes must be <= 18446744073709551615")
         bytes_ = self.bytes_
 
         per = self.per.value
@@ -42,6 +54,9 @@ class ConfigInputLimitType53:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -50,6 +65,11 @@ class ConfigInputLimitType53:
         bytes_ = d.pop("bytes")
         if not isinstance(bytes_, int) or isinstance(bytes_, bool):
             raise TypeError("Expected an integer for bytes")
+        if isinstance(bytes_, int) and not isinstance(bytes_, bool):
+            if bytes_ < 0:
+                raise ValueError("bytes must be >= 0")
+            if bytes_ > 18446744073709551615:
+                raise ValueError("bytes must be <= 18446744073709551615")
 
         per = ConfigInputLimitType53Per(d.pop("per"))
 

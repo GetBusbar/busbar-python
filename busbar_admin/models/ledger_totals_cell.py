@@ -6,6 +6,8 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="LedgerTotalsCell")
 
 
@@ -111,6 +113,20 @@ class LedgerTotalsCell:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.oldest_dispute_age_secs, int) and not isinstance(self.oldest_dispute_age_secs, bool):
+            if self.oldest_dispute_age_secs < 0:
+                raise ValueError("oldest_dispute_age_secs must be >= 0")
+        if isinstance(self.oldest_open_hold_age_secs, int) and not isinstance(self.oldest_open_hold_age_secs, bool):
+            if self.oldest_open_hold_age_secs < 0:
+                raise ValueError("oldest_open_hold_age_secs must be >= 0")
+        if isinstance(self.open_dispute_count, int) and not isinstance(self.open_dispute_count, bool):
+            if self.open_dispute_count < 0:
+                raise ValueError("open_dispute_count must be >= 0")
+        if isinstance(self.window, int) and not isinstance(self.window, bool):
+            if self.window < 0:
+                raise ValueError("window must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         adjustments = self.adjustments
 
@@ -126,10 +142,19 @@ class LedgerTotalsCell:
 
         drawn = self.drawn
 
+        if isinstance(self.oldest_dispute_age_secs, int) and not isinstance(self.oldest_dispute_age_secs, bool):
+            if self.oldest_dispute_age_secs < 0:
+                raise ValueError("oldest_dispute_age_secs must be >= 0")
         oldest_dispute_age_secs = self.oldest_dispute_age_secs
 
+        if isinstance(self.oldest_open_hold_age_secs, int) and not isinstance(self.oldest_open_hold_age_secs, bool):
+            if self.oldest_open_hold_age_secs < 0:
+                raise ValueError("oldest_open_hold_age_secs must be >= 0")
         oldest_open_hold_age_secs = self.oldest_open_hold_age_secs
 
+        if isinstance(self.open_dispute_count, int) and not isinstance(self.open_dispute_count, bool):
+            if self.open_dispute_count < 0:
+                raise ValueError("open_dispute_count must be >= 0")
         open_dispute_count = self.open_dispute_count
 
         open_holds = self.open_holds
@@ -148,6 +173,9 @@ class LedgerTotalsCell:
 
         unreconciled = self.unreconciled
 
+        if isinstance(self.window, int) and not isinstance(self.window, bool):
+            if self.window < 0:
+                raise ValueError("window must be >= 0")
         window = self.window
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -172,6 +200,9 @@ class LedgerTotalsCell:
         field_dict["window"] = window
 
         return field_dict
+
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
@@ -209,14 +240,23 @@ class LedgerTotalsCell:
         oldest_dispute_age_secs = d.pop("oldest_dispute_age_secs")
         if not isinstance(oldest_dispute_age_secs, int) or isinstance(oldest_dispute_age_secs, bool):
             raise TypeError("Expected an integer for oldest_dispute_age_secs")
+        if isinstance(oldest_dispute_age_secs, int) and not isinstance(oldest_dispute_age_secs, bool):
+            if oldest_dispute_age_secs < 0:
+                raise ValueError("oldest_dispute_age_secs must be >= 0")
 
         oldest_open_hold_age_secs = d.pop("oldest_open_hold_age_secs")
         if not isinstance(oldest_open_hold_age_secs, int) or isinstance(oldest_open_hold_age_secs, bool):
             raise TypeError("Expected an integer for oldest_open_hold_age_secs")
+        if isinstance(oldest_open_hold_age_secs, int) and not isinstance(oldest_open_hold_age_secs, bool):
+            if oldest_open_hold_age_secs < 0:
+                raise ValueError("oldest_open_hold_age_secs must be >= 0")
 
         open_dispute_count = d.pop("open_dispute_count")
         if not isinstance(open_dispute_count, int) or isinstance(open_dispute_count, bool):
             raise TypeError("Expected an integer for open_dispute_count")
+        if isinstance(open_dispute_count, int) and not isinstance(open_dispute_count, bool):
+            if open_dispute_count < 0:
+                raise ValueError("open_dispute_count must be >= 0")
 
         open_holds = d.pop("open_holds")
         if not isinstance(open_holds, str):
@@ -253,6 +293,9 @@ class LedgerTotalsCell:
         window = d.pop("window")
         if not isinstance(window, int) or isinstance(window, bool):
             raise TypeError("Expected an integer for window")
+        if isinstance(window, int) and not isinstance(window, bool):
+            if window < 0:
+                raise ValueError("window must be >= 0")
 
         if cls is LedgerTotalsCell:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

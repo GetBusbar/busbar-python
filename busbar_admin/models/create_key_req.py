@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 if TYPE_CHECKING:
     from ..models.admin_req import AdminReq
@@ -33,7 +33,7 @@ def _parse_admin(data: object) -> AdminReq | None | Unset:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "scope" in data:
             admin_type_0 = AdminReq.from_dict(data)
 
             return admin_type_0
@@ -184,6 +184,11 @@ class CreateKeyReq:
 
     additional_properties: dict[str, list[str] | None] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.expires_at, int) and not isinstance(self.expires_at, bool):
+            if self.expires_at < 0:
+                raise ValueError("expires_at must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         name = self.name
 
@@ -207,6 +212,9 @@ class CreateKeyReq:
         else:
             audience = self.audience
 
+        if isinstance(self.expires_at, int) and not isinstance(self.expires_at, bool):
+            if self.expires_at < 0:
+                raise ValueError("expires_at must be >= 0")
         expires_at: int | None | Unset
         if isinstance(self.expires_at, Unset):
             expires_at = UNSET
@@ -265,6 +273,9 @@ class CreateKeyReq:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -281,6 +292,10 @@ class CreateKeyReq:
         audience = _parse_audience(d.pop("audience", UNSET))
 
         expires_at = _parse_expires_at(d.pop("expires_at", UNSET))
+
+        if isinstance(expires_at, int) and not isinstance(expires_at, bool):
+            if expires_at < 0:
+                raise ValueError("expires_at must be >= 0")
 
         expires_in = _parse_expires_in(d.pop("expires_in", UNSET))
 

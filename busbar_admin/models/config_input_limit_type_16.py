@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 
 from ..models.config_input_limit_type_16_per import ConfigInputLimitType16Per
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="ConfigInputLimitType16")
 
@@ -26,7 +26,23 @@ class ConfigInputLimitType16:
 
     pool: str | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.guardrail_automated_reasoning_policies, int) and not isinstance(
+            self.guardrail_automated_reasoning_policies, bool
+        ):
+            if self.guardrail_automated_reasoning_policies < 0:
+                raise ValueError("guardrail_automated_reasoning_policies must be >= 0")
+            if self.guardrail_automated_reasoning_policies > 18446744073709551615:
+                raise ValueError("guardrail_automated_reasoning_policies must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.guardrail_automated_reasoning_policies, int) and not isinstance(
+            self.guardrail_automated_reasoning_policies, bool
+        ):
+            if self.guardrail_automated_reasoning_policies < 0:
+                raise ValueError("guardrail_automated_reasoning_policies must be >= 0")
+            if self.guardrail_automated_reasoning_policies > 18446744073709551615:
+                raise ValueError("guardrail_automated_reasoning_policies must be <= 18446744073709551615")
         guardrail_automated_reasoning_policies = self.guardrail_automated_reasoning_policies
 
         per = self.per.value
@@ -42,6 +58,9 @@ class ConfigInputLimitType16:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -52,6 +71,13 @@ class ConfigInputLimitType16:
             guardrail_automated_reasoning_policies, bool
         ):
             raise TypeError("Expected an integer for guardrail_automated_reasoning_policies")
+        if isinstance(guardrail_automated_reasoning_policies, int) and not isinstance(
+            guardrail_automated_reasoning_policies, bool
+        ):
+            if guardrail_automated_reasoning_policies < 0:
+                raise ValueError("guardrail_automated_reasoning_policies must be >= 0")
+            if guardrail_automated_reasoning_policies > 18446744073709551615:
+                raise ValueError("guardrail_automated_reasoning_policies must be <= 18446744073709551615")
 
         per = ConfigInputLimitType16Per(d.pop("per"))
 

@@ -6,7 +6,7 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="LimitView")
 
@@ -118,7 +118,15 @@ class LimitView:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.amount, int) and not isinstance(self.amount, bool):
+            if self.amount < 0:
+                raise ValueError("amount must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.amount, int) and not isinstance(self.amount, bool):
+            if self.amount < 0:
+                raise ValueError("amount must be >= 0")
         amount = self.amount
 
         metric = self.metric
@@ -177,6 +185,9 @@ class LimitView:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -185,6 +196,9 @@ class LimitView:
         amount = d.pop("amount")
         if not isinstance(amount, int) or isinstance(amount, bool):
             raise TypeError("Expected an integer for amount")
+        if isinstance(amount, int) and not isinstance(amount, bool):
+            if amount < 0:
+                raise ValueError("amount must be >= 0")
 
         metric = d.pop("metric")
         if not isinstance(metric, str):

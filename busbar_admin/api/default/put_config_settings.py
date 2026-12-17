@@ -11,7 +11,7 @@ from ...models.error import Error
 from ...models.put_config_settings_body_type_2 import PutConfigSettingsBodyType2
 from ...models.put_config_settings_config_document_modification import PutConfigSettingsConfigDocumentModification
 from ...models.put_config_settings_config_settings_replacement import PutConfigSettingsConfigSettingsReplacement
-from ...types import UNSET, Response, Unset, _decode_json
+from ...types import UNSET, Response, Unset, _build_response_async, _decode_json
 
 
 def _get_kwargs(
@@ -50,17 +50,25 @@ def _get_kwargs(
 def _parse_response_200(data: object) -> ConfigDocumentMutationView | ConfigSettingsView:
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "applied" in data and "config_version" in data and "settings" in data:
             componentsschemas_config_settings_mutation_view_type_0 = ConfigSettingsView.from_dict(data)
 
             return componentsschemas_config_settings_mutation_view_type_0
     except (TypeError, ValueError, AttributeError, KeyError) as exc:
         _last_err = exc
-    if not isinstance(data, dict):
-        raise TypeError()
-    componentsschemas_config_settings_mutation_view_type_1 = ConfigDocumentMutationView.from_dict(data)
+    try:
+        if (
+            isinstance(data, dict)
+            and "applied" in data
+            and "persisted" in data
+            and "config_version" in data
+            and "configuration" in data
+        ):
+            componentsschemas_config_settings_mutation_view_type_1 = ConfigDocumentMutationView.from_dict(data)
 
-    return componentsschemas_config_settings_mutation_view_type_1
+            return componentsschemas_config_settings_mutation_view_type_1
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     if _last_err is not None:
         raise ValueError("Invalid value for response_200") from _last_err
     raise ValueError("Invalid value for response_200")
@@ -198,8 +206,9 @@ def sync_detailed(
             PutConfigSettingsConfigSettingsReplacement):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Response[ConfigDocumentMutationView | ConfigSettingsView | Error]
@@ -237,8 +246,9 @@ def sync(
             PutConfigSettingsConfigSettingsReplacement):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         ConfigDocumentMutationView | ConfigSettingsView | Error
@@ -273,8 +283,9 @@ async def asyncio_detailed(
             PutConfigSettingsConfigSettingsReplacement):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Response[ConfigDocumentMutationView | ConfigSettingsView | Error]
@@ -288,7 +299,7 @@ async def asyncio_detailed(
 
     response = await client._async_request(kwargs)
 
-    return _build_response(client=client, response=response)
+    return await _build_response_async(_build_response, client=client, response=response)
 
 
 async def asyncio(
@@ -312,8 +323,9 @@ async def asyncio(
             PutConfigSettingsConfigSettingsReplacement):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         ConfigDocumentMutationView | ConfigSettingsView | Error

@@ -6,6 +6,8 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="LedgerMigrationMarker")
 
 
@@ -40,19 +42,57 @@ class LedgerMigrationMarker:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.balances, int) and not isinstance(self.balances, bool):
+            if self.balances < 0:
+                raise ValueError("balances must be >= 0")
+        if isinstance(self.cells_read, int) and not isinstance(self.cells_read, bool):
+            if self.cells_read < 0:
+                raise ValueError("cells_read must be >= 0")
+        if isinstance(self.checkpoint_seq, int) and not isinstance(self.checkpoint_seq, bool):
+            if self.checkpoint_seq < 0:
+                raise ValueError("checkpoint_seq must be >= 0")
+        if isinstance(self.node, int) and not isinstance(self.node, bool):
+            if self.node < 0:
+                raise ValueError("node must be >= 0")
+        if isinstance(self.rate_card_version, int) and not isinstance(self.rate_card_version, bool):
+            if self.rate_card_version < 0:
+                raise ValueError("rate_card_version must be >= 0")
+        if isinstance(self.sealed_at, int) and not isinstance(self.sealed_at, bool):
+            if self.sealed_at < 0:
+                raise ValueError("sealed_at must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.balances, int) and not isinstance(self.balances, bool):
+            if self.balances < 0:
+                raise ValueError("balances must be >= 0")
         balances = self.balances
 
         body_hash = self.body_hash
 
+        if isinstance(self.cells_read, int) and not isinstance(self.cells_read, bool):
+            if self.cells_read < 0:
+                raise ValueError("cells_read must be >= 0")
         cells_read = self.cells_read
 
+        if isinstance(self.checkpoint_seq, int) and not isinstance(self.checkpoint_seq, bool):
+            if self.checkpoint_seq < 0:
+                raise ValueError("checkpoint_seq must be >= 0")
         checkpoint_seq = self.checkpoint_seq
 
+        if isinstance(self.node, int) and not isinstance(self.node, bool):
+            if self.node < 0:
+                raise ValueError("node must be >= 0")
         node = self.node
 
+        if isinstance(self.rate_card_version, int) and not isinstance(self.rate_card_version, bool):
+            if self.rate_card_version < 0:
+                raise ValueError("rate_card_version must be >= 0")
         rate_card_version = self.rate_card_version
 
+        if isinstance(self.sealed_at, int) and not isinstance(self.sealed_at, bool):
+            if self.sealed_at < 0:
+                raise ValueError("sealed_at must be >= 0")
         sealed_at = self.sealed_at
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -66,6 +106,9 @@ class LedgerMigrationMarker:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -74,6 +117,9 @@ class LedgerMigrationMarker:
         balances = d.pop("balances")
         if not isinstance(balances, int) or isinstance(balances, bool):
             raise TypeError("Expected an integer for balances")
+        if isinstance(balances, int) and not isinstance(balances, bool):
+            if balances < 0:
+                raise ValueError("balances must be >= 0")
 
         body_hash = d.pop("body_hash")
         if not isinstance(body_hash, str):
@@ -82,22 +128,37 @@ class LedgerMigrationMarker:
         cells_read = d.pop("cells_read")
         if not isinstance(cells_read, int) or isinstance(cells_read, bool):
             raise TypeError("Expected an integer for cells_read")
+        if isinstance(cells_read, int) and not isinstance(cells_read, bool):
+            if cells_read < 0:
+                raise ValueError("cells_read must be >= 0")
 
         checkpoint_seq = d.pop("checkpoint_seq")
         if not isinstance(checkpoint_seq, int) or isinstance(checkpoint_seq, bool):
             raise TypeError("Expected an integer for checkpoint_seq")
+        if isinstance(checkpoint_seq, int) and not isinstance(checkpoint_seq, bool):
+            if checkpoint_seq < 0:
+                raise ValueError("checkpoint_seq must be >= 0")
 
         node = d.pop("node")
         if not isinstance(node, int) or isinstance(node, bool):
             raise TypeError("Expected an integer for node")
+        if isinstance(node, int) and not isinstance(node, bool):
+            if node < 0:
+                raise ValueError("node must be >= 0")
 
         rate_card_version = d.pop("rate_card_version")
         if not isinstance(rate_card_version, int) or isinstance(rate_card_version, bool):
             raise TypeError("Expected an integer for rate_card_version")
+        if isinstance(rate_card_version, int) and not isinstance(rate_card_version, bool):
+            if rate_card_version < 0:
+                raise ValueError("rate_card_version must be >= 0")
 
         sealed_at = d.pop("sealed_at")
         if not isinstance(sealed_at, int) or isinstance(sealed_at, bool):
             raise TypeError("Expected an integer for sealed_at")
+        if isinstance(sealed_at, int) and not isinstance(sealed_at, bool):
+            if sealed_at < 0:
+                raise ValueError("sealed_at must be >= 0")
 
         if cls is LedgerMigrationMarker:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

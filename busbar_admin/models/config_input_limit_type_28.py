@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 
 from ..models.config_input_limit_type_28_per import ConfigInputLimitType28Per
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="ConfigInputLimitType28")
 
@@ -26,7 +26,23 @@ class ConfigInputLimitType28:
 
     pool: str | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.image_tool_uncached_text_input_tokens, int) and not isinstance(
+            self.image_tool_uncached_text_input_tokens, bool
+        ):
+            if self.image_tool_uncached_text_input_tokens < 0:
+                raise ValueError("image_tool_uncached_text_input_tokens must be >= 0")
+            if self.image_tool_uncached_text_input_tokens > 18446744073709551615:
+                raise ValueError("image_tool_uncached_text_input_tokens must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.image_tool_uncached_text_input_tokens, int) and not isinstance(
+            self.image_tool_uncached_text_input_tokens, bool
+        ):
+            if self.image_tool_uncached_text_input_tokens < 0:
+                raise ValueError("image_tool_uncached_text_input_tokens must be >= 0")
+            if self.image_tool_uncached_text_input_tokens > 18446744073709551615:
+                raise ValueError("image_tool_uncached_text_input_tokens must be <= 18446744073709551615")
         image_tool_uncached_text_input_tokens = self.image_tool_uncached_text_input_tokens
 
         per = self.per.value
@@ -42,6 +58,9 @@ class ConfigInputLimitType28:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -52,6 +71,13 @@ class ConfigInputLimitType28:
             image_tool_uncached_text_input_tokens, bool
         ):
             raise TypeError("Expected an integer for image_tool_uncached_text_input_tokens")
+        if isinstance(image_tool_uncached_text_input_tokens, int) and not isinstance(
+            image_tool_uncached_text_input_tokens, bool
+        ):
+            if image_tool_uncached_text_input_tokens < 0:
+                raise ValueError("image_tool_uncached_text_input_tokens must be >= 0")
+            if image_tool_uncached_text_input_tokens > 18446744073709551615:
+                raise ValueError("image_tool_uncached_text_input_tokens must be <= 18446744073709551615")
 
         per = ConfigInputLimitType28Per(d.pop("per"))
 

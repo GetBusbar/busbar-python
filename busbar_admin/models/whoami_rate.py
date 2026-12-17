@@ -6,6 +6,8 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="WhoamiRate")
 
 
@@ -27,11 +29,31 @@ class WhoamiRate:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.limit, int) and not isinstance(self.limit, bool):
+            if self.limit < 0:
+                raise ValueError("limit must be >= 0")
+        if isinstance(self.remaining, int) and not isinstance(self.remaining, bool):
+            if self.remaining < 0:
+                raise ValueError("remaining must be >= 0")
+        if isinstance(self.window_s, int) and not isinstance(self.window_s, bool):
+            if self.window_s < 0:
+                raise ValueError("window_s must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.limit, int) and not isinstance(self.limit, bool):
+            if self.limit < 0:
+                raise ValueError("limit must be >= 0")
         limit = self.limit
 
+        if isinstance(self.remaining, int) and not isinstance(self.remaining, bool):
+            if self.remaining < 0:
+                raise ValueError("remaining must be >= 0")
         remaining = self.remaining
 
+        if isinstance(self.window_s, int) and not isinstance(self.window_s, bool):
+            if self.window_s < 0:
+                raise ValueError("window_s must be >= 0")
         window_s = self.window_s
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -41,6 +63,9 @@ class WhoamiRate:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -49,14 +74,23 @@ class WhoamiRate:
         limit = d.pop("limit")
         if not isinstance(limit, int) or isinstance(limit, bool):
             raise TypeError("Expected an integer for limit")
+        if isinstance(limit, int) and not isinstance(limit, bool):
+            if limit < 0:
+                raise ValueError("limit must be >= 0")
 
         remaining = d.pop("remaining")
         if not isinstance(remaining, int) or isinstance(remaining, bool):
             raise TypeError("Expected an integer for remaining")
+        if isinstance(remaining, int) and not isinstance(remaining, bool):
+            if remaining < 0:
+                raise ValueError("remaining must be >= 0")
 
         window_s = d.pop("window_s")
         if not isinstance(window_s, int) or isinstance(window_s, bool):
             raise TypeError("Expected an integer for window_s")
+        if isinstance(window_s, int) and not isinstance(window_s, bool):
+            if window_s < 0:
+                raise ValueError("window_s must be >= 0")
 
         if cls is WhoamiRate:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

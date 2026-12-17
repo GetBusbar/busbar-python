@@ -6,6 +6,8 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="TrustReverify")
 
 
@@ -23,9 +25,23 @@ class TrustReverify:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.recovery_backoff_ms, int) and not isinstance(self.recovery_backoff_ms, bool):
+            if self.recovery_backoff_ms < 0:
+                raise ValueError("recovery_backoff_ms must be >= 0")
+        if isinstance(self.ttl_ms, int) and not isinstance(self.ttl_ms, bool):
+            if self.ttl_ms < 0:
+                raise ValueError("ttl_ms must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.recovery_backoff_ms, int) and not isinstance(self.recovery_backoff_ms, bool):
+            if self.recovery_backoff_ms < 0:
+                raise ValueError("recovery_backoff_ms must be >= 0")
         recovery_backoff_ms = self.recovery_backoff_ms
 
+        if isinstance(self.ttl_ms, int) and not isinstance(self.ttl_ms, bool):
+            if self.ttl_ms < 0:
+                raise ValueError("ttl_ms must be >= 0")
         ttl_ms = self.ttl_ms
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -33,6 +49,9 @@ class TrustReverify:
         field_dict["ttl_ms"] = ttl_ms
 
         return field_dict
+
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
@@ -42,10 +61,16 @@ class TrustReverify:
         recovery_backoff_ms = d.pop("recovery_backoff_ms")
         if not isinstance(recovery_backoff_ms, int) or isinstance(recovery_backoff_ms, bool):
             raise TypeError("Expected an integer for recovery_backoff_ms")
+        if isinstance(recovery_backoff_ms, int) and not isinstance(recovery_backoff_ms, bool):
+            if recovery_backoff_ms < 0:
+                raise ValueError("recovery_backoff_ms must be >= 0")
 
         ttl_ms = d.pop("ttl_ms")
         if not isinstance(ttl_ms, int) or isinstance(ttl_ms, bool):
             raise TypeError("Expected an integer for ttl_ms")
+        if isinstance(ttl_ms, int) and not isinstance(ttl_ms, bool):
+            if ttl_ms < 0:
+                raise ValueError("ttl_ms must be >= 0")
 
         if cls is TrustReverify:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

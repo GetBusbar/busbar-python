@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 if TYPE_CHECKING:
     from ..models.key_admin_view import KeyAdminView
@@ -24,7 +24,7 @@ def _parse_admin(data: object) -> KeyAdminView | None:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "scope" in data and "verbs" in data and "verbs_all" in data:
             admin_type_0 = KeyAdminView.from_dict(data)
 
             return admin_type_0
@@ -96,7 +96,7 @@ def _parse_revocation(data: object) -> KeyRevocationView | None:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "reason" in data and "at" in data:
             revocation_type_0 = KeyRevocationView.from_dict(data)
 
             return revocation_type_0
@@ -252,6 +252,17 @@ class KeyView:
 
     additional_properties: dict[str, list[str] | None] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.created_at, int) and not isinstance(self.created_at, bool):
+            if self.created_at < 0:
+                raise ValueError("created_at must be >= 0")
+        if isinstance(self.deleted_at, int) and not isinstance(self.deleted_at, bool):
+            if self.deleted_at < 0:
+                raise ValueError("deleted_at must be >= 0")
+        if isinstance(self.expires_at, int) and not isinstance(self.expires_at, bool):
+            if self.expires_at < 0:
+                raise ValueError("expires_at must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         admin: dict[str, Any] | None
         if isinstance(self.admin, KeyAdminView):
@@ -262,10 +273,16 @@ class KeyView:
         binding_mode: None | str
         binding_mode = self.binding_mode
 
+        if isinstance(self.created_at, int) and not isinstance(self.created_at, bool):
+            if self.created_at < 0:
+                raise ValueError("created_at must be >= 0")
         created_at = self.created_at
 
         credentials = [credentials_item_data.to_dict() for credentials_item_data in self.credentials]
 
+        if isinstance(self.deleted_at, int) and not isinstance(self.deleted_at, bool):
+            if self.deleted_at < 0:
+                raise ValueError("deleted_at must be >= 0")
         deleted_at: int | None
         deleted_at = self.deleted_at
 
@@ -273,6 +290,9 @@ class KeyView:
 
         etag = self.etag
 
+        if isinstance(self.expires_at, int) and not isinstance(self.expires_at, bool):
+            if self.expires_at < 0:
+                raise ValueError("expires_at must be >= 0")
         expires_at: int | None
         expires_at = self.expires_at
 
@@ -347,6 +367,9 @@ class KeyView:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -360,6 +383,9 @@ class KeyView:
         created_at = d.pop("created_at")
         if not isinstance(created_at, int) or isinstance(created_at, bool):
             raise TypeError("Expected an integer for created_at")
+        if isinstance(created_at, int) and not isinstance(created_at, bool):
+            if created_at < 0:
+                raise ValueError("created_at must be >= 0")
 
         _credentials = d.pop("credentials")
         if not isinstance(_credentials, list):
@@ -367,6 +393,10 @@ class KeyView:
         credentials = [KeyCredentialView.from_dict(credentials_item_data) for credentials_item_data in _credentials]
 
         deleted_at = _parse_deleted_at(d.pop("deleted_at"))
+
+        if isinstance(deleted_at, int) and not isinstance(deleted_at, bool):
+            if deleted_at < 0:
+                raise ValueError("deleted_at must be >= 0")
 
         enabled = d.pop("enabled")
         if not isinstance(enabled, bool):
@@ -377,6 +407,10 @@ class KeyView:
             raise TypeError("Expected a string for etag")
 
         expires_at = _parse_expires_at(d.pop("expires_at"))
+
+        if isinstance(expires_at, int) and not isinstance(expires_at, bool):
+            if expires_at < 0:
+                raise ValueError("expires_at must be >= 0")
 
         group = _parse_group(d.pop("group"))
 

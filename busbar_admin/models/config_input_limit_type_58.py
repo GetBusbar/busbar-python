@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 
 from ..models.config_input_limit_type_58_per import ConfigInputLimitType58Per
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="ConfigInputLimitType58")
 
@@ -26,7 +26,19 @@ class ConfigInputLimitType58:
 
     pool: str | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.audio_seconds_in, int) and not isinstance(self.audio_seconds_in, bool):
+            if self.audio_seconds_in < 0:
+                raise ValueError("audio_seconds_in must be >= 0")
+            if self.audio_seconds_in > 18446744073709551615:
+                raise ValueError("audio_seconds_in must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.audio_seconds_in, int) and not isinstance(self.audio_seconds_in, bool):
+            if self.audio_seconds_in < 0:
+                raise ValueError("audio_seconds_in must be >= 0")
+            if self.audio_seconds_in > 18446744073709551615:
+                raise ValueError("audio_seconds_in must be <= 18446744073709551615")
         audio_seconds_in = self.audio_seconds_in
 
         per = self.per.value
@@ -42,6 +54,9 @@ class ConfigInputLimitType58:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -50,6 +65,11 @@ class ConfigInputLimitType58:
         audio_seconds_in = d.pop("audio_seconds_in")
         if not isinstance(audio_seconds_in, int) or isinstance(audio_seconds_in, bool):
             raise TypeError("Expected an integer for audio_seconds_in")
+        if isinstance(audio_seconds_in, int) and not isinstance(audio_seconds_in, bool):
+            if audio_seconds_in < 0:
+                raise ValueError("audio_seconds_in must be >= 0")
+            if audio_seconds_in > 18446744073709551615:
+                raise ValueError("audio_seconds_in must be <= 18446744073709551615")
 
         per = ConfigInputLimitType58Per(d.pop("per"))
 

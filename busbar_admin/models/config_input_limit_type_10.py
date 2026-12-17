@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 
 from ..models.config_input_limit_type_10_per import ConfigInputLimitType10Per
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="ConfigInputLimitType10")
 
@@ -26,9 +26,21 @@ class ConfigInputLimitType10:
 
     pool: str | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.search_units, int) and not isinstance(self.search_units, bool):
+            if self.search_units < 0:
+                raise ValueError("search_units must be >= 0")
+            if self.search_units > 18446744073709551615:
+                raise ValueError("search_units must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
         per = self.per.value
 
+        if isinstance(self.search_units, int) and not isinstance(self.search_units, bool):
+            if self.search_units < 0:
+                raise ValueError("search_units must be >= 0")
+            if self.search_units > 18446744073709551615:
+                raise ValueError("search_units must be <= 18446744073709551615")
         search_units = self.search_units
 
         pool = self.pool
@@ -42,6 +54,9 @@ class ConfigInputLimitType10:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -52,6 +67,11 @@ class ConfigInputLimitType10:
         search_units = d.pop("search_units")
         if not isinstance(search_units, int) or isinstance(search_units, bool):
             raise TypeError("Expected an integer for search_units")
+        if isinstance(search_units, int) and not isinstance(search_units, bool):
+            if search_units < 0:
+                raise ValueError("search_units must be >= 0")
+            if search_units > 18446744073709551615:
+                raise ValueError("search_units must be <= 18446744073709551615")
 
         pool = d.pop("pool", UNSET)
         if not isinstance(pool, Unset) and (not isinstance(pool, str)):
