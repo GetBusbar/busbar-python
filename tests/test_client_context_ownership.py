@@ -636,8 +636,122 @@ class ClientContextOwnership(unittest.TestCase):
         self.assertFalse(shared.closed)
         self.assertEqual(get_api_v1_admin_openapi_json.sync_detailed(client=client).status_code, 200)
 
+    def test_manual_sync_client_closed_by_context_exit_is_not_silently_replaced(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                manual = httpx2.Client(base_url="https://manual.test", transport=CloseSensitiveTransport())
+                sdk = make_client(cls).set_httpx_client(manual)
+                with sdk:
+                    pass
+                self.assertTrue(manual.is_closed)
+                with patch("busbar_admin.client.httpx2.Client", wraps=httpx2.Client) as construct:
+                    with self.assertRaisesRegex(RuntimeError, "set_httpx_client"):
+                        sdk.get_httpx_client()
+                    with self.assertRaisesRegex(RuntimeError, "set_httpx_client"):
+                        sdk._request({"method": "GET", "url": "/"})
+                    with self.assertRaisesRegex(RuntimeError, "set_httpx_client"):
+                        with sdk:
+                            self.fail("context must not build a default client")
+                    construct.assert_not_called()
+                self.assertIsNone(sdk._client)
+                with httpx2.Client(base_url="https://manual.test", transport=CloseSensitiveTransport()) as fresh:
+                    sdk.set_httpx_client(fresh)
+                    self.assertEqual(sdk._request({"method": "GET", "url": "/"}).status_code, 204)
+
+    def test_claim_transport_close_tolerates_active_request_removed_mid_scan(self):
+        from busbar_admin import client as client_module
+
+        real_underlying = client_module._underlying_transports
+        for cls in (Client, AuthenticatedClient):
+            for asynchronous in (False, True):
+                with self.subTest(client=cls.__name__, asynchronous=asynchronous):
+                    sdk = make_client(cls)
+                    if asynchronous:
+                        closing = sdk.get_async_httpx_client()
+                        others = [httpx2.AsyncClient(), httpx2.AsyncClient()]
+                        active = sdk._active_async_requests
+                        claim = sdk._claim_async_transport_close
+                        for each in (closing, *others):
+                            self.addCleanup(lambda c=each: asyncio.run(c.aclose()))
+                    else:
+                        closing = sdk.get_httpx_client()
+                        others = [httpx2.Client(), httpx2.Client()]
+                        active = sdk._active_sync_requests
+                        claim = sdk._claim_sync_transport_close
+                        for each in (closing, *others):
+                            self.addCleanup(each.close)
+                    for other in others:
+                        active[other] = {object()}
+
+                    def finalize_abandoned_request(client):
+                        # Simulates a stream finalizer that drops its entry during the scan.
+                        active.pop(others[1], None)
+                        return real_underlying(client)
+
+                    with patch.object(client_module, "_underlying_transports", side_effect=finalize_abandoned_request):
+                        release = claim(closing, closing._transport)
+                    self.assertIsNotNone(release)
+                    release(False)
+                    self.assertNotIn(others[1], active)
+
 
 class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
+    async def test_manual_async_client_closed_by_context_exit_is_not_silently_replaced(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                manual = httpx2.AsyncClient(base_url="https://manual.test", transport=CloseSensitiveTransport())
+                sdk = make_client(cls).set_async_httpx_client(manual)
+                async with sdk:
+                    pass
+                self.assertTrue(manual.is_closed)
+                with patch("busbar_admin.client.httpx2.AsyncClient", wraps=httpx2.AsyncClient) as construct:
+                    with self.assertRaisesRegex(RuntimeError, "set_async_httpx_client"):
+                        sdk.get_async_httpx_client()
+                    with self.assertRaisesRegex(RuntimeError, "set_async_httpx_client"):
+                        await sdk._async_request({"method": "GET", "url": "/"})
+                    with self.assertRaisesRegex(RuntimeError, "set_async_httpx_client"):
+                        async with sdk:
+                            self.fail("context must not build a default client")
+                    construct.assert_not_called()
+                self.assertIsNone(sdk._async_client)
+                async with httpx2.AsyncClient(base_url="https://manual.test", transport=CloseSensitiveTransport()) as fresh:
+                    sdk.set_async_httpx_client(fresh)
+                    self.assertEqual((await sdk._async_request({"method": "GET", "url": "/"})).status_code, 204)
+
+    async def test_exiting_async_context_preserves_transport_shared_with_replacement(self):
+        for cleanup in ("context_exit", "aclose_displaced_clients"):
+            with self.subTest(cleanup=cleanup):
+
+                class TrackedAsyncTransport(httpx2.AsyncBaseTransport):
+                    def __init__(self):
+                        self.closed = False
+
+                    async def handle_async_request(self, request):
+                        if self.closed:
+                            raise RuntimeError("transport is closed")
+                        return httpx2.Response(200, content=b'{"ok":true}')
+
+                    async def aclose(self):
+                        self.closed = True
+
+                shared = TrackedAsyncTransport()
+                replacement = httpx2.AsyncClient(base_url="https://example.test", transport=shared)
+                self.addAsyncCleanup(replacement.aclose)
+                client = Client(base_url="https://example.test", httpx_args={"transport": shared})
+                if cleanup == "context_exit":
+                    async with client:
+                        client.set_async_httpx_client(replacement)
+                else:
+                    first = await get_api_v1_admin_openapi_json.asyncio_detailed(client=client)
+                    self.assertEqual(first.status_code, 200)
+                    original = client._async_client
+                    client.set_async_httpx_client(replacement)
+                    await client.aclose_displaced_clients()
+                    self.assertTrue(original.is_closed)
+                self.assertFalse(shared.closed)
+                resp = await get_api_v1_admin_openapi_json.asyncio_detailed(client=client)
+                self.assertEqual(resp.status_code, 200)
+
     async def test_completed_request_returns_response_when_displaced_close_fails(self):
         await self._assert_completed_response_after_close_failure(warnings_as_errors=False)
 
