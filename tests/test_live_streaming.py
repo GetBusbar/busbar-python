@@ -230,7 +230,9 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                         if prebuffered:
                             return httpx2.Response(200, content=b"x" * 100)
                         return httpx2.Response(200, stream=httpx2.ByteStream(b"x" * 100))
-                    return httpx2.Response(401, json=error_body("unauthorized", "denied"))
+                    # Final response (9 bytes) fits under max_response_bytes=10 so only the
+                    # intermediate auth 200 can trigger the budget refusal.
+                    return httpx2.Response(200, stream=httpx2.ByteStream(b"data: k\n\n"))
 
                 with AuthenticatedClient(
                     base_url="https://admin.test",
@@ -261,7 +263,9 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                         if prebuffered:
                             return httpx2.Response(200, content=b"x" * 100)
                         return httpx2.Response(200, stream=httpx2.ByteStream(b"x" * 100))
-                    return httpx2.Response(401, json=error_body("unauthorized", "denied"))
+                    # Final response (9 bytes) fits under max_response_bytes=10 so only the
+                    # intermediate auth 200 can trigger the budget refusal.
+                    return httpx2.Response(200, stream=httpx2.ByteStream(b"data: k\n\n"))
 
                 async with AuthenticatedClient(
                     base_url="https://admin.test",
@@ -298,7 +302,9 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                     headers={"content-encoding": "gzip"},
                     stream=httpx2.ByteStream(compressed_large),
                 )
-            return httpx2.Response(401, json=error_body("unauthorized", "denied"))
+            # Final response (9 bytes) fits under max_response_bytes=50 so only the compressed
+            # intermediate auth 200 (200 decoded bytes) can trigger the budget refusal.
+            return httpx2.Response(200, stream=httpx2.ByteStream(b"data: k\n\n"))
 
         with AuthenticatedClient(
             base_url="https://admin.test",
@@ -353,7 +359,9 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                     headers={"content-encoding": "gzip"},
                     stream=httpx2.ByteStream(compressed_large),
                 )
-            return httpx2.Response(401, json=error_body("unauthorized", "denied"))
+            # Final response (9 bytes) fits under max_response_bytes=50 so only the compressed
+            # intermediate auth 200 (200 decoded bytes) can trigger the budget refusal.
+            return httpx2.Response(200, stream=httpx2.ByteStream(b"data: k\n\n"))
 
         async with AuthenticatedClient(
             base_url="https://admin.test",
