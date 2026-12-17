@@ -1113,10 +1113,7 @@ class Client:
             exclude = _underlying_transports(client)
             close = displaced is not None and self._schedule_displaced_sync_close(displaced, exclude=exclude)
         if close and displaced is not None:
-            try:
-                self._close_displaced_client(displaced)
-            except Exception as close_err:
-                _warn_displaced_close_failure(close_err)
+            self._close_displaced_client(displaced)
         return self
 
     def _schedule_displaced_sync_close(
@@ -2027,10 +2024,7 @@ class AuthenticatedClient:
             exclude = _underlying_transports(client)
             close = displaced is not None and self._schedule_displaced_sync_close(displaced, exclude=exclude)
         if close and displaced is not None:
-            try:
-                self._close_displaced_client(displaced)
-            except Exception as close_err:
-                _warn_displaced_close_failure(close_err)
+            self._close_displaced_client(displaced)
         return self
 
     def _schedule_displaced_sync_close(
