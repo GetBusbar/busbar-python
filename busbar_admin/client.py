@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 _ClientT = TypeVar("_ClientT", bound="Client | AuthenticatedClient")
 
-_DEFAULT_MAX_RESPONSE_BYTES = 32 * 1024 * 1024
+_DEFAULT_MAX_RESPONSE_BYTES = 64 * 1024 * 1024
 
 
 def _validate_response_limit(instance: Any, attribute: Any, value: int) -> None:
@@ -824,7 +824,7 @@ class Client:
 
 
     Attributes:
-        max_response_bytes: Maximum accumulated decoded response bytes per SDK call, including redirects (32 MiB by default).
+        max_response_bytes: Maximum accumulated decoded response bytes per SDK call, including redirects (64 MiB by default).
         raise_on_unexpected_status: Whether or not to raise an errors.UnexpectedStatus if the API returns a
             status code that was not documented in the source OpenAPI document. Can also be provided as a keyword
             argument to the constructor.
@@ -1113,7 +1113,10 @@ class Client:
             exclude = _underlying_transports(client)
             close = displaced is not None and self._schedule_displaced_sync_close(displaced, exclude=exclude)
         if close and displaced is not None:
-            self._close_displaced_client(displaced)
+            try:
+                self._close_displaced_client(displaced)
+            except Exception as close_err:
+                _warn_displaced_close_failure(close_err)
         return self
 
     def _schedule_displaced_sync_close(
@@ -1715,7 +1718,7 @@ class AuthenticatedClient:
 
 
     Attributes:
-        max_response_bytes: Maximum accumulated decoded response bytes per SDK call, including redirects (32 MiB by default).
+        max_response_bytes: Maximum accumulated decoded response bytes per SDK call, including redirects (64 MiB by default).
         raise_on_unexpected_status: Whether or not to raise an errors.UnexpectedStatus if the API returns a
             status code that was not documented in the source OpenAPI document. Can also be provided as a keyword
             argument to the constructor.
@@ -2024,7 +2027,10 @@ class AuthenticatedClient:
             exclude = _underlying_transports(client)
             close = displaced is not None and self._schedule_displaced_sync_close(displaced, exclude=exclude)
         if close and displaced is not None:
-            self._close_displaced_client(displaced)
+            try:
+                self._close_displaced_client(displaced)
+            except Exception as close_err:
+                _warn_displaced_close_failure(close_err)
         return self
 
     def _schedule_displaced_sync_close(
