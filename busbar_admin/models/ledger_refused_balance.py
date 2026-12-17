@@ -42,16 +42,18 @@ class LedgerRefusedBalance:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.day, int) and not isinstance(self.day, bool):
-            if self.day < 0:
-                raise ValueError("day must be >= 0")
+        if not isinstance(self.day, int) or isinstance(self.day, bool):
+            raise TypeError("Expected an integer for day")
+        if self.day < 0:
+            raise ValueError("day must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         bucket = self.bucket
 
-        if isinstance(self.day, int) and not isinstance(self.day, bool):
-            if self.day < 0:
-                raise ValueError("day must be >= 0")
+        if not isinstance(self.day, int) or isinstance(self.day, bool):
+            raise TypeError("Expected an integer for day")
+        if self.day < 0:
+            raise ValueError("day must be >= 0")
         day = self.day
 
         dimension = self.dimension
@@ -87,9 +89,8 @@ class LedgerRefusedBalance:
         day = d.pop("day")
         if not isinstance(day, int) or isinstance(day, bool):
             raise TypeError("Expected an integer for day")
-        if isinstance(day, int) and not isinstance(day, bool):
-            if day < 0:
-                raise ValueError("day must be >= 0")
+        if day < 0:
+            raise ValueError("day must be >= 0")
 
         dimension = d.pop("dimension")
         if not isinstance(dimension, str):

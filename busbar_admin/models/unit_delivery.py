@@ -40,14 +40,16 @@ class UnitDelivery:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.body_bytes, int) and not isinstance(self.body_bytes, bool):
-            if self.body_bytes < 0:
-                raise ValueError("body_bytes must be >= 0")
+        if not isinstance(self.body_bytes, int) or isinstance(self.body_bytes, bool):
+            raise TypeError("Expected an integer for body_bytes")
+        if self.body_bytes < 0:
+            raise ValueError("body_bytes must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.body_bytes, int) and not isinstance(self.body_bytes, bool):
-            if self.body_bytes < 0:
-                raise ValueError("body_bytes must be >= 0")
+        if not isinstance(self.body_bytes, int) or isinstance(self.body_bytes, bool):
+            raise TypeError("Expected an integer for body_bytes")
+        if self.body_bytes < 0:
+            raise ValueError("body_bytes must be >= 0")
         body_bytes = self.body_bytes
 
         reason: None | str
@@ -73,9 +75,8 @@ class UnitDelivery:
         body_bytes = d.pop("body_bytes")
         if not isinstance(body_bytes, int) or isinstance(body_bytes, bool):
             raise TypeError("Expected an integer for body_bytes")
-        if isinstance(body_bytes, int) and not isinstance(body_bytes, bool):
-            if body_bytes < 0:
-                raise ValueError("body_bytes must be >= 0")
+        if body_bytes < 0:
+            raise ValueError("body_bytes must be >= 0")
 
         reason = _parse_reason(d.pop("reason"))
 

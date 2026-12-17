@@ -52,12 +52,14 @@ class AuditChainSignedHead:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.seq, int) and not isinstance(self.seq, bool):
-            if self.seq < 0:
-                raise ValueError("seq must be >= 0")
-        if isinstance(self.wall, int) and not isinstance(self.wall, bool):
-            if self.wall < 0:
-                raise ValueError("wall must be >= 0")
+        if not isinstance(self.seq, int) or isinstance(self.seq, bool):
+            raise TypeError("Expected an integer for seq")
+        if self.seq < 0:
+            raise ValueError("seq must be >= 0")
+        if not isinstance(self.wall, int) or isinstance(self.wall, bool):
+            raise TypeError("Expected an integer for wall")
+        if self.wall < 0:
+            raise ValueError("wall must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         hash_ = self.hash_
@@ -65,17 +67,19 @@ class AuditChainSignedHead:
         key_id: None | str
         key_id = self.key_id
 
-        if isinstance(self.seq, int) and not isinstance(self.seq, bool):
-            if self.seq < 0:
-                raise ValueError("seq must be >= 0")
+        if not isinstance(self.seq, int) or isinstance(self.seq, bool):
+            raise TypeError("Expected an integer for seq")
+        if self.seq < 0:
+            raise ValueError("seq must be >= 0")
         seq = self.seq
 
         signature: None | str
         signature = self.signature
 
-        if isinstance(self.wall, int) and not isinstance(self.wall, bool):
-            if self.wall < 0:
-                raise ValueError("wall must be >= 0")
+        if not isinstance(self.wall, int) or isinstance(self.wall, bool):
+            raise TypeError("Expected an integer for wall")
+        if self.wall < 0:
+            raise ValueError("wall must be >= 0")
         wall = self.wall
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -104,18 +108,16 @@ class AuditChainSignedHead:
         seq = d.pop("seq")
         if not isinstance(seq, int) or isinstance(seq, bool):
             raise TypeError("Expected an integer for seq")
-        if isinstance(seq, int) and not isinstance(seq, bool):
-            if seq < 0:
-                raise ValueError("seq must be >= 0")
+        if seq < 0:
+            raise ValueError("seq must be >= 0")
 
         signature = _parse_signature(d.pop("signature"))
 
         wall = d.pop("wall")
         if not isinstance(wall, int) or isinstance(wall, bool):
             raise TypeError("Expected an integer for wall")
-        if isinstance(wall, int) and not isinstance(wall, bool):
-            if wall < 0:
-                raise ValueError("wall must be >= 0")
+        if wall < 0:
+            raise ValueError("wall must be >= 0")
 
         if cls is AuditChainSignedHead:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

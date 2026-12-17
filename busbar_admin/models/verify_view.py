@@ -71,24 +71,28 @@ class VerifyView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.checkpoints, int) and not isinstance(self.checkpoints, bool):
-            if self.checkpoints < 0:
-                raise ValueError("checkpoints must be >= 0")
-        if isinstance(self.discrepancies, int) and not isinstance(self.discrepancies, bool):
-            if self.discrepancies < 0:
-                raise ValueError("discrepancies must be >= 0")
+        if not isinstance(self.checkpoints, int) or isinstance(self.checkpoints, bool):
+            raise TypeError("Expected an integer for checkpoints")
+        if self.checkpoints < 0:
+            raise ValueError("checkpoints must be >= 0")
+        if not isinstance(self.discrepancies, int) or isinstance(self.discrepancies, bool):
+            raise TypeError("Expected an integer for discrepancies")
+        if self.discrepancies < 0:
+            raise ValueError("discrepancies must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         book_verified = self.book_verified
 
-        if isinstance(self.checkpoints, int) and not isinstance(self.checkpoints, bool):
-            if self.checkpoints < 0:
-                raise ValueError("checkpoints must be >= 0")
+        if not isinstance(self.checkpoints, int) or isinstance(self.checkpoints, bool):
+            raise TypeError("Expected an integer for checkpoints")
+        if self.checkpoints < 0:
+            raise ValueError("checkpoints must be >= 0")
         checkpoints = self.checkpoints
 
-        if isinstance(self.discrepancies, int) and not isinstance(self.discrepancies, bool):
-            if self.discrepancies < 0:
-                raise ValueError("discrepancies must be >= 0")
+        if not isinstance(self.discrepancies, int) or isinstance(self.discrepancies, bool):
+            raise TypeError("Expected an integer for discrepancies")
+        if self.discrepancies < 0:
+            raise ValueError("discrepancies must be >= 0")
         discrepancies = self.discrepancies
 
         findings = self.findings
@@ -129,16 +133,14 @@ class VerifyView:
         checkpoints = d.pop("checkpoints")
         if not isinstance(checkpoints, int) or isinstance(checkpoints, bool):
             raise TypeError("Expected an integer for checkpoints")
-        if isinstance(checkpoints, int) and not isinstance(checkpoints, bool):
-            if checkpoints < 0:
-                raise ValueError("checkpoints must be >= 0")
+        if checkpoints < 0:
+            raise ValueError("checkpoints must be >= 0")
 
         discrepancies = d.pop("discrepancies")
         if not isinstance(discrepancies, int) or isinstance(discrepancies, bool):
             raise TypeError("Expected an integer for discrepancies")
-        if isinstance(discrepancies, int) and not isinstance(discrepancies, bool):
-            if discrepancies < 0:
-                raise ValueError("discrepancies must be >= 0")
+        if discrepancies < 0:
+            raise ValueError("discrepancies must be >= 0")
 
         _findings = d.pop("findings")
         if not isinstance(_findings, list):

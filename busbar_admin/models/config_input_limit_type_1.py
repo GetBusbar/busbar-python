@@ -27,20 +27,22 @@ class ConfigInputLimitType1:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.tokens, int) and not isinstance(self.tokens, bool):
-            if self.tokens < 0:
-                raise ValueError("tokens must be >= 0")
-            if self.tokens > 18446744073709551615:
-                raise ValueError("tokens must be <= 18446744073709551615")
+        if not isinstance(self.tokens, int) or isinstance(self.tokens, bool):
+            raise TypeError("Expected an integer for tokens")
+        if self.tokens < 0:
+            raise ValueError("tokens must be >= 0")
+        if self.tokens > 18446744073709551615:
+            raise ValueError("tokens must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         per = self.per.value
 
-        if isinstance(self.tokens, int) and not isinstance(self.tokens, bool):
-            if self.tokens < 0:
-                raise ValueError("tokens must be >= 0")
-            if self.tokens > 18446744073709551615:
-                raise ValueError("tokens must be <= 18446744073709551615")
+        if not isinstance(self.tokens, int) or isinstance(self.tokens, bool):
+            raise TypeError("Expected an integer for tokens")
+        if self.tokens < 0:
+            raise ValueError("tokens must be >= 0")
+        if self.tokens > 18446744073709551615:
+            raise ValueError("tokens must be <= 18446744073709551615")
         tokens = self.tokens
 
         pool = self.pool
@@ -67,11 +69,10 @@ class ConfigInputLimitType1:
         tokens = d.pop("tokens")
         if not isinstance(tokens, int) or isinstance(tokens, bool):
             raise TypeError("Expected an integer for tokens")
-        if isinstance(tokens, int) and not isinstance(tokens, bool):
-            if tokens < 0:
-                raise ValueError("tokens must be >= 0")
-            if tokens > 18446744073709551615:
-                raise ValueError("tokens must be <= 18446744073709551615")
+        if tokens < 0:
+            raise ValueError("tokens must be >= 0")
+        if tokens > 18446744073709551615:
+            raise ValueError("tokens must be <= 18446744073709551615")
 
         pool = d.pop("pool", UNSET)
         if not isinstance(pool, Unset) and (not isinstance(pool, str)):

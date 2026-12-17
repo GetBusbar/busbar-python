@@ -243,18 +243,24 @@ class AuditEntry:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.scheme, int) and not isinstance(self.scheme, bool):
+        if not isinstance(self.scheme, Unset):
+            if not isinstance(self.scheme, int) or isinstance(self.scheme, bool):
+                raise TypeError("Expected an integer for scheme")
             if self.scheme < 0:
                 raise ValueError("scheme must be >= 0")
             if self.scheme > 255:
                 raise ValueError("scheme must be <= 255")
-        if isinstance(self.seq, int) and not isinstance(self.seq, bool):
-            if self.seq < 0:
-                raise ValueError("seq must be >= 0")
-        if isinstance(self.ts, int) and not isinstance(self.ts, bool):
-            if self.ts < 0:
-                raise ValueError("ts must be >= 0")
-        if isinstance(self.at_ms, int) and not isinstance(self.at_ms, bool):
+        if not isinstance(self.seq, int) or isinstance(self.seq, bool):
+            raise TypeError("Expected an integer for seq")
+        if self.seq < 0:
+            raise ValueError("seq must be >= 0")
+        if not isinstance(self.ts, int) or isinstance(self.ts, bool):
+            raise TypeError("Expected an integer for ts")
+        if self.ts < 0:
+            raise ValueError("ts must be >= 0")
+        if not isinstance(self.at_ms, Unset) and self.at_ms is not None:
+            if not isinstance(self.at_ms, int) or isinstance(self.at_ms, bool):
+                raise TypeError("Expected an integer for at_ms")
             if self.at_ms < 0:
                 raise ValueError("at_ms must be >= 0")
 
@@ -292,7 +298,9 @@ class AuditEntry:
 
         resource = self.resource
 
-        if isinstance(self.scheme, int) and not isinstance(self.scheme, bool):
+        if not isinstance(self.scheme, Unset):
+            if not isinstance(self.scheme, int) or isinstance(self.scheme, bool):
+                raise TypeError("Expected an integer for scheme")
             if self.scheme < 0:
                 raise ValueError("scheme must be >= 0")
             if self.scheme > 255:
@@ -304,19 +312,23 @@ class AuditEntry:
 
         sections_changed = self.sections_changed
 
-        if isinstance(self.seq, int) and not isinstance(self.seq, bool):
-            if self.seq < 0:
-                raise ValueError("seq must be >= 0")
+        if not isinstance(self.seq, int) or isinstance(self.seq, bool):
+            raise TypeError("Expected an integer for seq")
+        if self.seq < 0:
+            raise ValueError("seq must be >= 0")
         seq = self.seq
 
         severity = self.severity
 
-        if isinstance(self.ts, int) and not isinstance(self.ts, bool):
-            if self.ts < 0:
-                raise ValueError("ts must be >= 0")
+        if not isinstance(self.ts, int) or isinstance(self.ts, bool):
+            raise TypeError("Expected an integer for ts")
+        if self.ts < 0:
+            raise ValueError("ts must be >= 0")
         ts = self.ts
 
-        if isinstance(self.at_ms, int) and not isinstance(self.at_ms, bool):
+        if not isinstance(self.at_ms, Unset) and self.at_ms is not None:
+            if not isinstance(self.at_ms, int) or isinstance(self.at_ms, bool):
+                raise TypeError("Expected an integer for at_ms")
             if self.at_ms < 0:
                 raise ValueError("at_ms must be >= 0")
         at_ms: int | None | Unset
@@ -439,9 +451,9 @@ class AuditEntry:
             scheme = UNSET
         else:
             scheme = d.pop("scheme")
-        if scheme is not UNSET and (not isinstance(scheme, int) or isinstance(scheme, bool)):
-            raise TypeError("Expected an integer for scheme")
-        if isinstance(scheme, int) and not isinstance(scheme, bool):
+        if not isinstance(scheme, Unset):
+            if not isinstance(scheme, int) or isinstance(scheme, bool):
+                raise TypeError("Expected an integer for scheme")
             if scheme < 0:
                 raise ValueError("scheme must be >= 0")
             if scheme > 255:
@@ -457,9 +469,8 @@ class AuditEntry:
         seq = d.pop("seq")
         if not isinstance(seq, int) or isinstance(seq, bool):
             raise TypeError("Expected an integer for seq")
-        if isinstance(seq, int) and not isinstance(seq, bool):
-            if seq < 0:
-                raise ValueError("seq must be >= 0")
+        if seq < 0:
+            raise ValueError("seq must be >= 0")
 
         severity = d.pop("severity")
         if not isinstance(severity, str):
@@ -468,13 +479,14 @@ class AuditEntry:
         ts = d.pop("ts")
         if not isinstance(ts, int) or isinstance(ts, bool):
             raise TypeError("Expected an integer for ts")
-        if isinstance(ts, int) and not isinstance(ts, bool):
-            if ts < 0:
-                raise ValueError("ts must be >= 0")
+        if ts < 0:
+            raise ValueError("ts must be >= 0")
 
         at_ms = _parse_at_ms(d.pop("at_ms", UNSET))
 
-        if isinstance(at_ms, int) and not isinstance(at_ms, bool):
+        if not isinstance(at_ms, Unset) and at_ms is not None:
+            if not isinstance(at_ms, int) or isinstance(at_ms, bool):
+                raise TypeError("Expected an integer for at_ms")
             if at_ms < 0:
                 raise ValueError("at_ms must be >= 0")
 

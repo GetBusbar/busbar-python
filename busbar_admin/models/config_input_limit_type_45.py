@@ -27,22 +27,24 @@ class ConfigInputLimitType45:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.interactions_flex_input_tokens, int) and not isinstance(
+        if not isinstance(self.interactions_flex_input_tokens, int) or isinstance(
             self.interactions_flex_input_tokens, bool
         ):
-            if self.interactions_flex_input_tokens < 0:
-                raise ValueError("interactions_flex_input_tokens must be >= 0")
-            if self.interactions_flex_input_tokens > 18446744073709551615:
-                raise ValueError("interactions_flex_input_tokens must be <= 18446744073709551615")
+            raise TypeError("Expected an integer for interactions_flex_input_tokens")
+        if self.interactions_flex_input_tokens < 0:
+            raise ValueError("interactions_flex_input_tokens must be >= 0")
+        if self.interactions_flex_input_tokens > 18446744073709551615:
+            raise ValueError("interactions_flex_input_tokens must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.interactions_flex_input_tokens, int) and not isinstance(
+        if not isinstance(self.interactions_flex_input_tokens, int) or isinstance(
             self.interactions_flex_input_tokens, bool
         ):
-            if self.interactions_flex_input_tokens < 0:
-                raise ValueError("interactions_flex_input_tokens must be >= 0")
-            if self.interactions_flex_input_tokens > 18446744073709551615:
-                raise ValueError("interactions_flex_input_tokens must be <= 18446744073709551615")
+            raise TypeError("Expected an integer for interactions_flex_input_tokens")
+        if self.interactions_flex_input_tokens < 0:
+            raise ValueError("interactions_flex_input_tokens must be >= 0")
+        if self.interactions_flex_input_tokens > 18446744073709551615:
+            raise ValueError("interactions_flex_input_tokens must be <= 18446744073709551615")
         interactions_flex_input_tokens = self.interactions_flex_input_tokens
 
         per = self.per.value
@@ -69,11 +71,10 @@ class ConfigInputLimitType45:
         interactions_flex_input_tokens = d.pop("interactions_flex_input_tokens")
         if not isinstance(interactions_flex_input_tokens, int) or isinstance(interactions_flex_input_tokens, bool):
             raise TypeError("Expected an integer for interactions_flex_input_tokens")
-        if isinstance(interactions_flex_input_tokens, int) and not isinstance(interactions_flex_input_tokens, bool):
-            if interactions_flex_input_tokens < 0:
-                raise ValueError("interactions_flex_input_tokens must be >= 0")
-            if interactions_flex_input_tokens > 18446744073709551615:
-                raise ValueError("interactions_flex_input_tokens must be <= 18446744073709551615")
+        if interactions_flex_input_tokens < 0:
+            raise ValueError("interactions_flex_input_tokens must be >= 0")
+        if interactions_flex_input_tokens > 18446744073709551615:
+            raise ValueError("interactions_flex_input_tokens must be <= 18446744073709551615")
 
         per = ConfigInputLimitType45Per(d.pop("per"))
 

@@ -27,18 +27,20 @@ class ConfigInputLimitType14:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.images, int) and not isinstance(self.images, bool):
-            if self.images < 0:
-                raise ValueError("images must be >= 0")
-            if self.images > 18446744073709551615:
-                raise ValueError("images must be <= 18446744073709551615")
+        if not isinstance(self.images, int) or isinstance(self.images, bool):
+            raise TypeError("Expected an integer for images")
+        if self.images < 0:
+            raise ValueError("images must be >= 0")
+        if self.images > 18446744073709551615:
+            raise ValueError("images must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.images, int) and not isinstance(self.images, bool):
-            if self.images < 0:
-                raise ValueError("images must be >= 0")
-            if self.images > 18446744073709551615:
-                raise ValueError("images must be <= 18446744073709551615")
+        if not isinstance(self.images, int) or isinstance(self.images, bool):
+            raise TypeError("Expected an integer for images")
+        if self.images < 0:
+            raise ValueError("images must be >= 0")
+        if self.images > 18446744073709551615:
+            raise ValueError("images must be <= 18446744073709551615")
         images = self.images
 
         per = self.per.value
@@ -65,11 +67,10 @@ class ConfigInputLimitType14:
         images = d.pop("images")
         if not isinstance(images, int) or isinstance(images, bool):
             raise TypeError("Expected an integer for images")
-        if isinstance(images, int) and not isinstance(images, bool):
-            if images < 0:
-                raise ValueError("images must be >= 0")
-            if images > 18446744073709551615:
-                raise ValueError("images must be <= 18446744073709551615")
+        if images < 0:
+            raise ValueError("images must be >= 0")
+        if images > 18446744073709551615:
+            raise ValueError("images must be <= 18446744073709551615")
 
         per = ConfigInputLimitType14Per(d.pop("per"))
 

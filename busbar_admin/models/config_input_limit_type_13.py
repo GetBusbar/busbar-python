@@ -27,20 +27,22 @@ class ConfigInputLimitType13:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.unitemized_tokens, int) and not isinstance(self.unitemized_tokens, bool):
-            if self.unitemized_tokens < 0:
-                raise ValueError("unitemized_tokens must be >= 0")
-            if self.unitemized_tokens > 18446744073709551615:
-                raise ValueError("unitemized_tokens must be <= 18446744073709551615")
+        if not isinstance(self.unitemized_tokens, int) or isinstance(self.unitemized_tokens, bool):
+            raise TypeError("Expected an integer for unitemized_tokens")
+        if self.unitemized_tokens < 0:
+            raise ValueError("unitemized_tokens must be >= 0")
+        if self.unitemized_tokens > 18446744073709551615:
+            raise ValueError("unitemized_tokens must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         per = self.per.value
 
-        if isinstance(self.unitemized_tokens, int) and not isinstance(self.unitemized_tokens, bool):
-            if self.unitemized_tokens < 0:
-                raise ValueError("unitemized_tokens must be >= 0")
-            if self.unitemized_tokens > 18446744073709551615:
-                raise ValueError("unitemized_tokens must be <= 18446744073709551615")
+        if not isinstance(self.unitemized_tokens, int) or isinstance(self.unitemized_tokens, bool):
+            raise TypeError("Expected an integer for unitemized_tokens")
+        if self.unitemized_tokens < 0:
+            raise ValueError("unitemized_tokens must be >= 0")
+        if self.unitemized_tokens > 18446744073709551615:
+            raise ValueError("unitemized_tokens must be <= 18446744073709551615")
         unitemized_tokens = self.unitemized_tokens
 
         pool = self.pool
@@ -67,11 +69,10 @@ class ConfigInputLimitType13:
         unitemized_tokens = d.pop("unitemized_tokens")
         if not isinstance(unitemized_tokens, int) or isinstance(unitemized_tokens, bool):
             raise TypeError("Expected an integer for unitemized_tokens")
-        if isinstance(unitemized_tokens, int) and not isinstance(unitemized_tokens, bool):
-            if unitemized_tokens < 0:
-                raise ValueError("unitemized_tokens must be >= 0")
-            if unitemized_tokens > 18446744073709551615:
-                raise ValueError("unitemized_tokens must be <= 18446744073709551615")
+        if unitemized_tokens < 0:
+            raise ValueError("unitemized_tokens must be >= 0")
+        if unitemized_tokens > 18446744073709551615:
+            raise ValueError("unitemized_tokens must be <= 18446744073709551615")
 
         pool = d.pop("pool", UNSET)
         if not isinstance(pool, Unset) and (not isinstance(pool, str)):

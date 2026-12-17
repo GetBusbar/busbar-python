@@ -57,56 +57,66 @@ class LedgerCheckpoint:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.backup_watermark, int) and not isinstance(self.backup_watermark, bool):
-            if self.backup_watermark < 0:
-                raise ValueError("backup_watermark must be >= 0")
-        if isinstance(self.checkpoint_seq, int) and not isinstance(self.checkpoint_seq, bool):
-            if self.checkpoint_seq < 0:
-                raise ValueError("checkpoint_seq must be >= 0")
-        if isinstance(self.node, int) and not isinstance(self.node, bool):
-            if self.node < 0:
-                raise ValueError("node must be >= 0")
-        if isinstance(self.store_seq_high_water, int) and not isinstance(self.store_seq_high_water, bool):
-            if self.store_seq_high_water < 0:
-                raise ValueError("store_seq_high_water must be >= 0")
-        if isinstance(self.wall, int) and not isinstance(self.wall, bool):
-            if self.wall < 0:
-                raise ValueError("wall must be >= 0")
+        if not isinstance(self.backup_watermark, int) or isinstance(self.backup_watermark, bool):
+            raise TypeError("Expected an integer for backup_watermark")
+        if self.backup_watermark < 0:
+            raise ValueError("backup_watermark must be >= 0")
+        if not isinstance(self.checkpoint_seq, int) or isinstance(self.checkpoint_seq, bool):
+            raise TypeError("Expected an integer for checkpoint_seq")
+        if self.checkpoint_seq < 0:
+            raise ValueError("checkpoint_seq must be >= 0")
+        if not isinstance(self.node, int) or isinstance(self.node, bool):
+            raise TypeError("Expected an integer for node")
+        if self.node < 0:
+            raise ValueError("node must be >= 0")
+        if not isinstance(self.store_seq_high_water, int) or isinstance(self.store_seq_high_water, bool):
+            raise TypeError("Expected an integer for store_seq_high_water")
+        if self.store_seq_high_water < 0:
+            raise ValueError("store_seq_high_water must be >= 0")
+        if not isinstance(self.wall, int) or isinstance(self.wall, bool):
+            raise TypeError("Expected an integer for wall")
+        if self.wall < 0:
+            raise ValueError("wall must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.backup_watermark, int) and not isinstance(self.backup_watermark, bool):
-            if self.backup_watermark < 0:
-                raise ValueError("backup_watermark must be >= 0")
+        if not isinstance(self.backup_watermark, int) or isinstance(self.backup_watermark, bool):
+            raise TypeError("Expected an integer for backup_watermark")
+        if self.backup_watermark < 0:
+            raise ValueError("backup_watermark must be >= 0")
         backup_watermark = self.backup_watermark
 
         body_hash = self.body_hash
 
         body_hash_verifies = self.body_hash_verifies
 
-        if isinstance(self.checkpoint_seq, int) and not isinstance(self.checkpoint_seq, bool):
-            if self.checkpoint_seq < 0:
-                raise ValueError("checkpoint_seq must be >= 0")
+        if not isinstance(self.checkpoint_seq, int) or isinstance(self.checkpoint_seq, bool):
+            raise TypeError("Expected an integer for checkpoint_seq")
+        if self.checkpoint_seq < 0:
+            raise ValueError("checkpoint_seq must be >= 0")
         checkpoint_seq = self.checkpoint_seq
 
         heads = [heads_item_data.to_dict() for heads_item_data in self.heads]
 
-        if isinstance(self.node, int) and not isinstance(self.node, bool):
-            if self.node < 0:
-                raise ValueError("node must be >= 0")
+        if not isinstance(self.node, int) or isinstance(self.node, bool):
+            raise TypeError("Expected an integer for node")
+        if self.node < 0:
+            raise ValueError("node must be >= 0")
         node = self.node
 
         signed = self.signed
 
-        if isinstance(self.store_seq_high_water, int) and not isinstance(self.store_seq_high_water, bool):
-            if self.store_seq_high_water < 0:
-                raise ValueError("store_seq_high_water must be >= 0")
+        if not isinstance(self.store_seq_high_water, int) or isinstance(self.store_seq_high_water, bool):
+            raise TypeError("Expected an integer for store_seq_high_water")
+        if self.store_seq_high_water < 0:
+            raise ValueError("store_seq_high_water must be >= 0")
         store_seq_high_water = self.store_seq_high_water
 
         totals = [totals_item_data.to_dict() for totals_item_data in self.totals]
 
-        if isinstance(self.wall, int) and not isinstance(self.wall, bool):
-            if self.wall < 0:
-                raise ValueError("wall must be >= 0")
+        if not isinstance(self.wall, int) or isinstance(self.wall, bool):
+            raise TypeError("Expected an integer for wall")
+        if self.wall < 0:
+            raise ValueError("wall must be >= 0")
         wall = self.wall
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -134,9 +144,8 @@ class LedgerCheckpoint:
         backup_watermark = d.pop("backup_watermark")
         if not isinstance(backup_watermark, int) or isinstance(backup_watermark, bool):
             raise TypeError("Expected an integer for backup_watermark")
-        if isinstance(backup_watermark, int) and not isinstance(backup_watermark, bool):
-            if backup_watermark < 0:
-                raise ValueError("backup_watermark must be >= 0")
+        if backup_watermark < 0:
+            raise ValueError("backup_watermark must be >= 0")
 
         body_hash = d.pop("body_hash")
         if not isinstance(body_hash, str):
@@ -149,9 +158,8 @@ class LedgerCheckpoint:
         checkpoint_seq = d.pop("checkpoint_seq")
         if not isinstance(checkpoint_seq, int) or isinstance(checkpoint_seq, bool):
             raise TypeError("Expected an integer for checkpoint_seq")
-        if isinstance(checkpoint_seq, int) and not isinstance(checkpoint_seq, bool):
-            if checkpoint_seq < 0:
-                raise ValueError("checkpoint_seq must be >= 0")
+        if checkpoint_seq < 0:
+            raise ValueError("checkpoint_seq must be >= 0")
 
         _heads = d.pop("heads")
         if not isinstance(_heads, list):
@@ -161,9 +169,8 @@ class LedgerCheckpoint:
         node = d.pop("node")
         if not isinstance(node, int) or isinstance(node, bool):
             raise TypeError("Expected an integer for node")
-        if isinstance(node, int) and not isinstance(node, bool):
-            if node < 0:
-                raise ValueError("node must be >= 0")
+        if node < 0:
+            raise ValueError("node must be >= 0")
 
         signed = d.pop("signed")
         if not isinstance(signed, bool):
@@ -172,9 +179,8 @@ class LedgerCheckpoint:
         store_seq_high_water = d.pop("store_seq_high_water")
         if not isinstance(store_seq_high_water, int) or isinstance(store_seq_high_water, bool):
             raise TypeError("Expected an integer for store_seq_high_water")
-        if isinstance(store_seq_high_water, int) and not isinstance(store_seq_high_water, bool):
-            if store_seq_high_water < 0:
-                raise ValueError("store_seq_high_water must be >= 0")
+        if store_seq_high_water < 0:
+            raise ValueError("store_seq_high_water must be >= 0")
 
         _totals = d.pop("totals")
         if not isinstance(_totals, list):
@@ -184,9 +190,8 @@ class LedgerCheckpoint:
         wall = d.pop("wall")
         if not isinstance(wall, int) or isinstance(wall, bool):
             raise TypeError("Expected an integer for wall")
-        if isinstance(wall, int) and not isinstance(wall, bool):
-            if wall < 0:
-                raise ValueError("wall must be >= 0")
+        if wall < 0:
+            raise ValueError("wall must be >= 0")
 
         if cls is LedgerCheckpoint:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

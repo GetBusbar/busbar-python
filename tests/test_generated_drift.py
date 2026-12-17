@@ -4,17 +4,16 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+from tests.wire_fixtures import clean_git_env
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check-generated.sh"
 
 
-def _clean_git_env() -> dict[str, str]:
-    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-
-
 class GeneratedDrift(unittest.TestCase):
     def test_generated_changes_are_rejected(self):
-        env = _clean_git_env()
+        env = clean_git_env()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             subprocess.run(["git", "init", "-q", directory], check=True, env=env)
@@ -59,7 +58,7 @@ class GeneratedDrift(unittest.TestCase):
             check(1)
 
     def test_committed_openapi_sha256_mismatch_is_rejected(self):
-        env = _clean_git_env()
+        env = clean_git_env()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             subprocess.run(["git", "init", "-q", directory], check=True, env=env)
@@ -81,3 +80,15 @@ class GeneratedDrift(unittest.TestCase):
             )
             result = subprocess.run(["bash", str(SCRIPT)], cwd=root, capture_output=True, env=env)
             self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+
+    def test_clean_git_env_strips_inherited_hook_variables(self):
+        with patch.dict(
+            os.environ,
+            {
+                "GIT_DIR": "/nonexistent/.git",
+                "GIT_INDEX_FILE": "/nonexistent/index",
+                "GIT_WORK_TREE": "/nonexistent/work",
+            },
+        ):
+            stripped = clean_git_env()
+        self.assertFalse(any(key.startswith("GIT_") for key in stripped))

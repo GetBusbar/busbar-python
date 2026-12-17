@@ -119,14 +119,16 @@ class LimitView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.amount, int) and not isinstance(self.amount, bool):
-            if self.amount < 0:
-                raise ValueError("amount must be >= 0")
+        if not isinstance(self.amount, int) or isinstance(self.amount, bool):
+            raise TypeError("Expected an integer for amount")
+        if self.amount < 0:
+            raise ValueError("amount must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.amount, int) and not isinstance(self.amount, bool):
-            if self.amount < 0:
-                raise ValueError("amount must be >= 0")
+        if not isinstance(self.amount, int) or isinstance(self.amount, bool):
+            raise TypeError("Expected an integer for amount")
+        if self.amount < 0:
+            raise ValueError("amount must be >= 0")
         amount = self.amount
 
         metric = self.metric
@@ -196,9 +198,8 @@ class LimitView:
         amount = d.pop("amount")
         if not isinstance(amount, int) or isinstance(amount, bool):
             raise TypeError("Expected an integer for amount")
-        if isinstance(amount, int) and not isinstance(amount, bool):
-            if amount < 0:
-                raise ValueError("amount must be >= 0")
+        if amount < 0:
+            raise ValueError("amount must be >= 0")
 
         metric = d.pop("metric")
         if not isinstance(metric, str):

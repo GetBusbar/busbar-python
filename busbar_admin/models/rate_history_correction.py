@@ -40,22 +40,28 @@ class RateHistoryCorrection:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.from_ms, int) and not isinstance(self.from_ms, bool):
-            if self.from_ms < 0:
-                raise ValueError("from_ms must be >= 0")
-        if isinstance(self.until_ms, int) and not isinstance(self.until_ms, bool):
+        if not isinstance(self.from_ms, int) or isinstance(self.from_ms, bool):
+            raise TypeError("Expected an integer for from_ms")
+        if self.from_ms < 0:
+            raise ValueError("from_ms must be >= 0")
+        if not isinstance(self.until_ms, Unset) and self.until_ms is not None:
+            if not isinstance(self.until_ms, int) or isinstance(self.until_ms, bool):
+                raise TypeError("Expected an integer for until_ms")
             if self.until_ms < 0:
                 raise ValueError("until_ms must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.from_ms, int) and not isinstance(self.from_ms, bool):
-            if self.from_ms < 0:
-                raise ValueError("from_ms must be >= 0")
+        if not isinstance(self.from_ms, int) or isinstance(self.from_ms, bool):
+            raise TypeError("Expected an integer for from_ms")
+        if self.from_ms < 0:
+            raise ValueError("from_ms must be >= 0")
         from_ms = self.from_ms
 
         reason_sha256 = self.reason_sha256
 
-        if isinstance(self.until_ms, int) and not isinstance(self.until_ms, bool):
+        if not isinstance(self.until_ms, Unset) and self.until_ms is not None:
+            if not isinstance(self.until_ms, int) or isinstance(self.until_ms, bool):
+                raise TypeError("Expected an integer for until_ms")
             if self.until_ms < 0:
                 raise ValueError("until_ms must be >= 0")
         until_ms: int | None | Unset
@@ -83,9 +89,8 @@ class RateHistoryCorrection:
         from_ms = d.pop("from_ms")
         if not isinstance(from_ms, int) or isinstance(from_ms, bool):
             raise TypeError("Expected an integer for from_ms")
-        if isinstance(from_ms, int) and not isinstance(from_ms, bool):
-            if from_ms < 0:
-                raise ValueError("from_ms must be >= 0")
+        if from_ms < 0:
+            raise ValueError("from_ms must be >= 0")
 
         reason_sha256 = d.pop("reason_sha256")
         if not isinstance(reason_sha256, str):
@@ -93,7 +98,9 @@ class RateHistoryCorrection:
 
         until_ms = _parse_until_ms(d.pop("until_ms", UNSET))
 
-        if isinstance(until_ms, int) and not isinstance(until_ms, bool):
+        if not isinstance(until_ms, Unset) and until_ms is not None:
+            if not isinstance(until_ms, int) or isinstance(until_ms, bool):
+                raise TypeError("Expected an integer for until_ms")
             if until_ms < 0:
                 raise ValueError("until_ms must be >= 0")
 

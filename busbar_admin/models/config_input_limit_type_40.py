@@ -27,22 +27,24 @@ class ConfigInputLimitType40:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.image_generation_completed_calls, int) and not isinstance(
+        if not isinstance(self.image_generation_completed_calls, int) or isinstance(
             self.image_generation_completed_calls, bool
         ):
-            if self.image_generation_completed_calls < 0:
-                raise ValueError("image_generation_completed_calls must be >= 0")
-            if self.image_generation_completed_calls > 18446744073709551615:
-                raise ValueError("image_generation_completed_calls must be <= 18446744073709551615")
+            raise TypeError("Expected an integer for image_generation_completed_calls")
+        if self.image_generation_completed_calls < 0:
+            raise ValueError("image_generation_completed_calls must be >= 0")
+        if self.image_generation_completed_calls > 18446744073709551615:
+            raise ValueError("image_generation_completed_calls must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.image_generation_completed_calls, int) and not isinstance(
+        if not isinstance(self.image_generation_completed_calls, int) or isinstance(
             self.image_generation_completed_calls, bool
         ):
-            if self.image_generation_completed_calls < 0:
-                raise ValueError("image_generation_completed_calls must be >= 0")
-            if self.image_generation_completed_calls > 18446744073709551615:
-                raise ValueError("image_generation_completed_calls must be <= 18446744073709551615")
+            raise TypeError("Expected an integer for image_generation_completed_calls")
+        if self.image_generation_completed_calls < 0:
+            raise ValueError("image_generation_completed_calls must be >= 0")
+        if self.image_generation_completed_calls > 18446744073709551615:
+            raise ValueError("image_generation_completed_calls must be <= 18446744073709551615")
         image_generation_completed_calls = self.image_generation_completed_calls
 
         per = self.per.value
@@ -69,11 +71,10 @@ class ConfigInputLimitType40:
         image_generation_completed_calls = d.pop("image_generation_completed_calls")
         if not isinstance(image_generation_completed_calls, int) or isinstance(image_generation_completed_calls, bool):
             raise TypeError("Expected an integer for image_generation_completed_calls")
-        if isinstance(image_generation_completed_calls, int) and not isinstance(image_generation_completed_calls, bool):
-            if image_generation_completed_calls < 0:
-                raise ValueError("image_generation_completed_calls must be >= 0")
-            if image_generation_completed_calls > 18446744073709551615:
-                raise ValueError("image_generation_completed_calls must be <= 18446744073709551615")
+        if image_generation_completed_calls < 0:
+            raise ValueError("image_generation_completed_calls must be >= 0")
+        if image_generation_completed_calls > 18446744073709551615:
+            raise ValueError("image_generation_completed_calls must be <= 18446744073709551615")
 
         per = ConfigInputLimitType40Per(d.pop("per"))
 

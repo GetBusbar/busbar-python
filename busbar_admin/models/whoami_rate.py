@@ -30,30 +30,36 @@ class WhoamiRate:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.limit, int) and not isinstance(self.limit, bool):
-            if self.limit < 0:
-                raise ValueError("limit must be >= 0")
-        if isinstance(self.remaining, int) and not isinstance(self.remaining, bool):
-            if self.remaining < 0:
-                raise ValueError("remaining must be >= 0")
-        if isinstance(self.window_s, int) and not isinstance(self.window_s, bool):
-            if self.window_s < 0:
-                raise ValueError("window_s must be >= 0")
+        if not isinstance(self.limit, int) or isinstance(self.limit, bool):
+            raise TypeError("Expected an integer for limit")
+        if self.limit < 0:
+            raise ValueError("limit must be >= 0")
+        if not isinstance(self.remaining, int) or isinstance(self.remaining, bool):
+            raise TypeError("Expected an integer for remaining")
+        if self.remaining < 0:
+            raise ValueError("remaining must be >= 0")
+        if not isinstance(self.window_s, int) or isinstance(self.window_s, bool):
+            raise TypeError("Expected an integer for window_s")
+        if self.window_s < 0:
+            raise ValueError("window_s must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.limit, int) and not isinstance(self.limit, bool):
-            if self.limit < 0:
-                raise ValueError("limit must be >= 0")
+        if not isinstance(self.limit, int) or isinstance(self.limit, bool):
+            raise TypeError("Expected an integer for limit")
+        if self.limit < 0:
+            raise ValueError("limit must be >= 0")
         limit = self.limit
 
-        if isinstance(self.remaining, int) and not isinstance(self.remaining, bool):
-            if self.remaining < 0:
-                raise ValueError("remaining must be >= 0")
+        if not isinstance(self.remaining, int) or isinstance(self.remaining, bool):
+            raise TypeError("Expected an integer for remaining")
+        if self.remaining < 0:
+            raise ValueError("remaining must be >= 0")
         remaining = self.remaining
 
-        if isinstance(self.window_s, int) and not isinstance(self.window_s, bool):
-            if self.window_s < 0:
-                raise ValueError("window_s must be >= 0")
+        if not isinstance(self.window_s, int) or isinstance(self.window_s, bool):
+            raise TypeError("Expected an integer for window_s")
+        if self.window_s < 0:
+            raise ValueError("window_s must be >= 0")
         window_s = self.window_s
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -74,23 +80,20 @@ class WhoamiRate:
         limit = d.pop("limit")
         if not isinstance(limit, int) or isinstance(limit, bool):
             raise TypeError("Expected an integer for limit")
-        if isinstance(limit, int) and not isinstance(limit, bool):
-            if limit < 0:
-                raise ValueError("limit must be >= 0")
+        if limit < 0:
+            raise ValueError("limit must be >= 0")
 
         remaining = d.pop("remaining")
         if not isinstance(remaining, int) or isinstance(remaining, bool):
             raise TypeError("Expected an integer for remaining")
-        if isinstance(remaining, int) and not isinstance(remaining, bool):
-            if remaining < 0:
-                raise ValueError("remaining must be >= 0")
+        if remaining < 0:
+            raise ValueError("remaining must be >= 0")
 
         window_s = d.pop("window_s")
         if not isinstance(window_s, int) or isinstance(window_s, bool):
             raise TypeError("Expected an integer for window_s")
-        if isinstance(window_s, int) and not isinstance(window_s, bool):
-            if window_s < 0:
-                raise ValueError("window_s must be >= 0")
+        if window_s < 0:
+            raise ValueError("window_s must be >= 0")
 
         if cls is WhoamiRate:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

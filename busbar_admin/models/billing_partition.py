@@ -121,17 +121,23 @@ class BillingPartition:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.dispatch, int) and not isinstance(self.dispatch, bool):
+        if self.dispatch is not None:
+            if not isinstance(self.dispatch, int) or isinstance(self.dispatch, bool):
+                raise TypeError("Expected an integer for dispatch")
             if self.dispatch < 0:
                 raise ValueError("dispatch must be >= 0")
-        if isinstance(self.preparation, int) and not isinstance(self.preparation, bool):
+        if self.preparation is not None:
+            if not isinstance(self.preparation, int) or isinstance(self.preparation, bool):
+                raise TypeError("Expected an integer for preparation")
             if self.preparation < 0:
                 raise ValueError("preparation must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         classes = self.classes.to_dict()
 
-        if isinstance(self.dispatch, int) and not isinstance(self.dispatch, bool):
+        if self.dispatch is not None:
+            if not isinstance(self.dispatch, int) or isinstance(self.dispatch, bool):
+                raise TypeError("Expected an integer for dispatch")
             if self.dispatch < 0:
                 raise ValueError("dispatch must be >= 0")
         dispatch: int | None
@@ -145,7 +151,9 @@ class BillingPartition:
 
         lane = self.lane
 
-        if isinstance(self.preparation, int) and not isinstance(self.preparation, bool):
+        if self.preparation is not None:
+            if not isinstance(self.preparation, int) or isinstance(self.preparation, bool):
+                raise TypeError("Expected an integer for preparation")
             if self.preparation < 0:
                 raise ValueError("preparation must be >= 0")
         preparation: int | None
@@ -197,7 +205,9 @@ class BillingPartition:
 
         dispatch = _parse_dispatch(d.pop("dispatch"))
 
-        if isinstance(dispatch, int) and not isinstance(dispatch, bool):
+        if dispatch is not None:
+            if not isinstance(dispatch, int) or isinstance(dispatch, bool):
+                raise TypeError("Expected an integer for dispatch")
             if dispatch < 0:
                 raise ValueError("dispatch must be >= 0")
 
@@ -219,7 +229,9 @@ class BillingPartition:
 
         preparation = _parse_preparation(d.pop("preparation"))
 
-        if isinstance(preparation, int) and not isinstance(preparation, bool):
+        if preparation is not None:
+            if not isinstance(preparation, int) or isinstance(preparation, bool):
+                raise TypeError("Expected an integer for preparation")
             if preparation < 0:
                 raise ValueError("preparation must be >= 0")
 

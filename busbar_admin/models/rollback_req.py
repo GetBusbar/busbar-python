@@ -24,14 +24,16 @@ class RollbackReq:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.version, int) and not isinstance(self.version, bool):
-            if self.version < 0:
-                raise ValueError("version must be >= 0")
+        if not isinstance(self.version, int) or isinstance(self.version, bool):
+            raise TypeError("Expected an integer for version")
+        if self.version < 0:
+            raise ValueError("version must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.version, int) and not isinstance(self.version, bool):
-            if self.version < 0:
-                raise ValueError("version must be >= 0")
+        if not isinstance(self.version, int) or isinstance(self.version, bool):
+            raise TypeError("Expected an integer for version")
+        if self.version < 0:
+            raise ValueError("version must be >= 0")
         version = self.version
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -50,9 +52,8 @@ class RollbackReq:
         version = d.pop("version")
         if not isinstance(version, int) or isinstance(version, bool):
             raise TypeError("Expected an integer for version")
-        if isinstance(version, int) and not isinstance(version, bool):
-            if version < 0:
-                raise ValueError("version must be >= 0")
+        if version < 0:
+            raise ValueError("version must be >= 0")
 
         rollback_req = cls(
             version=version,

@@ -31,24 +31,28 @@ class LedgerChainHead:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.node, int) and not isinstance(self.node, bool):
-            if self.node < 0:
-                raise ValueError("node must be >= 0")
-        if isinstance(self.node_seq, int) and not isinstance(self.node_seq, bool):
-            if self.node_seq < 0:
-                raise ValueError("node_seq must be >= 0")
+        if not isinstance(self.node, int) or isinstance(self.node, bool):
+            raise TypeError("Expected an integer for node")
+        if self.node < 0:
+            raise ValueError("node must be >= 0")
+        if not isinstance(self.node_seq, int) or isinstance(self.node_seq, bool):
+            raise TypeError("Expected an integer for node_seq")
+        if self.node_seq < 0:
+            raise ValueError("node_seq must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         hash_ = self.hash_
 
-        if isinstance(self.node, int) and not isinstance(self.node, bool):
-            if self.node < 0:
-                raise ValueError("node must be >= 0")
+        if not isinstance(self.node, int) or isinstance(self.node, bool):
+            raise TypeError("Expected an integer for node")
+        if self.node < 0:
+            raise ValueError("node must be >= 0")
         node = self.node
 
-        if isinstance(self.node_seq, int) and not isinstance(self.node_seq, bool):
-            if self.node_seq < 0:
-                raise ValueError("node_seq must be >= 0")
+        if not isinstance(self.node_seq, int) or isinstance(self.node_seq, bool):
+            raise TypeError("Expected an integer for node_seq")
+        if self.node_seq < 0:
+            raise ValueError("node_seq must be >= 0")
         node_seq = self.node_seq
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -73,16 +77,14 @@ class LedgerChainHead:
         node = d.pop("node")
         if not isinstance(node, int) or isinstance(node, bool):
             raise TypeError("Expected an integer for node")
-        if isinstance(node, int) and not isinstance(node, bool):
-            if node < 0:
-                raise ValueError("node must be >= 0")
+        if node < 0:
+            raise ValueError("node must be >= 0")
 
         node_seq = d.pop("node_seq")
         if not isinstance(node_seq, int) or isinstance(node_seq, bool):
             raise TypeError("Expected an integer for node_seq")
-        if isinstance(node_seq, int) and not isinstance(node_seq, bool):
-            if node_seq < 0:
-                raise ValueError("node_seq must be >= 0")
+        if node_seq < 0:
+            raise ValueError("node_seq must be >= 0")
 
         if cls is LedgerChainHead:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

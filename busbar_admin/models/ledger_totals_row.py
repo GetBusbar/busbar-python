@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import to_standard_json
+from ..types import _validate_amount, to_standard_json
 
 T = TypeVar("T", bound="LedgerTotalsRow")
 
@@ -49,30 +49,38 @@ class LedgerTotalsRow:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.day, int) and not isinstance(self.day, bool):
-            if self.day < 0:
-                raise ValueError("day must be >= 0")
-        if isinstance(self.fee_count, int) and not isinstance(self.fee_count, bool):
-            if self.fee_count < 0:
-                raise ValueError("fee_count must be >= 0")
+        if not isinstance(self.day, int) or isinstance(self.day, bool):
+            raise TypeError("Expected an integer for day")
+        if self.day < 0:
+            raise ValueError("day must be >= 0")
+        if not isinstance(self.fee_count, int) or isinstance(self.fee_count, bool):
+            raise TypeError("Expected an integer for fee_count")
+        if self.fee_count < 0:
+            raise ValueError("fee_count must be >= 0")
+        _validate_amount(self.priced_micros, "priced_micros")
+        _validate_amount(self.priced_nanos, "priced_nanos")
 
     def to_dict(self) -> dict[str, Any]:
         bucket = self.bucket
 
-        if isinstance(self.day, int) and not isinstance(self.day, bool):
-            if self.day < 0:
-                raise ValueError("day must be >= 0")
+        if not isinstance(self.day, int) or isinstance(self.day, bool):
+            raise TypeError("Expected an integer for day")
+        if self.day < 0:
+            raise ValueError("day must be >= 0")
         day = self.day
 
-        if isinstance(self.fee_count, int) and not isinstance(self.fee_count, bool):
-            if self.fee_count < 0:
-                raise ValueError("fee_count must be >= 0")
+        if not isinstance(self.fee_count, int) or isinstance(self.fee_count, bool):
+            raise TypeError("Expected an integer for fee_count")
+        if self.fee_count < 0:
+            raise ValueError("fee_count must be >= 0")
         fee_count = self.fee_count
 
         lane = self.lane
 
+        _validate_amount(self.priced_micros, "priced_micros")
         priced_micros = self.priced_micros
 
+        _validate_amount(self.priced_nanos, "priced_nanos")
         priced_nanos = self.priced_nanos
 
         provider = self.provider
@@ -103,16 +111,14 @@ class LedgerTotalsRow:
         day = d.pop("day")
         if not isinstance(day, int) or isinstance(day, bool):
             raise TypeError("Expected an integer for day")
-        if isinstance(day, int) and not isinstance(day, bool):
-            if day < 0:
-                raise ValueError("day must be >= 0")
+        if day < 0:
+            raise ValueError("day must be >= 0")
 
         fee_count = d.pop("fee_count")
         if not isinstance(fee_count, int) or isinstance(fee_count, bool):
             raise TypeError("Expected an integer for fee_count")
-        if isinstance(fee_count, int) and not isinstance(fee_count, bool):
-            if fee_count < 0:
-                raise ValueError("fee_count must be >= 0")
+        if fee_count < 0:
+            raise ValueError("fee_count must be >= 0")
 
         lane = d.pop("lane")
         if not isinstance(lane, str):
@@ -121,10 +127,12 @@ class LedgerTotalsRow:
         priced_micros = d.pop("priced_micros")
         if not isinstance(priced_micros, str):
             raise TypeError("Expected a string for priced_micros")
+        _validate_amount(priced_micros, "priced_micros")
 
         priced_nanos = d.pop("priced_nanos")
         if not isinstance(priced_nanos, str):
             raise TypeError("Expected a string for priced_nanos")
+        _validate_amount(priced_nanos, "priced_nanos")
 
         provider = d.pop("provider")
         if not isinstance(provider, str):

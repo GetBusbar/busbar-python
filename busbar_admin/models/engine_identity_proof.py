@@ -44,16 +44,18 @@ class EngineIdentityProof:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.observed_at_ms, int) and not isinstance(self.observed_at_ms, bool):
-            if self.observed_at_ms < 0:
-                raise ValueError("observed_at_ms must be >= 0")
+        if not isinstance(self.observed_at_ms, int) or isinstance(self.observed_at_ms, bool):
+            raise TypeError("Expected an integer for observed_at_ms")
+        if self.observed_at_ms < 0:
+            raise ValueError("observed_at_ms must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         identity = self.identity
 
-        if isinstance(self.observed_at_ms, int) and not isinstance(self.observed_at_ms, bool):
-            if self.observed_at_ms < 0:
-                raise ValueError("observed_at_ms must be >= 0")
+        if not isinstance(self.observed_at_ms, int) or isinstance(self.observed_at_ms, bool):
+            raise TypeError("Expected an integer for observed_at_ms")
+        if self.observed_at_ms < 0:
+            raise ValueError("observed_at_ms must be >= 0")
         observed_at_ms = self.observed_at_ms
 
         public_key = self.public_key
@@ -83,9 +85,8 @@ class EngineIdentityProof:
         observed_at_ms = d.pop("observed_at_ms")
         if not isinstance(observed_at_ms, int) or isinstance(observed_at_ms, bool):
             raise TypeError("Expected an integer for observed_at_ms")
-        if isinstance(observed_at_ms, int) and not isinstance(observed_at_ms, bool):
-            if observed_at_ms < 0:
-                raise ValueError("observed_at_ms must be >= 0")
+        if observed_at_ms < 0:
+            raise ValueError("observed_at_ms must be >= 0")
 
         public_key = d.pop("public_key")
         if not isinstance(public_key, str):

@@ -35,9 +35,10 @@ class DescribeRuntimeType0PlaneType0DataRoutesItem:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.route, int) and not isinstance(self.route, bool):
-            if self.route < 0:
-                raise ValueError("route must be >= 0")
+        if not isinstance(self.route, int) or isinstance(self.route, bool):
+            raise TypeError("Expected an integer for route")
+        if self.route < 0:
+            raise ValueError("route must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         auth = self.auth
@@ -46,9 +47,10 @@ class DescribeRuntimeType0PlaneType0DataRoutesItem:
 
         path = self.path
 
-        if isinstance(self.route, int) and not isinstance(self.route, bool):
-            if self.route < 0:
-                raise ValueError("route must be >= 0")
+        if not isinstance(self.route, int) or isinstance(self.route, bool):
+            raise TypeError("Expected an integer for route")
+        if self.route < 0:
+            raise ValueError("route must be >= 0")
         route = self.route
 
         surface = self.surface
@@ -91,9 +93,8 @@ class DescribeRuntimeType0PlaneType0DataRoutesItem:
         route = d.pop("route")
         if not isinstance(route, int) or isinstance(route, bool):
             raise TypeError("Expected an integer for route")
-        if isinstance(route, int) and not isinstance(route, bool):
-            if route < 0:
-                raise ValueError("route must be >= 0")
+        if route < 0:
+            raise ValueError("route must be >= 0")
 
         surface = d.pop("surface")
         if not isinstance(surface, str):

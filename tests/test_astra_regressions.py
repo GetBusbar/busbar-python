@@ -19,13 +19,17 @@ from busbar_admin.api.default import (
     get_keys_id_usage,
     get_kinds_kind_instances_id_views_view,
     get_records,
+    post_plugins,
 )
 from busbar_admin.models import (
     ConfigInputChildDefault,
     ConfigInputGroup,
     ConfigInputHook,
+    ConfigInputHookKind,
     ConfigInputLimitType0,
+    ConfigInputLimitType0Per,
     ConfigInputLimitType67,
+    InstallPluginReq,
     PatchGroupsNameBody,
     UnitRecord,
 )
@@ -292,6 +296,28 @@ class AsyncAstraLifecycleRegressions(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(large_res.status_code, 200)
             to_thread.assert_called_once()
 
+    async def test_async_request_offloads_large_json_payloads_only(self):
+        small_req = InstallPluginReq(file="small.tar.gz", tarball_b64="AA==")
+        large_req = InstallPluginReq(file="large.tar.gz", tarball_b64="A" * (40 * 1024))
+
+        def make_client():
+            return AuthenticatedClient(
+                base_url="https://example.test",
+                token="admin",
+                httpx_args={"transport": httpx2.MockTransport(lambda req: httpx2.Response(204))},
+            )
+
+        with patch("busbar_admin.client.asyncio.to_thread", wraps=asyncio.to_thread) as to_thread:
+            async with make_client() as client:
+                small_res = await post_plugins.asyncio_detailed(client=client, body=small_req)
+            self.assertEqual(small_res.status_code, 204)
+            to_thread.assert_not_called()
+
+            async with make_client() as client:
+                large_res = await post_plugins.asyncio_detailed(client=client, body=large_req)
+            self.assertEqual(large_res.status_code, 204)
+            to_thread.assert_called_once()
+
 
 class EndpointAndModelContractRegressions(unittest.TestCase):
     def test_issue3_key_usage_doc_reflects_all_time_attribution(self):
@@ -407,18 +433,50 @@ class EndpointAndModelContractRegressions(unittest.TestCase):
             "spend_micros": "0",
             "status": 65535,
             "target": None,
-            "timing": {"total_us": 1, "ttft_us": None, "queue_us": None},
+            "timing": {"ttft_us": 1, "queue_us": 1, "total_us": 1},
             "unit": "requests",
             "unit_key": "u1",
             "usage": {"classes": {}, "fee_count": 0},
             "user": None,
         }
-        parsed_max = UnitRecord.from_dict(dict(rec_payload))
-        self.assertEqual(parsed_max.status, 65535)
-        parsed_none = UnitRecord.from_dict({**rec_payload, "status": None})
-        self.assertIsNone(parsed_none.status)
+        self.assertEqual(UnitRecord.from_dict(rec_payload).status, 65535)
+        self.assertIsNone(UnitRecord.from_dict({**rec_payload, "status": None}).status)
         with self.assertRaisesRegex(ValueError, "status must be <= 65535"):
             UnitRecord.from_dict({**rec_payload, "status": 65536})
+
+    def test_constrained_integer_fields_reject_booleans_on_construction_and_serialization(self):
+        for bad in (True, False, "1"):
+            with self.subTest(bad=bad):
+                with self.assertRaisesRegex(TypeError, "Expected an integer for requests"):
+                    ConfigInputLimitType0(per=ConfigInputLimitType0Per.MINUTE, requests=bad)  # type: ignore[arg-type]
+                with self.assertRaisesRegex(TypeError, "Expected an integer for concurrent"):
+                    ConfigInputLimitType67(concurrent=bad)  # type: ignore[arg-type]
+                with self.assertRaisesRegex(TypeError, "Expected an integer for priority"):
+                    ConfigInputHook(kind=ConfigInputHookKind.GATE, module="m", priority=bad)  # type: ignore[arg-type]
+                with self.assertRaisesRegex(TypeError, "Expected an integer for output_window_bytes"):
+                    ConfigInputHook(kind=ConfigInputHookKind.GATE, module="m", output_window_bytes=bad)  # type: ignore[arg-type]
+
+        valid_limit = ConfigInputLimitType0(per=ConfigInputLimitType0Per.MINUTE, requests=1)
+        valid_limit.requests = True  # type: ignore[assignment]
+        with self.assertRaisesRegex(TypeError, "Expected an integer for requests"):
+            valid_limit.to_dict()
+
+        valid_hook = ConfigInputHook(kind=ConfigInputHookKind.GATE, module="m", output_window_bytes=None)
+        self.assertIsNone(valid_hook.to_dict()["output_window_bytes"])
+        valid_hook.output_window_bytes = False  # type: ignore[assignment]
+        with self.assertRaisesRegex(TypeError, "Expected an integer for output_window_bytes"):
+            valid_hook.to_dict()
+
+    def test_config_input_group_limits_serialization_avoids_redundant_isinstance_chain(self):
+        source = (ROOT / "busbar_admin/models/config_input_group.py").read_text()
+        self.assertNotIn("isinstance(limits_item_data, ConfigInputLimitType", source)
+        group = ConfigInputGroup.from_dict({"limits": [{"concurrent": 2}]})
+        self.assertEqual(group.to_dict(), {"limits": [{"concurrent": 2}]})
+
+    def test_grant_lists_not_double_validated_in_key_views(self):
+        for name in ("key_view.py", "created_key_view.py", "rotated_key_view.py"):
+            source = (ROOT / "busbar_admin/models" / name).read_text()
+            self.assertNotIn("Key grants must be lists of strings or None", source)
 
     def test_l5_endpoint_docstring_matches_actual_parsing_behavior(self):
         doc = " ".join(get_info.sync.__doc__.split())

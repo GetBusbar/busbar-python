@@ -76,9 +76,10 @@ class KindsPageItemsItem:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.instance_count, int) and not isinstance(self.instance_count, bool):
-            if self.instance_count < 0:
-                raise ValueError("instance_count must be >= 0")
+        if not isinstance(self.instance_count, int) or isinstance(self.instance_count, bool):
+            raise TypeError("Expected an integer for instance_count")
+        if self.instance_count < 0:
+            raise ValueError("instance_count must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         category = self.category
@@ -89,9 +90,10 @@ class KindsPageItemsItem:
 
         etag = self.etag
 
-        if isinstance(self.instance_count, int) and not isinstance(self.instance_count, bool):
-            if self.instance_count < 0:
-                raise ValueError("instance_count must be >= 0")
+        if not isinstance(self.instance_count, int) or isinstance(self.instance_count, bool):
+            raise TypeError("Expected an integer for instance_count")
+        if self.instance_count < 0:
+            raise ValueError("instance_count must be >= 0")
         instance_count = self.instance_count
 
         kind = self.kind
@@ -157,9 +159,8 @@ class KindsPageItemsItem:
         instance_count = d.pop("instance_count")
         if not isinstance(instance_count, int) or isinstance(instance_count, bool):
             raise TypeError("Expected an integer for instance_count")
-        if isinstance(instance_count, int) and not isinstance(instance_count, bool):
-            if instance_count < 0:
-                raise ValueError("instance_count must be >= 0")
+        if instance_count < 0:
+            raise ValueError("instance_count must be >= 0")
 
         kind = d.pop("kind")
         if not isinstance(kind, str):

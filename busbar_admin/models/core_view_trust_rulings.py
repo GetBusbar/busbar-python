@@ -177,7 +177,9 @@ class CoreViewTrustRulings:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.decided_ms, int) and not isinstance(self.decided_ms, bool):
+        if self.decided_ms is not None:
+            if not isinstance(self.decided_ms, int) or isinstance(self.decided_ms, bool):
+                raise TypeError("Expected an integer for decided_ms")
             if self.decided_ms < 0:
                 raise ValueError("decided_ms must be >= 0")
 
@@ -193,7 +195,9 @@ class CoreViewTrustRulings:
         decided_by_kind: None | str
         decided_by_kind = self.decided_by_kind
 
-        if isinstance(self.decided_ms, int) and not isinstance(self.decided_ms, bool):
+        if self.decided_ms is not None:
+            if not isinstance(self.decided_ms, int) or isinstance(self.decided_ms, bool):
+                raise TypeError("Expected an integer for decided_ms")
             if self.decided_ms < 0:
                 raise ValueError("decided_ms must be >= 0")
         decided_ms: int | None
@@ -274,7 +278,9 @@ class CoreViewTrustRulings:
 
         decided_ms = _parse_decided_ms(d.pop("decided_ms"))
 
-        if isinstance(decided_ms, int) and not isinstance(decided_ms, bool):
+        if decided_ms is not None:
+            if not isinstance(decided_ms, int) or isinstance(decided_ms, bool):
+                raise TypeError("Expected an integer for decided_ms")
             if decided_ms < 0:
                 raise ValueError("decided_ms must be >= 0")
 

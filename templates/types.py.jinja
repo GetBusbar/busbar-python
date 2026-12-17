@@ -32,6 +32,38 @@ def _decode_json(content: bytes) -> Any:
         raise ValueError("JSON document is nested too deeply") from exc
 
 
+_AMOUNT_PATTERN = re.compile(r"-?[0-9]+")
+
+
+def _validate_amount(value: Any, name: str) -> str:
+    if not isinstance(value, str):
+        raise TypeError(f"Expected a string for {name}")
+    if _AMOUNT_PATTERN.fullmatch(value) is None:
+        raise ValueError(f"Invalid amount for {name}: expected decimal integer string")
+    return value
+
+
+def _validate_sse_content_type(response: Any) -> None:
+    content_type = response.headers.get("content-type")
+    if not isinstance(content_type, str) or not content_type.strip():
+        raise ValueError("Expected text/event-stream Content-Type header on SSE 200 response")
+    parts = content_type.split(";")
+    media_type = parts[0].strip().lower()
+    if media_type != "text/event-stream":
+        raise ValueError(f"Expected text/event-stream Content-Type, got {media_type!r}")
+    for param in parts[1:]:
+        param = param.strip()
+        if not param or "=" not in param:
+            raise ValueError(f"Malformed Content-Type parameter for text/event-stream: {param!r}")
+        name, value = param.split("=", 1)
+        name = name.strip().lower()
+        value = value.strip()
+        if not name or not value:
+            raise ValueError(f"Malformed Content-Type parameter for text/event-stream: {param!r}")
+        if name == "charset" and value.strip('"').lower() not in ("utf-8", "utf8"):
+            raise ValueError(f"Unsupported SSE charset: {value!r}")
+
+
 def to_standard_json(value: Any) -> Any:
     """Convert exact Decimal JSON trees into standard Python JSON types (float)."""
     if isinstance(value, Decimal):
@@ -61,6 +93,34 @@ async def _build_response_async(builder: Callable[..., "Response[T]"], *, client
     if len(response.content) >= _ASYNC_PARSE_OFFLOAD_BYTES:
         return await asyncio.to_thread(builder, client=client, response=response)
     return builder(client=client, response=response)
+
+
+def _is_large_json_payload(value: Any, threshold: int = _ASYNC_PARSE_OFFLOAD_BYTES) -> bool:
+    total = 0
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            total += len(item) + 2
+        elif isinstance(item, bytes):
+            total += len(item)
+        elif isinstance(item, Mapping):
+            total += 2 + 4 * len(item)
+            if total >= threshold:
+                return True
+            for key, nested in item.items():
+                total += len(key) + 2 if isinstance(key, str) else 8
+                stack.append(nested)
+        elif isinstance(item, (list, tuple)):
+            total += 2 + len(item)
+            if total >= threshold:
+                return True
+            stack.extend(item)
+        else:
+            total += 8
+        if total >= threshold:
+            return True
+    return False
 
 
 _UTF8_BOM = b"\xef\xbb\xbf"

@@ -9,7 +9,7 @@ from unittest.mock import call, patch
 import httpx2
 
 from busbar_admin import AuthenticatedClient, Client
-from busbar_admin.api.default import get_api_v1_admin_openapi_json, get_keys
+from busbar_admin.api.default import get_api_v1_admin_openapi_json, get_audit_stream, get_keys
 from busbar_admin.types import Unset
 
 
@@ -402,6 +402,155 @@ class ClientContextOwnership(unittest.TestCase):
         self.assertEqual(primary.entries, 1)
         self.assertEqual(primary.exits, 1)
 
+    def test_reentering_context_while_displaced_stream_is_open_does_not_close_shared_transport_sync(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                class LeaseStreamTransport(httpx2.BaseTransport):
+                    def __init__(self):
+                        self.closed = False
+                        self.exits = 0
+
+                    def handle_request(self, request):
+                        class TwoChunkStream(httpx2.SyncByteStream):
+                            def __init__(self, outer):
+                                self.outer = outer
+
+                            def __iter__(self):
+                                yield b"data: first\n\n"
+                                if self.outer.closed:
+                                    raise AssertionError("transport closed while displaced stream was open")
+                                yield b"data: second\n\n"
+
+                        return httpx2.Response(
+                            200,
+                            headers={"content-type": "text/event-stream"},
+                            stream=TwoChunkStream(self),
+                        )
+
+                    def __exit__(self, *args):
+                        self.exits += 1
+                        self.closed = True
+
+                    def close(self):
+                        self.closed = True
+
+                transport = LeaseStreamTransport()
+                sdk = make_client(cls, transport=transport)
+                with sdk:
+                    stream_cm = get_audit_stream.stream_sync(client=sdk)
+                    events = stream_cm.__enter__()
+                    self.assertEqual(next(events), "data: first\n\n")
+                self.assertFalse(transport.closed)
+                with sdk:
+                    pass
+                self.assertFalse(transport.closed)
+                self.assertEqual(next(events), "data: second\n\n")
+                stream_cm.__exit__(None, None, None)
+                self.assertTrue(transport.closed)
+
+    def test_lazy_get_client_refuses_closed_or_closing_sync_transport(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                closed_transport = CloseSensitiveTransport()
+                sdk = make_client(cls, transport=closed_transport)
+                with sdk:
+                    pass
+                self.assertTrue(closed_transport.closed)
+                with self.assertRaisesRegex(RuntimeError, "closed or closing"):
+                    sdk.get_httpx_client()
+
+                in_close = False
+                reentrant_error = None
+
+                class ClosingTransport(httpx2.BaseTransport):
+                    def close(self):
+                        nonlocal in_close, reentrant_error
+                        in_close = True
+                        try:
+                            sdk2.get_httpx_client()
+                        except RuntimeError as exc:
+                            reentrant_error = exc
+
+                closing_transport = ClosingTransport()
+                sdk2 = make_client(cls, transport=closing_transport)
+                with sdk2:
+                    pass
+                self.assertTrue(in_close)
+                self.assertIsNotNone(reentrant_error)
+                self.assertIn("closed or closing", str(reentrant_error))
+
+    def test_manual_sync_client_exit_defers_close_until_request_finishes_and_unpublishes(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                started = threading.Event()
+                release = threading.Event()
+
+                class LeaseTransport(httpx2.BaseTransport):
+                    def __init__(self):
+                        self.exited = False
+
+                    def handle_request(self, request):
+                        started.set()
+                        if not release.wait(5):
+                            raise RuntimeError("request not released")
+                        if self.exited:
+                            raise RuntimeError("manual transport exited while request was active")
+                        return httpx2.Response(200, content=b"{}")
+
+                    def __enter__(self):
+                        return self
+
+                    def __exit__(self, *args):
+                        self.exited = True
+
+                transport = LeaseTransport()
+                manual = httpx2.Client(base_url="https://example.test", transport=transport)
+                sdk = make_client(cls).set_httpx_client(manual)
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    try:
+                        with sdk:
+                            pending = pool.submit(sdk._request, {"method": "GET", "url": "/"})
+                            self.assertTrue(started.wait(5))
+                        self.assertFalse(transport.exited)
+                        self.assertFalse(manual.is_closed)
+                        self.assertIsNone(sdk._client)
+                    finally:
+                        release.set()
+                    self.assertEqual(pending.result(timeout=5).status_code, 200)
+                self.assertTrue(transport.exited)
+                self.assertTrue(manual.is_closed)
+
+    def test_abandoned_stream_gc_under_sync_client_lock_does_not_deadlock(self):
+        import gc
+
+        class CyclicTransport(httpx2.BaseTransport):
+            def handle_request(self, request):
+                class OneChunk(httpx2.SyncByteStream):
+                    def __iter__(self):
+                        yield b"data: hello\n\n"
+                        yield b"data: world\n\n"
+
+                return httpx2.Response(
+                    200,
+                    headers={"content-type": "text/event-stream"},
+                    stream=OneChunk(),
+                )
+
+        sdk = Client(base_url="https://example.test", httpx_args={"transport": CyclicTransport()})
+        with sdk:
+            def abandon():
+                cm = get_audit_stream.stream_sync(client=sdk)
+                events = cm.__enter__()
+                self.assertEqual(next(events), "data: hello\n\n")
+                # Reference cycle keeps generator alive until cyclic GC runs.
+                cycle = []
+                cycle.append((cm, events, cycle))
+
+            abandon()
+            with sdk._sync_client_lock:
+                gc.collect()
+            self.assertFalse(sdk._active_sync_requests)
+
     def test_failed_mount_entry_defers_primary_exit_until_in_flight_request_finishes(self):
         mount_entering = threading.Event()
         request_started = threading.Event()
@@ -758,8 +907,12 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
                             async with client:
                                 self.assertFalse(original.is_closed)
                     self.assertTrue(original.is_closed)
-                    self.assertIs(client.get_async_httpx_client(), replacement)
-                    self.assertEqual(replacement.is_closed, cleanup == "next_context")
+                    if cleanup == "next_context":
+                        self.assertIsNone(client._async_client)
+                        self.assertTrue(replacement.is_closed)
+                    else:
+                        self.assertIs(client.get_async_httpx_client(), replacement)
+                        self.assertFalse(replacement.is_closed)
                 finally:
                     if not original.is_closed:
                         await original.aclose()
@@ -992,6 +1145,155 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
         response = await asyncio.wait_for(request, timeout=5)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(primary.exits, 1)
+
+    def test_reentering_context_while_displaced_stream_is_open_does_not_close_shared_transport_sync(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                class LeaseStreamTransport(httpx2.BaseTransport):
+                    def __init__(self):
+                        self.closed = False
+                        self.exits = 0
+
+                    def handle_request(self, request):
+                        class TwoChunkStream(httpx2.SyncByteStream):
+                            def __init__(self, outer):
+                                self.outer = outer
+
+                            def __iter__(self):
+                                yield b"data: first\n\n"
+                                if self.outer.closed:
+                                    raise AssertionError("transport closed while displaced stream was open")
+                                yield b"data: second\n\n"
+
+                        return httpx2.Response(
+                            200,
+                            headers={"content-type": "text/event-stream"},
+                            stream=TwoChunkStream(self),
+                        )
+
+                    def __exit__(self, *args):
+                        self.exits += 1
+                        self.closed = True
+
+                    def close(self):
+                        self.closed = True
+
+                transport = LeaseStreamTransport()
+                sdk = make_client(cls, transport=transport)
+                with sdk:
+                    stream_cm = get_audit_stream.stream_sync(client=sdk)
+                    events = stream_cm.__enter__()
+                    self.assertEqual(next(events), "data: first\n\n")
+                self.assertFalse(transport.closed)
+                with sdk:
+                    pass
+                self.assertFalse(transport.closed)
+                self.assertEqual(next(events), "data: second\n\n")
+                stream_cm.__exit__(None, None, None)
+                self.assertTrue(transport.closed)
+
+    def test_lazy_get_client_refuses_closed_or_closing_sync_transport(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                closed_transport = CloseSensitiveTransport()
+                sdk = make_client(cls, transport=closed_transport)
+                with sdk:
+                    pass
+                self.assertTrue(closed_transport.closed)
+                with self.assertRaisesRegex(RuntimeError, "closed or closing"):
+                    sdk.get_httpx_client()
+
+                in_close = False
+                reentrant_error = None
+
+                class ClosingTransport(httpx2.BaseTransport):
+                    def close(self):
+                        nonlocal in_close, reentrant_error
+                        in_close = True
+                        try:
+                            sdk2.get_httpx_client()
+                        except RuntimeError as exc:
+                            reentrant_error = exc
+
+                closing_transport = ClosingTransport()
+                sdk2 = make_client(cls, transport=closing_transport)
+                with sdk2:
+                    pass
+                self.assertTrue(in_close)
+                self.assertIsNotNone(reentrant_error)
+                self.assertIn("closed or closing", str(reentrant_error))
+
+    def test_manual_sync_client_exit_defers_close_until_request_finishes_and_unpublishes(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                started = threading.Event()
+                release = threading.Event()
+
+                class LeaseTransport(httpx2.BaseTransport):
+                    def __init__(self):
+                        self.exited = False
+
+                    def handle_request(self, request):
+                        started.set()
+                        if not release.wait(5):
+                            raise RuntimeError("request not released")
+                        if self.exited:
+                            raise RuntimeError("manual transport exited while request was active")
+                        return httpx2.Response(200, content=b"{}")
+
+                    def __enter__(self):
+                        return self
+
+                    def __exit__(self, *args):
+                        self.exited = True
+
+                transport = LeaseTransport()
+                manual = httpx2.Client(base_url="https://example.test", transport=transport)
+                sdk = make_client(cls).set_httpx_client(manual)
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    try:
+                        with sdk:
+                            pending = pool.submit(sdk._request, {"method": "GET", "url": "/"})
+                            self.assertTrue(started.wait(5))
+                        self.assertFalse(transport.exited)
+                        self.assertFalse(manual.is_closed)
+                        self.assertIsNone(sdk._client)
+                    finally:
+                        release.set()
+                    self.assertEqual(pending.result(timeout=5).status_code, 200)
+                self.assertTrue(transport.exited)
+                self.assertTrue(manual.is_closed)
+
+    def test_abandoned_stream_gc_under_sync_client_lock_does_not_deadlock(self):
+        import gc
+
+        class CyclicTransport(httpx2.BaseTransport):
+            def handle_request(self, request):
+                class OneChunk(httpx2.SyncByteStream):
+                    def __iter__(self):
+                        yield b"data: hello\n\n"
+                        yield b"data: world\n\n"
+
+                return httpx2.Response(
+                    200,
+                    headers={"content-type": "text/event-stream"},
+                    stream=OneChunk(),
+                )
+
+        sdk = Client(base_url="https://example.test", httpx_args={"transport": CyclicTransport()})
+        with sdk:
+            def abandon():
+                cm = get_audit_stream.stream_sync(client=sdk)
+                events = cm.__enter__()
+                self.assertEqual(next(events), "data: hello\n\n")
+                # Reference cycle keeps generator alive until cyclic GC runs.
+                cycle = []
+                cycle.append((cm, events, cycle))
+
+            abandon()
+            with sdk._sync_client_lock:
+                gc.collect()
+            self.assertFalse(sdk._active_sync_requests)
 
     async def test_cancelled_unwind_after_mount_entry_failure_resets_context_slot(self):
         unwinding = asyncio.Event()
@@ -1257,3 +1559,122 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
         await client.aclose_displaced_clients()
         self.assertFalse(primary.plain_closed)
         self.assertEqual(exited, [(OSError, mount_err)])
+
+    async def test_reentering_context_while_displaced_stream_is_open_does_not_close_shared_transport_async(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                class LeaseAsyncStreamTransport(httpx2.AsyncBaseTransport):
+                    def __init__(self):
+                        self.closed = False
+
+                    async def handle_async_request(self, request):
+                        class TwoChunkAsyncStream(httpx2.AsyncByteStream):
+                            def __init__(self, outer):
+                                self.outer = outer
+
+                            async def __aiter__(self):
+                                yield b"data: first\n\n"
+                                if self.outer.closed:
+                                    raise AssertionError("async transport closed while displaced stream was open")
+                                yield b"data: second\n\n"
+
+                        return httpx2.Response(
+                            200,
+                            headers={"content-type": "text/event-stream"},
+                            stream=TwoChunkAsyncStream(self),
+                        )
+
+                    async def __aexit__(self, *args):
+                        self.closed = True
+
+                    async def aclose(self):
+                        self.closed = True
+
+                transport = LeaseAsyncStreamTransport()
+                sdk = make_client(cls, transport=transport)
+                async with sdk:
+                    stream_cm = get_audit_stream.stream_asyncio(client=sdk)
+                    events = await stream_cm.__aenter__()
+                    self.assertEqual(await anext(events), "data: first\n\n")
+                self.assertFalse(transport.closed)
+                async with sdk:
+                    pass
+                self.assertFalse(transport.closed)
+                self.assertEqual(await anext(events), "data: second\n\n")
+                await stream_cm.__aexit__(None, None, None)
+                self.assertTrue(transport.closed)
+
+    async def test_lazy_get_client_refuses_closed_or_closing_async_transport(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                closed_transport = CloseSensitiveTransport()
+                sdk = make_client(cls, transport=closed_transport)
+                async with sdk:
+                    pass
+                self.assertTrue(closed_transport.closed)
+                with self.assertRaisesRegex(RuntimeError, "closed or closing"):
+                    sdk.get_async_httpx_client()
+
+                started = asyncio.Event()
+                release = asyncio.Event()
+                self.addCleanup(release.set)
+
+                class BlockingCloseAsyncTransport(httpx2.AsyncBaseTransport):
+                    async def aclose(self):
+                        started.set()
+                        await release.wait()
+
+                shared = BlockingCloseAsyncTransport()
+                sdk2 = make_client(cls, transport=shared)
+                sdk2.get_async_httpx_client()
+                other = httpx2.AsyncClient(base_url="https://example.test")
+                self.addAsyncCleanup(other.aclose)
+                sdk2.set_async_httpx_client(other)
+                closing_task = asyncio.create_task(sdk2.aclose_displaced_clients())
+                await asyncio.wait_for(started.wait(), timeout=5)
+                sdk2._async_client = None
+                try:
+                    with self.assertRaisesRegex(RuntimeError, "closed or closing"):
+                        sdk2.get_async_httpx_client()
+                finally:
+                    release.set()
+                    await closing_task
+
+    async def test_manual_async_client_exit_defers_close_until_request_finishes_and_unpublishes(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                started = asyncio.Event()
+                release = asyncio.Event()
+
+                class LeaseAsyncTransport(httpx2.AsyncBaseTransport):
+                    def __init__(self):
+                        self.exited = False
+
+                    async def handle_async_request(self, request):
+                        started.set()
+                        await release.wait()
+                        if self.exited:
+                            raise RuntimeError("manual async transport exited while request was active")
+                        return httpx2.Response(200, content=b"{}")
+
+                    async def __aenter__(self):
+                        return self
+
+                    async def __aexit__(self, *args):
+                        self.exited = True
+
+                transport = LeaseAsyncTransport()
+                manual = httpx2.AsyncClient(base_url="https://example.test", transport=transport)
+                sdk = make_client(cls).set_async_httpx_client(manual)
+                try:
+                    async with sdk:
+                        req_task = asyncio.create_task(sdk._async_request({"method": "GET", "url": "/"}))
+                        await asyncio.wait_for(started.wait(), timeout=5)
+                    self.assertFalse(transport.exited)
+                    self.assertFalse(manual.is_closed)
+                    self.assertIsNone(sdk._async_client)
+                finally:
+                    release.set()
+                self.assertEqual((await asyncio.wait_for(req_task, timeout=5)).status_code, 200)
+                self.assertTrue(transport.exited)
+                self.assertTrue(manual.is_closed)

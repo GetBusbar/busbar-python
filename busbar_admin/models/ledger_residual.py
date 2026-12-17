@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import to_standard_json
+from ..types import _validate_amount, to_standard_json
 
 T = TypeVar("T", bound="LedgerResidual")
 
@@ -36,11 +36,19 @@ class LedgerResidual:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        _validate_amount(self.accounted, "accounted")
+        _validate_amount(self.amount, "amount")
+        _validate_amount(self.drawn, "drawn")
+
     def to_dict(self) -> dict[str, Any]:
+        _validate_amount(self.accounted, "accounted")
         accounted = self.accounted
 
+        _validate_amount(self.amount, "amount")
         amount = self.amount
 
+        _validate_amount(self.drawn, "drawn")
         drawn = self.drawn
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -61,14 +69,17 @@ class LedgerResidual:
         accounted = d.pop("accounted")
         if not isinstance(accounted, str):
             raise TypeError("Expected a string for accounted")
+        _validate_amount(accounted, "accounted")
 
         amount = d.pop("amount")
         if not isinstance(amount, str):
             raise TypeError("Expected a string for amount")
+        _validate_amount(amount, "amount")
 
         drawn = d.pop("drawn")
         if not isinstance(drawn, str):
             raise TypeError("Expected a string for drawn")
+        _validate_amount(drawn, "drawn")
 
         if cls is LedgerResidual:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

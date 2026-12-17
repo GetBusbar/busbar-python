@@ -27,20 +27,22 @@ class ConfigInputLimitType56:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.text_tokens_in, int) and not isinstance(self.text_tokens_in, bool):
-            if self.text_tokens_in < 0:
-                raise ValueError("text_tokens_in must be >= 0")
-            if self.text_tokens_in > 18446744073709551615:
-                raise ValueError("text_tokens_in must be <= 18446744073709551615")
+        if not isinstance(self.text_tokens_in, int) or isinstance(self.text_tokens_in, bool):
+            raise TypeError("Expected an integer for text_tokens_in")
+        if self.text_tokens_in < 0:
+            raise ValueError("text_tokens_in must be >= 0")
+        if self.text_tokens_in > 18446744073709551615:
+            raise ValueError("text_tokens_in must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         per = self.per.value
 
-        if isinstance(self.text_tokens_in, int) and not isinstance(self.text_tokens_in, bool):
-            if self.text_tokens_in < 0:
-                raise ValueError("text_tokens_in must be >= 0")
-            if self.text_tokens_in > 18446744073709551615:
-                raise ValueError("text_tokens_in must be <= 18446744073709551615")
+        if not isinstance(self.text_tokens_in, int) or isinstance(self.text_tokens_in, bool):
+            raise TypeError("Expected an integer for text_tokens_in")
+        if self.text_tokens_in < 0:
+            raise ValueError("text_tokens_in must be >= 0")
+        if self.text_tokens_in > 18446744073709551615:
+            raise ValueError("text_tokens_in must be <= 18446744073709551615")
         text_tokens_in = self.text_tokens_in
 
         pool = self.pool
@@ -67,11 +69,10 @@ class ConfigInputLimitType56:
         text_tokens_in = d.pop("text_tokens_in")
         if not isinstance(text_tokens_in, int) or isinstance(text_tokens_in, bool):
             raise TypeError("Expected an integer for text_tokens_in")
-        if isinstance(text_tokens_in, int) and not isinstance(text_tokens_in, bool):
-            if text_tokens_in < 0:
-                raise ValueError("text_tokens_in must be >= 0")
-            if text_tokens_in > 18446744073709551615:
-                raise ValueError("text_tokens_in must be <= 18446744073709551615")
+        if text_tokens_in < 0:
+            raise ValueError("text_tokens_in must be >= 0")
+        if text_tokens_in > 18446744073709551615:
+            raise ValueError("text_tokens_in must be <= 18446744073709551615")
 
         pool = d.pop("pool", UNSET)
         if not isinstance(pool, Unset) and (not isinstance(pool, str)):

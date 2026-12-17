@@ -47,9 +47,10 @@ class PlaneRecordWriteView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.written_at, int) and not isinstance(self.written_at, bool):
-            if self.written_at < 0:
-                raise ValueError("written_at must be >= 0")
+        if not isinstance(self.written_at, int) or isinstance(self.written_at, bool):
+            raise TypeError("Expected an integer for written_at")
+        if self.written_at < 0:
+            raise ValueError("written_at must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         id = self.id
@@ -63,9 +64,10 @@ class PlaneRecordWriteView:
 
         terminal = self.terminal
 
-        if isinstance(self.written_at, int) and not isinstance(self.written_at, bool):
-            if self.written_at < 0:
-                raise ValueError("written_at must be >= 0")
+        if not isinstance(self.written_at, int) or isinstance(self.written_at, bool):
+            raise TypeError("Expected an integer for written_at")
+        if self.written_at < 0:
+            raise ValueError("written_at must be >= 0")
         written_at = self.written_at
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -107,9 +109,8 @@ class PlaneRecordWriteView:
         written_at = d.pop("written_at")
         if not isinstance(written_at, int) or isinstance(written_at, bool):
             raise TypeError("Expected an integer for written_at")
-        if isinstance(written_at, int) and not isinstance(written_at, bool):
-            if written_at < 0:
-                raise ValueError("written_at must be >= 0")
+        if written_at < 0:
+            raise ValueError("written_at must be >= 0")
 
         if cls is PlaneRecordWriteView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

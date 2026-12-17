@@ -102,17 +102,21 @@ class GroupBucketUsageView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.requests, int) and not isinstance(self.requests, bool):
-            if self.requests < 0:
-                raise ValueError("requests must be >= 0")
-        if isinstance(self.requests_cap, int) and not isinstance(self.requests_cap, bool):
+        if not isinstance(self.requests, int) or isinstance(self.requests, bool):
+            raise TypeError("Expected an integer for requests")
+        if self.requests < 0:
+            raise ValueError("requests must be >= 0")
+        if not isinstance(self.requests_cap, Unset) and self.requests_cap is not None:
+            if not isinstance(self.requests_cap, int) or isinstance(self.requests_cap, bool):
+                raise TypeError("Expected an integer for requests_cap")
             if self.requests_cap < 0:
                 raise ValueError("requests_cap must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.requests, int) and not isinstance(self.requests, bool):
-            if self.requests < 0:
-                raise ValueError("requests must be >= 0")
+        if not isinstance(self.requests, int) or isinstance(self.requests, bool):
+            raise TypeError("Expected an integer for requests")
+        if self.requests < 0:
+            raise ValueError("requests must be >= 0")
         requests = self.requests
 
         spend_cents = self.spend_cents
@@ -141,7 +145,9 @@ class GroupBucketUsageView:
         else:
             member_set = self.member_set
 
-        if isinstance(self.requests_cap, int) and not isinstance(self.requests_cap, bool):
+        if not isinstance(self.requests_cap, Unset) and self.requests_cap is not None:
+            if not isinstance(self.requests_cap, int) or isinstance(self.requests_cap, bool):
+                raise TypeError("Expected an integer for requests_cap")
             if self.requests_cap < 0:
                 raise ValueError("requests_cap must be >= 0")
         requests_cap: int | None | Unset
@@ -178,9 +184,8 @@ class GroupBucketUsageView:
         requests = d.pop("requests")
         if not isinstance(requests, int) or isinstance(requests, bool):
             raise TypeError("Expected an integer for requests")
-        if isinstance(requests, int) and not isinstance(requests, bool):
-            if requests < 0:
-                raise ValueError("requests must be >= 0")
+        if requests < 0:
+            raise ValueError("requests must be >= 0")
 
         spend_cents = d.pop("spend_cents")
         if not isinstance(spend_cents, int) or isinstance(spend_cents, bool):
@@ -208,7 +213,9 @@ class GroupBucketUsageView:
 
         requests_cap = _parse_requests_cap(d.pop("requests_cap", UNSET))
 
-        if isinstance(requests_cap, int) and not isinstance(requests_cap, bool):
+        if not isinstance(requests_cap, Unset) and requests_cap is not None:
+            if not isinstance(requests_cap, int) or isinstance(requests_cap, bool):
+                raise TypeError("Expected an integer for requests_cap")
             if requests_cap < 0:
                 raise ValueError("requests_cap must be >= 0")
 

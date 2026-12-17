@@ -132,10 +132,14 @@ class AuditSealRowView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.sealer, int) and not isinstance(self.sealer, bool):
+        if not isinstance(self.sealer, Unset) and self.sealer is not None:
+            if not isinstance(self.sealer, int) or isinstance(self.sealer, bool):
+                raise TypeError("Expected an integer for sealer")
             if self.sealer < 0:
                 raise ValueError("sealer must be >= 0")
-        if isinstance(self.through, int) and not isinstance(self.through, bool):
+        if not isinstance(self.through, Unset) and self.through is not None:
+            if not isinstance(self.through, int) or isinstance(self.through, bool):
+                raise TypeError("Expected an integer for through")
             if self.through < 0:
                 raise ValueError("through must be >= 0")
 
@@ -150,7 +154,9 @@ class AuditSealRowView:
         else:
             break_ = self.break_
 
-        if isinstance(self.sealer, int) and not isinstance(self.sealer, bool):
+        if not isinstance(self.sealer, Unset) and self.sealer is not None:
+            if not isinstance(self.sealer, int) or isinstance(self.sealer, bool):
+                raise TypeError("Expected an integer for sealer")
             if self.sealer < 0:
                 raise ValueError("sealer must be >= 0")
         sealer: int | None | Unset
@@ -167,7 +173,9 @@ class AuditSealRowView:
         else:
             stamp = self.stamp
 
-        if isinstance(self.through, int) and not isinstance(self.through, bool):
+        if not isinstance(self.through, Unset) and self.through is not None:
+            if not isinstance(self.through, int) or isinstance(self.through, bool):
+                raise TypeError("Expected an integer for through")
             if self.through < 0:
                 raise ValueError("through must be >= 0")
         through: int | None | Unset
@@ -205,7 +213,9 @@ class AuditSealRowView:
 
         sealer = _parse_sealer(d.pop("sealer", UNSET))
 
-        if isinstance(sealer, int) and not isinstance(sealer, bool):
+        if not isinstance(sealer, Unset) and sealer is not None:
+            if not isinstance(sealer, int) or isinstance(sealer, bool):
+                raise TypeError("Expected an integer for sealer")
             if sealer < 0:
                 raise ValueError("sealer must be >= 0")
 
@@ -213,7 +223,9 @@ class AuditSealRowView:
 
         through = _parse_through(d.pop("through", UNSET))
 
-        if isinstance(through, int) and not isinstance(through, bool):
+        if not isinstance(through, Unset) and through is not None:
+            if not isinstance(through, int) or isinstance(through, bool):
+                raise TypeError("Expected an integer for through")
             if through < 0:
                 raise ValueError("through must be >= 0")
 

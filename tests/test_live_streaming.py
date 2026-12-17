@@ -91,7 +91,7 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                         sorted((key, str(value)) for key, value in query.items()),
                     )
                     self.assertEqual(request.extensions["timeout"], STREAM_TIMEOUT)
-                    return httpx2.Response(200, stream=stream)
+                    return httpx2.Response(200, headers={"content-type": "text/event-stream"}, stream=stream)
 
                 with self.client(handle, max_response_bytes=len(FRAME), timeout=CLIENT_TIMEOUT) as client:
                     with endpoint.stream_sync(client=client, last_event_id="previous-event", **query) as events:
@@ -116,7 +116,7 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                         sorted((key, str(value)) for key, value in query.items()),
                     )
                     self.assertEqual(request.extensions["timeout"], STREAM_TIMEOUT)
-                    return httpx2.Response(200, stream=stream)
+                    return httpx2.Response(200, headers={"content-type": "text/event-stream"}, stream=stream)
 
                 async def consume():
                     async with self.client(handle, max_response_bytes=len(FRAME), timeout=CLIENT_TIMEOUT) as client:
@@ -178,7 +178,7 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
         stream = LiveAsyncStream()
 
         async def handle(request):
-            return httpx2.Response(200, stream=stream)
+            return httpx2.Response(200, headers={"content-type": "text/event-stream"}, stream=stream)
 
         async with self.client(handle, max_response_bytes=len(FRAME) - 1) as client:
             with self.assertRaisesRegex(ValueError, "SSE frame exceeds"):
@@ -190,7 +190,7 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
         stream = LiveSyncStream()
 
         def handle(request):
-            return httpx2.Response(200, stream=stream)
+            return httpx2.Response(200, headers={"content-type": "text/event-stream"}, stream=stream)
 
         with self.client(handle, max_response_bytes=len(FRAME) - 1) as client:
             with self.assertRaisesRegex(ValueError, "SSE frame exceeds"):
@@ -251,7 +251,7 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                         return httpx2.Response(200, stream=httpx2.ByteStream(b"x" * 100))
                     # Final response (9 bytes) fits under max_response_bytes=10 so only the
                     # intermediate auth 200 can trigger the budget refusal.
-                    return httpx2.Response(200, stream=httpx2.ByteStream(b"data: k\n\n"))
+                    return httpx2.Response(200, headers={"content-type": "text/event-stream"}, stream=httpx2.ByteStream(b"data: k\n\n"))
 
                 with AuthenticatedClient(
                     base_url="https://admin.test",
@@ -284,7 +284,7 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                         return httpx2.Response(200, stream=httpx2.ByteStream(b"x" * 100))
                     # Final response (9 bytes) fits under max_response_bytes=10 so only the
                     # intermediate auth 200 can trigger the budget refusal.
-                    return httpx2.Response(200, stream=httpx2.ByteStream(b"data: k\n\n"))
+                    return httpx2.Response(200, headers={"content-type": "text/event-stream"}, stream=httpx2.ByteStream(b"data: k\n\n"))
 
                 async with AuthenticatedClient(
                     base_url="https://admin.test",
@@ -346,7 +346,7 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                     headers={"content-encoding": "gzip"},
                     stream=httpx2.ByteStream(compressed_small),
                 )
-            return httpx2.Response(200, stream=httpx2.ByteStream(b"data: ok\n\n"))
+            return httpx2.Response(200, headers={"content-type": "text/event-stream"}, stream=httpx2.ByteStream(b"data: ok\n\n"))
 
         with AuthenticatedClient(
             base_url="https://admin.test",
@@ -403,7 +403,7 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                     headers={"content-encoding": "gzip"},
                     stream=httpx2.ByteStream(compressed_small),
                 )
-            return httpx2.Response(200, stream=httpx2.ByteStream(b"data: ok\n\n"))
+            return httpx2.Response(200, headers={"content-type": "text/event-stream"}, stream=httpx2.ByteStream(b"data: ok\n\n"))
 
         async with AuthenticatedClient(
             base_url="https://admin.test",
@@ -421,7 +421,7 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                 raise OSError("close failed")
 
         def handle(request):
-            return httpx2.Response(200, stream=FailingCloseSyncStream())
+            return httpx2.Response(200, headers={"content-type": "text/event-stream"}, stream=FailingCloseSyncStream())
 
         with self.client(handle, max_response_bytes=len(FRAME) - 1) as client:
             with self.assertRaisesRegex(ValueError, "SSE frame exceeds") as raised:
@@ -436,7 +436,7 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
                 raise OSError("close failed")
 
         async def handle(request):
-            return httpx2.Response(200, stream=FailingCloseAsyncStream())
+            return httpx2.Response(200, headers={"content-type": "text/event-stream"}, stream=FailingCloseAsyncStream())
 
         async with self.client(handle, max_response_bytes=len(FRAME) - 1) as client:
             with self.assertRaisesRegex(ValueError, "SSE frame exceeds") as raised:
@@ -658,3 +658,73 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
             set(_SSE_STREAM_PATHS),
             "endpoint modules exposing stream_sync/stream_asyncio must match client._SSE_STREAM_PATHS",
         )
+
+    def test_iter_sse_and_aiter_sse_consume_two_consecutive_frames(self):
+        first = b"event: audit\ndata: {\"id\":1}\n\n"
+        second = b"event: audit\ndata: {\"id\":2,\"payload\":\"longer-second-frame\"}\n\n"
+        limit = max(len(first), len(second))
+        combined = first + second
+
+        async def collect_async(chunks):
+            return [frame async for frame in _aiter_sse(chunks, limit)]
+
+        async def async_chunks(parts):
+            for part in parts:
+                yield part
+
+        for parts in (
+            (combined,),
+            (combined[:15], combined[15:40], combined[40:]),
+            tuple(bytes([b]) for b in combined),
+        ):
+            with self.subTest(parts=len(parts)):
+                self.assertEqual(list(_iter_sse(iter(parts), limit)), [first.decode(), second.decode()])
+                self.assertEqual(asyncio.run(collect_async(async_chunks(parts))), [first.decode(), second.decode()])
+
+    async def test_stream_accepts_valid_event_stream_parameters_and_rejects_incompatible_media_types(self):
+        for content_type in ("text/event-stream; charset=utf-8", 'TEXT/EVENT-STREAM; charset="UTF-8"'):
+            with self.subTest(valid=content_type):
+                with self.client(
+                    lambda _r, ct=content_type: httpx2.Response(
+                        200, headers={"content-type": ct}, stream=httpx2.ByteStream(b"data: ok\n\n")
+                    )
+                ) as client:
+                    with get_audit_stream.stream_sync(client=client) as events:
+                        self.assertEqual(list(events), ["data: ok\n\n"])
+
+                async def async_ok(ct=content_type):
+                    async with self.client(
+                        lambda _r: httpx2.Response(
+                            200, headers={"content-type": ct}, stream=httpx2.ByteStream(b"data: ok\n\n")
+                        )
+                    ) as client:
+                        async with get_records_stream.stream_asyncio(client=client) as events:
+                            return [frame async for frame in events]
+
+                self.assertEqual(await async_ok(), ["data: ok\n\n"])
+
+        for bad_headers in (
+            {},
+            {"content-type": "application/json"},
+            {"content-type": "text/plain; charset=utf-8"},
+            {"content-type": "text/event-stream; charset=latin-1"},
+            {"content-type": "text/event-stream; malformed"},
+        ):
+            with self.subTest(bad_headers=bad_headers):
+                sync_stream = LiveSyncStream()
+                with self.client(
+                    lambda _r, h=bad_headers, s=sync_stream: httpx2.Response(200, headers=h, stream=s)
+                ) as client:
+                    with self.assertRaises(ValueError):
+                        with get_audit_stream.stream_sync(client=client):
+                            self.fail("incompatible Content-Type must fail before yielding events")
+                self.assertTrue(sync_stream.closed)
+
+                async_stream = LiveAsyncStream()
+                async with self.client(
+                    lambda _r, h=bad_headers, s=async_stream: httpx2.Response(200, headers=h, stream=s)
+                ) as client:
+                    with self.assertRaises(ValueError):
+                        async with get_records_stream.stream_asyncio(client=client):
+                            self.fail("incompatible Content-Type must fail before yielding events")
+                self.assertTrue(async_stream.closed)

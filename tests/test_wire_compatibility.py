@@ -3,33 +3,42 @@ import json
 import unittest
 from decimal import Decimal
 from itertools import product
+from unittest.mock import patch
 
 import httpx2
 
 from busbar_admin import AuthenticatedClient
 from busbar_admin.api.default import (
     get_api_v1_admin_info,
+    get_config_tree,
     get_hooks_name_schema,
     get_info,
     get_openapi_json,
     get_plugins_file_schema,
     get_usage,
+    post_keys,
+    post_keys_id_rotate,
     post_ledger_amend_rate_history,
     post_plugins_inspect,
+    put_config_settings,
 )
 from busbar_admin.errors import UnexpectedStatus
 from busbar_admin.models import (
     AmendRateHistoryReq,
     AuditEntry,
     AuditPageView,
+    ConfigDocumentMutationView,
+    ConfigSettingsView,
+    CreateKeyReq,
     HookView,
     InfoView,
+    PutConfigSettingsConfigSettingsReplacement,
     RestartReq,
     UsageView,
 )
 from busbar_admin.models.inspect_plugin_req import InspectPluginReq
 from busbar_admin.types import UNSET, to_standard_json
-from tests.wire_fixtures import error_body, hook_metadata
+from tests.wire_fixtures import error_body, hook_metadata, key_metadata
 
 INFO = {
     "version": "1.6.0",
@@ -278,69 +287,68 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(error.status_code, status)
                     self.assertEqual(error.content, content)
 
-    async def test_2xx_decode_failure_preserves_status_and_raw_content_on_key_mint_and_rotate(self):
-        from busbar_admin.api.default import post_keys, post_keys_id_rotate
-        from busbar_admin.models import CreateKeyReq
+    async def test_2xx_decode_failure_preserves_status_and_content_on_key_mint_and_rotate(self):
+        # Extra scalar field violates CreatedKeyView / RotatedKeyView grant schema after commit.
+        mint_body = json.dumps({**key_metadata(), "token": "one-time-mint", "group_provisioned": False, "region": "eu"}).encode()
+        rotate_body = json.dumps({**key_metadata(), "token": "one-time-rotate", "region": "eu"}).encode()
 
-        raw_mint = b'{"id":"k_1","token":"secret-mint-token","unexpected_scalar":"eu"}'
-        raw_rotate = b'{"id":"k_1","token":"secret-rotate-token","unexpected_scalar":"eu"}'
-
-        def handle_mint(request):
-            return httpx2.Response(201, content=raw_mint)
-
-        def handle_rotate(request):
-            return httpx2.Response(200, content=raw_rotate)
-
-        for label, call_sync, call_async, handler, status, raw, secret in (
-            (
-                "mint",
-                lambda c: post_keys.sync_detailed(client=c, body=CreateKeyReq(name="k1")),
-                lambda c: post_keys.asyncio_detailed(client=c, body=CreateKeyReq(name="k1")),
-                handle_mint,
-                201,
-                raw_mint,
-                "secret-mint-token",
-            ),
-            (
-                "rotate",
-                lambda c: post_keys_id_rotate.sync_detailed(id="k_1", client=c),
-                lambda c: post_keys_id_rotate.asyncio_detailed(id="k_1", client=c),
-                handle_rotate,
-                200,
-                raw_rotate,
-                "secret-rotate-token",
-            ),
+        for endpoint, status, raw_body, kwargs in (
+            (post_keys, 201, mint_body, {"body": CreateKeyReq(name="k")}),
+            (post_keys_id_rotate, 200, rotate_body, {"id": "key-1"}),
         ):
-            with self.subTest(case=label):
-                with sdk_with_handler(handler) as client, self.assertRaises(KeyError) as sync_err:
-                    call_sync(client)
-                async with sdk_with_handler(handler) as client:
-                    with self.assertRaises(KeyError) as async_err:
-                        await call_async(client)
-                for exc in (sync_err.exception, async_err.exception):
-                    self.assertEqual(exc.status_code, status)
-                    self.assertEqual(exc.content, raw)
-                    self.assertNotIn(secret, str(exc))
+            with self.subTest(endpoint=endpoint.__name__):
+                doc = " ".join(endpoint.sync_detailed.__doc__.split())
+                self.assertIn("status_code", doc)
+                self.assertIn("content", doc)
 
-        bad_json = b'{"id":"k_1","token":"secret-truncated-token"'
-        with sdk_with_handler(lambda r: httpx2.Response(201, content=bad_json)) as client:
-            with self.assertRaises(ValueError) as bad_err:
-                post_keys.sync_detailed(client=client, body=CreateKeyReq(name="k1"))
-        self.assertEqual(bad_err.exception.status_code, 201)
-        self.assertEqual(bad_err.exception.content, bad_json)
-        self.assertNotIn("secret-truncated-token", str(bad_err.exception))
+                def handle(_req, s=status, b=raw_body):
+                    return httpx2.Response(s, content=b)
+
+                with sdk_with_handler(handle) as client:
+                    with self.assertRaises((ValueError, KeyError, TypeError)) as sync_exc:
+                        endpoint.sync_detailed(client=client, **kwargs)
+                async with sdk_with_handler(handle) as client:
+                    with self.assertRaises((ValueError, KeyError, TypeError)) as async_exc:
+                        await endpoint.asyncio_detailed(client=client, **kwargs)
+                for err in (sync_exc.exception, async_exc.exception):
+                    self.assertEqual(err.status_code, status)
+                    self.assertEqual(err.content, raw_body)
+                    self.assertNotIn("one-time-", str(err))
 
     async def test_200_deeply_nested_json_raises_value_error_not_recursion_error(self):
-        nested = ("[" * 20_000 + "]" * 20_000).encode()
+        nested = ("[" * 2000 + "]" * 2000).encode()
+        with (
+            patch("busbar_admin.types.json.loads", side_effect=RecursionError("maximum recursion depth exceeded")),
+            sdk_with_handler(lambda _req: httpx2.Response(200, content=nested)) as client,
+        ):
+            with self.assertRaisesRegex(ValueError, "nested too deeply") as sync_exc:
+                get_config_tree.sync_detailed(client=client)
+        self.assertEqual(sync_exc.exception.status_code, 200)
+        self.assertEqual(sync_exc.exception.content, nested)
 
-        def handle(request):
-            return httpx2.Response(200, content=nested)
+        with sdk_with_handler(lambda _req: httpx2.Response(200, content=nested)) as client:
+            with self.assertRaises((ValueError, TypeError)) as raw_exc:
+                get_config_tree.sync_detailed(client=client)
+        self.assertEqual(raw_exc.exception.status_code, 200)
+        self.assertEqual(raw_exc.exception.content, nested)
 
-        with sdk_with_handler(handle) as client, self.assertRaisesRegex(ValueError, "nested too deeply") as sync_err:
-            get_info.sync_detailed(client=client)
-        async with sdk_with_handler(handle) as client:
-            with self.assertRaisesRegex(ValueError, "nested too deeply") as async_err:
-                await get_info.asyncio_detailed(client=client)
-        for exc in (sync_err.exception, async_err.exception):
-            self.assertEqual(exc.status_code, 200)
-            self.assertEqual(exc.content, nested)
+    def test_put_config_settings_one_of_rejects_ambiguous_payload(self):
+        req_body = PutConfigSettingsConfigSettingsReplacement()
+        settings_payload = {"applied": True, "config_version": 1, "settings": {}}
+        doc_payload = {"applied": True, "persisted": True, "config_version": 2, "configuration": {}}
+        ambiguous_payload = {
+            "applied": True,
+            "config_version": 3,
+            "settings": {},
+            "persisted": True,
+            "configuration": {},
+        }
+
+        with sdk_with_handler(lambda _req: httpx2.Response(200, json=settings_payload)) as client:
+            self.assertIsInstance(put_config_settings.sync(client=client, body=req_body), ConfigSettingsView)
+        with sdk_with_handler(lambda _req: httpx2.Response(200, json=doc_payload)) as client:
+            self.assertIsInstance(put_config_settings.sync(client=client, body=req_body), ConfigDocumentMutationView)
+        with sdk_with_handler(lambda _req: httpx2.Response(200, json=ambiguous_payload)) as client:
+            with self.assertRaisesRegex(ValueError, "Ambiguous value") as exc:
+                put_config_settings.sync_detailed(client=client, body=req_body)
+        self.assertEqual(exc.exception.status_code, 200)

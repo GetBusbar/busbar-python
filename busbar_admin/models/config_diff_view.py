@@ -59,24 +59,28 @@ class ConfigDiffView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.from_, int) and not isinstance(self.from_, bool):
-            if self.from_ < 0:
-                raise ValueError("from must be >= 0")
-        if isinstance(self.to, int) and not isinstance(self.to, bool):
-            if self.to < 0:
-                raise ValueError("to must be >= 0")
+        if not isinstance(self.from_, int) or isinstance(self.from_, bool):
+            raise TypeError("Expected an integer for from")
+        if self.from_ < 0:
+            raise ValueError("from must be >= 0")
+        if not isinstance(self.to, int) or isinstance(self.to, bool):
+            raise TypeError("Expected an integer for to")
+        if self.to < 0:
+            raise ValueError("to must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.from_, int) and not isinstance(self.from_, bool):
-            if self.from_ < 0:
-                raise ValueError("from must be >= 0")
+        if not isinstance(self.from_, int) or isinstance(self.from_, bool):
+            raise TypeError("Expected an integer for from")
+        if self.from_ < 0:
+            raise ValueError("from must be >= 0")
         from_ = self.from_
 
         hooks = self.hooks.to_dict()
 
-        if isinstance(self.to, int) and not isinstance(self.to, bool):
-            if self.to < 0:
-                raise ValueError("to must be >= 0")
+        if not isinstance(self.to, int) or isinstance(self.to, bool):
+            raise TypeError("Expected an integer for to")
+        if self.to < 0:
+            raise ValueError("to must be >= 0")
         to = self.to
 
         global_hooks: dict[str, Any] | None | Unset
@@ -107,18 +111,16 @@ class ConfigDiffView:
         from_ = d.pop("from")
         if not isinstance(from_, int) or isinstance(from_, bool):
             raise TypeError("Expected an integer for from")
-        if isinstance(from_, int) and not isinstance(from_, bool):
-            if from_ < 0:
-                raise ValueError("from must be >= 0")
+        if from_ < 0:
+            raise ValueError("from must be >= 0")
 
         hooks = ConfigDiffHooks.from_dict(d.pop("hooks"))
 
         to = d.pop("to")
         if not isinstance(to, int) or isinstance(to, bool):
             raise TypeError("Expected an integer for to")
-        if isinstance(to, int) and not isinstance(to, bool):
-            if to < 0:
-                raise ValueError("to must be >= 0")
+        if to < 0:
+            raise ValueError("to must be >= 0")
 
         global_hooks = _parse_global_hooks(d.pop("global_hooks", UNSET))
 

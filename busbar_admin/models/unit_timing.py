@@ -54,30 +54,42 @@ class UnitTiming:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.queue_us, int) and not isinstance(self.queue_us, bool):
+        if self.queue_us is not None:
+            if not isinstance(self.queue_us, int) or isinstance(self.queue_us, bool):
+                raise TypeError("Expected an integer for queue_us")
             if self.queue_us < 0:
                 raise ValueError("queue_us must be >= 0")
-        if isinstance(self.total_us, int) and not isinstance(self.total_us, bool):
+        if self.total_us is not None:
+            if not isinstance(self.total_us, int) or isinstance(self.total_us, bool):
+                raise TypeError("Expected an integer for total_us")
             if self.total_us < 0:
                 raise ValueError("total_us must be >= 0")
-        if isinstance(self.ttft_us, int) and not isinstance(self.ttft_us, bool):
+        if self.ttft_us is not None:
+            if not isinstance(self.ttft_us, int) or isinstance(self.ttft_us, bool):
+                raise TypeError("Expected an integer for ttft_us")
             if self.ttft_us < 0:
                 raise ValueError("ttft_us must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.queue_us, int) and not isinstance(self.queue_us, bool):
+        if self.queue_us is not None:
+            if not isinstance(self.queue_us, int) or isinstance(self.queue_us, bool):
+                raise TypeError("Expected an integer for queue_us")
             if self.queue_us < 0:
                 raise ValueError("queue_us must be >= 0")
         queue_us: int | None
         queue_us = self.queue_us
 
-        if isinstance(self.total_us, int) and not isinstance(self.total_us, bool):
+        if self.total_us is not None:
+            if not isinstance(self.total_us, int) or isinstance(self.total_us, bool):
+                raise TypeError("Expected an integer for total_us")
             if self.total_us < 0:
                 raise ValueError("total_us must be >= 0")
         total_us: int | None
         total_us = self.total_us
 
-        if isinstance(self.ttft_us, int) and not isinstance(self.ttft_us, bool):
+        if self.ttft_us is not None:
+            if not isinstance(self.ttft_us, int) or isinstance(self.ttft_us, bool):
+                raise TypeError("Expected an integer for ttft_us")
             if self.ttft_us < 0:
                 raise ValueError("ttft_us must be >= 0")
         ttft_us: int | None
@@ -101,19 +113,25 @@ class UnitTiming:
 
         queue_us = _parse_queue_us(d.pop("queue_us"))
 
-        if isinstance(queue_us, int) and not isinstance(queue_us, bool):
+        if queue_us is not None:
+            if not isinstance(queue_us, int) or isinstance(queue_us, bool):
+                raise TypeError("Expected an integer for queue_us")
             if queue_us < 0:
                 raise ValueError("queue_us must be >= 0")
 
         total_us = _parse_total_us(d.pop("total_us"))
 
-        if isinstance(total_us, int) and not isinstance(total_us, bool):
+        if total_us is not None:
+            if not isinstance(total_us, int) or isinstance(total_us, bool):
+                raise TypeError("Expected an integer for total_us")
             if total_us < 0:
                 raise ValueError("total_us must be >= 0")
 
         ttft_us = _parse_ttft_us(d.pop("ttft_us"))
 
-        if isinstance(ttft_us, int) and not isinstance(ttft_us, bool):
+        if ttft_us is not None:
+            if not isinstance(ttft_us, int) or isinstance(ttft_us, bool):
+                raise TypeError("Expected an integer for ttft_us")
             if ttft_us < 0:
                 raise ValueError("ttft_us must be >= 0")
 

@@ -27,20 +27,22 @@ class ConfigInputLimitType52:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.tool_calls, int) and not isinstance(self.tool_calls, bool):
-            if self.tool_calls < 0:
-                raise ValueError("tool_calls must be >= 0")
-            if self.tool_calls > 18446744073709551615:
-                raise ValueError("tool_calls must be <= 18446744073709551615")
+        if not isinstance(self.tool_calls, int) or isinstance(self.tool_calls, bool):
+            raise TypeError("Expected an integer for tool_calls")
+        if self.tool_calls < 0:
+            raise ValueError("tool_calls must be >= 0")
+        if self.tool_calls > 18446744073709551615:
+            raise ValueError("tool_calls must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         per = self.per.value
 
-        if isinstance(self.tool_calls, int) and not isinstance(self.tool_calls, bool):
-            if self.tool_calls < 0:
-                raise ValueError("tool_calls must be >= 0")
-            if self.tool_calls > 18446744073709551615:
-                raise ValueError("tool_calls must be <= 18446744073709551615")
+        if not isinstance(self.tool_calls, int) or isinstance(self.tool_calls, bool):
+            raise TypeError("Expected an integer for tool_calls")
+        if self.tool_calls < 0:
+            raise ValueError("tool_calls must be >= 0")
+        if self.tool_calls > 18446744073709551615:
+            raise ValueError("tool_calls must be <= 18446744073709551615")
         tool_calls = self.tool_calls
 
         pool = self.pool
@@ -67,11 +69,10 @@ class ConfigInputLimitType52:
         tool_calls = d.pop("tool_calls")
         if not isinstance(tool_calls, int) or isinstance(tool_calls, bool):
             raise TypeError("Expected an integer for tool_calls")
-        if isinstance(tool_calls, int) and not isinstance(tool_calls, bool):
-            if tool_calls < 0:
-                raise ValueError("tool_calls must be >= 0")
-            if tool_calls > 18446744073709551615:
-                raise ValueError("tool_calls must be <= 18446744073709551615")
+        if tool_calls < 0:
+            raise ValueError("tool_calls must be >= 0")
+        if tool_calls > 18446744073709551615:
+            raise ValueError("tool_calls must be <= 18446744073709551615")
 
         pool = d.pop("pool", UNSET)
         if not isinstance(pool, Unset) and (not isinstance(pool, str)):

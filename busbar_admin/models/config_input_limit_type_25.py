@@ -27,18 +27,20 @@ class ConfigInputLimitType25:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.cache_write_30m, int) and not isinstance(self.cache_write_30m, bool):
-            if self.cache_write_30m < 0:
-                raise ValueError("cache_write_30m must be >= 0")
-            if self.cache_write_30m > 18446744073709551615:
-                raise ValueError("cache_write_30m must be <= 18446744073709551615")
+        if not isinstance(self.cache_write_30m, int) or isinstance(self.cache_write_30m, bool):
+            raise TypeError("Expected an integer for cache_write_30m")
+        if self.cache_write_30m < 0:
+            raise ValueError("cache_write_30m must be >= 0")
+        if self.cache_write_30m > 18446744073709551615:
+            raise ValueError("cache_write_30m must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.cache_write_30m, int) and not isinstance(self.cache_write_30m, bool):
-            if self.cache_write_30m < 0:
-                raise ValueError("cache_write_30m must be >= 0")
-            if self.cache_write_30m > 18446744073709551615:
-                raise ValueError("cache_write_30m must be <= 18446744073709551615")
+        if not isinstance(self.cache_write_30m, int) or isinstance(self.cache_write_30m, bool):
+            raise TypeError("Expected an integer for cache_write_30m")
+        if self.cache_write_30m < 0:
+            raise ValueError("cache_write_30m must be >= 0")
+        if self.cache_write_30m > 18446744073709551615:
+            raise ValueError("cache_write_30m must be <= 18446744073709551615")
         cache_write_30m = self.cache_write_30m
 
         per = self.per.value
@@ -65,11 +67,10 @@ class ConfigInputLimitType25:
         cache_write_30m = d.pop("cache_write_30m")
         if not isinstance(cache_write_30m, int) or isinstance(cache_write_30m, bool):
             raise TypeError("Expected an integer for cache_write_30m")
-        if isinstance(cache_write_30m, int) and not isinstance(cache_write_30m, bool):
-            if cache_write_30m < 0:
-                raise ValueError("cache_write_30m must be >= 0")
-            if cache_write_30m > 18446744073709551615:
-                raise ValueError("cache_write_30m must be <= 18446744073709551615")
+        if cache_write_30m < 0:
+            raise ValueError("cache_write_30m must be >= 0")
+        if cache_write_30m > 18446744073709551615:
+            raise ValueError("cache_write_30m must be <= 18446744073709551615")
 
         per = ConfigInputLimitType25Per(d.pop("per"))
 

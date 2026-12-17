@@ -152,6 +152,27 @@ def _validate_staged_tree(project: Path, package: str, canonical_bytes: bytes) -
                     raise RuntimeError(f"Missing generated API tag package: {package}/api/{tag}/__init__.py")
                 if target_mod not in modules:
                     raise RuntimeError(f"Missing generated operation module: {package}/api/{tag}/{op_mod}.py")
+                required_sync = {"sync", "sync_detailed"}
+                required_async = {"asyncio", "asyncio_detailed"}
+                responses = operation.get("responses")
+                if isinstance(responses, dict) and any(
+                    isinstance(resp, dict) and "text/event-stream" in (resp.get("content") or {})
+                    for resp in responses.values()
+                ):
+                    required_sync.add("stream_sync")
+                    required_async.add("stream_asyncio")
+                sync_defs = {
+                    node.name for node in modules[target_mod][1].body if isinstance(node, ast.FunctionDef)
+                }
+                async_defs = {
+                    node.name for node in modules[target_mod][1].body if isinstance(node, ast.AsyncFunctionDef)
+                }
+                missing_funcs = sorted((required_sync - sync_defs) | (required_async - async_defs))
+                if missing_funcs:
+                    raise RuntimeError(
+                        f"Missing generated endpoint function(s) in {package}/api/{tag}/{op_mod}.py: "
+                        f"{', '.join(missing_funcs)}"
+                    )
 
     for mod_name, lazy in lazy_exports_by_mod.items():
         for symbol, submod in lazy.items():
@@ -201,21 +222,33 @@ def _has_git_marker(root: Path) -> bool:
 def _ensure_clean_destination(root: Path, package: str, *, force: bool) -> None:
     if force:
         return
-    probe = subprocess.run(
-        ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
-        capture_output=True,
-        text=True,
-    )
+    try:
+        probe = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+        )
+    except OSError as exc:
+        if not _has_git_marker(root):
+            return
+        raise RuntimeError(
+            f"Refusing to overwrite {package}/ because git cleanliness could not be checked "
+            f"(pass --force or FORCE=1 to replace): {exc}"
+        ) from exc
     if probe.returncode != 0:
         if not _has_git_marker(root):
             return
-        detail = probe.stderr.strip() or f"git rev-parse exited with status {probe.returncode}"
+        detail = probe.stderr.strip() or f"git rev-parse exited {probe.returncode}"
         raise RuntimeError(
-            f"Cannot verify whether generated files under {package}/ are clean ({detail}); "
-            "pass --force or FORCE=1 to replace"
+            f"Refusing to overwrite {package}/ because git cleanliness could not be checked "
+            f"(pass --force or FORCE=1 to replace): {detail}"
         )
-    if Path(probe.stdout.strip()).resolve() != root.resolve():
-        return
+    toplevel = Path(probe.stdout.strip()).resolve()
+    if toplevel != root.resolve():
+        raise RuntimeError(
+            f"Refusing to overwrite {package}/ because git top-level {str(toplevel)!r} "
+            f"does not match {str(root.resolve())!r} (pass --force or FORCE=1 to replace)"
+        )
     status = subprocess.run(
         [
             "git",
@@ -231,8 +264,13 @@ def _ensure_clean_destination(root: Path, package: str, *, force: bool) -> None:
         ],
         capture_output=True,
         text=True,
-        check=True,
     )
+    if status.returncode != 0:
+        detail = status.stderr.strip() or f"git status exited {status.returncode}"
+        raise RuntimeError(
+            f"Refusing to overwrite {package}/ because git status failed "
+            f"(pass --force or FORCE=1 to replace): {detail}"
+        )
     if status.stdout.strip():
         raise RuntimeError(
             f"Refusing to overwrite dirty or untracked generated files under {package}/ "

@@ -27,22 +27,24 @@ class ConfigInputLimitType21:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.guardrail_sensitive_information_policy_free_units, int) and not isinstance(
+        if not isinstance(self.guardrail_sensitive_information_policy_free_units, int) or isinstance(
             self.guardrail_sensitive_information_policy_free_units, bool
         ):
-            if self.guardrail_sensitive_information_policy_free_units < 0:
-                raise ValueError("guardrail_sensitive_information_policy_free_units must be >= 0")
-            if self.guardrail_sensitive_information_policy_free_units > 18446744073709551615:
-                raise ValueError("guardrail_sensitive_information_policy_free_units must be <= 18446744073709551615")
+            raise TypeError("Expected an integer for guardrail_sensitive_information_policy_free_units")
+        if self.guardrail_sensitive_information_policy_free_units < 0:
+            raise ValueError("guardrail_sensitive_information_policy_free_units must be >= 0")
+        if self.guardrail_sensitive_information_policy_free_units > 18446744073709551615:
+            raise ValueError("guardrail_sensitive_information_policy_free_units must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.guardrail_sensitive_information_policy_free_units, int) and not isinstance(
+        if not isinstance(self.guardrail_sensitive_information_policy_free_units, int) or isinstance(
             self.guardrail_sensitive_information_policy_free_units, bool
         ):
-            if self.guardrail_sensitive_information_policy_free_units < 0:
-                raise ValueError("guardrail_sensitive_information_policy_free_units must be >= 0")
-            if self.guardrail_sensitive_information_policy_free_units > 18446744073709551615:
-                raise ValueError("guardrail_sensitive_information_policy_free_units must be <= 18446744073709551615")
+            raise TypeError("Expected an integer for guardrail_sensitive_information_policy_free_units")
+        if self.guardrail_sensitive_information_policy_free_units < 0:
+            raise ValueError("guardrail_sensitive_information_policy_free_units must be >= 0")
+        if self.guardrail_sensitive_information_policy_free_units > 18446744073709551615:
+            raise ValueError("guardrail_sensitive_information_policy_free_units must be <= 18446744073709551615")
         guardrail_sensitive_information_policy_free_units = self.guardrail_sensitive_information_policy_free_units
 
         per = self.per.value
@@ -71,13 +73,10 @@ class ConfigInputLimitType21:
             guardrail_sensitive_information_policy_free_units, bool
         ):
             raise TypeError("Expected an integer for guardrail_sensitive_information_policy_free_units")
-        if isinstance(guardrail_sensitive_information_policy_free_units, int) and not isinstance(
-            guardrail_sensitive_information_policy_free_units, bool
-        ):
-            if guardrail_sensitive_information_policy_free_units < 0:
-                raise ValueError("guardrail_sensitive_information_policy_free_units must be >= 0")
-            if guardrail_sensitive_information_policy_free_units > 18446744073709551615:
-                raise ValueError("guardrail_sensitive_information_policy_free_units must be <= 18446744073709551615")
+        if guardrail_sensitive_information_policy_free_units < 0:
+            raise ValueError("guardrail_sensitive_information_policy_free_units must be >= 0")
+        if guardrail_sensitive_information_policy_free_units > 18446744073709551615:
+            raise ValueError("guardrail_sensitive_information_policy_free_units must be <= 18446744073709551615")
 
         per = ConfigInputLimitType21Per(d.pop("per"))
 

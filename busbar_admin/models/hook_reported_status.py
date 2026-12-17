@@ -54,7 +54,9 @@ class HookReportedStatus:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.settings_version, int) and not isinstance(self.settings_version, bool):
+        if self.settings_version is not None:
+            if not isinstance(self.settings_version, int) or isinstance(self.settings_version, bool):
+                raise TypeError("Expected an integer for settings_version")
             if self.settings_version < 0:
                 raise ValueError("settings_version must be >= 0")
 
@@ -62,7 +64,9 @@ class HookReportedStatus:
         settings_keys: list[str] | None
         settings_keys = self.settings_keys
 
-        if isinstance(self.settings_version, int) and not isinstance(self.settings_version, bool):
+        if self.settings_version is not None:
+            if not isinstance(self.settings_version, int) or isinstance(self.settings_version, bool):
+                raise TypeError("Expected an integer for settings_version")
             if self.settings_version < 0:
                 raise ValueError("settings_version must be >= 0")
         settings_version: int | None
@@ -87,7 +91,9 @@ class HookReportedStatus:
 
         settings_version = _parse_settings_version(d.pop("settings_version"))
 
-        if isinstance(settings_version, int) and not isinstance(settings_version, bool):
+        if settings_version is not None:
+            if not isinstance(settings_version, int) or isinstance(settings_version, bool):
+                raise TypeError("Expected an integer for settings_version")
             if settings_version < 0:
                 raise ValueError("settings_version must be >= 0")
 

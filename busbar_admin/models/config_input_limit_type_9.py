@@ -27,18 +27,20 @@ class ConfigInputLimitType9:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.cache_write, int) and not isinstance(self.cache_write, bool):
-            if self.cache_write < 0:
-                raise ValueError("cache_write must be >= 0")
-            if self.cache_write > 18446744073709551615:
-                raise ValueError("cache_write must be <= 18446744073709551615")
+        if not isinstance(self.cache_write, int) or isinstance(self.cache_write, bool):
+            raise TypeError("Expected an integer for cache_write")
+        if self.cache_write < 0:
+            raise ValueError("cache_write must be >= 0")
+        if self.cache_write > 18446744073709551615:
+            raise ValueError("cache_write must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.cache_write, int) and not isinstance(self.cache_write, bool):
-            if self.cache_write < 0:
-                raise ValueError("cache_write must be >= 0")
-            if self.cache_write > 18446744073709551615:
-                raise ValueError("cache_write must be <= 18446744073709551615")
+        if not isinstance(self.cache_write, int) or isinstance(self.cache_write, bool):
+            raise TypeError("Expected an integer for cache_write")
+        if self.cache_write < 0:
+            raise ValueError("cache_write must be >= 0")
+        if self.cache_write > 18446744073709551615:
+            raise ValueError("cache_write must be <= 18446744073709551615")
         cache_write = self.cache_write
 
         per = self.per.value
@@ -65,11 +67,10 @@ class ConfigInputLimitType9:
         cache_write = d.pop("cache_write")
         if not isinstance(cache_write, int) or isinstance(cache_write, bool):
             raise TypeError("Expected an integer for cache_write")
-        if isinstance(cache_write, int) and not isinstance(cache_write, bool):
-            if cache_write < 0:
-                raise ValueError("cache_write must be >= 0")
-            if cache_write > 18446744073709551615:
-                raise ValueError("cache_write must be <= 18446744073709551615")
+        if cache_write < 0:
+            raise ValueError("cache_write must be >= 0")
+        if cache_write > 18446744073709551615:
+            raise ValueError("cache_write must be <= 18446744073709551615")
 
         per = ConfigInputLimitType9Per(d.pop("per"))
 

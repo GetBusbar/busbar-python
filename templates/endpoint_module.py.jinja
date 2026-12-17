@@ -19,7 +19,7 @@ from collections.abc import {{ "Mapping" if has_attributes else "" }}{{ ", " if 
 {% if sse %}
 from collections.abc import AsyncIterator, Iterator
 from contextlib import aclosing, asynccontextmanager, closing, contextmanager
-from ...types import _aiter_sse, _iter_sse
+from ...types import _aiter_sse, _iter_sse, _validate_sse_content_type
 {% endif %}
 from http import HTTPStatus
 from typing import Any, cast
@@ -183,7 +183,22 @@ def _get_kwargs(
 
 
 {% macro parse_body(parsed, pattern) %}
+{% set one_of_ns = namespace(value=false) %}
+{% if parsed and pattern.prop.template == "union_property.py.jinja" and pattern.data and pattern.data.content %}
+{% for mt in pattern.data.content.values() %}
+{% if mt.media_type_schema and mt.media_type_schema.model_extra and mt.media_type_schema.model_extra.get("x-busbar-one-of") %}
+{% set one_of_ns.value = true %}
+{% endif %}
+{% endfor %}
+{% endif %}
+{% if one_of_ns.value %}
+{% import "property_templates/union_property.py.jinja" as union_template %}
+{% set src = "_decode_json(response.content)" if pattern.source.attribute == "response.json()" else pattern.source.attribute %}
+{{ union_template.construct(pattern.prop, src, one_of=True) }}
+return {{ pattern.prop.python_name }}
+{% else %}
 {{ parse_response(parsed, pattern) | replace("response.json()", "_decode_json(response.content)") }}
+{% endif %}
 {% endmacro %}
 {% macro operation_docstring(endpoint, return_string, is_detailed) %}
 {% set operation_doc = docstring(endpoint, return_string, is_detailed=is_detailed)
@@ -217,7 +232,7 @@ def _get_kwargs(
 {% if parsed_responses and body_ns.parsed_success %}
 {% set operation_doc = operation_doc | replace(
     "httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.",
-    "httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.\n    ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes for recovery."
+    "httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.\n    ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes with the raw response status and bytes."
 ) %}
 {% endif %}
 {% if json_accept or sse %}
@@ -248,12 +263,14 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
                 raise errors.UnexpectedStatus(response.status_code, response.content) from None
             return None
             {% endif %}
+        {% elif response.source.attribute == "None" %}
+        {{ parse_body(parsed_responses, response) | trim | indent(8) }}
         {% else %}
         try:
             {{ parse_body(parsed_responses, response) | trim | indent(12) }}
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
-            exc.status_code = response.status_code
-            exc.content = response.content
+            exc.status_code = response.status_code  # type: ignore[attr-defined]
+            exc.content = response.content  # type: ignore[attr-defined]
             raise
         {% endif %}
     {% endfor %}
@@ -358,6 +375,7 @@ def stream_sync(
         if response.status_code != 200:
             yield _build_response(client=client, response=response)
         else:
+            _validate_sse_content_type(response)
             with closing(_iter_sse(response.iter_bytes(), client.max_response_bytes)) as events:
                 yield events
 
@@ -380,6 +398,7 @@ async def stream_asyncio(
         if response.status_code != 200:
             yield await _build_response_async(_build_response, client=client, response=response)
         else:
+            _validate_sse_content_type(response)
             async with aclosing(_aiter_sse(response.aiter_bytes(), client.max_response_bytes)) as events:
                 yield events
 {% endif %}

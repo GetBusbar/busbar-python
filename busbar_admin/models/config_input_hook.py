@@ -106,17 +106,23 @@ class ConfigInputHook:
     user: ConfigInputHookUser | Unset = ConfigInputHookUser.NO
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.output_window_bytes, int) and not isinstance(self.output_window_bytes, bool):
+        if not isinstance(self.output_window_bytes, Unset) and self.output_window_bytes is not None:
+            if not isinstance(self.output_window_bytes, int) or isinstance(self.output_window_bytes, bool):
+                raise TypeError("Expected an integer for output_window_bytes")
             if self.output_window_bytes < 0:
                 raise ValueError("output_window_bytes must be >= 0")
             if self.output_window_bytes > 18446744073709551615:
                 raise ValueError("output_window_bytes must be <= 18446744073709551615")
-        if isinstance(self.priority, int) and not isinstance(self.priority, bool):
+        if not isinstance(self.priority, Unset):
+            if not isinstance(self.priority, int) or isinstance(self.priority, bool):
+                raise TypeError("Expected an integer for priority")
             if self.priority < 0:
                 raise ValueError("priority must be >= 0")
             if self.priority > 65535:
                 raise ValueError("priority must be <= 65535")
-        if isinstance(self.timeout_ms, int) and not isinstance(self.timeout_ms, bool):
+        if not isinstance(self.timeout_ms, Unset):
+            if not isinstance(self.timeout_ms, int) or isinstance(self.timeout_ms, bool):
+                raise TypeError("Expected an integer for timeout_ms")
             if self.timeout_ms < 0:
                 raise ValueError("timeout_ms must be >= 0")
             if self.timeout_ms > 18446744073709551615:
@@ -145,7 +151,9 @@ class ConfigInputHook:
 
         on_error = self.on_error
 
-        if isinstance(self.output_window_bytes, int) and not isinstance(self.output_window_bytes, bool):
+        if not isinstance(self.output_window_bytes, Unset) and self.output_window_bytes is not None:
+            if not isinstance(self.output_window_bytes, int) or isinstance(self.output_window_bytes, bool):
+                raise TypeError("Expected an integer for output_window_bytes")
             if self.output_window_bytes < 0:
                 raise ValueError("output_window_bytes must be >= 0")
             if self.output_window_bytes > 18446744073709551615:
@@ -163,7 +171,9 @@ class ConfigInputHook:
                 phase_item = phase_item_data.value
                 phase.append(phase_item)
 
-        if isinstance(self.priority, int) and not isinstance(self.priority, bool):
+        if not isinstance(self.priority, Unset):
+            if not isinstance(self.priority, int) or isinstance(self.priority, bool):
+                raise TypeError("Expected an integer for priority")
             if self.priority < 0:
                 raise ValueError("priority must be >= 0")
             if self.priority > 65535:
@@ -185,7 +195,9 @@ class ConfigInputHook:
                 signals_item = signals_item_data.value
                 signals.append(signals_item)
 
-        if isinstance(self.timeout_ms, int) and not isinstance(self.timeout_ms, bool):
+        if not isinstance(self.timeout_ms, Unset):
+            if not isinstance(self.timeout_ms, int) or isinstance(self.timeout_ms, bool):
+                raise TypeError("Expected an integer for timeout_ms")
             if self.timeout_ms < 0:
                 raise ValueError("timeout_ms must be >= 0")
             if self.timeout_ms > 18446744073709551615:
@@ -268,7 +280,9 @@ class ConfigInputHook:
 
         output_window_bytes = _parse_output_window_bytes(d.pop("output_window_bytes", UNSET))
 
-        if isinstance(output_window_bytes, int) and not isinstance(output_window_bytes, bool):
+        if not isinstance(output_window_bytes, Unset) and output_window_bytes is not None:
+            if not isinstance(output_window_bytes, int) or isinstance(output_window_bytes, bool):
+                raise TypeError("Expected an integer for output_window_bytes")
             if output_window_bytes < 0:
                 raise ValueError("output_window_bytes must be >= 0")
             if output_window_bytes > 18446744073709551615:
@@ -282,9 +296,9 @@ class ConfigInputHook:
             phase = [ConfigInputHookPhaseItem(phase_item_data) for phase_item_data in _phase]
 
         priority = d.pop("priority", UNSET)
-        if not isinstance(priority, Unset) and (not isinstance(priority, int) or isinstance(priority, bool)):
-            raise TypeError("Expected an integer for priority")
-        if isinstance(priority, int) and not isinstance(priority, bool):
+        if not isinstance(priority, Unset):
+            if not isinstance(priority, int) or isinstance(priority, bool):
+                raise TypeError("Expected an integer for priority")
             if priority < 0:
                 raise ValueError("priority must be >= 0")
             if priority > 65535:
@@ -312,9 +326,9 @@ class ConfigInputHook:
             signals = [ConfigInputHookSignalsItem(signals_item_data) for signals_item_data in _signals]
 
         timeout_ms = d.pop("timeout_ms", UNSET)
-        if not isinstance(timeout_ms, Unset) and (not isinstance(timeout_ms, int) or isinstance(timeout_ms, bool)):
-            raise TypeError("Expected an integer for timeout_ms")
-        if isinstance(timeout_ms, int) and not isinstance(timeout_ms, bool):
+        if not isinstance(timeout_ms, Unset):
+            if not isinstance(timeout_ms, int) or isinstance(timeout_ms, bool):
+                raise TypeError("Expected an integer for timeout_ms")
             if timeout_ms < 0:
                 raise ValueError("timeout_ms must be >= 0")
             if timeout_ms > 18446744073709551615:

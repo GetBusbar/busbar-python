@@ -27,18 +27,20 @@ class ConfigInputLimitType58:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.audio_seconds_in, int) and not isinstance(self.audio_seconds_in, bool):
-            if self.audio_seconds_in < 0:
-                raise ValueError("audio_seconds_in must be >= 0")
-            if self.audio_seconds_in > 18446744073709551615:
-                raise ValueError("audio_seconds_in must be <= 18446744073709551615")
+        if not isinstance(self.audio_seconds_in, int) or isinstance(self.audio_seconds_in, bool):
+            raise TypeError("Expected an integer for audio_seconds_in")
+        if self.audio_seconds_in < 0:
+            raise ValueError("audio_seconds_in must be >= 0")
+        if self.audio_seconds_in > 18446744073709551615:
+            raise ValueError("audio_seconds_in must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.audio_seconds_in, int) and not isinstance(self.audio_seconds_in, bool):
-            if self.audio_seconds_in < 0:
-                raise ValueError("audio_seconds_in must be >= 0")
-            if self.audio_seconds_in > 18446744073709551615:
-                raise ValueError("audio_seconds_in must be <= 18446744073709551615")
+        if not isinstance(self.audio_seconds_in, int) or isinstance(self.audio_seconds_in, bool):
+            raise TypeError("Expected an integer for audio_seconds_in")
+        if self.audio_seconds_in < 0:
+            raise ValueError("audio_seconds_in must be >= 0")
+        if self.audio_seconds_in > 18446744073709551615:
+            raise ValueError("audio_seconds_in must be <= 18446744073709551615")
         audio_seconds_in = self.audio_seconds_in
 
         per = self.per.value
@@ -65,11 +67,10 @@ class ConfigInputLimitType58:
         audio_seconds_in = d.pop("audio_seconds_in")
         if not isinstance(audio_seconds_in, int) or isinstance(audio_seconds_in, bool):
             raise TypeError("Expected an integer for audio_seconds_in")
-        if isinstance(audio_seconds_in, int) and not isinstance(audio_seconds_in, bool):
-            if audio_seconds_in < 0:
-                raise ValueError("audio_seconds_in must be >= 0")
-            if audio_seconds_in > 18446744073709551615:
-                raise ValueError("audio_seconds_in must be <= 18446744073709551615")
+        if audio_seconds_in < 0:
+            raise ValueError("audio_seconds_in must be >= 0")
+        if audio_seconds_in > 18446744073709551615:
+            raise ValueError("audio_seconds_in must be <= 18446744073709551615")
 
         per = ConfigInputLimitType58Per(d.pop("per"))
 

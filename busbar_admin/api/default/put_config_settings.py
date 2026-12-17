@@ -34,12 +34,7 @@ def _get_kwargs(
         "url": "/api/v1/admin/config/settings",
     }
 
-    if isinstance(body, PutConfigSettingsConfigSettingsReplacement):
-        _kwargs["json"] = body.to_dict()
-    elif isinstance(body, PutConfigSettingsConfigDocumentModification):
-        _kwargs["json"] = body.to_dict()
-    else:
-        _kwargs["json"] = body.to_dict()
+    _kwargs["json"] = body.to_dict()
 
     headers["Content-Type"] = "application/json"
 
@@ -48,12 +43,15 @@ def _get_kwargs(
 
 
 def _parse_response_200(data: object) -> ConfigDocumentMutationView | ConfigSettingsView:
+    _matched: Any = None
+    _match_count = 0
     _last_err: Exception | None = None
     try:
         if isinstance(data, dict) and "applied" in data and "config_version" in data and "settings" in data:
             componentsschemas_config_settings_mutation_view_type_0 = ConfigSettingsView.from_dict(data)
 
-            return componentsschemas_config_settings_mutation_view_type_0
+            _matched = componentsschemas_config_settings_mutation_view_type_0
+            _match_count += 1
     except (TypeError, ValueError, AttributeError, KeyError) as exc:
         _last_err = exc
     try:
@@ -66,9 +64,14 @@ def _parse_response_200(data: object) -> ConfigDocumentMutationView | ConfigSett
         ):
             componentsschemas_config_settings_mutation_view_type_1 = ConfigDocumentMutationView.from_dict(data)
 
-            return componentsschemas_config_settings_mutation_view_type_1
+            _matched = componentsschemas_config_settings_mutation_view_type_1
+            _match_count += 1
     except (TypeError, ValueError, AttributeError, KeyError) as exc:
         _last_err = exc
+    if _match_count == 1:
+        return _matched
+    if _match_count > 1:
+        raise ValueError("Ambiguous value for response_200")
     if _last_err is not None:
         raise ValueError("Invalid value for response_200") from _last_err
     raise ValueError("Invalid value for response_200")
@@ -83,8 +86,8 @@ def _parse_response(
 
             return response_200
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
-            exc.status_code = response.status_code
-            exc.content = response.content
+            exc.status_code = response.status_code  # type: ignore[attr-defined]
+            exc.content = response.content  # type: ignore[attr-defined]
             raise
     if response.status_code == 400:
         try:
@@ -213,7 +216,7 @@ def sync_detailed(
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
-        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes for recovery.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes with the raw response status and bytes.
 
     Returns:
         Response[ConfigDocumentMutationView | ConfigSettingsView | Error]
@@ -253,7 +256,7 @@ def sync(
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
-        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes for recovery.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes with the raw response status and bytes.
 
     Returns:
         ConfigDocumentMutationView | ConfigSettingsView | Error
@@ -290,7 +293,7 @@ async def asyncio_detailed(
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
-        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes for recovery.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes with the raw response status and bytes.
 
     Returns:
         Response[ConfigDocumentMutationView | ConfigSettingsView | Error]
@@ -330,7 +333,7 @@ async def asyncio(
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
-        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes for recovery.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes with the raw response status and bytes.
 
     Returns:
         ConfigDocumentMutationView | ConfigSettingsView | Error

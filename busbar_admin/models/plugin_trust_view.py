@@ -50,7 +50,9 @@ class PluginTrustView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.keys_doc_version, int) and not isinstance(self.keys_doc_version, bool):
+        if self.keys_doc_version is not None:
+            if not isinstance(self.keys_doc_version, int) or isinstance(self.keys_doc_version, bool):
+                raise TypeError("Expected an integer for keys_doc_version")
             if self.keys_doc_version < 0:
                 raise ValueError("keys_doc_version must be >= 0")
 
@@ -58,7 +60,9 @@ class PluginTrustView:
         key_fingerprint: None | str
         key_fingerprint = self.key_fingerprint
 
-        if isinstance(self.keys_doc_version, int) and not isinstance(self.keys_doc_version, bool):
+        if self.keys_doc_version is not None:
+            if not isinstance(self.keys_doc_version, int) or isinstance(self.keys_doc_version, bool):
+                raise TypeError("Expected an integer for keys_doc_version")
             if self.keys_doc_version < 0:
                 raise ValueError("keys_doc_version must be >= 0")
         keys_doc_version: int | None
@@ -89,7 +93,9 @@ class PluginTrustView:
 
         keys_doc_version = _parse_keys_doc_version(d.pop("keys_doc_version"))
 
-        if isinstance(keys_doc_version, int) and not isinstance(keys_doc_version, bool):
+        if keys_doc_version is not None:
+            if not isinstance(keys_doc_version, int) or isinstance(keys_doc_version, bool):
+                raise TypeError("Expected an integer for keys_doc_version")
             if keys_doc_version < 0:
                 raise ValueError("keys_doc_version must be >= 0")
 

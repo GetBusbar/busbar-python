@@ -47,34 +47,40 @@ class LedgerDiscrepancy:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.day, int) and not isinstance(self.day, bool):
-            if self.day < 0:
-                raise ValueError("day must be >= 0")
-        if isinstance(self.ledger_fee_count, int) and not isinstance(self.ledger_fee_count, bool):
-            if self.ledger_fee_count < 0:
-                raise ValueError("ledger_fee_count must be >= 0")
-        if isinstance(self.legacy_billable_requests, int) and not isinstance(self.legacy_billable_requests, bool):
-            if self.legacy_billable_requests < 0:
-                raise ValueError("legacy_billable_requests must be >= 0")
+        if not isinstance(self.day, int) or isinstance(self.day, bool):
+            raise TypeError("Expected an integer for day")
+        if self.day < 0:
+            raise ValueError("day must be >= 0")
+        if not isinstance(self.ledger_fee_count, int) or isinstance(self.ledger_fee_count, bool):
+            raise TypeError("Expected an integer for ledger_fee_count")
+        if self.ledger_fee_count < 0:
+            raise ValueError("ledger_fee_count must be >= 0")
+        if not isinstance(self.legacy_billable_requests, int) or isinstance(self.legacy_billable_requests, bool):
+            raise TypeError("Expected an integer for legacy_billable_requests")
+        if self.legacy_billable_requests < 0:
+            raise ValueError("legacy_billable_requests must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         bucket = self.bucket
 
-        if isinstance(self.day, int) and not isinstance(self.day, bool):
-            if self.day < 0:
-                raise ValueError("day must be >= 0")
+        if not isinstance(self.day, int) or isinstance(self.day, bool):
+            raise TypeError("Expected an integer for day")
+        if self.day < 0:
+            raise ValueError("day must be >= 0")
         day = self.day
 
         lane = self.lane
 
-        if isinstance(self.ledger_fee_count, int) and not isinstance(self.ledger_fee_count, bool):
-            if self.ledger_fee_count < 0:
-                raise ValueError("ledger_fee_count must be >= 0")
+        if not isinstance(self.ledger_fee_count, int) or isinstance(self.ledger_fee_count, bool):
+            raise TypeError("Expected an integer for ledger_fee_count")
+        if self.ledger_fee_count < 0:
+            raise ValueError("ledger_fee_count must be >= 0")
         ledger_fee_count = self.ledger_fee_count
 
-        if isinstance(self.legacy_billable_requests, int) and not isinstance(self.legacy_billable_requests, bool):
-            if self.legacy_billable_requests < 0:
-                raise ValueError("legacy_billable_requests must be >= 0")
+        if not isinstance(self.legacy_billable_requests, int) or isinstance(self.legacy_billable_requests, bool):
+            raise TypeError("Expected an integer for legacy_billable_requests")
+        if self.legacy_billable_requests < 0:
+            raise ValueError("legacy_billable_requests must be >= 0")
         legacy_billable_requests = self.legacy_billable_requests
 
         provider = self.provider
@@ -107,9 +113,8 @@ class LedgerDiscrepancy:
         day = d.pop("day")
         if not isinstance(day, int) or isinstance(day, bool):
             raise TypeError("Expected an integer for day")
-        if isinstance(day, int) and not isinstance(day, bool):
-            if day < 0:
-                raise ValueError("day must be >= 0")
+        if day < 0:
+            raise ValueError("day must be >= 0")
 
         lane = d.pop("lane")
         if not isinstance(lane, str):
@@ -118,16 +123,14 @@ class LedgerDiscrepancy:
         ledger_fee_count = d.pop("ledger_fee_count")
         if not isinstance(ledger_fee_count, int) or isinstance(ledger_fee_count, bool):
             raise TypeError("Expected an integer for ledger_fee_count")
-        if isinstance(ledger_fee_count, int) and not isinstance(ledger_fee_count, bool):
-            if ledger_fee_count < 0:
-                raise ValueError("ledger_fee_count must be >= 0")
+        if ledger_fee_count < 0:
+            raise ValueError("ledger_fee_count must be >= 0")
 
         legacy_billable_requests = d.pop("legacy_billable_requests")
         if not isinstance(legacy_billable_requests, int) or isinstance(legacy_billable_requests, bool):
             raise TypeError("Expected an integer for legacy_billable_requests")
-        if isinstance(legacy_billable_requests, int) and not isinstance(legacy_billable_requests, bool):
-            if legacy_billable_requests < 0:
-                raise ValueError("legacy_billable_requests must be >= 0")
+        if legacy_billable_requests < 0:
+            raise ValueError("legacy_billable_requests must be >= 0")
 
         provider = d.pop("provider")
         if not isinstance(provider, str):
