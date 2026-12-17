@@ -208,6 +208,60 @@ class ClientRegressions(unittest.TestCase):
             with self.assertRaises(ValueError):
                 client.get_httpx_client()
 
+    def test_caller_supplied_credential_headers_are_rejected_without_echo(self):
+        for header in ("Authorization", "x-admin-token", "X-Admin-Token"):
+            for value in ("Bearer secret\n", " secret", "secret ", "secret\x00value", "secret\x7fvalue", "s\u00e9cret"):
+                clients = (
+                    Client(base_url="https://example.test", headers={header: value}),
+                    Client(base_url="https://example.test").with_headers({header: value}),
+                    AuthenticatedClient(
+                        base_url="https://example.test",
+                        token="private-token",
+                        auth_header_name="x-custom-auth",
+                        headers={header: value},
+                    ),
+                )
+                for client in clients:
+                    with self.subTest(header=header, value=value, client=type(client).__name__):
+                        with self.assertRaises(ValueError) as raised:
+                            client.get_httpx_client()
+                        self.assertNotIn("secret", str(raised.exception))
+                        with self.assertRaises(ValueError):
+                            client.get_async_httpx_client()
+        # The SDK's own auth header replaces a caller-supplied entry of the same name.
+        client = AuthenticatedClient(
+            base_url="https://example.test", token="private-token", headers={"authorization": "stale\n"}
+        )
+        self.assertEqual(client.get_httpx_client().headers["authorization"], "Bearer private-token")
+        client.get_httpx_client().close()
+
+    def test_admin_headers_stripped_on_scheme_only_redirect(self):
+        seen = []
+
+        def handle(request):
+            seen.append(request)
+            if request.url.scheme == "https":
+                return httpx2.Response(302, headers={"location": "http://example.test:8443/"})
+            return httpx2.Response(200)
+
+        for header in ("authorization", "x-admin-token", "x-custom-auth"):
+            with self.subTest(header=header):
+                seen.clear()
+                client = AuthenticatedClient(
+                    base_url="https://example.test:8443",
+                    token="private-token",
+                    prefix="",
+                    auth_header_name=header,
+                    follow_redirects=True,
+                    httpx_args={"transport": httpx2.MockTransport(handle)},
+                )
+                with client:
+                    client.get_httpx_client().get("/")
+                self.assertEqual(len(seen), 2)
+                self.assertEqual((seen[1].url.scheme, seen[1].url.port), ("http", 8443))
+                self.assertEqual(seen[0].headers[header], "private-token")
+                self.assertNotIn(header, seen[1].headers)
+
     def test_admin_headers_stripped_on_port_change_redirect(self):
         seen = []
 
