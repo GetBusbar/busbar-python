@@ -554,3 +554,47 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError) as non_dict_ctx:
             _parse_runtime(123)
         self.assertIsNone(non_dict_ctx.exception.__cause__)
+
+    def test_sse_stream_paths_match_openapi_and_generated_endpoints(self):
+        import importlib
+        import json
+        import pathlib
+        import pkgutil
+
+        import busbar_admin.api.default as default_api
+        from busbar_admin.client import _SSE_STREAM_PATHS
+
+        spec = json.loads((pathlib.Path(__file__).resolve().parents[1] / "openapi.json").read_text())
+        spec_sse_paths = {
+            path
+            for path, methods in spec["paths"].items()
+            for op in methods.values()
+            if isinstance(op, dict)
+            and any(
+                "text/event-stream" in (resp.get("content") or {})
+                for resp in (op.get("responses") or {}).values()
+                if isinstance(resp, dict)
+            )
+        }
+        self.assertEqual(
+            _SSE_STREAM_PATHS,
+            frozenset(spec_sse_paths),
+            "client._SSE_STREAM_PATHS must match every text/event-stream path in openapi.json",
+        )
+
+        # Every endpoint module exposing stream_sync/stream_asyncio must correspond to _SSE_STREAM_PATHS.
+        # Ignore compatibility alias modules (which re-export canonical modules without defining _get_kwargs).
+        stream_urls = set()
+        for info in pkgutil.iter_modules(default_api.__path__):
+            mod = importlib.import_module(f"busbar_admin.api.default.{info.name}")
+            has_sync = hasattr(mod, "stream_sync")
+            has_async = hasattr(mod, "stream_asyncio")
+            self.assertEqual(has_sync, has_async, f"{info.name} must expose both or neither stream helper")
+            if has_sync:
+                kwargs = mod._get_kwargs()
+                stream_urls.add(kwargs["url"])
+        self.assertEqual(
+            stream_urls,
+            set(_SSE_STREAM_PATHS),
+            "endpoint modules exposing stream_sync/stream_asyncio must match client._SSE_STREAM_PATHS",
+        )

@@ -290,6 +290,35 @@ class ClientRegressions(unittest.TestCase):
         asyncio.run(run())
         self.assertEqual(hook_headers, ["private-token", "private-token", "private-token"])
         self.assertEqual(hooks, {"request": [observe]})
+        self.assertEqual(seen[0].headers["x-admin-token"], "private-token")
+        self.assertEqual(seen[1].headers["x-admin-token"], "private-token")
+        self.assertNotIn("x-admin-token", seen[-1].headers)
+
+    def test_sync_redirect_guard_preserves_same_origin_and_strips_cross_origin(self):
+        seen = []
+
+        def handle(request):
+            seen.append(request)
+            if request.url.path == "/":
+                return httpx2.Response(302, headers={"location": "/next"})
+            if request.url.path == "/next":
+                return httpx2.Response(302, headers={"location": "https://other.test/final"})
+            return httpx2.Response(200)
+
+        client = AuthenticatedClient(
+            base_url="https://example.test",
+            token="private-token",
+            prefix="",
+            auth_header_name="x-admin-token",
+            follow_redirects=True,
+            httpx_args={"transport": httpx2.MockTransport(handle)},
+        )
+        with client:
+            client.get_httpx_client().get("/")
+
+        self.assertEqual(len(seen), 3)
+        self.assertEqual(seen[0].headers["x-admin-token"], "private-token")
+        self.assertEqual(seen[1].headers["x-admin-token"], "private-token")
         self.assertNotIn("x-admin-token", seen[-1].headers)
 
     def test_auth_header_overrides_case_insensitive_existing_header(self):
