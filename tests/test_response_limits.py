@@ -4,7 +4,7 @@ import unittest
 
 import httpx2
 
-from busbar_admin import Client
+from busbar_admin import AuthenticatedClient, Client
 from busbar_admin.api.default import get_api_v1_admin_openapi_json
 
 
@@ -528,3 +528,11 @@ class ResponseLimits(unittest.TestCase):
         for limit in (0, -1, True, None):
             with self.assertRaises(ValueError):
                 Client(base_url="https://example.test", max_response_bytes=limit)
+
+    def test_default_max_response_bytes_is_64_mib(self):
+        expected = 64 * 1024 * 1024
+        self.assertEqual(Client(base_url="https://example.test").max_response_bytes, expected)
+        self.assertEqual(
+            AuthenticatedClient(base_url="https://example.test", token="secret").max_response_bytes,
+            expected,
+        )
