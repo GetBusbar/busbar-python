@@ -22,13 +22,16 @@ T = TypeVar("T", bound="RotatedKeyView")
 def _parse_admin(data: object) -> KeyAdminView | None:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             admin_type_0 = KeyAdminView.from_dict(data)
 
             return admin_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for admin") from _last_err
     raise ValueError("Invalid value for admin")
 
 
@@ -83,13 +86,16 @@ def _parse_minted_via(data: object) -> None | str:
 def _parse_revocation(data: object) -> KeyRevocationView | None:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             revocation_type_0 = KeyRevocationView.from_dict(data)
 
             return revocation_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for revocation") from _last_err
     raise ValueError("Invalid value for revocation")
 
 
@@ -98,6 +104,7 @@ def _parse_allow_caller_credential(data: object) -> list[str] | None | Unset:
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     if isinstance(data, list):
         _allow_caller_credential_type_0 = data
         if not isinstance(_allow_caller_credential_type_0, list):
@@ -107,6 +114,8 @@ def _parse_allow_caller_credential(data: object) -> list[str] | None | Unset:
         allow_caller_credential_type_0 = cast("list[str]", _allow_caller_credential_type_0)
 
         return allow_caller_credential_type_0
+    if _last_err is not None:
+        raise ValueError("Invalid value for allow_caller_credential") from _last_err
     raise ValueError("Invalid value for allow_caller_credential")
 
 
@@ -153,6 +162,7 @@ def _parse_token(data: object) -> None | str | Unset:
 def _parse_additional_property(data: object) -> list[str] | None:
     if data is None:
         return data
+    _last_err: Exception | None = None
     if isinstance(data, list):
         _additional_property_type_0 = data
         if not isinstance(_additional_property_type_0, list):
@@ -162,6 +172,8 @@ def _parse_additional_property(data: object) -> list[str] | None:
         additional_property_type_0 = cast("list[str]", _additional_property_type_0)
 
         return additional_property_type_0
+    if _last_err is not None:
+        raise ValueError("Invalid value for additional_property") from _last_err
     raise ValueError("Invalid value for additional_property")
 
 

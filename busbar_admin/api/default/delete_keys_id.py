@@ -42,18 +42,21 @@ def _get_kwargs(
 
 
 def _parse_response_409(data: object) -> Error | MutationAppliedError:
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             response_409_type_1 = MutationAppliedError.from_dict(data)
 
             return response_409_type_1
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     if not isinstance(data, dict):
         raise TypeError()
     response_409_type_0 = Error.from_dict(data)
 
     return response_409_type_0
+    if _last_err is not None:
+        raise ValueError("Invalid value for response_409") from _last_err
     raise ValueError("Invalid value for response_409")
 
 

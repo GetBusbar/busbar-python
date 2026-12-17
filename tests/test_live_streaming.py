@@ -4,10 +4,11 @@ import unittest
 
 import httpx2
 
-from busbar_admin import AuthenticatedClient
+from busbar_admin import AuthenticatedClient, Client
 from busbar_admin.api.default import get_audit_stream, get_metrics, get_metrics_hooks, get_records_stream
-from busbar_admin.client import _stream_timeout
+from busbar_admin.client import _long_poll_timeout, _stream_timeout
 from busbar_admin.models import Error, MetricsDocument
+from busbar_admin.models.describe import _parse_runtime
 from busbar_admin.types import _iter_sse
 from tests.wire_fixtures import error_body
 
@@ -498,3 +499,58 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
         task.cancel()
         with self.assertRaises(asyncio.CancelledError):
             await task
+
+    def test_stream_sync_rejects_oversized_non_200_response(self):
+        for status in (401, 503):
+            for client_cls in (Client, AuthenticatedClient):
+                with self.subTest(status=status, client=client_cls.__name__):
+                    def handle(_request, status=status):
+                        return httpx2.Response(status, content=b"x" * 128)
+
+                    kwargs = {
+                        "base_url": "https://admin.test",
+                        "httpx_args": {"transport": httpx2.MockTransport(handle)},
+                        "max_response_bytes": 32,
+                    }
+                    if client_cls is AuthenticatedClient:
+                        kwargs["token"] = "secret"
+                    with client_cls(**kwargs) as client:
+                        with self.assertRaisesRegex(ValueError, "response.*limit"):
+                            with get_audit_stream.stream_sync(client=client):
+                                pass
+
+    async def test_stream_asyncio_rejects_oversized_non_200_response(self):
+        for status in (401, 503):
+            for client_cls in (Client, AuthenticatedClient):
+                with self.subTest(status=status, client=client_cls.__name__):
+                    async def handle(_request, status=status):
+                        return httpx2.Response(status, content=b"x" * 128)
+
+                    kwargs = {
+                        "base_url": "https://admin.test",
+                        "httpx_args": {"transport": httpx2.MockTransport(handle)},
+                        "max_response_bytes": 32,
+                    }
+                    if client_cls is AuthenticatedClient:
+                        kwargs["token"] = "secret"
+                    async with client_cls(**kwargs) as client:
+                        with self.assertRaisesRegex(ValueError, "response.*limit"):
+                            async with get_audit_stream.stream_asyncio(client=client):
+                                pass
+
+    def test_long_poll_timeout_handles_non_finite_overflow_and_clamps(self):
+        base = httpx2.Timeout(connect=1.0, read=10.0, write=2.0, pool=3.0)
+        for bad in ("nan", "inf", "-inf", "1e400", 10**400):
+            with self.subTest(wait=bad):
+                self.assertEqual(_long_poll_timeout(base, {"wait": bad}), base)
+        clamped = _long_poll_timeout(base, {"wait": "1e9"})
+        self.assertIsNotNone(clamped)
+        self.assertEqual(clamped.read, 45.0)
+
+    def test_nullable_object_parser_chains_nested_cause(self):
+        with self.assertRaises(ValueError) as ctx:
+            _parse_runtime({"plane": 123})
+        self.assertIsNotNone(ctx.exception.__cause__)
+        with self.assertRaises(ValueError) as non_dict_ctx:
+            _parse_runtime(123)
+        self.assertIsNone(non_dict_ctx.exception.__cause__)

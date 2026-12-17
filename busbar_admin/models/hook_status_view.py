@@ -27,13 +27,16 @@ def _parse_drift(data: object) -> bool | None:
 def _parse_reported(data: object) -> HookReportedStatus | None:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             reported_type_0 = HookReportedStatus.from_dict(data)
 
             return reported_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for reported") from _last_err
     raise ValueError("Invalid value for reported")
 
 

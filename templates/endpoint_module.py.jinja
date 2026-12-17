@@ -151,7 +151,12 @@ def _get_kwargs(
 {% elif endpoint.responses.default %}
 {% set operation_doc = operation_doc | replace(
     "If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.",
-    "If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True."
+    "If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True."
+) %}
+{% else %}
+{% set operation_doc = operation_doc | replace(
+    "If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.",
+    "If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True."
 ) %}
 {% endif %}
 {% if json_accept or sse %}

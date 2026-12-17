@@ -21,13 +21,16 @@ def _parse_break_(data: object) -> AuditBreakView | None | Unset:
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             break_type_0 = AuditBreakView.from_dict(data)
 
             return break_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for break_") from _last_err
     raise ValueError("Invalid value for break_")
 
 
@@ -46,13 +49,16 @@ def _parse_stamp(data: object) -> AuditStampView | None | Unset:
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             stamp_type_0 = AuditStampView.from_dict(data)
 
             return stamp_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for stamp") from _last_err
     raise ValueError("Invalid value for stamp")
 
 

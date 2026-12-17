@@ -48,18 +48,21 @@ def _get_kwargs(
 
 
 def _parse_response_200(data: object) -> ConfigDocumentMutationView | ConfigSettingsView:
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             componentsschemas_config_settings_mutation_view_type_0 = ConfigSettingsView.from_dict(data)
 
             return componentsschemas_config_settings_mutation_view_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     if not isinstance(data, dict):
         raise TypeError()
     componentsschemas_config_settings_mutation_view_type_1 = ConfigDocumentMutationView.from_dict(data)
 
     return componentsschemas_config_settings_mutation_view_type_1
+    if _last_err is not None:
+        raise ValueError("Invalid value for response_200") from _last_err
     raise ValueError("Invalid value for response_200")
 
 
@@ -195,7 +198,7 @@ def sync_detailed(
             PutConfigSettingsConfigSettingsReplacement):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
@@ -234,7 +237,7 @@ def sync(
             PutConfigSettingsConfigSettingsReplacement):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
@@ -270,7 +273,7 @@ async def asyncio_detailed(
             PutConfigSettingsConfigSettingsReplacement):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
@@ -309,7 +312,7 @@ async def asyncio(
             PutConfigSettingsConfigSettingsReplacement):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:

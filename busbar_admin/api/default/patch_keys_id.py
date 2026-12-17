@@ -49,18 +49,21 @@ def _get_kwargs(
 
 
 def _parse_response_409(data: object) -> Error | MutationAppliedError:
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             response_409_type_1 = MutationAppliedError.from_dict(data)
 
             return response_409_type_1
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     if not isinstance(data, dict):
         raise TypeError()
     response_409_type_0 = Error.from_dict(data)
 
     return response_409_type_0
+    if _last_err is not None:
+        raise ValueError("Invalid value for response_409") from _last_err
     raise ValueError("Invalid value for response_409")
 
 
@@ -219,7 +222,7 @@ def sync_detailed(
             loaded plane's grant is an unknown member and refuses the body.
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
@@ -282,7 +285,7 @@ def sync(
             loaded plane's grant is an unknown member and refuses the body.
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
@@ -342,7 +345,7 @@ async def asyncio_detailed(
             loaded plane's grant is an unknown member and refuses the body.
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
@@ -405,7 +408,7 @@ async def asyncio(
             loaded plane's grant is an unknown member and refuses the body.
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed as the default response and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:

@@ -16,13 +16,16 @@ T = TypeVar("T", bound="LedgerMigration")
 def _parse_marker(data: object) -> LedgerMigrationMarker | None:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             marker_type_0 = LedgerMigrationMarker.from_dict(data)
 
             return marker_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for marker") from _last_err
     raise ValueError("Invalid value for marker")
 
 

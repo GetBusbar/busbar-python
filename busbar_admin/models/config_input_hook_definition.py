@@ -26,13 +26,16 @@ def _parse_kind(data: object) -> ConfigInputHookDefinitionKindType0 | None | Uns
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, str):
             kind_type_0 = ConfigInputHookDefinitionKindType0(data)
 
             return kind_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for kind") from _last_err
     raise ValueError("Invalid value for kind")
 
 
@@ -41,13 +44,16 @@ def _parse_on_empty(data: object) -> ConfigInputHookDefinitionOnEmptyType0 | Non
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, str):
             on_empty_type_0 = ConfigInputHookDefinitionOnEmptyType0(data)
 
             return on_empty_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for on_empty") from _last_err
     raise ValueError("Invalid value for on_empty")
 
 
@@ -58,20 +64,23 @@ def _parse_on_error(
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, str):
             on_error_type_0_type_0 = ConfigInputHookDefinitionOnErrorType0Type0(data)
 
             return on_error_type_0_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             on_error_type_0_type_1 = ConfigInputHookDefinitionOnErrorType0Type1.from_dict(data)
 
             return on_error_type_0_type_1
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for on_error") from _last_err
     raise ValueError("Invalid value for on_error")
 
 
@@ -100,13 +109,16 @@ def _parse_prompt(data: object) -> ConfigInputHookDefinitionPromptType0 | None |
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, str):
             prompt_type_0 = ConfigInputHookDefinitionPromptType0(data)
 
             return prompt_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for prompt") from _last_err
     raise ValueError("Invalid value for prompt")
 
 
@@ -125,13 +137,16 @@ def _parse_user(data: object) -> ConfigInputHookDefinitionUserType0 | None | Uns
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, str):
             user_type_0 = ConfigInputHookDefinitionUserType0(data)
 
             return user_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for user") from _last_err
     raise ValueError("Invalid value for user")
 
 

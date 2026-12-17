@@ -28,52 +28,64 @@ T = TypeVar("T", bound="Describe")
 def _parse_config_schema(data: object) -> DescribeConfigSchemaType0 | None:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             config_schema_type_0 = DescribeConfigSchemaType0.from_dict(data)
 
             return config_schema_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for config_schema") from _last_err
     raise ValueError("Invalid value for config_schema")
 
 
 def _parse_plugin(data: object) -> DescribePluginType0 | None:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             plugin_type_0 = DescribePluginType0.from_dict(data)
 
             return plugin_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for plugin") from _last_err
     raise ValueError("Invalid value for plugin")
 
 
 def _parse_runtime(data: object) -> DescribeRuntimeType0 | None:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             runtime_type_0 = DescribeRuntimeType0.from_dict(data)
 
             return runtime_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for runtime") from _last_err
     raise ValueError("Invalid value for runtime")
 
 
 def _parse_state_schema(data: object) -> DescribeStateSchemaType0 | None:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             state_schema_type_0 = DescribeStateSchemaType0.from_dict(data)
 
             return state_schema_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for state_schema") from _last_err
     raise ValueError("Invalid value for state_schema")
 
 

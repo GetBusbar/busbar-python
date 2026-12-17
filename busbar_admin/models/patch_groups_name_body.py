@@ -88,13 +88,16 @@ def _parse_child_default(data: object) -> ConfigInputChildDefault | None | Unset
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             child_default_type_0 = ConfigInputChildDefault.from_dict(data)
 
             return child_default_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for child_default") from _last_err
     raise ValueError("Invalid value for child_default")
 
 
@@ -180,480 +183,483 @@ def _parse_limits_type_0_item(
     | ConfigInputLimitType8
     | ConfigInputLimitType9
 ):
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_0 = ConfigInputLimitType0.from_dict(data)
 
             return componentsschemas_config_input_limit_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_1 = ConfigInputLimitType1.from_dict(data)
 
             return componentsschemas_config_input_limit_type_1
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_2 = ConfigInputLimitType2.from_dict(data)
 
             return componentsschemas_config_input_limit_type_2
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_3 = ConfigInputLimitType3.from_dict(data)
 
             return componentsschemas_config_input_limit_type_3
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_4 = ConfigInputLimitType4.from_dict(data)
 
             return componentsschemas_config_input_limit_type_4
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_5 = ConfigInputLimitType5.from_dict(data)
 
             return componentsschemas_config_input_limit_type_5
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_6 = ConfigInputLimitType6.from_dict(data)
 
             return componentsschemas_config_input_limit_type_6
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_7 = ConfigInputLimitType7.from_dict(data)
 
             return componentsschemas_config_input_limit_type_7
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_8 = ConfigInputLimitType8.from_dict(data)
 
             return componentsschemas_config_input_limit_type_8
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_9 = ConfigInputLimitType9.from_dict(data)
 
             return componentsschemas_config_input_limit_type_9
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_10 = ConfigInputLimitType10.from_dict(data)
 
             return componentsschemas_config_input_limit_type_10
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_11 = ConfigInputLimitType11.from_dict(data)
 
             return componentsschemas_config_input_limit_type_11
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_12 = ConfigInputLimitType12.from_dict(data)
 
             return componentsschemas_config_input_limit_type_12
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_13 = ConfigInputLimitType13.from_dict(data)
 
             return componentsschemas_config_input_limit_type_13
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_14 = ConfigInputLimitType14.from_dict(data)
 
             return componentsschemas_config_input_limit_type_14
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_15 = ConfigInputLimitType15.from_dict(data)
 
             return componentsschemas_config_input_limit_type_15
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_16 = ConfigInputLimitType16.from_dict(data)
 
             return componentsschemas_config_input_limit_type_16
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_17 = ConfigInputLimitType17.from_dict(data)
 
             return componentsschemas_config_input_limit_type_17
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_18 = ConfigInputLimitType18.from_dict(data)
 
             return componentsschemas_config_input_limit_type_18
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_19 = ConfigInputLimitType19.from_dict(data)
 
             return componentsschemas_config_input_limit_type_19
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_20 = ConfigInputLimitType20.from_dict(data)
 
             return componentsschemas_config_input_limit_type_20
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_21 = ConfigInputLimitType21.from_dict(data)
 
             return componentsschemas_config_input_limit_type_21
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_22 = ConfigInputLimitType22.from_dict(data)
 
             return componentsschemas_config_input_limit_type_22
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_23 = ConfigInputLimitType23.from_dict(data)
 
             return componentsschemas_config_input_limit_type_23
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_24 = ConfigInputLimitType24.from_dict(data)
 
             return componentsschemas_config_input_limit_type_24
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_25 = ConfigInputLimitType25.from_dict(data)
 
             return componentsschemas_config_input_limit_type_25
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_26 = ConfigInputLimitType26.from_dict(data)
 
             return componentsschemas_config_input_limit_type_26
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_27 = ConfigInputLimitType27.from_dict(data)
 
             return componentsschemas_config_input_limit_type_27
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_28 = ConfigInputLimitType28.from_dict(data)
 
             return componentsschemas_config_input_limit_type_28
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_29 = ConfigInputLimitType29.from_dict(data)
 
             return componentsschemas_config_input_limit_type_29
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_30 = ConfigInputLimitType30.from_dict(data)
 
             return componentsschemas_config_input_limit_type_30
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_31 = ConfigInputLimitType31.from_dict(data)
 
             return componentsschemas_config_input_limit_type_31
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_32 = ConfigInputLimitType32.from_dict(data)
 
             return componentsschemas_config_input_limit_type_32
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_33 = ConfigInputLimitType33.from_dict(data)
 
             return componentsschemas_config_input_limit_type_33
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_34 = ConfigInputLimitType34.from_dict(data)
 
             return componentsschemas_config_input_limit_type_34
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_35 = ConfigInputLimitType35.from_dict(data)
 
             return componentsschemas_config_input_limit_type_35
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_36 = ConfigInputLimitType36.from_dict(data)
 
             return componentsschemas_config_input_limit_type_36
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_37 = ConfigInputLimitType37.from_dict(data)
 
             return componentsschemas_config_input_limit_type_37
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_38 = ConfigInputLimitType38.from_dict(data)
 
             return componentsschemas_config_input_limit_type_38
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_39 = ConfigInputLimitType39.from_dict(data)
 
             return componentsschemas_config_input_limit_type_39
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_40 = ConfigInputLimitType40.from_dict(data)
 
             return componentsschemas_config_input_limit_type_40
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_41 = ConfigInputLimitType41.from_dict(data)
 
             return componentsschemas_config_input_limit_type_41
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_42 = ConfigInputLimitType42.from_dict(data)
 
             return componentsschemas_config_input_limit_type_42
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_43 = ConfigInputLimitType43.from_dict(data)
 
             return componentsschemas_config_input_limit_type_43
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_44 = ConfigInputLimitType44.from_dict(data)
 
             return componentsschemas_config_input_limit_type_44
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_45 = ConfigInputLimitType45.from_dict(data)
 
             return componentsschemas_config_input_limit_type_45
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_46 = ConfigInputLimitType46.from_dict(data)
 
             return componentsschemas_config_input_limit_type_46
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_47 = ConfigInputLimitType47.from_dict(data)
 
             return componentsschemas_config_input_limit_type_47
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_48 = ConfigInputLimitType48.from_dict(data)
 
             return componentsschemas_config_input_limit_type_48
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_49 = ConfigInputLimitType49.from_dict(data)
 
             return componentsschemas_config_input_limit_type_49
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_50 = ConfigInputLimitType50.from_dict(data)
 
             return componentsschemas_config_input_limit_type_50
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_51 = ConfigInputLimitType51.from_dict(data)
 
             return componentsschemas_config_input_limit_type_51
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_52 = ConfigInputLimitType52.from_dict(data)
 
             return componentsschemas_config_input_limit_type_52
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_53 = ConfigInputLimitType53.from_dict(data)
 
             return componentsschemas_config_input_limit_type_53
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_54 = ConfigInputLimitType54.from_dict(data)
 
             return componentsschemas_config_input_limit_type_54
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_55 = ConfigInputLimitType55.from_dict(data)
 
             return componentsschemas_config_input_limit_type_55
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_56 = ConfigInputLimitType56.from_dict(data)
 
             return componentsschemas_config_input_limit_type_56
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_57 = ConfigInputLimitType57.from_dict(data)
 
             return componentsschemas_config_input_limit_type_57
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_58 = ConfigInputLimitType58.from_dict(data)
 
             return componentsschemas_config_input_limit_type_58
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_59 = ConfigInputLimitType59.from_dict(data)
 
             return componentsschemas_config_input_limit_type_59
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_60 = ConfigInputLimitType60.from_dict(data)
 
             return componentsschemas_config_input_limit_type_60
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_61 = ConfigInputLimitType61.from_dict(data)
 
             return componentsschemas_config_input_limit_type_61
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_62 = ConfigInputLimitType62.from_dict(data)
 
             return componentsschemas_config_input_limit_type_62
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_63 = ConfigInputLimitType63.from_dict(data)
 
             return componentsschemas_config_input_limit_type_63
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_64 = ConfigInputLimitType64.from_dict(data)
 
             return componentsschemas_config_input_limit_type_64
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_65 = ConfigInputLimitType65.from_dict(data)
 
             return componentsschemas_config_input_limit_type_65
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_config_input_limit_type_66 = ConfigInputLimitType66.from_dict(data)
 
             return componentsschemas_config_input_limit_type_66
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     if not isinstance(data, dict):
         raise TypeError()
     componentsschemas_config_input_limit_type_67 = ConfigInputLimitType67.from_dict(data)
 
     return componentsschemas_config_input_limit_type_67
+    if _last_err is not None:
+        raise ValueError("Invalid value for limits_type_0_item") from _last_err
     raise ValueError("Invalid value for limits_type_0_item")
 
 
@@ -737,6 +743,7 @@ def _parse_limits(
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, list):
             _limits_type_0 = data
@@ -749,8 +756,10 @@ def _parse_limits(
                 limits_type_0.append(limits_type_0_item)
 
             return limits_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for limits") from _last_err
     raise ValueError("Invalid value for limits")
 
 

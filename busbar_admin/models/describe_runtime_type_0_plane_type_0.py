@@ -23,13 +23,16 @@ T = TypeVar("T", bound="DescribeRuntimeType0PlaneType0")
 def _parse_last_refresh(data: object) -> DescribeRuntimeType0PlaneType0LastRefreshType0 | None:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             last_refresh_type_0 = DescribeRuntimeType0PlaneType0LastRefreshType0.from_dict(data)
 
             return last_refresh_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for last_refresh") from _last_err
     raise ValueError("Invalid value for last_refresh")
 
 

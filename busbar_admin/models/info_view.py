@@ -58,13 +58,16 @@ def _parse_engine_identity(data: object) -> EngineIdentityProof | None | Unset:
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             engine_identity_type_0 = EngineIdentityProof.from_dict(data)
 
             return engine_identity_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for engine_identity") from _last_err
     raise ValueError("Invalid value for engine_identity")
 
 
