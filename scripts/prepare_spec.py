@@ -29,6 +29,8 @@ def _normalize(node: object) -> None:
     is_array = schema_type == "array" or (isinstance(schema_type, list) and "array" in schema_type)
     if is_array and "items" not in node and "prefixItems" not in node:
         node["items"] = {}
+    if "oneOf" in node and isinstance(node["oneOf"], list):
+        node["x-busbar-one-of"] = True
     bounds = _extract_int_bounds(node)
     if bounds is not None:
         node["x-busbar-int-bounds"] = bounds
@@ -65,10 +67,15 @@ def _propagate_ref_bounds(node: object, schemas: dict[str, dict]) -> None:
     if not isinstance(node, dict):
         return
     ref = node.get("$ref")
-    if isinstance(ref, str) and ref.startswith("#/components/schemas/") and "x-busbar-int-bounds" not in node:
+    if isinstance(ref, str) and ref.startswith("#/components/schemas/"):
         target = schemas.get(ref.removeprefix("#/components/schemas/"))
-        if isinstance(target, dict) and "x-busbar-int-bounds" in target:
-            node["x-busbar-int-bounds"] = dict(target["x-busbar-int-bounds"])
+        if isinstance(target, dict):
+            if "x-busbar-int-bounds" in target and "x-busbar-int-bounds" not in node:
+                node["x-busbar-int-bounds"] = dict(target["x-busbar-int-bounds"])
+            if target.get("x-busbar-amount") and "x-busbar-amount" not in node:
+                node["x-busbar-amount"] = True
+            if target.get("x-busbar-one-of") and "x-busbar-one-of" not in node:
+                node["x-busbar-one-of"] = True
     for value in node.values():
         _propagate_ref_bounds(value, schemas)
 
@@ -134,6 +141,8 @@ def main(source: Path, destination: Path) -> None:
     _patch_operations(spec)
     _normalize(spec)
     if isinstance(schemas, dict):
+        if isinstance(schemas.get("Amount"), dict):
+            schemas["Amount"]["x-busbar-amount"] = True
         _propagate_ref_bounds(spec, schemas)
     destination.write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
 

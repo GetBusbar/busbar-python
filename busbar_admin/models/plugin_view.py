@@ -297,7 +297,9 @@ class PluginView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.interface_version, int) and not isinstance(self.interface_version, bool):
+        if not isinstance(self.interface_version, Unset) and self.interface_version is not None:
+            if not isinstance(self.interface_version, int) or isinstance(self.interface_version, bool):
+                raise TypeError("Expected an integer for interface_version")
             if self.interface_version < 0:
                 raise ValueError("interface_version must be >= 0")
 
@@ -350,7 +352,9 @@ class PluginView:
         else:
             fips = self.fips
 
-        if isinstance(self.interface_version, int) and not isinstance(self.interface_version, bool):
+        if not isinstance(self.interface_version, Unset) and self.interface_version is not None:
+            if not isinstance(self.interface_version, int) or isinstance(self.interface_version, bool):
+                raise TypeError("Expected an integer for interface_version")
             if self.interface_version < 0:
                 raise ValueError("interface_version must be >= 0")
         interface_version: int | None | Unset
@@ -472,7 +476,9 @@ class PluginView:
 
         interface_version = _parse_interface_version(d.pop("interface_version", UNSET))
 
-        if isinstance(interface_version, int) and not isinstance(interface_version, bool):
+        if not isinstance(interface_version, Unset) and interface_version is not None:
+            if not isinstance(interface_version, int) or isinstance(interface_version, bool):
+                raise TypeError("Expected an integer for interface_version")
             if interface_version < 0:
                 raise ValueError("interface_version must be >= 0")
 

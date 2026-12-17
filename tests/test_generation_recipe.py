@@ -9,6 +9,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from tests.wire_fixtures import clean_git_env
+
 if sys.platform == "win32":
     raise unittest.SkipTest("The generation publisher requires POSIX directory operations and locking")
 
@@ -52,6 +54,9 @@ class GenerationRecipe(unittest.TestCase):
         (self.root / ".busbar-openapi-sha256").write_text(digest + "\n")
         self.staging_root = self.root / "staging"
         self.staging_root.mkdir()
+        env_patch = patch.dict(os.environ, clean_git_env(), clear=True)
+        env_patch.start()
+        self.addCleanup(env_patch.stop)
 
     def assert_original_sources(self):
         for name, value in ORIGINAL.items():
@@ -78,6 +83,7 @@ class GenerationRecipe(unittest.TestCase):
             ["make", "generate", "GENERATOR_VERSION=test-fixture", f"PYTHON={binary}"],
             cwd=self.root,
             capture_output=True,
+            env=clean_git_env(),
         )
 
     def test_generator_version_mismatch_stops_before_generation(self):
@@ -273,7 +279,11 @@ class GenerationRecipe(unittest.TestCase):
 
     def test_publication_validates_operation_coverage_and_internal_imports(self):
         stage, project = self.staged_project()
-        spec = b'{"paths": {"/api/v1/admin/info": {"get": {"operationId": "GetInfo"}}}}\n'
+        spec = (
+            b'{"paths": {"/api/v1/admin/info": {"get": {"operationId": "GetInfo"}}, '
+            b'"/api/v1/admin/audit/stream": {"get": {"operationId": "GetAuditStream", '
+            b'"responses": {"200": {"content": {"text/event-stream": {}}}}}}}}\n'
+        )
         (self.root / "openapi.json").write_bytes(spec)
         (self.root / ".busbar-openapi-sha256").write_text(hashlib.sha256(spec).hexdigest() + "\n")
         shutil.copyfile(self.root / "openapi.json", stage / "canonical-openapi.json")
@@ -281,66 +291,86 @@ class GenerationRecipe(unittest.TestCase):
             publish(stage, "busbar_admin", self.root)
 
         op_file = project / "busbar_admin/api/default/get_info.py"
-        op_file.write_text("from ...models.missing_model import MissingModel\n")
+        op_file.write_text("from ... import errors\n")
+        with self.assertRaisesRegex(RuntimeError, "Missing generated endpoint function"):
+            publish(stage, "busbar_admin", self.root)
+
+        stub_funcs = (
+            "def sync_detailed(): ...\n"
+            "def sync(): ...\n"
+            "async def asyncio_detailed(): ...\n"
+            "async def asyncio(): ...\n"
+        )
+        op_file.write_text(stub_funcs)
+        stream_file = project / "busbar_admin/api/default/get_audit_stream.py"
+        stream_file.write_text(stub_funcs)
+        with self.assertRaisesRegex(RuntimeError, "stream_asyncio, stream_sync"):
+            publish(stage, "busbar_admin", self.root)
+
+        stream_file.write_text(stub_funcs + "def stream_sync(): ...\nasync def stream_asyncio(): ...\n")
+        op_file.write_text("from ...models.missing_model import MissingModel\n" + stub_funcs)
         with self.assertRaisesRegex(RuntimeError, "Broken internal import"):
             publish(stage, "busbar_admin", self.root)
 
-        op_file.write_text("from ... import errors\n")
+        op_file.write_text("from ... import errors\n" + stub_funcs)
         publish(stage, "busbar_admin", self.root)
         self.assertTrue((self.root / "busbar_admin/api/default/get_info.py").is_file())
 
     def test_publication_refuses_dirty_or_untracked_package_files_unless_forced(self):
-        clean_env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-        with patch.dict(os.environ, clean_env, clear=True):
-            subprocess.run(["git", "init", "-q", str(self.root)], check=True)
-            subprocess.run(["git", "-C", str(self.root), "add", "busbar_admin", "setup.py", "GENERATED_CLIENT.md", "openapi.json", ".busbar-openapi-sha256"], check=True)
-            subprocess.run(
-                [
-                    "git",
-                    "-C",
-                    str(self.root),
-                    "-c",
-                    "core.hooksPath=/dev/null",
-                    "-c",
-                    "user.name=Test",
-                    "-c",
-                    "user.email=test@example.invalid",
-                    "commit",
-                    "--no-gpg-sign",
-                    "-qm",
-                    "fixture",
-                ],
-                check=True,
-            )
+        env = clean_git_env()
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True, env=env)
+        subprocess.run(["git", "-C", str(self.root), "add", "busbar_admin", "setup.py", "GENERATED_CLIENT.md", "openapi.json", ".busbar-openapi-sha256"], check=True, env=env)
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(self.root),
+                "-c",
+                "core.hooksPath=/dev/null",
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.invalid",
+                "commit",
+                "--no-gpg-sign",
+                "-qm",
+                "fixture",
+            ],
+            check=True,
+            env=env,
+        )
 
-            # Untracked file under busbar_admin/ is refused without force=True.
-            untracked = self.root / "busbar_admin/local_notes.py"
-            untracked.write_text("# local\n")
-            stage, _ = self.staged_project()
-            with self.assertRaisesRegex(RuntimeError, "Refusing to overwrite dirty or untracked"):
+        # Untracked file under busbar_admin/ is refused without force=True.
+        untracked = self.root / "busbar_admin/local_notes.py"
+        untracked.write_text("# local\n")
+        stage, _ = self.staged_project()
+        with self.assertRaisesRegex(RuntimeError, "Refusing to overwrite dirty or untracked"):
+            publish(stage, "busbar_admin", self.root)
+        self.assertEqual(untracked.read_text(), "# local\n")
+        self.assert_original_sources()
+
+        # Dirty tracked file under busbar_admin/ is also refused without force=True.
+        untracked.unlink()
+        (self.root / "busbar_admin/__init__.py").write_text("# dirty edit\n")
+        with self.assertRaisesRegex(RuntimeError, "Refusing to overwrite dirty or untracked"):
+            publish(stage, "busbar_admin", self.root)
+        self.assertEqual((self.root / "busbar_admin/__init__.py").read_text(), "# dirty edit\n")
+
+        # Failing git probe inside a checkout must fail closed unless --force is given.
+        failing_probe = subprocess.CompletedProcess(
+            ["git"], 128, "", "fatal: detected dubious ownership in repository"
+        )
+        with patch("scripts.publish_generated.subprocess.run", return_value=failing_probe):
+            with self.assertRaisesRegex(RuntimeError, "--force.*detected dubious ownership"):
                 publish(stage, "busbar_admin", self.root)
-            self.assertEqual(untracked.read_text(), "# local\n")
-            self.assert_original_sources()
 
-            # Dirty tracked file under busbar_admin/ is also refused without force=True.
-            untracked.unlink()
-            (self.root / "busbar_admin/__init__.py").write_text("# dirty edit\n")
-            with self.assertRaisesRegex(RuntimeError, "Refusing to overwrite dirty or untracked"):
+        # Repository root mismatch must also fail closed unless --force is given.
+        mismatched_probe = subprocess.CompletedProcess(["git"], 0, str(self.root.parent) + "\n", "")
+        with patch("scripts.publish_generated.subprocess.run", return_value=mismatched_probe):
+            with self.assertRaisesRegex(RuntimeError, "--force"):
                 publish(stage, "busbar_admin", self.root)
-            self.assertEqual((self.root / "busbar_admin/__init__.py").read_text(), "# dirty edit\n")
 
-            # Failing git rev-parse inside a git checkout fails closed unless forced.
-            failed_probe = subprocess.CompletedProcess(
-                args=["git", "-C", str(self.root), "rev-parse", "--show-toplevel"],
-                returncode=128,
-                stdout="",
-                stderr="fatal: detected dubious ownership in repository\n",
-            )
-            with patch("scripts.publish_generated.subprocess.run", return_value=failed_probe):
-                with self.assertRaisesRegex(RuntimeError, "dubious ownership.*--force"):
-                    publish(stage, "busbar_admin", self.root)
-            self.assertEqual((self.root / "busbar_admin/__init__.py").read_text(), "# dirty edit\n")
-
-            # force=True replaces cleanly.
+        # force=True replaces cleanly even if git inspection would fail.
+        with patch("scripts.publish_generated.subprocess.run", return_value=failing_probe):
             publish(stage, "busbar_admin", self.root, force=True)
-            self.assertEqual((self.root / "busbar_admin/__init__.py").read_text(), "# new package\n")
+        self.assertEqual((self.root / "busbar_admin/__init__.py").read_text(), "# new package\n")

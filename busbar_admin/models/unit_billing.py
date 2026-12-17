@@ -114,25 +114,32 @@ class UnitBilling:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.dispatched, int) and not isinstance(self.dispatched, bool):
-            if self.dispatched < 0:
-                raise ValueError("dispatched must be >= 0")
-        if isinstance(self.final_target, int) and not isinstance(self.final_target, bool):
+        if not isinstance(self.dispatched, int) or isinstance(self.dispatched, bool):
+            raise TypeError("Expected an integer for dispatched")
+        if self.dispatched < 0:
+            raise ValueError("dispatched must be >= 0")
+        if self.final_target is not None:
+            if not isinstance(self.final_target, int) or isinstance(self.final_target, bool):
+                raise TypeError("Expected an integer for final_target")
             if self.final_target < 0:
                 raise ValueError("final_target must be >= 0")
-        if isinstance(self.logical_preparation, int) and not isinstance(self.logical_preparation, bool):
+        if self.logical_preparation is not None:
+            if not isinstance(self.logical_preparation, int) or isinstance(self.logical_preparation, bool):
+                raise TypeError("Expected an integer for logical_preparation")
             if self.logical_preparation < 0:
                 raise ValueError("logical_preparation must be >= 0")
-        if isinstance(self.version, int) and not isinstance(self.version, bool):
-            if self.version < 0:
-                raise ValueError("version must be >= 0")
+        if not isinstance(self.version, int) or isinstance(self.version, bool):
+            raise TypeError("Expected an integer for version")
+        if self.version < 0:
+            raise ValueError("version must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         caller_bytes_committed = self.caller_bytes_committed
 
-        if isinstance(self.dispatched, int) and not isinstance(self.dispatched, bool):
-            if self.dispatched < 0:
-                raise ValueError("dispatched must be >= 0")
+        if not isinstance(self.dispatched, int) or isinstance(self.dispatched, bool):
+            raise TypeError("Expected an integer for dispatched")
+        if self.dispatched < 0:
+            raise ValueError("dispatched must be >= 0")
         dispatched = self.dispatched
 
         disposition = self.disposition
@@ -143,13 +150,17 @@ class UnitBilling:
 
         fee = self.fee.to_dict()
 
-        if isinstance(self.final_target, int) and not isinstance(self.final_target, bool):
+        if self.final_target is not None:
+            if not isinstance(self.final_target, int) or isinstance(self.final_target, bool):
+                raise TypeError("Expected an integer for final_target")
             if self.final_target < 0:
                 raise ValueError("final_target must be >= 0")
         final_target: int | None
         final_target = self.final_target
 
-        if isinstance(self.logical_preparation, int) and not isinstance(self.logical_preparation, bool):
+        if self.logical_preparation is not None:
+            if not isinstance(self.logical_preparation, int) or isinstance(self.logical_preparation, bool):
+                raise TypeError("Expected an integer for logical_preparation")
             if self.logical_preparation < 0:
                 raise ValueError("logical_preparation must be >= 0")
         logical_preparation: int | None
@@ -175,9 +186,10 @@ class UnitBilling:
         session_provider: None | str
         session_provider = self.session_provider
 
-        if isinstance(self.version, int) and not isinstance(self.version, bool):
-            if self.version < 0:
-                raise ValueError("version must be >= 0")
+        if not isinstance(self.version, int) or isinstance(self.version, bool):
+            raise TypeError("Expected an integer for version")
+        if self.version < 0:
+            raise ValueError("version must be >= 0")
         version = self.version
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -217,9 +229,8 @@ class UnitBilling:
         dispatched = d.pop("dispatched")
         if not isinstance(dispatched, int) or isinstance(dispatched, bool):
             raise TypeError("Expected an integer for dispatched")
-        if isinstance(dispatched, int) and not isinstance(dispatched, bool):
-            if dispatched < 0:
-                raise ValueError("dispatched must be >= 0")
+        if dispatched < 0:
+            raise ValueError("dispatched must be >= 0")
 
         disposition = d.pop("disposition")
         if not isinstance(disposition, str):
@@ -235,13 +246,17 @@ class UnitBilling:
 
         final_target = _parse_final_target(d.pop("final_target"))
 
-        if isinstance(final_target, int) and not isinstance(final_target, bool):
+        if final_target is not None:
+            if not isinstance(final_target, int) or isinstance(final_target, bool):
+                raise TypeError("Expected an integer for final_target")
             if final_target < 0:
                 raise ValueError("final_target must be >= 0")
 
         logical_preparation = _parse_logical_preparation(d.pop("logical_preparation"))
 
-        if isinstance(logical_preparation, int) and not isinstance(logical_preparation, bool):
+        if logical_preparation is not None:
+            if not isinstance(logical_preparation, int) or isinstance(logical_preparation, bool):
+                raise TypeError("Expected an integer for logical_preparation")
             if logical_preparation < 0:
                 raise ValueError("logical_preparation must be >= 0")
 
@@ -281,9 +296,8 @@ class UnitBilling:
         version = d.pop("version")
         if not isinstance(version, int) or isinstance(version, bool):
             raise TypeError("Expected an integer for version")
-        if isinstance(version, int) and not isinstance(version, bool):
-            if version < 0:
-                raise ValueError("version must be >= 0")
+        if version < 0:
+            raise ValueError("version must be >= 0")
 
         if cls is UnitBilling:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

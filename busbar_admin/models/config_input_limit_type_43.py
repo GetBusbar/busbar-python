@@ -27,18 +27,20 @@ class ConfigInputLimitType43:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.characters, int) and not isinstance(self.characters, bool):
-            if self.characters < 0:
-                raise ValueError("characters must be >= 0")
-            if self.characters > 18446744073709551615:
-                raise ValueError("characters must be <= 18446744073709551615")
+        if not isinstance(self.characters, int) or isinstance(self.characters, bool):
+            raise TypeError("Expected an integer for characters")
+        if self.characters < 0:
+            raise ValueError("characters must be >= 0")
+        if self.characters > 18446744073709551615:
+            raise ValueError("characters must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.characters, int) and not isinstance(self.characters, bool):
-            if self.characters < 0:
-                raise ValueError("characters must be >= 0")
-            if self.characters > 18446744073709551615:
-                raise ValueError("characters must be <= 18446744073709551615")
+        if not isinstance(self.characters, int) or isinstance(self.characters, bool):
+            raise TypeError("Expected an integer for characters")
+        if self.characters < 0:
+            raise ValueError("characters must be >= 0")
+        if self.characters > 18446744073709551615:
+            raise ValueError("characters must be <= 18446744073709551615")
         characters = self.characters
 
         per = self.per.value
@@ -65,11 +67,10 @@ class ConfigInputLimitType43:
         characters = d.pop("characters")
         if not isinstance(characters, int) or isinstance(characters, bool):
             raise TypeError("Expected an integer for characters")
-        if isinstance(characters, int) and not isinstance(characters, bool):
-            if characters < 0:
-                raise ValueError("characters must be >= 0")
-            if characters > 18446744073709551615:
-                raise ValueError("characters must be <= 18446744073709551615")
+        if characters < 0:
+            raise ValueError("characters must be >= 0")
+        if characters > 18446744073709551615:
+            raise ValueError("characters must be <= 18446744073709551615")
 
         per = ConfigInputLimitType43Per(d.pop("per"))
 

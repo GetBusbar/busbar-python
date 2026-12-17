@@ -31,16 +31,18 @@ class UnitUsage:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.fee_count, int) and not isinstance(self.fee_count, bool):
-            if self.fee_count < 0:
-                raise ValueError("fee_count must be >= 0")
+        if not isinstance(self.fee_count, int) or isinstance(self.fee_count, bool):
+            raise TypeError("Expected an integer for fee_count")
+        if self.fee_count < 0:
+            raise ValueError("fee_count must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         classes = self.classes.to_dict()
 
-        if isinstance(self.fee_count, int) and not isinstance(self.fee_count, bool):
-            if self.fee_count < 0:
-                raise ValueError("fee_count must be >= 0")
+        if not isinstance(self.fee_count, int) or isinstance(self.fee_count, bool):
+            raise TypeError("Expected an integer for fee_count")
+        if self.fee_count < 0:
+            raise ValueError("fee_count must be >= 0")
         fee_count = self.fee_count
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -62,9 +64,8 @@ class UnitUsage:
         fee_count = d.pop("fee_count")
         if not isinstance(fee_count, int) or isinstance(fee_count, bool):
             raise TypeError("Expected an integer for fee_count")
-        if isinstance(fee_count, int) and not isinstance(fee_count, bool):
-            if fee_count < 0:
-                raise ValueError("fee_count must be >= 0")
+        if fee_count < 0:
+            raise ValueError("fee_count must be >= 0")
 
         if cls is UnitUsage:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

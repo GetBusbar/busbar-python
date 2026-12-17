@@ -73,30 +73,38 @@ class AmendRateHistoryReq:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.effective_from, int) and not isinstance(self.effective_from, bool):
-            if self.effective_from < 0:
-                raise ValueError("effective_from must be >= 0")
-        if isinstance(self.effective_until, int) and not isinstance(self.effective_until, bool):
-            if self.effective_until < 0:
-                raise ValueError("effective_until must be >= 0")
-        if isinstance(self.per_request_fee, int) and not isinstance(self.per_request_fee, bool):
+        if not isinstance(self.effective_from, int) or isinstance(self.effective_from, bool):
+            raise TypeError("Expected an integer for effective_from")
+        if self.effective_from < 0:
+            raise ValueError("effective_from must be >= 0")
+        if not isinstance(self.effective_until, int) or isinstance(self.effective_until, bool):
+            raise TypeError("Expected an integer for effective_until")
+        if self.effective_until < 0:
+            raise ValueError("effective_until must be >= 0")
+        if not isinstance(self.per_request_fee, Unset) and self.per_request_fee is not None:
+            if not isinstance(self.per_request_fee, int) or isinstance(self.per_request_fee, bool):
+                raise TypeError("Expected an integer for per_request_fee")
             if self.per_request_fee < 0:
                 raise ValueError("per_request_fee must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.effective_from, int) and not isinstance(self.effective_from, bool):
-            if self.effective_from < 0:
-                raise ValueError("effective_from must be >= 0")
+        if not isinstance(self.effective_from, int) or isinstance(self.effective_from, bool):
+            raise TypeError("Expected an integer for effective_from")
+        if self.effective_from < 0:
+            raise ValueError("effective_from must be >= 0")
         effective_from = self.effective_from
 
-        if isinstance(self.effective_until, int) and not isinstance(self.effective_until, bool):
-            if self.effective_until < 0:
-                raise ValueError("effective_until must be >= 0")
+        if not isinstance(self.effective_until, int) or isinstance(self.effective_until, bool):
+            raise TypeError("Expected an integer for effective_until")
+        if self.effective_until < 0:
+            raise ValueError("effective_until must be >= 0")
         effective_until = self.effective_until
 
         reason = self.reason
 
-        if isinstance(self.per_request_fee, int) and not isinstance(self.per_request_fee, bool):
+        if not isinstance(self.per_request_fee, Unset) and self.per_request_fee is not None:
+            if not isinstance(self.per_request_fee, int) or isinstance(self.per_request_fee, bool):
+                raise TypeError("Expected an integer for per_request_fee")
             if self.per_request_fee < 0:
                 raise ValueError("per_request_fee must be >= 0")
         per_request_fee: int | None | Unset
@@ -139,16 +147,14 @@ class AmendRateHistoryReq:
         effective_from = d.pop("effective_from")
         if not isinstance(effective_from, int) or isinstance(effective_from, bool):
             raise TypeError("Expected an integer for effective_from")
-        if isinstance(effective_from, int) and not isinstance(effective_from, bool):
-            if effective_from < 0:
-                raise ValueError("effective_from must be >= 0")
+        if effective_from < 0:
+            raise ValueError("effective_from must be >= 0")
 
         effective_until = d.pop("effective_until")
         if not isinstance(effective_until, int) or isinstance(effective_until, bool):
             raise TypeError("Expected an integer for effective_until")
-        if isinstance(effective_until, int) and not isinstance(effective_until, bool):
-            if effective_until < 0:
-                raise ValueError("effective_until must be >= 0")
+        if effective_until < 0:
+            raise ValueError("effective_until must be >= 0")
 
         reason = d.pop("reason")
         if not isinstance(reason, str):
@@ -156,7 +162,9 @@ class AmendRateHistoryReq:
 
         per_request_fee = _parse_per_request_fee(d.pop("per_request_fee", UNSET))
 
-        if isinstance(per_request_fee, int) and not isinstance(per_request_fee, bool):
+        if not isinstance(per_request_fee, Unset) and per_request_fee is not None:
+            if not isinstance(per_request_fee, int) or isinstance(per_request_fee, bool):
+                raise TypeError("Expected an integer for per_request_fee")
             if per_request_fee < 0:
                 raise ValueError("per_request_fee must be >= 0")
 

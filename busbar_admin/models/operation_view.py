@@ -111,38 +111,53 @@ class OperationView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.audit_seq, int) and not isinstance(self.audit_seq, bool):
+        if self.audit_seq is not None:
+            if not isinstance(self.audit_seq, int) or isinstance(self.audit_seq, bool):
+                raise TypeError("Expected an integer for audit_seq")
             if self.audit_seq < 0:
                 raise ValueError("audit_seq must be >= 0")
-        if isinstance(self.completed_at, int) and not isinstance(self.completed_at, bool):
+        if self.completed_at is not None:
+            if not isinstance(self.completed_at, int) or isinstance(self.completed_at, bool):
+                raise TypeError("Expected an integer for completed_at")
             if self.completed_at < 0:
                 raise ValueError("completed_at must be >= 0")
-        if isinstance(self.config_generation, int) and not isinstance(self.config_generation, bool):
+        if self.config_generation is not None:
+            if not isinstance(self.config_generation, int) or isinstance(self.config_generation, bool):
+                raise TypeError("Expected an integer for config_generation")
             if self.config_generation < 0:
                 raise ValueError("config_generation must be >= 0")
-        if isinstance(self.received_at, int) and not isinstance(self.received_at, bool):
-            if self.received_at < 0:
-                raise ValueError("received_at must be >= 0")
-        if isinstance(self.status, int) and not isinstance(self.status, bool):
+        if not isinstance(self.received_at, int) or isinstance(self.received_at, bool):
+            raise TypeError("Expected an integer for received_at")
+        if self.received_at < 0:
+            raise ValueError("received_at must be >= 0")
+        if self.status is not None:
+            if not isinstance(self.status, int) or isinstance(self.status, bool):
+                raise TypeError("Expected an integer for status")
             if self.status < 0:
                 raise ValueError("status must be >= 0")
             if self.status > 65535:
                 raise ValueError("status must be <= 65535")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.audit_seq, int) and not isinstance(self.audit_seq, bool):
+        if self.audit_seq is not None:
+            if not isinstance(self.audit_seq, int) or isinstance(self.audit_seq, bool):
+                raise TypeError("Expected an integer for audit_seq")
             if self.audit_seq < 0:
                 raise ValueError("audit_seq must be >= 0")
         audit_seq: int | None
         audit_seq = self.audit_seq
 
-        if isinstance(self.completed_at, int) and not isinstance(self.completed_at, bool):
+        if self.completed_at is not None:
+            if not isinstance(self.completed_at, int) or isinstance(self.completed_at, bool):
+                raise TypeError("Expected an integer for completed_at")
             if self.completed_at < 0:
                 raise ValueError("completed_at must be >= 0")
         completed_at: int | None
         completed_at = self.completed_at
 
-        if isinstance(self.config_generation, int) and not isinstance(self.config_generation, bool):
+        if self.config_generation is not None:
+            if not isinstance(self.config_generation, int) or isinstance(self.config_generation, bool):
+                raise TypeError("Expected an integer for config_generation")
             if self.config_generation < 0:
                 raise ValueError("config_generation must be >= 0")
         config_generation: int | None
@@ -154,9 +169,10 @@ class OperationView:
 
         principal = self.principal
 
-        if isinstance(self.received_at, int) and not isinstance(self.received_at, bool):
-            if self.received_at < 0:
-                raise ValueError("received_at must be >= 0")
+        if not isinstance(self.received_at, int) or isinstance(self.received_at, bool):
+            raise TypeError("Expected an integer for received_at")
+        if self.received_at < 0:
+            raise ValueError("received_at must be >= 0")
         received_at = self.received_at
 
         request_sha256 = self.request_sha256
@@ -171,7 +187,9 @@ class OperationView:
 
         state = self.state
 
-        if isinstance(self.status, int) and not isinstance(self.status, bool):
+        if self.status is not None:
+            if not isinstance(self.status, int) or isinstance(self.status, bool):
+                raise TypeError("Expected an integer for status")
             if self.status < 0:
                 raise ValueError("status must be >= 0")
             if self.status > 65535:
@@ -206,19 +224,25 @@ class OperationView:
 
         audit_seq = _parse_audit_seq(d.pop("audit_seq"))
 
-        if isinstance(audit_seq, int) and not isinstance(audit_seq, bool):
+        if audit_seq is not None:
+            if not isinstance(audit_seq, int) or isinstance(audit_seq, bool):
+                raise TypeError("Expected an integer for audit_seq")
             if audit_seq < 0:
                 raise ValueError("audit_seq must be >= 0")
 
         completed_at = _parse_completed_at(d.pop("completed_at"))
 
-        if isinstance(completed_at, int) and not isinstance(completed_at, bool):
+        if completed_at is not None:
+            if not isinstance(completed_at, int) or isinstance(completed_at, bool):
+                raise TypeError("Expected an integer for completed_at")
             if completed_at < 0:
                 raise ValueError("completed_at must be >= 0")
 
         config_generation = _parse_config_generation(d.pop("config_generation"))
 
-        if isinstance(config_generation, int) and not isinstance(config_generation, bool):
+        if config_generation is not None:
+            if not isinstance(config_generation, int) or isinstance(config_generation, bool):
+                raise TypeError("Expected an integer for config_generation")
             if config_generation < 0:
                 raise ValueError("config_generation must be >= 0")
 
@@ -237,9 +261,8 @@ class OperationView:
         received_at = d.pop("received_at")
         if not isinstance(received_at, int) or isinstance(received_at, bool):
             raise TypeError("Expected an integer for received_at")
-        if isinstance(received_at, int) and not isinstance(received_at, bool):
-            if received_at < 0:
-                raise ValueError("received_at must be >= 0")
+        if received_at < 0:
+            raise ValueError("received_at must be >= 0")
 
         request_sha256 = d.pop("request_sha256")
         if not isinstance(request_sha256, str):
@@ -255,7 +278,9 @@ class OperationView:
 
         status = _parse_status(d.pop("status"))
 
-        if isinstance(status, int) and not isinstance(status, bool):
+        if status is not None:
+            if not isinstance(status, int) or isinstance(status, bool):
+                raise TypeError("Expected an integer for status")
             if status < 0:
                 raise ValueError("status must be >= 0")
             if status > 65535:

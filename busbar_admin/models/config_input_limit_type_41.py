@@ -27,22 +27,24 @@ class ConfigInputLimitType41:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.code_interpreter_completed_calls, int) and not isinstance(
+        if not isinstance(self.code_interpreter_completed_calls, int) or isinstance(
             self.code_interpreter_completed_calls, bool
         ):
-            if self.code_interpreter_completed_calls < 0:
-                raise ValueError("code_interpreter_completed_calls must be >= 0")
-            if self.code_interpreter_completed_calls > 18446744073709551615:
-                raise ValueError("code_interpreter_completed_calls must be <= 18446744073709551615")
+            raise TypeError("Expected an integer for code_interpreter_completed_calls")
+        if self.code_interpreter_completed_calls < 0:
+            raise ValueError("code_interpreter_completed_calls must be >= 0")
+        if self.code_interpreter_completed_calls > 18446744073709551615:
+            raise ValueError("code_interpreter_completed_calls must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.code_interpreter_completed_calls, int) and not isinstance(
+        if not isinstance(self.code_interpreter_completed_calls, int) or isinstance(
             self.code_interpreter_completed_calls, bool
         ):
-            if self.code_interpreter_completed_calls < 0:
-                raise ValueError("code_interpreter_completed_calls must be >= 0")
-            if self.code_interpreter_completed_calls > 18446744073709551615:
-                raise ValueError("code_interpreter_completed_calls must be <= 18446744073709551615")
+            raise TypeError("Expected an integer for code_interpreter_completed_calls")
+        if self.code_interpreter_completed_calls < 0:
+            raise ValueError("code_interpreter_completed_calls must be >= 0")
+        if self.code_interpreter_completed_calls > 18446744073709551615:
+            raise ValueError("code_interpreter_completed_calls must be <= 18446744073709551615")
         code_interpreter_completed_calls = self.code_interpreter_completed_calls
 
         per = self.per.value
@@ -69,11 +71,10 @@ class ConfigInputLimitType41:
         code_interpreter_completed_calls = d.pop("code_interpreter_completed_calls")
         if not isinstance(code_interpreter_completed_calls, int) or isinstance(code_interpreter_completed_calls, bool):
             raise TypeError("Expected an integer for code_interpreter_completed_calls")
-        if isinstance(code_interpreter_completed_calls, int) and not isinstance(code_interpreter_completed_calls, bool):
-            if code_interpreter_completed_calls < 0:
-                raise ValueError("code_interpreter_completed_calls must be >= 0")
-            if code_interpreter_completed_calls > 18446744073709551615:
-                raise ValueError("code_interpreter_completed_calls must be <= 18446744073709551615")
+        if code_interpreter_completed_calls < 0:
+            raise ValueError("code_interpreter_completed_calls must be >= 0")
+        if code_interpreter_completed_calls > 18446744073709551615:
+            raise ValueError("code_interpreter_completed_calls must be <= 18446744073709551615")
 
         per = ConfigInputLimitType41Per(d.pop("per"))
 

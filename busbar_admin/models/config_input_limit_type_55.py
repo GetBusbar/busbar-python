@@ -27,18 +27,20 @@ class ConfigInputLimitType55:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.audio_tokens_out, int) and not isinstance(self.audio_tokens_out, bool):
-            if self.audio_tokens_out < 0:
-                raise ValueError("audio_tokens_out must be >= 0")
-            if self.audio_tokens_out > 18446744073709551615:
-                raise ValueError("audio_tokens_out must be <= 18446744073709551615")
+        if not isinstance(self.audio_tokens_out, int) or isinstance(self.audio_tokens_out, bool):
+            raise TypeError("Expected an integer for audio_tokens_out")
+        if self.audio_tokens_out < 0:
+            raise ValueError("audio_tokens_out must be >= 0")
+        if self.audio_tokens_out > 18446744073709551615:
+            raise ValueError("audio_tokens_out must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.audio_tokens_out, int) and not isinstance(self.audio_tokens_out, bool):
-            if self.audio_tokens_out < 0:
-                raise ValueError("audio_tokens_out must be >= 0")
-            if self.audio_tokens_out > 18446744073709551615:
-                raise ValueError("audio_tokens_out must be <= 18446744073709551615")
+        if not isinstance(self.audio_tokens_out, int) or isinstance(self.audio_tokens_out, bool):
+            raise TypeError("Expected an integer for audio_tokens_out")
+        if self.audio_tokens_out < 0:
+            raise ValueError("audio_tokens_out must be >= 0")
+        if self.audio_tokens_out > 18446744073709551615:
+            raise ValueError("audio_tokens_out must be <= 18446744073709551615")
         audio_tokens_out = self.audio_tokens_out
 
         per = self.per.value
@@ -65,11 +67,10 @@ class ConfigInputLimitType55:
         audio_tokens_out = d.pop("audio_tokens_out")
         if not isinstance(audio_tokens_out, int) or isinstance(audio_tokens_out, bool):
             raise TypeError("Expected an integer for audio_tokens_out")
-        if isinstance(audio_tokens_out, int) and not isinstance(audio_tokens_out, bool):
-            if audio_tokens_out < 0:
-                raise ValueError("audio_tokens_out must be >= 0")
-            if audio_tokens_out > 18446744073709551615:
-                raise ValueError("audio_tokens_out must be <= 18446744073709551615")
+        if audio_tokens_out < 0:
+            raise ValueError("audio_tokens_out must be >= 0")
+        if audio_tokens_out > 18446744073709551615:
+            raise ValueError("audio_tokens_out must be <= 18446744073709551615")
 
         per = ConfigInputLimitType55Per(d.pop("per"))
 

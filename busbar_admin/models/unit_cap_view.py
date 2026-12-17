@@ -27,14 +27,16 @@ class UnitCapView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.cap, int) and not isinstance(self.cap, bool):
-            if self.cap < 0:
-                raise ValueError("cap must be >= 0")
+        if not isinstance(self.cap, int) or isinstance(self.cap, bool):
+            raise TypeError("Expected an integer for cap")
+        if self.cap < 0:
+            raise ValueError("cap must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.cap, int) and not isinstance(self.cap, bool):
-            if self.cap < 0:
-                raise ValueError("cap must be >= 0")
+        if not isinstance(self.cap, int) or isinstance(self.cap, bool):
+            raise TypeError("Expected an integer for cap")
+        if self.cap < 0:
+            raise ValueError("cap must be >= 0")
         cap = self.cap
 
         unit = self.unit
@@ -56,9 +58,8 @@ class UnitCapView:
         cap = d.pop("cap")
         if not isinstance(cap, int) or isinstance(cap, bool):
             raise TypeError("Expected an integer for cap")
-        if isinstance(cap, int) and not isinstance(cap, bool):
-            if cap < 0:
-                raise ValueError("cap must be >= 0")
+        if cap < 0:
+            raise ValueError("cap must be >= 0")
 
         unit = d.pop("unit")
         if not isinstance(unit, str):

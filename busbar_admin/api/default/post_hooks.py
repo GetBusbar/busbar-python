@@ -44,8 +44,8 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
             return response_200
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
-            exc.status_code = response.status_code
-            exc.content = response.content
+            exc.status_code = response.status_code  # type: ignore[attr-defined]
+            exc.content = response.content  # type: ignore[attr-defined]
             raise
     if response.status_code == 201:
         try:
@@ -53,8 +53,8 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
             return response_201
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
-            exc.status_code = response.status_code
-            exc.content = response.content
+            exc.status_code = response.status_code  # type: ignore[attr-defined]
+            exc.content = response.content  # type: ignore[attr-defined]
             raise
     if response.status_code == 400:
         try:
@@ -166,7 +166,7 @@ def sync_detailed(
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
-        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes for recovery.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes with the raw response status and bytes.
 
     Returns:
         Response[Error | HookView]
@@ -200,7 +200,7 @@ def sync(
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
-        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes for recovery.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes with the raw response status and bytes.
 
     Returns:
         Error | HookView
@@ -231,7 +231,7 @@ async def asyncio_detailed(
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
-        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes for recovery.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes with the raw response status and bytes.
 
     Returns:
         Response[Error | HookView]
@@ -265,7 +265,7 @@ async def asyncio(
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
-        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes for recovery.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes with the raw response status and bytes.
 
     Returns:
         Error | HookView

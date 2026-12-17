@@ -27,20 +27,22 @@ class ConfigInputLimitType62:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.session_ms, int) and not isinstance(self.session_ms, bool):
-            if self.session_ms < 0:
-                raise ValueError("session_ms must be >= 0")
-            if self.session_ms > 18446744073709551615:
-                raise ValueError("session_ms must be <= 18446744073709551615")
+        if not isinstance(self.session_ms, int) or isinstance(self.session_ms, bool):
+            raise TypeError("Expected an integer for session_ms")
+        if self.session_ms < 0:
+            raise ValueError("session_ms must be >= 0")
+        if self.session_ms > 18446744073709551615:
+            raise ValueError("session_ms must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         per = self.per.value
 
-        if isinstance(self.session_ms, int) and not isinstance(self.session_ms, bool):
-            if self.session_ms < 0:
-                raise ValueError("session_ms must be >= 0")
-            if self.session_ms > 18446744073709551615:
-                raise ValueError("session_ms must be <= 18446744073709551615")
+        if not isinstance(self.session_ms, int) or isinstance(self.session_ms, bool):
+            raise TypeError("Expected an integer for session_ms")
+        if self.session_ms < 0:
+            raise ValueError("session_ms must be >= 0")
+        if self.session_ms > 18446744073709551615:
+            raise ValueError("session_ms must be <= 18446744073709551615")
         session_ms = self.session_ms
 
         pool = self.pool
@@ -67,11 +69,10 @@ class ConfigInputLimitType62:
         session_ms = d.pop("session_ms")
         if not isinstance(session_ms, int) or isinstance(session_ms, bool):
             raise TypeError("Expected an integer for session_ms")
-        if isinstance(session_ms, int) and not isinstance(session_ms, bool):
-            if session_ms < 0:
-                raise ValueError("session_ms must be >= 0")
-            if session_ms > 18446744073709551615:
-                raise ValueError("session_ms must be <= 18446744073709551615")
+        if session_ms < 0:
+            raise ValueError("session_ms must be >= 0")
+        if session_ms > 18446744073709551615:
+            raise ValueError("session_ms must be <= 18446744073709551615")
 
         pool = d.pop("pool", UNSET)
         if not isinstance(pool, Unset) and (not isinstance(pool, str)):

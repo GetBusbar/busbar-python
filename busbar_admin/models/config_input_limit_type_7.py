@@ -27,18 +27,20 @@ class ConfigInputLimitType7:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.output, int) and not isinstance(self.output, bool):
-            if self.output < 0:
-                raise ValueError("output must be >= 0")
-            if self.output > 18446744073709551615:
-                raise ValueError("output must be <= 18446744073709551615")
+        if not isinstance(self.output, int) or isinstance(self.output, bool):
+            raise TypeError("Expected an integer for output")
+        if self.output < 0:
+            raise ValueError("output must be >= 0")
+        if self.output > 18446744073709551615:
+            raise ValueError("output must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.output, int) and not isinstance(self.output, bool):
-            if self.output < 0:
-                raise ValueError("output must be >= 0")
-            if self.output > 18446744073709551615:
-                raise ValueError("output must be <= 18446744073709551615")
+        if not isinstance(self.output, int) or isinstance(self.output, bool):
+            raise TypeError("Expected an integer for output")
+        if self.output < 0:
+            raise ValueError("output must be >= 0")
+        if self.output > 18446744073709551615:
+            raise ValueError("output must be <= 18446744073709551615")
         output = self.output
 
         per = self.per.value
@@ -65,11 +67,10 @@ class ConfigInputLimitType7:
         output = d.pop("output")
         if not isinstance(output, int) or isinstance(output, bool):
             raise TypeError("Expected an integer for output")
-        if isinstance(output, int) and not isinstance(output, bool):
-            if output < 0:
-                raise ValueError("output must be >= 0")
-            if output > 18446744073709551615:
-                raise ValueError("output must be <= 18446744073709551615")
+        if output < 0:
+            raise ValueError("output must be >= 0")
+        if output > 18446744073709551615:
+            raise ValueError("output must be <= 18446744073709551615")
 
         per = ConfigInputLimitType7Per(d.pop("per"))
 

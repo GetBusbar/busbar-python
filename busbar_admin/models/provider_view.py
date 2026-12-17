@@ -28,14 +28,16 @@ class ProviderView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.member_count, int) and not isinstance(self.member_count, bool):
-            if self.member_count < 0:
-                raise ValueError("member_count must be >= 0")
+        if not isinstance(self.member_count, int) or isinstance(self.member_count, bool):
+            raise TypeError("Expected an integer for member_count")
+        if self.member_count < 0:
+            raise ValueError("member_count must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.member_count, int) and not isinstance(self.member_count, bool):
-            if self.member_count < 0:
-                raise ValueError("member_count must be >= 0")
+        if not isinstance(self.member_count, int) or isinstance(self.member_count, bool):
+            raise TypeError("Expected an integer for member_count")
+        if self.member_count < 0:
+            raise ValueError("member_count must be >= 0")
         member_count = self.member_count
 
         provider = self.provider
@@ -57,9 +59,8 @@ class ProviderView:
         member_count = d.pop("member_count")
         if not isinstance(member_count, int) or isinstance(member_count, bool):
             raise TypeError("Expected an integer for member_count")
-        if isinstance(member_count, int) and not isinstance(member_count, bool):
-            if member_count < 0:
-                raise ValueError("member_count must be >= 0")
+        if member_count < 0:
+            raise ValueError("member_count must be >= 0")
 
         provider = d.pop("provider")
         if not isinstance(provider, str):

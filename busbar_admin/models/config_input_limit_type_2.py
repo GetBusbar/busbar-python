@@ -27,18 +27,20 @@ class ConfigInputLimitType2:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.decision, int) and not isinstance(self.decision, bool):
-            if self.decision < 0:
-                raise ValueError("decision must be >= 0")
-            if self.decision > 18446744073709551615:
-                raise ValueError("decision must be <= 18446744073709551615")
+        if not isinstance(self.decision, int) or isinstance(self.decision, bool):
+            raise TypeError("Expected an integer for decision")
+        if self.decision < 0:
+            raise ValueError("decision must be >= 0")
+        if self.decision > 18446744073709551615:
+            raise ValueError("decision must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.decision, int) and not isinstance(self.decision, bool):
-            if self.decision < 0:
-                raise ValueError("decision must be >= 0")
-            if self.decision > 18446744073709551615:
-                raise ValueError("decision must be <= 18446744073709551615")
+        if not isinstance(self.decision, int) or isinstance(self.decision, bool):
+            raise TypeError("Expected an integer for decision")
+        if self.decision < 0:
+            raise ValueError("decision must be >= 0")
+        if self.decision > 18446744073709551615:
+            raise ValueError("decision must be <= 18446744073709551615")
         decision = self.decision
 
         per = self.per.value
@@ -65,11 +67,10 @@ class ConfigInputLimitType2:
         decision = d.pop("decision")
         if not isinstance(decision, int) or isinstance(decision, bool):
             raise TypeError("Expected an integer for decision")
-        if isinstance(decision, int) and not isinstance(decision, bool):
-            if decision < 0:
-                raise ValueError("decision must be >= 0")
-            if decision > 18446744073709551615:
-                raise ValueError("decision must be <= 18446744073709551615")
+        if decision < 0:
+            raise ValueError("decision must be >= 0")
+        if decision > 18446744073709551615:
+            raise ValueError("decision must be <= 18446744073709551615")
 
         per = ConfigInputLimitType2Per(d.pop("per"))
 

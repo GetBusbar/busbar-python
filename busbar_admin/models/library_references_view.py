@@ -28,14 +28,16 @@ class LibraryReferencesView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.count, int) and not isinstance(self.count, bool):
-            if self.count < 0:
-                raise ValueError("count must be >= 0")
+        if not isinstance(self.count, int) or isinstance(self.count, bool):
+            raise TypeError("Expected an integer for count")
+        if self.count < 0:
+            raise ValueError("count must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.count, int) and not isinstance(self.count, bool):
-            if self.count < 0:
-                raise ValueError("count must be >= 0")
+        if not isinstance(self.count, int) or isinstance(self.count, bool):
+            raise TypeError("Expected an integer for count")
+        if self.count < 0:
+            raise ValueError("count must be >= 0")
         count = self.count
 
         paths = self.paths
@@ -57,9 +59,8 @@ class LibraryReferencesView:
         count = d.pop("count")
         if not isinstance(count, int) or isinstance(count, bool):
             raise TypeError("Expected an integer for count")
-        if isinstance(count, int) and not isinstance(count, bool):
-            if count < 0:
-                raise ValueError("count must be >= 0")
+        if count < 0:
+            raise ValueError("count must be >= 0")
 
         _paths = d.pop("paths")
         if not isinstance(_paths, list):

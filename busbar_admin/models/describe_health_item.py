@@ -38,18 +38,20 @@ class DescribeHealthItem:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.observed_at, int) and not isinstance(self.observed_at, bool):
-            if self.observed_at < 0:
-                raise ValueError("observed_at must be >= 0")
+        if not isinstance(self.observed_at, int) or isinstance(self.observed_at, bool):
+            raise TypeError("Expected an integer for observed_at")
+        if self.observed_at < 0:
+            raise ValueError("observed_at must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         check = self.check
 
         detail = self.detail
 
-        if isinstance(self.observed_at, int) and not isinstance(self.observed_at, bool):
-            if self.observed_at < 0:
-                raise ValueError("observed_at must be >= 0")
+        if not isinstance(self.observed_at, int) or isinstance(self.observed_at, bool):
+            raise TypeError("Expected an integer for observed_at")
+        if self.observed_at < 0:
+            raise ValueError("observed_at must be >= 0")
         observed_at = self.observed_at
 
         plugin_diag = self.plugin_diag
@@ -85,9 +87,8 @@ class DescribeHealthItem:
         observed_at = d.pop("observed_at")
         if not isinstance(observed_at, int) or isinstance(observed_at, bool):
             raise TypeError("Expected an integer for observed_at")
-        if isinstance(observed_at, int) and not isinstance(observed_at, bool):
-            if observed_at < 0:
-                raise ValueError("observed_at must be >= 0")
+        if observed_at < 0:
+            raise ValueError("observed_at must be >= 0")
 
         plugin_diag = d.pop("plugin_diag")
 

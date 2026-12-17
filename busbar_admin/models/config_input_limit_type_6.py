@@ -27,18 +27,20 @@ class ConfigInputLimitType6:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.input_, int) and not isinstance(self.input_, bool):
-            if self.input_ < 0:
-                raise ValueError("input must be >= 0")
-            if self.input_ > 18446744073709551615:
-                raise ValueError("input must be <= 18446744073709551615")
+        if not isinstance(self.input_, int) or isinstance(self.input_, bool):
+            raise TypeError("Expected an integer for input")
+        if self.input_ < 0:
+            raise ValueError("input must be >= 0")
+        if self.input_ > 18446744073709551615:
+            raise ValueError("input must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.input_, int) and not isinstance(self.input_, bool):
-            if self.input_ < 0:
-                raise ValueError("input must be >= 0")
-            if self.input_ > 18446744073709551615:
-                raise ValueError("input must be <= 18446744073709551615")
+        if not isinstance(self.input_, int) or isinstance(self.input_, bool):
+            raise TypeError("Expected an integer for input")
+        if self.input_ < 0:
+            raise ValueError("input must be >= 0")
+        if self.input_ > 18446744073709551615:
+            raise ValueError("input must be <= 18446744073709551615")
         input_ = self.input_
 
         per = self.per.value
@@ -65,11 +67,10 @@ class ConfigInputLimitType6:
         input_ = d.pop("input")
         if not isinstance(input_, int) or isinstance(input_, bool):
             raise TypeError("Expected an integer for input")
-        if isinstance(input_, int) and not isinstance(input_, bool):
-            if input_ < 0:
-                raise ValueError("input must be >= 0")
-            if input_ > 18446744073709551615:
-                raise ValueError("input must be <= 18446744073709551615")
+        if input_ < 0:
+            raise ValueError("input must be >= 0")
+        if input_ > 18446744073709551615:
+            raise ValueError("input must be <= 18446744073709551615")
 
         per = ConfigInputLimitType6Per(d.pop("per"))
 

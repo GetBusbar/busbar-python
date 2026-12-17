@@ -27,18 +27,20 @@ class ConfigInputLimitType11:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.classifications, int) and not isinstance(self.classifications, bool):
-            if self.classifications < 0:
-                raise ValueError("classifications must be >= 0")
-            if self.classifications > 18446744073709551615:
-                raise ValueError("classifications must be <= 18446744073709551615")
+        if not isinstance(self.classifications, int) or isinstance(self.classifications, bool):
+            raise TypeError("Expected an integer for classifications")
+        if self.classifications < 0:
+            raise ValueError("classifications must be >= 0")
+        if self.classifications > 18446744073709551615:
+            raise ValueError("classifications must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.classifications, int) and not isinstance(self.classifications, bool):
-            if self.classifications < 0:
-                raise ValueError("classifications must be >= 0")
-            if self.classifications > 18446744073709551615:
-                raise ValueError("classifications must be <= 18446744073709551615")
+        if not isinstance(self.classifications, int) or isinstance(self.classifications, bool):
+            raise TypeError("Expected an integer for classifications")
+        if self.classifications < 0:
+            raise ValueError("classifications must be >= 0")
+        if self.classifications > 18446744073709551615:
+            raise ValueError("classifications must be <= 18446744073709551615")
         classifications = self.classifications
 
         per = self.per.value
@@ -65,11 +67,10 @@ class ConfigInputLimitType11:
         classifications = d.pop("classifications")
         if not isinstance(classifications, int) or isinstance(classifications, bool):
             raise TypeError("Expected an integer for classifications")
-        if isinstance(classifications, int) and not isinstance(classifications, bool):
-            if classifications < 0:
-                raise ValueError("classifications must be >= 0")
-            if classifications > 18446744073709551615:
-                raise ValueError("classifications must be <= 18446744073709551615")
+        if classifications < 0:
+            raise ValueError("classifications must be >= 0")
+        if classifications > 18446744073709551615:
+            raise ValueError("classifications must be <= 18446744073709551615")
 
         per = ConfigInputLimitType11Per(d.pop("per"))
 

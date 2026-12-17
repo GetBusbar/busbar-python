@@ -49,9 +49,10 @@ class InstancesPageItemsItemState:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.since, int) and not isinstance(self.since, bool):
-            if self.since < 0:
-                raise ValueError("since must be >= 0")
+        if not isinstance(self.since, int) or isinstance(self.since, bool):
+            raise TypeError("Expected an integer for since")
+        if self.since < 0:
+            raise ValueError("since must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         reason: dict[str, Any] | None
@@ -60,9 +61,10 @@ class InstancesPageItemsItemState:
         else:
             reason = self.reason
 
-        if isinstance(self.since, int) and not isinstance(self.since, bool):
-            if self.since < 0:
-                raise ValueError("since must be >= 0")
+        if not isinstance(self.since, int) or isinstance(self.since, bool):
+            raise TypeError("Expected an integer for since")
+        if self.since < 0:
+            raise ValueError("since must be >= 0")
         since = self.since
 
         status = self.status
@@ -88,9 +90,8 @@ class InstancesPageItemsItemState:
         since = d.pop("since")
         if not isinstance(since, int) or isinstance(since, bool):
             raise TypeError("Expected an integer for since")
-        if isinstance(since, int) and not isinstance(since, bool):
-            if since < 0:
-                raise ValueError("since must be >= 0")
+        if since < 0:
+            raise ValueError("since must be >= 0")
 
         status = d.pop("status")
         if not isinstance(status, str):

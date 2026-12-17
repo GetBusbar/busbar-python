@@ -27,14 +27,16 @@ class KeyRevocationView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.at, int) and not isinstance(self.at, bool):
-            if self.at < 0:
-                raise ValueError("at must be >= 0")
+        if not isinstance(self.at, int) or isinstance(self.at, bool):
+            raise TypeError("Expected an integer for at")
+        if self.at < 0:
+            raise ValueError("at must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.at, int) and not isinstance(self.at, bool):
-            if self.at < 0:
-                raise ValueError("at must be >= 0")
+        if not isinstance(self.at, int) or isinstance(self.at, bool):
+            raise TypeError("Expected an integer for at")
+        if self.at < 0:
+            raise ValueError("at must be >= 0")
         at = self.at
 
         reason = self.reason
@@ -56,9 +58,8 @@ class KeyRevocationView:
         at = d.pop("at")
         if not isinstance(at, int) or isinstance(at, bool):
             raise TypeError("Expected an integer for at")
-        if isinstance(at, int) and not isinstance(at, bool):
-            if at < 0:
-                raise ValueError("at must be >= 0")
+        if at < 0:
+            raise ValueError("at must be >= 0")
 
         reason = d.pop("reason")
         if not isinstance(reason, str):

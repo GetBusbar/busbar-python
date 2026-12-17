@@ -75,20 +75,24 @@ class KeyMeteringView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.as_of, int) and not isinstance(self.as_of, bool):
-            if self.as_of < 0:
-                raise ValueError("as_of must be >= 0")
-        if isinstance(self.requests, int) and not isinstance(self.requests, bool):
-            if self.requests < 0:
-                raise ValueError("requests must be >= 0")
-        if isinstance(self.window_start, int) and not isinstance(self.window_start, bool):
-            if self.window_start < 0:
-                raise ValueError("window_start must be >= 0")
+        if not isinstance(self.as_of, int) or isinstance(self.as_of, bool):
+            raise TypeError("Expected an integer for as_of")
+        if self.as_of < 0:
+            raise ValueError("as_of must be >= 0")
+        if not isinstance(self.requests, int) or isinstance(self.requests, bool):
+            raise TypeError("Expected an integer for requests")
+        if self.requests < 0:
+            raise ValueError("requests must be >= 0")
+        if not isinstance(self.window_start, int) or isinstance(self.window_start, bool):
+            raise TypeError("Expected an integer for window_start")
+        if self.window_start < 0:
+            raise ValueError("window_start must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.as_of, int) and not isinstance(self.as_of, bool):
-            if self.as_of < 0:
-                raise ValueError("as_of must be >= 0")
+        if not isinstance(self.as_of, int) or isinstance(self.as_of, bool):
+            raise TypeError("Expected an integer for as_of")
+        if self.as_of < 0:
+            raise ValueError("as_of must be >= 0")
         as_of = self.as_of
 
         budget_period = self.budget_period
@@ -101,18 +105,20 @@ class KeyMeteringView:
         rate_headroom: Decimal | float | int | None
         rate_headroom = self.rate_headroom
 
-        if isinstance(self.requests, int) and not isinstance(self.requests, bool):
-            if self.requests < 0:
-                raise ValueError("requests must be >= 0")
+        if not isinstance(self.requests, int) or isinstance(self.requests, bool):
+            raise TypeError("Expected an integer for requests")
+        if self.requests < 0:
+            raise ValueError("requests must be >= 0")
         requests = self.requests
 
         spend_cents = self.spend_cents
 
         units = [units_item_data.to_dict() for units_item_data in self.units]
 
-        if isinstance(self.window_start, int) and not isinstance(self.window_start, bool):
-            if self.window_start < 0:
-                raise ValueError("window_start must be >= 0")
+        if not isinstance(self.window_start, int) or isinstance(self.window_start, bool):
+            raise TypeError("Expected an integer for window_start")
+        if self.window_start < 0:
+            raise ValueError("window_start must be >= 0")
         window_start = self.window_start
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -139,9 +145,8 @@ class KeyMeteringView:
         as_of = d.pop("as_of")
         if not isinstance(as_of, int) or isinstance(as_of, bool):
             raise TypeError("Expected an integer for as_of")
-        if isinstance(as_of, int) and not isinstance(as_of, bool):
-            if as_of < 0:
-                raise ValueError("as_of must be >= 0")
+        if as_of < 0:
+            raise ValueError("as_of must be >= 0")
 
         budget_period = d.pop("budget_period")
         if not isinstance(budget_period, str):
@@ -158,9 +163,8 @@ class KeyMeteringView:
         requests = d.pop("requests")
         if not isinstance(requests, int) or isinstance(requests, bool):
             raise TypeError("Expected an integer for requests")
-        if isinstance(requests, int) and not isinstance(requests, bool):
-            if requests < 0:
-                raise ValueError("requests must be >= 0")
+        if requests < 0:
+            raise ValueError("requests must be >= 0")
 
         spend_cents = d.pop("spend_cents")
         if not isinstance(spend_cents, int) or isinstance(spend_cents, bool):
@@ -174,9 +178,8 @@ class KeyMeteringView:
         window_start = d.pop("window_start")
         if not isinstance(window_start, int) or isinstance(window_start, bool):
             raise TypeError("Expected an integer for window_start")
-        if isinstance(window_start, int) and not isinstance(window_start, bool):
-            if window_start < 0:
-                raise ValueError("window_start must be >= 0")
+        if window_start < 0:
+            raise ValueError("window_start must be >= 0")
 
         if cls is KeyMeteringView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

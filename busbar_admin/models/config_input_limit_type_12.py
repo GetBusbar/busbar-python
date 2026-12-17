@@ -27,20 +27,22 @@ class ConfigInputLimitType12:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.web_fetch_requests, int) and not isinstance(self.web_fetch_requests, bool):
-            if self.web_fetch_requests < 0:
-                raise ValueError("web_fetch_requests must be >= 0")
-            if self.web_fetch_requests > 18446744073709551615:
-                raise ValueError("web_fetch_requests must be <= 18446744073709551615")
+        if not isinstance(self.web_fetch_requests, int) or isinstance(self.web_fetch_requests, bool):
+            raise TypeError("Expected an integer for web_fetch_requests")
+        if self.web_fetch_requests < 0:
+            raise ValueError("web_fetch_requests must be >= 0")
+        if self.web_fetch_requests > 18446744073709551615:
+            raise ValueError("web_fetch_requests must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         per = self.per.value
 
-        if isinstance(self.web_fetch_requests, int) and not isinstance(self.web_fetch_requests, bool):
-            if self.web_fetch_requests < 0:
-                raise ValueError("web_fetch_requests must be >= 0")
-            if self.web_fetch_requests > 18446744073709551615:
-                raise ValueError("web_fetch_requests must be <= 18446744073709551615")
+        if not isinstance(self.web_fetch_requests, int) or isinstance(self.web_fetch_requests, bool):
+            raise TypeError("Expected an integer for web_fetch_requests")
+        if self.web_fetch_requests < 0:
+            raise ValueError("web_fetch_requests must be >= 0")
+        if self.web_fetch_requests > 18446744073709551615:
+            raise ValueError("web_fetch_requests must be <= 18446744073709551615")
         web_fetch_requests = self.web_fetch_requests
 
         pool = self.pool
@@ -67,11 +69,10 @@ class ConfigInputLimitType12:
         web_fetch_requests = d.pop("web_fetch_requests")
         if not isinstance(web_fetch_requests, int) or isinstance(web_fetch_requests, bool):
             raise TypeError("Expected an integer for web_fetch_requests")
-        if isinstance(web_fetch_requests, int) and not isinstance(web_fetch_requests, bool):
-            if web_fetch_requests < 0:
-                raise ValueError("web_fetch_requests must be >= 0")
-            if web_fetch_requests > 18446744073709551615:
-                raise ValueError("web_fetch_requests must be <= 18446744073709551615")
+        if web_fetch_requests < 0:
+            raise ValueError("web_fetch_requests must be >= 0")
+        if web_fetch_requests > 18446744073709551615:
+            raise ValueError("web_fetch_requests must be <= 18446744073709551615")
 
         pool = d.pop("pool", UNSET)
         if not isinstance(pool, Unset) and (not isinstance(pool, str)):

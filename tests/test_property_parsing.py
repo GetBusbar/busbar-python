@@ -4,14 +4,19 @@ from decimal import Decimal
 from busbar_admin.models import (
     AuditChainRecordView,
     BuildInfo,
-    CreatedKeyView,
     ConfigInputHook,
+    ConfigInputPlaneRoute,
+    ConfigInputPlaneRoutes,
+    CreatedKeyView,
     CreateKeyReq,
     CreateKeyReqLabels,
     ErrorError,
     InfoView,
     KeyView,
     KindsPageItemsItem,
+    LedgerResidual,
+    LedgerTotalsCell,
+    LedgerTotalsRow,
     MetricSample,
     RotatedKeyView,
     UnitCountView,
@@ -165,3 +170,87 @@ class PropertyParsing(unittest.TestCase):
         for token in (b"NaN", b"Infinity", b"-Infinity"):
             with self.subTest(token=token), self.assertRaises(ValueError):
                 _decode_json(b'{"value":' + token + b"}")
+
+    def test_ledger_amounts_enforce_decimal_integer_contract(self):
+        residual = LedgerResidual(accounted="0", amount="-42", drawn="123456789012345678901234567890")
+        self.assertEqual(
+            LedgerResidual.from_dict(residual.to_dict()).to_dict(),
+            {"accounted": "0", "amount": "-42", "drawn": "123456789012345678901234567890"},
+        )
+        row_payload = {
+            "bucket": "2026-01-01",
+            "day": 20260101,
+            "lane": "openai/gpt-4",
+            "provider": "openai",
+            "priced_nanos": "100",
+            "priced_micros": "-1",
+            "fee_count": 0,
+        }
+        self.assertEqual(LedgerTotalsRow.from_dict(row_payload).to_dict(), row_payload)
+
+        cell_payload = {
+            "bucket": "2026-01-01",
+            "dimension": "key",
+            "scope": "k1",
+            "window": 0,
+            "budget": "1000",
+            "drawn": "0",
+            "released": "0",
+            "settled": "0",
+            "open_holds": "0",
+            "open_slice_remainders": "0",
+            "adjustments": "-5",
+            "unreconciled": "0",
+            "overdraft_carried_in": "0",
+            "overdraft_carried_out": "0",
+            "cross_window_transfers": "0",
+            "disputed": "0",
+            "oldest_open_hold_age_secs": 0,
+            "open_dispute_count": 0,
+            "oldest_dispute_age_secs": 0,
+        }
+        self.assertEqual(LedgerTotalsCell.from_dict(cell_payload).to_dict(), cell_payload)
+
+        for bad in ("1.5", "1e3", "", "+", "-", "123\n", "abc", "\u0661\u0662"):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    LedgerResidual(accounted=bad, amount="0", drawn="0")
+                with self.assertRaises(ValueError):
+                    LedgerResidual.from_dict({"accounted": "0", "amount": bad, "drawn": "0"})
+                with self.assertRaises(ValueError):
+                    LedgerTotalsRow.from_dict({**row_payload, "priced_nanos": bad})
+                with self.assertRaises(ValueError):
+                    LedgerTotalsCell.from_dict({**cell_payload, "drawn": bad})
+                residual.drawn = bad
+                with self.assertRaises(ValueError):
+                    residual.to_dict()
+                residual.drawn = "0"
+
+        for non_str in (123, True, None):
+            with self.subTest(non_str=non_str):
+                with self.assertRaises(TypeError):
+                    LedgerResidual(accounted="0", amount=non_str, drawn="0")  # type: ignore[arg-type]
+                with self.assertRaises(TypeError):
+                    LedgerResidual.from_dict({"accounted": "0", "amount": non_str, "drawn": "0"})
+
+    def test_plane_routes_enforce_numeric_property_names_at_all_boundaries(self):
+        routes = ConfigInputPlaneRoutes.from_dict({"0": {}, "42": {}})
+        self.assertEqual(routes.to_dict(), {"0": {}, "42": {}})
+        routes["7"] = ConfigInputPlaneRoute()
+        self.assertEqual(routes.to_dict(), {"0": {}, "42": {}, "7": {"allow_unread_output": False}})
+
+        for bad_key in ("", "abc", "1a", "-1", "1\n", "\u0661"):
+            with self.subTest(bad_key=bad_key):
+                with self.assertRaises(ValueError):
+                    ConfigInputPlaneRoutes.from_dict({bad_key: {}})
+                with self.assertRaises(ValueError):
+                    routes[bad_key] = ConfigInputPlaneRoute()
+                routes.additional_properties[bad_key] = ConfigInputPlaneRoute()
+                with self.assertRaises(ValueError):
+                    routes.to_dict()
+                del routes.additional_properties[bad_key]
+
+        with self.assertRaises(TypeError):
+            ConfigInputPlaneRoutes.from_dict({1: {}})  # type: ignore[dict-item]
+        with self.assertRaises(TypeError):
+            routes[1] = ConfigInputPlaneRoute()  # type: ignore[index]

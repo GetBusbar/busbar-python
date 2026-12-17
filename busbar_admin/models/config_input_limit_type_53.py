@@ -27,18 +27,20 @@ class ConfigInputLimitType53:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.bytes_, int) and not isinstance(self.bytes_, bool):
-            if self.bytes_ < 0:
-                raise ValueError("bytes must be >= 0")
-            if self.bytes_ > 18446744073709551615:
-                raise ValueError("bytes must be <= 18446744073709551615")
+        if not isinstance(self.bytes_, int) or isinstance(self.bytes_, bool):
+            raise TypeError("Expected an integer for bytes")
+        if self.bytes_ < 0:
+            raise ValueError("bytes must be >= 0")
+        if self.bytes_ > 18446744073709551615:
+            raise ValueError("bytes must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.bytes_, int) and not isinstance(self.bytes_, bool):
-            if self.bytes_ < 0:
-                raise ValueError("bytes must be >= 0")
-            if self.bytes_ > 18446744073709551615:
-                raise ValueError("bytes must be <= 18446744073709551615")
+        if not isinstance(self.bytes_, int) or isinstance(self.bytes_, bool):
+            raise TypeError("Expected an integer for bytes")
+        if self.bytes_ < 0:
+            raise ValueError("bytes must be >= 0")
+        if self.bytes_ > 18446744073709551615:
+            raise ValueError("bytes must be <= 18446744073709551615")
         bytes_ = self.bytes_
 
         per = self.per.value
@@ -65,11 +67,10 @@ class ConfigInputLimitType53:
         bytes_ = d.pop("bytes")
         if not isinstance(bytes_, int) or isinstance(bytes_, bool):
             raise TypeError("Expected an integer for bytes")
-        if isinstance(bytes_, int) and not isinstance(bytes_, bool):
-            if bytes_ < 0:
-                raise ValueError("bytes must be >= 0")
-            if bytes_ > 18446744073709551615:
-                raise ValueError("bytes must be <= 18446744073709551615")
+        if bytes_ < 0:
+            raise ValueError("bytes must be >= 0")
+        if bytes_ > 18446744073709551615:
+            raise ValueError("bytes must be <= 18446744073709551615")
 
         per = ConfigInputLimitType53Per(d.pop("per"))
 

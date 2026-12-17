@@ -48,14 +48,16 @@ class UsageBreakdown:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.requests, int) and not isinstance(self.requests, bool):
-            if self.requests < 0:
-                raise ValueError("requests must be >= 0")
+        if not isinstance(self.requests, int) or isinstance(self.requests, bool):
+            raise TypeError("Expected an integer for requests")
+        if self.requests < 0:
+            raise ValueError("requests must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.requests, int) and not isinstance(self.requests, bool):
-            if self.requests < 0:
-                raise ValueError("requests must be >= 0")
+        if not isinstance(self.requests, int) or isinstance(self.requests, bool):
+            raise TypeError("Expected an integer for requests")
+        if self.requests < 0:
+            raise ValueError("requests must be >= 0")
         requests = self.requests
 
         spend_micros = self.spend_micros
@@ -83,9 +85,8 @@ class UsageBreakdown:
         requests = d.pop("requests")
         if not isinstance(requests, int) or isinstance(requests, bool):
             raise TypeError("Expected an integer for requests")
-        if isinstance(requests, int) and not isinstance(requests, bool):
-            if requests < 0:
-                raise ValueError("requests must be >= 0")
+        if requests < 0:
+            raise ValueError("requests must be >= 0")
 
         spend_micros = d.pop("spend_micros")
         if not isinstance(spend_micros, int) or isinstance(spend_micros, bool):

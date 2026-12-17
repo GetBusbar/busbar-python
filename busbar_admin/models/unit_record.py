@@ -392,31 +392,37 @@ class UnitRecord:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.arrived_at_ms, int) and not isinstance(self.arrived_at_ms, bool):
-            if self.arrived_at_ms < 0:
-                raise ValueError("arrived_at_ms must be >= 0")
-        if isinstance(self.attempts_total, int) and not isinstance(self.attempts_total, bool):
-            if self.attempts_total < 0:
-                raise ValueError("attempts_total must be >= 0")
-        if isinstance(self.status, int) and not isinstance(self.status, bool):
+        if not isinstance(self.arrived_at_ms, int) or isinstance(self.arrived_at_ms, bool):
+            raise TypeError("Expected an integer for arrived_at_ms")
+        if self.arrived_at_ms < 0:
+            raise ValueError("arrived_at_ms must be >= 0")
+        if not isinstance(self.attempts_total, int) or isinstance(self.attempts_total, bool):
+            raise TypeError("Expected an integer for attempts_total")
+        if self.attempts_total < 0:
+            raise ValueError("attempts_total must be >= 0")
+        if self.status is not None:
+            if not isinstance(self.status, int) or isinstance(self.status, bool):
+                raise TypeError("Expected an integer for status")
             if self.status < 0:
                 raise ValueError("status must be >= 0")
             if self.status > 65535:
                 raise ValueError("status must be <= 65535")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.arrived_at_ms, int) and not isinstance(self.arrived_at_ms, bool):
-            if self.arrived_at_ms < 0:
-                raise ValueError("arrived_at_ms must be >= 0")
+        if not isinstance(self.arrived_at_ms, int) or isinstance(self.arrived_at_ms, bool):
+            raise TypeError("Expected an integer for arrived_at_ms")
+        if self.arrived_at_ms < 0:
+            raise ValueError("arrived_at_ms must be >= 0")
         arrived_at_ms = self.arrived_at_ms
 
         arrived_at_precision = self.arrived_at_precision
 
         attempts = [attempts_item_data.to_dict() for attempts_item_data in self.attempts]
 
-        if isinstance(self.attempts_total, int) and not isinstance(self.attempts_total, bool):
-            if self.attempts_total < 0:
-                raise ValueError("attempts_total must be >= 0")
+        if not isinstance(self.attempts_total, int) or isinstance(self.attempts_total, bool):
+            raise TypeError("Expected an integer for attempts_total")
+        if self.attempts_total < 0:
+            raise ValueError("attempts_total must be >= 0")
         attempts_total = self.attempts_total
 
         attributes = self.attributes.to_dict()
@@ -488,7 +494,9 @@ class UnitRecord:
         spend_micros: None | str
         spend_micros = self.spend_micros
 
-        if isinstance(self.status, int) and not isinstance(self.status, bool):
+        if self.status is not None:
+            if not isinstance(self.status, int) or isinstance(self.status, bool):
+                raise TypeError("Expected an integer for status")
             if self.status < 0:
                 raise ValueError("status must be >= 0")
             if self.status > 65535:
@@ -581,9 +589,8 @@ class UnitRecord:
         arrived_at_ms = d.pop("arrived_at_ms")
         if not isinstance(arrived_at_ms, int) or isinstance(arrived_at_ms, bool):
             raise TypeError("Expected an integer for arrived_at_ms")
-        if isinstance(arrived_at_ms, int) and not isinstance(arrived_at_ms, bool):
-            if arrived_at_ms < 0:
-                raise ValueError("arrived_at_ms must be >= 0")
+        if arrived_at_ms < 0:
+            raise ValueError("arrived_at_ms must be >= 0")
 
         arrived_at_precision = d.pop("arrived_at_precision")
         if not isinstance(arrived_at_precision, str):
@@ -597,9 +604,8 @@ class UnitRecord:
         attempts_total = d.pop("attempts_total")
         if not isinstance(attempts_total, int) or isinstance(attempts_total, bool):
             raise TypeError("Expected an integer for attempts_total")
-        if isinstance(attempts_total, int) and not isinstance(attempts_total, bool):
-            if attempts_total < 0:
-                raise ValueError("attempts_total must be >= 0")
+        if attempts_total < 0:
+            raise ValueError("attempts_total must be >= 0")
 
         attributes = UnitRecordAttributes.from_dict(d.pop("attributes"))
 
@@ -661,7 +667,9 @@ class UnitRecord:
 
         status = _parse_status(d.pop("status"))
 
-        if isinstance(status, int) and not isinstance(status, bool):
+        if status is not None:
+            if not isinstance(status, int) or isinstance(status, bool):
+                raise TypeError("Expected an integer for status")
             if status < 0:
                 raise ValueError("status must be >= 0")
             if status > 65535:

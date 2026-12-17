@@ -44,14 +44,16 @@ class ViewPage:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.as_of, int) and not isinstance(self.as_of, bool):
-            if self.as_of < 0:
-                raise ValueError("as_of must be >= 0")
+        if not isinstance(self.as_of, int) or isinstance(self.as_of, bool):
+            raise TypeError("Expected an integer for as_of")
+        if self.as_of < 0:
+            raise ValueError("as_of must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.as_of, int) and not isinstance(self.as_of, bool):
-            if self.as_of < 0:
-                raise ValueError("as_of must be >= 0")
+        if not isinstance(self.as_of, int) or isinstance(self.as_of, bool):
+            raise TypeError("Expected an integer for as_of")
+        if self.as_of < 0:
+            raise ValueError("as_of must be >= 0")
         as_of = self.as_of
 
         fields = [fields_item_data.to_dict() for fields_item_data in self.fields]
@@ -84,9 +86,8 @@ class ViewPage:
         as_of = d.pop("as_of")
         if not isinstance(as_of, int) or isinstance(as_of, bool):
             raise TypeError("Expected an integer for as_of")
-        if isinstance(as_of, int) and not isinstance(as_of, bool):
-            if as_of < 0:
-                raise ValueError("as_of must be >= 0")
+        if as_of < 0:
+            raise ValueError("as_of must be >= 0")
 
         _fields = d.pop("fields")
         if not isinstance(_fields, list):

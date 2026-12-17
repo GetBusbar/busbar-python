@@ -72,16 +72,18 @@ class PluginInstallView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.interface_version, int) and not isinstance(self.interface_version, bool):
-            if self.interface_version < 0:
-                raise ValueError("interface_version must be >= 0")
+        if not isinstance(self.interface_version, int) or isinstance(self.interface_version, bool):
+            raise TypeError("Expected an integer for interface_version")
+        if self.interface_version < 0:
+            raise ValueError("interface_version must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         file = self.file
 
-        if isinstance(self.interface_version, int) and not isinstance(self.interface_version, bool):
-            if self.interface_version < 0:
-                raise ValueError("interface_version must be >= 0")
+        if not isinstance(self.interface_version, int) or isinstance(self.interface_version, bool):
+            raise TypeError("Expected an integer for interface_version")
+        if self.interface_version < 0:
+            raise ValueError("interface_version must be >= 0")
         interface_version = self.interface_version
 
         name = self.name
@@ -130,9 +132,8 @@ class PluginInstallView:
         interface_version = d.pop("interface_version")
         if not isinstance(interface_version, int) or isinstance(interface_version, bool):
             raise TypeError("Expected an integer for interface_version")
-        if isinstance(interface_version, int) and not isinstance(interface_version, bool):
-            if interface_version < 0:
-                raise ValueError("interface_version must be >= 0")
+        if interface_version < 0:
+            raise ValueError("interface_version must be >= 0")
 
         name = d.pop("name")
         if not isinstance(name, str):

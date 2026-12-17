@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import to_standard_json
+from ..types import _validate_amount, to_standard_json
 
 T = TypeVar("T", bound="LedgerTotalsCell")
 
@@ -114,68 +114,100 @@ class LedgerTotalsCell:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.oldest_dispute_age_secs, int) and not isinstance(self.oldest_dispute_age_secs, bool):
-            if self.oldest_dispute_age_secs < 0:
-                raise ValueError("oldest_dispute_age_secs must be >= 0")
-        if isinstance(self.oldest_open_hold_age_secs, int) and not isinstance(self.oldest_open_hold_age_secs, bool):
-            if self.oldest_open_hold_age_secs < 0:
-                raise ValueError("oldest_open_hold_age_secs must be >= 0")
-        if isinstance(self.open_dispute_count, int) and not isinstance(self.open_dispute_count, bool):
-            if self.open_dispute_count < 0:
-                raise ValueError("open_dispute_count must be >= 0")
-        if isinstance(self.window, int) and not isinstance(self.window, bool):
-            if self.window < 0:
-                raise ValueError("window must be >= 0")
+        _validate_amount(self.adjustments, "adjustments")
+        _validate_amount(self.budget, "budget")
+        _validate_amount(self.cross_window_transfers, "cross_window_transfers")
+        _validate_amount(self.disputed, "disputed")
+        _validate_amount(self.drawn, "drawn")
+        if not isinstance(self.oldest_dispute_age_secs, int) or isinstance(self.oldest_dispute_age_secs, bool):
+            raise TypeError("Expected an integer for oldest_dispute_age_secs")
+        if self.oldest_dispute_age_secs < 0:
+            raise ValueError("oldest_dispute_age_secs must be >= 0")
+        if not isinstance(self.oldest_open_hold_age_secs, int) or isinstance(self.oldest_open_hold_age_secs, bool):
+            raise TypeError("Expected an integer for oldest_open_hold_age_secs")
+        if self.oldest_open_hold_age_secs < 0:
+            raise ValueError("oldest_open_hold_age_secs must be >= 0")
+        if not isinstance(self.open_dispute_count, int) or isinstance(self.open_dispute_count, bool):
+            raise TypeError("Expected an integer for open_dispute_count")
+        if self.open_dispute_count < 0:
+            raise ValueError("open_dispute_count must be >= 0")
+        _validate_amount(self.open_holds, "open_holds")
+        _validate_amount(self.open_slice_remainders, "open_slice_remainders")
+        _validate_amount(self.overdraft_carried_in, "overdraft_carried_in")
+        _validate_amount(self.overdraft_carried_out, "overdraft_carried_out")
+        _validate_amount(self.released, "released")
+        _validate_amount(self.settled, "settled")
+        _validate_amount(self.unreconciled, "unreconciled")
+        if not isinstance(self.window, int) or isinstance(self.window, bool):
+            raise TypeError("Expected an integer for window")
+        if self.window < 0:
+            raise ValueError("window must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
+        _validate_amount(self.adjustments, "adjustments")
         adjustments = self.adjustments
 
         bucket = self.bucket
 
+        _validate_amount(self.budget, "budget")
         budget = self.budget
 
+        _validate_amount(self.cross_window_transfers, "cross_window_transfers")
         cross_window_transfers = self.cross_window_transfers
 
         dimension = self.dimension
 
+        _validate_amount(self.disputed, "disputed")
         disputed = self.disputed
 
+        _validate_amount(self.drawn, "drawn")
         drawn = self.drawn
 
-        if isinstance(self.oldest_dispute_age_secs, int) and not isinstance(self.oldest_dispute_age_secs, bool):
-            if self.oldest_dispute_age_secs < 0:
-                raise ValueError("oldest_dispute_age_secs must be >= 0")
+        if not isinstance(self.oldest_dispute_age_secs, int) or isinstance(self.oldest_dispute_age_secs, bool):
+            raise TypeError("Expected an integer for oldest_dispute_age_secs")
+        if self.oldest_dispute_age_secs < 0:
+            raise ValueError("oldest_dispute_age_secs must be >= 0")
         oldest_dispute_age_secs = self.oldest_dispute_age_secs
 
-        if isinstance(self.oldest_open_hold_age_secs, int) and not isinstance(self.oldest_open_hold_age_secs, bool):
-            if self.oldest_open_hold_age_secs < 0:
-                raise ValueError("oldest_open_hold_age_secs must be >= 0")
+        if not isinstance(self.oldest_open_hold_age_secs, int) or isinstance(self.oldest_open_hold_age_secs, bool):
+            raise TypeError("Expected an integer for oldest_open_hold_age_secs")
+        if self.oldest_open_hold_age_secs < 0:
+            raise ValueError("oldest_open_hold_age_secs must be >= 0")
         oldest_open_hold_age_secs = self.oldest_open_hold_age_secs
 
-        if isinstance(self.open_dispute_count, int) and not isinstance(self.open_dispute_count, bool):
-            if self.open_dispute_count < 0:
-                raise ValueError("open_dispute_count must be >= 0")
+        if not isinstance(self.open_dispute_count, int) or isinstance(self.open_dispute_count, bool):
+            raise TypeError("Expected an integer for open_dispute_count")
+        if self.open_dispute_count < 0:
+            raise ValueError("open_dispute_count must be >= 0")
         open_dispute_count = self.open_dispute_count
 
+        _validate_amount(self.open_holds, "open_holds")
         open_holds = self.open_holds
 
+        _validate_amount(self.open_slice_remainders, "open_slice_remainders")
         open_slice_remainders = self.open_slice_remainders
 
+        _validate_amount(self.overdraft_carried_in, "overdraft_carried_in")
         overdraft_carried_in = self.overdraft_carried_in
 
+        _validate_amount(self.overdraft_carried_out, "overdraft_carried_out")
         overdraft_carried_out = self.overdraft_carried_out
 
+        _validate_amount(self.released, "released")
         released = self.released
 
         scope = self.scope
 
+        _validate_amount(self.settled, "settled")
         settled = self.settled
 
+        _validate_amount(self.unreconciled, "unreconciled")
         unreconciled = self.unreconciled
 
-        if isinstance(self.window, int) and not isinstance(self.window, bool):
-            if self.window < 0:
-                raise ValueError("window must be >= 0")
+        if not isinstance(self.window, int) or isinstance(self.window, bool):
+            raise TypeError("Expected an integer for window")
+        if self.window < 0:
+            raise ValueError("window must be >= 0")
         window = self.window
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -212,6 +244,7 @@ class LedgerTotalsCell:
         adjustments = d.pop("adjustments")
         if not isinstance(adjustments, str):
             raise TypeError("Expected a string for adjustments")
+        _validate_amount(adjustments, "adjustments")
 
         bucket = d.pop("bucket")
         if not isinstance(bucket, str):
@@ -220,10 +253,12 @@ class LedgerTotalsCell:
         budget = d.pop("budget")
         if not isinstance(budget, str):
             raise TypeError("Expected a string for budget")
+        _validate_amount(budget, "budget")
 
         cross_window_transfers = d.pop("cross_window_transfers")
         if not isinstance(cross_window_transfers, str):
             raise TypeError("Expected a string for cross_window_transfers")
+        _validate_amount(cross_window_transfers, "cross_window_transfers")
 
         dimension = d.pop("dimension")
         if not isinstance(dimension, str):
@@ -232,51 +267,55 @@ class LedgerTotalsCell:
         disputed = d.pop("disputed")
         if not isinstance(disputed, str):
             raise TypeError("Expected a string for disputed")
+        _validate_amount(disputed, "disputed")
 
         drawn = d.pop("drawn")
         if not isinstance(drawn, str):
             raise TypeError("Expected a string for drawn")
+        _validate_amount(drawn, "drawn")
 
         oldest_dispute_age_secs = d.pop("oldest_dispute_age_secs")
         if not isinstance(oldest_dispute_age_secs, int) or isinstance(oldest_dispute_age_secs, bool):
             raise TypeError("Expected an integer for oldest_dispute_age_secs")
-        if isinstance(oldest_dispute_age_secs, int) and not isinstance(oldest_dispute_age_secs, bool):
-            if oldest_dispute_age_secs < 0:
-                raise ValueError("oldest_dispute_age_secs must be >= 0")
+        if oldest_dispute_age_secs < 0:
+            raise ValueError("oldest_dispute_age_secs must be >= 0")
 
         oldest_open_hold_age_secs = d.pop("oldest_open_hold_age_secs")
         if not isinstance(oldest_open_hold_age_secs, int) or isinstance(oldest_open_hold_age_secs, bool):
             raise TypeError("Expected an integer for oldest_open_hold_age_secs")
-        if isinstance(oldest_open_hold_age_secs, int) and not isinstance(oldest_open_hold_age_secs, bool):
-            if oldest_open_hold_age_secs < 0:
-                raise ValueError("oldest_open_hold_age_secs must be >= 0")
+        if oldest_open_hold_age_secs < 0:
+            raise ValueError("oldest_open_hold_age_secs must be >= 0")
 
         open_dispute_count = d.pop("open_dispute_count")
         if not isinstance(open_dispute_count, int) or isinstance(open_dispute_count, bool):
             raise TypeError("Expected an integer for open_dispute_count")
-        if isinstance(open_dispute_count, int) and not isinstance(open_dispute_count, bool):
-            if open_dispute_count < 0:
-                raise ValueError("open_dispute_count must be >= 0")
+        if open_dispute_count < 0:
+            raise ValueError("open_dispute_count must be >= 0")
 
         open_holds = d.pop("open_holds")
         if not isinstance(open_holds, str):
             raise TypeError("Expected a string for open_holds")
+        _validate_amount(open_holds, "open_holds")
 
         open_slice_remainders = d.pop("open_slice_remainders")
         if not isinstance(open_slice_remainders, str):
             raise TypeError("Expected a string for open_slice_remainders")
+        _validate_amount(open_slice_remainders, "open_slice_remainders")
 
         overdraft_carried_in = d.pop("overdraft_carried_in")
         if not isinstance(overdraft_carried_in, str):
             raise TypeError("Expected a string for overdraft_carried_in")
+        _validate_amount(overdraft_carried_in, "overdraft_carried_in")
 
         overdraft_carried_out = d.pop("overdraft_carried_out")
         if not isinstance(overdraft_carried_out, str):
             raise TypeError("Expected a string for overdraft_carried_out")
+        _validate_amount(overdraft_carried_out, "overdraft_carried_out")
 
         released = d.pop("released")
         if not isinstance(released, str):
             raise TypeError("Expected a string for released")
+        _validate_amount(released, "released")
 
         scope = d.pop("scope")
         if not isinstance(scope, str):
@@ -285,17 +324,18 @@ class LedgerTotalsCell:
         settled = d.pop("settled")
         if not isinstance(settled, str):
             raise TypeError("Expected a string for settled")
+        _validate_amount(settled, "settled")
 
         unreconciled = d.pop("unreconciled")
         if not isinstance(unreconciled, str):
             raise TypeError("Expected a string for unreconciled")
+        _validate_amount(unreconciled, "unreconciled")
 
         window = d.pop("window")
         if not isinstance(window, int) or isinstance(window, bool):
             raise TypeError("Expected an integer for window")
-        if isinstance(window, int) and not isinstance(window, bool):
-            if window < 0:
-                raise ValueError("window must be >= 0")
+        if window < 0:
+            raise ValueError("window must be >= 0")
 
         if cls is LedgerTotalsCell:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

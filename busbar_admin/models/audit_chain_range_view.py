@@ -237,12 +237,14 @@ class AuditChainRangeView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.from_, int) and not isinstance(self.from_, bool):
-            if self.from_ < 0:
-                raise ValueError("from must be >= 0")
-        if isinstance(self.to, int) and not isinstance(self.to, bool):
-            if self.to < 0:
-                raise ValueError("to must be >= 0")
+        if not isinstance(self.from_, int) or isinstance(self.from_, bool):
+            raise TypeError("Expected an integer for from")
+        if self.from_ < 0:
+            raise ValueError("from must be >= 0")
+        if not isinstance(self.to, int) or isinstance(self.to, bool):
+            raise TypeError("Expected an integer for to")
+        if self.to < 0:
+            raise ValueError("to must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         algorithm = self.algorithm
@@ -259,9 +261,10 @@ class AuditChainRangeView:
 
         cover = [cover_item_data.to_dict() for cover_item_data in self.cover]
 
-        if isinstance(self.from_, int) and not isinstance(self.from_, bool):
-            if self.from_ < 0:
-                raise ValueError("from must be >= 0")
+        if not isinstance(self.from_, int) or isinstance(self.from_, bool):
+            raise TypeError("Expected an integer for from")
+        if self.from_ < 0:
+            raise ValueError("from must be >= 0")
         from_ = self.from_
 
         gaps = [gaps_item_data.to_dict() for gaps_item_data in self.gaps]
@@ -302,16 +305,14 @@ class AuditChainRangeView:
         stamps = []
         for stamps_item_data in self.stamps:
             stamps_item: dict[str, Any]
-            if isinstance(stamps_item_data, AuditStampView):
-                stamps_item = stamps_item_data.to_dict()
-            else:
-                stamps_item = stamps_item_data.to_dict()
+            stamps_item = stamps_item_data.to_dict()
 
             stamps.append(stamps_item)
 
-        if isinstance(self.to, int) and not isinstance(self.to, bool):
-            if self.to < 0:
-                raise ValueError("to must be >= 0")
+        if not isinstance(self.to, int) or isinstance(self.to, bool):
+            raise TypeError("Expected an integer for to")
+        if self.to < 0:
+            raise ValueError("to must be >= 0")
         to = self.to
 
         truncated = self.truncated
@@ -374,9 +375,8 @@ class AuditChainRangeView:
         from_ = d.pop("from")
         if not isinstance(from_, int) or isinstance(from_, bool):
             raise TypeError("Expected an integer for from")
-        if isinstance(from_, int) and not isinstance(from_, bool):
-            if from_ < 0:
-                raise ValueError("from must be >= 0")
+        if from_ < 0:
+            raise ValueError("from must be >= 0")
 
         _gaps = d.pop("gaps")
         if not isinstance(_gaps, list):
@@ -438,9 +438,8 @@ class AuditChainRangeView:
         to = d.pop("to")
         if not isinstance(to, int) or isinstance(to, bool):
             raise TypeError("Expected an integer for to")
-        if isinstance(to, int) and not isinstance(to, bool):
-            if to < 0:
-                raise ValueError("to must be >= 0")
+        if to < 0:
+            raise ValueError("to must be >= 0")
 
         truncated = d.pop("truncated")
         if not isinstance(truncated, bool):

@@ -1,4 +1,4 @@
-{% macro construct(property, source) %}
+{% macro construct(property, source, one_of=False) %}
 {% set ordered = namespace(specialized=[], errors=[]) %}
 {% for inner_property in property.inner_properties %}
 {% if inner_property.get_instance_type_string() == PythonCode("Error") %}
@@ -42,7 +42,12 @@ def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_stri
     if isinstance(data, Unset):
         return data
     {% endif %}
-    {% if not variants.fallback %}
+    {% set require_exclusive = one_of and (variants.parses > 1 or (variants.parses >= 1 and variants.fallback)) %}
+    {% if require_exclusive %}
+    _matched: Any = None
+    _match_count = 0
+    _last_err: Exception | None = None
+    {% elif not variants.fallback %}
     _last_err: Exception | None = None
     {% endif %}
     {% macro check_union_branch(inner_property, inner_template, source) -%}
@@ -63,12 +68,17 @@ def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_stri
     if {{ inner_template.check_type_for_construct(inner_property, "data") }}:
         {{ inner_template.construct(inner_property, "data") | indent(8) }}
         return {{ inner_property.python_name }}
-    {% elif inner_template.check_type_for_construct and (not loop.last or variants.fallback or variants.parses > 1) %}
+    {% elif inner_template.check_type_for_construct and (require_exclusive or not loop.last or variants.fallback or variants.parses > 1) %}
     try:
         if {{ check_union_branch(inner_property, inner_template, "data") }}:
             {{ inner_template.construct(inner_property, "data") | indent(12) }}
+            {% if require_exclusive %}
+            _matched = {{ inner_property.python_name }}
+            _match_count += 1
+            {% else %}
             return {{ inner_property.python_name }}
-    {% if not variants.fallback %}
+            {% endif %}
+    {% if require_exclusive or not variants.fallback %}
     except (TypeError, ValueError, AttributeError, KeyError) as exc:
         _last_err = exc
     {% else %}
@@ -84,7 +94,22 @@ def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_stri
     return {{ inner_property.python_name }}
     {% endif %}
     {% endfor %}
+    {% if require_exclusive %}
     {% if variants.fallback %}
+    if {% if not checks.unrestricted %}({{ checks.types | join(" or ") }}){% else %}True{% endif %}:
+        _matched = cast("{{ property.get_type_string() | as_unembedded_code | in_double_quote_literal }}", data)
+        _match_count += 1
+    elif _match_count == 0:
+        raise TypeError("Invalid value for {{ property.python_name }}")
+    {% endif %}
+    if _match_count == 1:
+        return _matched
+    if _match_count > 1:
+        raise ValueError("Ambiguous value for {{ property.python_name }}")
+    if _last_err is not None:
+        raise ValueError("Invalid value for {{ property.python_name }}") from _last_err
+    raise ValueError("Invalid value for {{ property.python_name }}")
+    {% elif variants.fallback %}
     {% if not checks.unrestricted %}
     if not ({{ checks.types | join(" or ") }}):
         raise TypeError("Invalid value for {{ property.python_name }}")
@@ -101,6 +126,24 @@ def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_stri
 {% endmacro %}
 
 {% macro transform(property, source, destination, declare_type=True, skip_unset=False) %}
+{% set all_models = namespace(value=(property.inner_properties | length > 0)) %}
+{% for inner_property in property.inner_properties %}
+    {% if inner_property.template != "model_property.py.jinja" or not inner_property.required %}
+        {% set all_models.value = false %}
+    {% endif %}
+{% endfor %}
+{% if all_models.value %}
+{% if declare_type %}{{ destination }}: {{ property.get_type_string(json=True) | as_unembedded_code }}
+{% endif %}
+{% if not property.required and not skip_unset %}
+if isinstance({{ source }}, Unset):
+    {{ destination }} = UNSET
+else:
+    {{ destination }} = {{ source }}.to_dict()
+{% else %}
+{{ destination }} = {{ source }}.to_dict()
+{% endif %}
+{% else %}
 {% set ns = namespace(contains_properties_without_transform = false, contains_modified_properties = not property.required, has_if = false) %}
 {% if declare_type %}{{ destination }}: {{ property.get_type_string(json=True) | as_unembedded_code }}{% endif %}
 
@@ -133,6 +176,7 @@ else:
 {%- elif ns.contains_properties_without_transform %}
 {{ destination }} = {{ source }}
 {%- endif %}
+{% endif %}
 {% endmacro %}
 
 

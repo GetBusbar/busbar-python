@@ -27,20 +27,22 @@ class ConfigInputLimitType65:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.tasks, int) and not isinstance(self.tasks, bool):
-            if self.tasks < 0:
-                raise ValueError("tasks must be >= 0")
-            if self.tasks > 18446744073709551615:
-                raise ValueError("tasks must be <= 18446744073709551615")
+        if not isinstance(self.tasks, int) or isinstance(self.tasks, bool):
+            raise TypeError("Expected an integer for tasks")
+        if self.tasks < 0:
+            raise ValueError("tasks must be >= 0")
+        if self.tasks > 18446744073709551615:
+            raise ValueError("tasks must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         per = self.per.value
 
-        if isinstance(self.tasks, int) and not isinstance(self.tasks, bool):
-            if self.tasks < 0:
-                raise ValueError("tasks must be >= 0")
-            if self.tasks > 18446744073709551615:
-                raise ValueError("tasks must be <= 18446744073709551615")
+        if not isinstance(self.tasks, int) or isinstance(self.tasks, bool):
+            raise TypeError("Expected an integer for tasks")
+        if self.tasks < 0:
+            raise ValueError("tasks must be >= 0")
+        if self.tasks > 18446744073709551615:
+            raise ValueError("tasks must be <= 18446744073709551615")
         tasks = self.tasks
 
         pool = self.pool
@@ -67,11 +69,10 @@ class ConfigInputLimitType65:
         tasks = d.pop("tasks")
         if not isinstance(tasks, int) or isinstance(tasks, bool):
             raise TypeError("Expected an integer for tasks")
-        if isinstance(tasks, int) and not isinstance(tasks, bool):
-            if tasks < 0:
-                raise ValueError("tasks must be >= 0")
-            if tasks > 18446744073709551615:
-                raise ValueError("tasks must be <= 18446744073709551615")
+        if tasks < 0:
+            raise ValueError("tasks must be >= 0")
+        if tasks > 18446744073709551615:
+            raise ValueError("tasks must be <= 18446744073709551615")
 
         pool = d.pop("pool", UNSET)
         if not isinstance(pool, Unset) and (not isinstance(pool, str)):

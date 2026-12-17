@@ -157,14 +157,16 @@ class HookView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.priority, int) and not isinstance(self.priority, bool):
-            if self.priority < 0:
-                raise ValueError("priority must be >= 0")
-            if self.priority > 65535:
-                raise ValueError("priority must be <= 65535")
-        if isinstance(self.timeout_ms, int) and not isinstance(self.timeout_ms, bool):
-            if self.timeout_ms < 0:
-                raise ValueError("timeout_ms must be >= 0")
+        if not isinstance(self.priority, int) or isinstance(self.priority, bool):
+            raise TypeError("Expected an integer for priority")
+        if self.priority < 0:
+            raise ValueError("priority must be >= 0")
+        if self.priority > 65535:
+            raise ValueError("priority must be <= 65535")
+        if not isinstance(self.timeout_ms, int) or isinstance(self.timeout_ms, bool):
+            raise TypeError("Expected an integer for timeout_ms")
+        if self.timeout_ms < 0:
+            raise ValueError("timeout_ms must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         attachments = [attachments_item_data.to_dict() for attachments_item_data in self.attachments]
@@ -203,11 +205,12 @@ class HookView:
         else:
             phase = self.phase
 
-        if isinstance(self.priority, int) and not isinstance(self.priority, bool):
-            if self.priority < 0:
-                raise ValueError("priority must be >= 0")
-            if self.priority > 65535:
-                raise ValueError("priority must be <= 65535")
+        if not isinstance(self.priority, int) or isinstance(self.priority, bool):
+            raise TypeError("Expected an integer for priority")
+        if self.priority < 0:
+            raise ValueError("priority must be >= 0")
+        if self.priority > 65535:
+            raise ValueError("priority must be <= 65535")
         priority = self.priority
 
         prompt = self.prompt
@@ -219,9 +222,10 @@ class HookView:
         else:
             signals = self.signals
 
-        if isinstance(self.timeout_ms, int) and not isinstance(self.timeout_ms, bool):
-            if self.timeout_ms < 0:
-                raise ValueError("timeout_ms must be >= 0")
+        if not isinstance(self.timeout_ms, int) or isinstance(self.timeout_ms, bool):
+            raise TypeError("Expected an integer for timeout_ms")
+        if self.timeout_ms < 0:
+            raise ValueError("timeout_ms must be >= 0")
         timeout_ms = self.timeout_ms
 
         transport = self.transport.to_dict()
@@ -343,11 +347,10 @@ class HookView:
         priority = d.pop("priority")
         if not isinstance(priority, int) or isinstance(priority, bool):
             raise TypeError("Expected an integer for priority")
-        if isinstance(priority, int) and not isinstance(priority, bool):
-            if priority < 0:
-                raise ValueError("priority must be >= 0")
-            if priority > 65535:
-                raise ValueError("priority must be <= 65535")
+        if priority < 0:
+            raise ValueError("priority must be >= 0")
+        if priority > 65535:
+            raise ValueError("priority must be <= 65535")
 
         prompt = d.pop("prompt")
         if not isinstance(prompt, str):
@@ -373,9 +376,8 @@ class HookView:
         timeout_ms = d.pop("timeout_ms")
         if not isinstance(timeout_ms, int) or isinstance(timeout_ms, bool):
             raise TypeError("Expected an integer for timeout_ms")
-        if isinstance(timeout_ms, int) and not isinstance(timeout_ms, bool):
-            if timeout_ms < 0:
-                raise ValueError("timeout_ms must be >= 0")
+        if timeout_ms < 0:
+            raise ValueError("timeout_ms must be >= 0")
 
         transport = HookTransportView.from_dict(d.pop("transport"))
 

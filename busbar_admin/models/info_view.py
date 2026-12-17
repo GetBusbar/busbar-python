@@ -173,20 +173,25 @@ class InfoView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.api_revision, int) and not isinstance(self.api_revision, bool):
-            if self.api_revision < 1:
-                raise ValueError("api_revision must be >= 1")
-        if isinstance(self.config_generation, int) and not isinstance(self.config_generation, bool):
-            if self.config_generation < 0:
-                raise ValueError("config_generation must be >= 0")
-        if isinstance(self.started_at_ms, int) and not isinstance(self.started_at_ms, bool):
+        if not isinstance(self.api_revision, int) or isinstance(self.api_revision, bool):
+            raise TypeError("Expected an integer for api_revision")
+        if self.api_revision < 1:
+            raise ValueError("api_revision must be >= 1")
+        if not isinstance(self.config_generation, int) or isinstance(self.config_generation, bool):
+            raise TypeError("Expected an integer for config_generation")
+        if self.config_generation < 0:
+            raise ValueError("config_generation must be >= 0")
+        if self.started_at_ms is not None:
+            if not isinstance(self.started_at_ms, int) or isinstance(self.started_at_ms, bool):
+                raise TypeError("Expected an integer for started_at_ms")
             if self.started_at_ms < 0:
                 raise ValueError("started_at_ms must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.api_revision, int) and not isinstance(self.api_revision, bool):
-            if self.api_revision < 1:
-                raise ValueError("api_revision must be >= 1")
+        if not isinstance(self.api_revision, int) or isinstance(self.api_revision, bool):
+            raise TypeError("Expected an integer for api_revision")
+        if self.api_revision < 1:
+            raise ValueError("api_revision must be >= 1")
         api_revision = self.api_revision
 
         build = self.build.to_dict()
@@ -194,9 +199,10 @@ class InfoView:
         config_digest: None | str
         config_digest = self.config_digest
 
-        if isinstance(self.config_generation, int) and not isinstance(self.config_generation, bool):
-            if self.config_generation < 0:
-                raise ValueError("config_generation must be >= 0")
+        if not isinstance(self.config_generation, int) or isinstance(self.config_generation, bool):
+            raise TypeError("Expected an integer for config_generation")
+        if self.config_generation < 0:
+            raise ValueError("config_generation must be >= 0")
         config_generation = self.config_generation
 
         crypto = self.crypto.to_dict()
@@ -206,7 +212,9 @@ class InfoView:
 
         readiness = self.readiness.to_dict()
 
-        if isinstance(self.started_at_ms, int) and not isinstance(self.started_at_ms, bool):
+        if self.started_at_ms is not None:
+            if not isinstance(self.started_at_ms, int) or isinstance(self.started_at_ms, bool):
+                raise TypeError("Expected an integer for started_at_ms")
             if self.started_at_ms < 0:
                 raise ValueError("started_at_ms must be >= 0")
         started_at_ms: int | None
@@ -267,9 +275,8 @@ class InfoView:
         api_revision = d.pop("api_revision")
         if not isinstance(api_revision, int) or isinstance(api_revision, bool):
             raise TypeError("Expected an integer for api_revision")
-        if isinstance(api_revision, int) and not isinstance(api_revision, bool):
-            if api_revision < 1:
-                raise ValueError("api_revision must be >= 1")
+        if api_revision < 1:
+            raise ValueError("api_revision must be >= 1")
 
         build = BuildInfo.from_dict(d.pop("build"))
 
@@ -278,9 +285,8 @@ class InfoView:
         config_generation = d.pop("config_generation")
         if not isinstance(config_generation, int) or isinstance(config_generation, bool):
             raise TypeError("Expected an integer for config_generation")
-        if isinstance(config_generation, int) and not isinstance(config_generation, bool):
-            if config_generation < 0:
-                raise ValueError("config_generation must be >= 0")
+        if config_generation < 0:
+            raise ValueError("config_generation must be >= 0")
 
         crypto = InfoCrypto.from_dict(d.pop("crypto"))
 
@@ -290,7 +296,9 @@ class InfoView:
 
         started_at_ms = _parse_started_at_ms(d.pop("started_at_ms"))
 
-        if isinstance(started_at_ms, int) and not isinstance(started_at_ms, bool):
+        if started_at_ms is not None:
+            if not isinstance(started_at_ms, int) or isinstance(started_at_ms, bool):
+                raise TypeError("Expected an integer for started_at_ms")
             if started_at_ms < 0:
                 raise ValueError("started_at_ms must be >= 0")
 

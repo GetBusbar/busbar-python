@@ -27,22 +27,24 @@ class ConfigInputLimitType23:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.guardrail_topic_policy_units, int) and not isinstance(
+        if not isinstance(self.guardrail_topic_policy_units, int) or isinstance(
             self.guardrail_topic_policy_units, bool
         ):
-            if self.guardrail_topic_policy_units < 0:
-                raise ValueError("guardrail_topic_policy_units must be >= 0")
-            if self.guardrail_topic_policy_units > 18446744073709551615:
-                raise ValueError("guardrail_topic_policy_units must be <= 18446744073709551615")
+            raise TypeError("Expected an integer for guardrail_topic_policy_units")
+        if self.guardrail_topic_policy_units < 0:
+            raise ValueError("guardrail_topic_policy_units must be >= 0")
+        if self.guardrail_topic_policy_units > 18446744073709551615:
+            raise ValueError("guardrail_topic_policy_units must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.guardrail_topic_policy_units, int) and not isinstance(
+        if not isinstance(self.guardrail_topic_policy_units, int) or isinstance(
             self.guardrail_topic_policy_units, bool
         ):
-            if self.guardrail_topic_policy_units < 0:
-                raise ValueError("guardrail_topic_policy_units must be >= 0")
-            if self.guardrail_topic_policy_units > 18446744073709551615:
-                raise ValueError("guardrail_topic_policy_units must be <= 18446744073709551615")
+            raise TypeError("Expected an integer for guardrail_topic_policy_units")
+        if self.guardrail_topic_policy_units < 0:
+            raise ValueError("guardrail_topic_policy_units must be >= 0")
+        if self.guardrail_topic_policy_units > 18446744073709551615:
+            raise ValueError("guardrail_topic_policy_units must be <= 18446744073709551615")
         guardrail_topic_policy_units = self.guardrail_topic_policy_units
 
         per = self.per.value
@@ -69,11 +71,10 @@ class ConfigInputLimitType23:
         guardrail_topic_policy_units = d.pop("guardrail_topic_policy_units")
         if not isinstance(guardrail_topic_policy_units, int) or isinstance(guardrail_topic_policy_units, bool):
             raise TypeError("Expected an integer for guardrail_topic_policy_units")
-        if isinstance(guardrail_topic_policy_units, int) and not isinstance(guardrail_topic_policy_units, bool):
-            if guardrail_topic_policy_units < 0:
-                raise ValueError("guardrail_topic_policy_units must be >= 0")
-            if guardrail_topic_policy_units > 18446744073709551615:
-                raise ValueError("guardrail_topic_policy_units must be <= 18446744073709551615")
+        if guardrail_topic_policy_units < 0:
+            raise ValueError("guardrail_topic_policy_units must be >= 0")
+        if guardrail_topic_policy_units > 18446744073709551615:
+            raise ValueError("guardrail_topic_policy_units must be <= 18446744073709551615")
 
         per = ConfigInputLimitType23Per(d.pop("per"))
 

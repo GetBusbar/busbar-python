@@ -44,14 +44,16 @@ class PluginRollbackView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.config_version, int) and not isinstance(self.config_version, bool):
-            if self.config_version < 0:
-                raise ValueError("config_version must be >= 0")
+        if not isinstance(self.config_version, int) or isinstance(self.config_version, bool):
+            raise TypeError("Expected an integer for config_version")
+        if self.config_version < 0:
+            raise ValueError("config_version must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.config_version, int) and not isinstance(self.config_version, bool):
-            if self.config_version < 0:
-                raise ValueError("config_version must be >= 0")
+        if not isinstance(self.config_version, int) or isinstance(self.config_version, bool):
+            raise TypeError("Expected an integer for config_version")
+        if self.config_version < 0:
+            raise ValueError("config_version must be >= 0")
         config_version = self.config_version
 
         file = self.file
@@ -85,9 +87,8 @@ class PluginRollbackView:
         config_version = d.pop("config_version")
         if not isinstance(config_version, int) or isinstance(config_version, bool):
             raise TypeError("Expected an integer for config_version")
-        if isinstance(config_version, int) and not isinstance(config_version, bool):
-            if config_version < 0:
-                raise ValueError("config_version must be >= 0")
+        if config_version < 0:
+            raise ValueError("config_version must be >= 0")
 
         file = d.pop("file")
         if not isinstance(file, str):

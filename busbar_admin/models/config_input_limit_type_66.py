@@ -41,18 +41,20 @@ class ConfigInputLimitType66:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.budget, int) and not isinstance(self.budget, bool):
-            if self.budget < 0:
-                raise ValueError("budget must be >= 0")
-            if self.budget > 18446744073709551615:
-                raise ValueError("budget must be <= 18446744073709551615")
+        if not isinstance(self.budget, int) or isinstance(self.budget, bool):
+            raise TypeError("Expected an integer for budget")
+        if self.budget < 0:
+            raise ValueError("budget must be >= 0")
+        if self.budget > 18446744073709551615:
+            raise ValueError("budget must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.budget, int) and not isinstance(self.budget, bool):
-            if self.budget < 0:
-                raise ValueError("budget must be >= 0")
-            if self.budget > 18446744073709551615:
-                raise ValueError("budget must be <= 18446744073709551615")
+        if not isinstance(self.budget, int) or isinstance(self.budget, bool):
+            raise TypeError("Expected an integer for budget")
+        if self.budget < 0:
+            raise ValueError("budget must be >= 0")
+        if self.budget > 18446744073709551615:
+            raise ValueError("budget must be <= 18446744073709551615")
         budget = self.budget
 
         per = self.per.value
@@ -99,11 +101,10 @@ class ConfigInputLimitType66:
         budget = d.pop("budget")
         if not isinstance(budget, int) or isinstance(budget, bool):
             raise TypeError("Expected an integer for budget")
-        if isinstance(budget, int) and not isinstance(budget, bool):
-            if budget < 0:
-                raise ValueError("budget must be >= 0")
-            if budget > 18446744073709551615:
-                raise ValueError("budget must be <= 18446744073709551615")
+        if budget < 0:
+            raise ValueError("budget must be >= 0")
+        if budget > 18446744073709551615:
+            raise ValueError("budget must be <= 18446744073709551615")
 
         per = ConfigInputLimitType66Per(d.pop("per"))
 

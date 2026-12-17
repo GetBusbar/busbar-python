@@ -52,17 +52,21 @@ class UnitAttempt:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.n, int) and not isinstance(self.n, bool):
-            if self.n < 0:
-                raise ValueError("n must be >= 0")
-        if isinstance(self.us, int) and not isinstance(self.us, bool):
+        if not isinstance(self.n, int) or isinstance(self.n, bool):
+            raise TypeError("Expected an integer for n")
+        if self.n < 0:
+            raise ValueError("n must be >= 0")
+        if self.us is not None:
+            if not isinstance(self.us, int) or isinstance(self.us, bool):
+                raise TypeError("Expected an integer for us")
             if self.us < 0:
                 raise ValueError("us must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.n, int) and not isinstance(self.n, bool):
-            if self.n < 0:
-                raise ValueError("n must be >= 0")
+        if not isinstance(self.n, int) or isinstance(self.n, bool):
+            raise TypeError("Expected an integer for n")
+        if self.n < 0:
+            raise ValueError("n must be >= 0")
         n = self.n
 
         outcome = self.outcome
@@ -72,7 +76,9 @@ class UnitAttempt:
 
         target = self.target
 
-        if isinstance(self.us, int) and not isinstance(self.us, bool):
+        if self.us is not None:
+            if not isinstance(self.us, int) or isinstance(self.us, bool):
+                raise TypeError("Expected an integer for us")
             if self.us < 0:
                 raise ValueError("us must be >= 0")
         us: int | None
@@ -98,9 +104,8 @@ class UnitAttempt:
         n = d.pop("n")
         if not isinstance(n, int) or isinstance(n, bool):
             raise TypeError("Expected an integer for n")
-        if isinstance(n, int) and not isinstance(n, bool):
-            if n < 0:
-                raise ValueError("n must be >= 0")
+        if n < 0:
+            raise ValueError("n must be >= 0")
 
         outcome = d.pop("outcome")
         if not isinstance(outcome, str):
@@ -114,7 +119,9 @@ class UnitAttempt:
 
         us = _parse_us(d.pop("us"))
 
-        if isinstance(us, int) and not isinstance(us, bool):
+        if us is not None:
+            if not isinstance(us, int) or isinstance(us, bool):
+                raise TypeError("Expected an integer for us")
             if us < 0:
                 raise ValueError("us must be >= 0")
 

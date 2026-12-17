@@ -24,14 +24,16 @@ class CacheFlushView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.flushed, int) and not isinstance(self.flushed, bool):
-            if self.flushed < 0:
-                raise ValueError("flushed must be >= 0")
+        if not isinstance(self.flushed, int) or isinstance(self.flushed, bool):
+            raise TypeError("Expected an integer for flushed")
+        if self.flushed < 0:
+            raise ValueError("flushed must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.flushed, int) and not isinstance(self.flushed, bool):
-            if self.flushed < 0:
-                raise ValueError("flushed must be >= 0")
+        if not isinstance(self.flushed, int) or isinstance(self.flushed, bool):
+            raise TypeError("Expected an integer for flushed")
+        if self.flushed < 0:
+            raise ValueError("flushed must be >= 0")
         flushed = self.flushed
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -50,9 +52,8 @@ class CacheFlushView:
         flushed = d.pop("flushed")
         if not isinstance(flushed, int) or isinstance(flushed, bool):
             raise TypeError("Expected an integer for flushed")
-        if isinstance(flushed, int) and not isinstance(flushed, bool):
-            if flushed < 0:
-                raise ValueError("flushed must be >= 0")
+        if flushed < 0:
+            raise ValueError("flushed must be >= 0")
 
         cache_flush_view = cls(
             flushed=flushed,

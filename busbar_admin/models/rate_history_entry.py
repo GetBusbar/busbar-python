@@ -170,37 +170,45 @@ class RateHistoryEntry:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.appended_at_ms, int) and not isinstance(self.appended_at_ms, bool):
-            if self.appended_at_ms < 0:
-                raise ValueError("appended_at_ms must be >= 0")
-        if isinstance(self.authored_from_ms, int) and not isinstance(self.authored_from_ms, bool):
-            if self.authored_from_ms < 0:
-                raise ValueError("authored_from_ms must be >= 0")
-        if isinstance(self.effective_from_ms, int) and not isinstance(self.effective_from_ms, bool):
-            if self.effective_from_ms < 0:
-                raise ValueError("effective_from_ms must be >= 0")
-        if isinstance(self.effective_until_ms, int) and not isinstance(self.effective_until_ms, bool):
+        if not isinstance(self.appended_at_ms, int) or isinstance(self.appended_at_ms, bool):
+            raise TypeError("Expected an integer for appended_at_ms")
+        if self.appended_at_ms < 0:
+            raise ValueError("appended_at_ms must be >= 0")
+        if not isinstance(self.authored_from_ms, int) or isinstance(self.authored_from_ms, bool):
+            raise TypeError("Expected an integer for authored_from_ms")
+        if self.authored_from_ms < 0:
+            raise ValueError("authored_from_ms must be >= 0")
+        if not isinstance(self.effective_from_ms, int) or isinstance(self.effective_from_ms, bool):
+            raise TypeError("Expected an integer for effective_from_ms")
+        if self.effective_from_ms < 0:
+            raise ValueError("effective_from_ms must be >= 0")
+        if not isinstance(self.effective_until_ms, Unset) and self.effective_until_ms is not None:
+            if not isinstance(self.effective_until_ms, int) or isinstance(self.effective_until_ms, bool):
+                raise TypeError("Expected an integer for effective_until_ms")
             if self.effective_until_ms < 0:
                 raise ValueError("effective_until_ms must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         actor = self.actor
 
-        if isinstance(self.appended_at_ms, int) and not isinstance(self.appended_at_ms, bool):
-            if self.appended_at_ms < 0:
-                raise ValueError("appended_at_ms must be >= 0")
+        if not isinstance(self.appended_at_ms, int) or isinstance(self.appended_at_ms, bool):
+            raise TypeError("Expected an integer for appended_at_ms")
+        if self.appended_at_ms < 0:
+            raise ValueError("appended_at_ms must be >= 0")
         appended_at_ms = self.appended_at_ms
 
         author = self.author
 
-        if isinstance(self.authored_from_ms, int) and not isinstance(self.authored_from_ms, bool):
-            if self.authored_from_ms < 0:
-                raise ValueError("authored_from_ms must be >= 0")
+        if not isinstance(self.authored_from_ms, int) or isinstance(self.authored_from_ms, bool):
+            raise TypeError("Expected an integer for authored_from_ms")
+        if self.authored_from_ms < 0:
+            raise ValueError("authored_from_ms must be >= 0")
         authored_from_ms = self.authored_from_ms
 
-        if isinstance(self.effective_from_ms, int) and not isinstance(self.effective_from_ms, bool):
-            if self.effective_from_ms < 0:
-                raise ValueError("effective_from_ms must be >= 0")
+        if not isinstance(self.effective_from_ms, int) or isinstance(self.effective_from_ms, bool):
+            raise TypeError("Expected an integer for effective_from_ms")
+        if self.effective_from_ms < 0:
+            raise ValueError("effective_from_ms must be >= 0")
         effective_from_ms = self.effective_from_ms
 
         entry_id = self.entry_id
@@ -233,7 +241,9 @@ class RateHistoryEntry:
         else:
             correction = self.correction
 
-        if isinstance(self.effective_until_ms, int) and not isinstance(self.effective_until_ms, bool):
+        if not isinstance(self.effective_until_ms, Unset) and self.effective_until_ms is not None:
+            if not isinstance(self.effective_until_ms, int) or isinstance(self.effective_until_ms, bool):
+                raise TypeError("Expected an integer for effective_until_ms")
             if self.effective_until_ms < 0:
                 raise ValueError("effective_until_ms must be >= 0")
         effective_until_ms: int | None | Unset
@@ -298,9 +308,8 @@ class RateHistoryEntry:
         appended_at_ms = d.pop("appended_at_ms")
         if not isinstance(appended_at_ms, int) or isinstance(appended_at_ms, bool):
             raise TypeError("Expected an integer for appended_at_ms")
-        if isinstance(appended_at_ms, int) and not isinstance(appended_at_ms, bool):
-            if appended_at_ms < 0:
-                raise ValueError("appended_at_ms must be >= 0")
+        if appended_at_ms < 0:
+            raise ValueError("appended_at_ms must be >= 0")
 
         author = d.pop("author")
         if not isinstance(author, str):
@@ -309,16 +318,14 @@ class RateHistoryEntry:
         authored_from_ms = d.pop("authored_from_ms")
         if not isinstance(authored_from_ms, int) or isinstance(authored_from_ms, bool):
             raise TypeError("Expected an integer for authored_from_ms")
-        if isinstance(authored_from_ms, int) and not isinstance(authored_from_ms, bool):
-            if authored_from_ms < 0:
-                raise ValueError("authored_from_ms must be >= 0")
+        if authored_from_ms < 0:
+            raise ValueError("authored_from_ms must be >= 0")
 
         effective_from_ms = d.pop("effective_from_ms")
         if not isinstance(effective_from_ms, int) or isinstance(effective_from_ms, bool):
             raise TypeError("Expected an integer for effective_from_ms")
-        if isinstance(effective_from_ms, int) and not isinstance(effective_from_ms, bool):
-            if effective_from_ms < 0:
-                raise ValueError("effective_from_ms must be >= 0")
+        if effective_from_ms < 0:
+            raise ValueError("effective_from_ms must be >= 0")
 
         entry_id = d.pop("entry_id")
         if not isinstance(entry_id, str):
@@ -360,7 +367,9 @@ class RateHistoryEntry:
 
         effective_until_ms = _parse_effective_until_ms(d.pop("effective_until_ms", UNSET))
 
-        if isinstance(effective_until_ms, int) and not isinstance(effective_until_ms, bool):
+        if not isinstance(effective_until_ms, Unset) and effective_until_ms is not None:
+            if not isinstance(effective_until_ms, int) or isinstance(effective_until_ms, bool):
+                raise TypeError("Expected an integer for effective_until_ms")
             if effective_until_ms < 0:
                 raise ValueError("effective_until_ms must be >= 0")
 

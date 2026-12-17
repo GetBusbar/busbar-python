@@ -27,22 +27,24 @@ class ConfigInputLimitType33:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.image_tool_image_input_cache_unknown_tokens, int) and not isinstance(
+        if not isinstance(self.image_tool_image_input_cache_unknown_tokens, int) or isinstance(
             self.image_tool_image_input_cache_unknown_tokens, bool
         ):
-            if self.image_tool_image_input_cache_unknown_tokens < 0:
-                raise ValueError("image_tool_image_input_cache_unknown_tokens must be >= 0")
-            if self.image_tool_image_input_cache_unknown_tokens > 18446744073709551615:
-                raise ValueError("image_tool_image_input_cache_unknown_tokens must be <= 18446744073709551615")
+            raise TypeError("Expected an integer for image_tool_image_input_cache_unknown_tokens")
+        if self.image_tool_image_input_cache_unknown_tokens < 0:
+            raise ValueError("image_tool_image_input_cache_unknown_tokens must be >= 0")
+        if self.image_tool_image_input_cache_unknown_tokens > 18446744073709551615:
+            raise ValueError("image_tool_image_input_cache_unknown_tokens must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.image_tool_image_input_cache_unknown_tokens, int) and not isinstance(
+        if not isinstance(self.image_tool_image_input_cache_unknown_tokens, int) or isinstance(
             self.image_tool_image_input_cache_unknown_tokens, bool
         ):
-            if self.image_tool_image_input_cache_unknown_tokens < 0:
-                raise ValueError("image_tool_image_input_cache_unknown_tokens must be >= 0")
-            if self.image_tool_image_input_cache_unknown_tokens > 18446744073709551615:
-                raise ValueError("image_tool_image_input_cache_unknown_tokens must be <= 18446744073709551615")
+            raise TypeError("Expected an integer for image_tool_image_input_cache_unknown_tokens")
+        if self.image_tool_image_input_cache_unknown_tokens < 0:
+            raise ValueError("image_tool_image_input_cache_unknown_tokens must be >= 0")
+        if self.image_tool_image_input_cache_unknown_tokens > 18446744073709551615:
+            raise ValueError("image_tool_image_input_cache_unknown_tokens must be <= 18446744073709551615")
         image_tool_image_input_cache_unknown_tokens = self.image_tool_image_input_cache_unknown_tokens
 
         per = self.per.value
@@ -71,13 +73,10 @@ class ConfigInputLimitType33:
             image_tool_image_input_cache_unknown_tokens, bool
         ):
             raise TypeError("Expected an integer for image_tool_image_input_cache_unknown_tokens")
-        if isinstance(image_tool_image_input_cache_unknown_tokens, int) and not isinstance(
-            image_tool_image_input_cache_unknown_tokens, bool
-        ):
-            if image_tool_image_input_cache_unknown_tokens < 0:
-                raise ValueError("image_tool_image_input_cache_unknown_tokens must be >= 0")
-            if image_tool_image_input_cache_unknown_tokens > 18446744073709551615:
-                raise ValueError("image_tool_image_input_cache_unknown_tokens must be <= 18446744073709551615")
+        if image_tool_image_input_cache_unknown_tokens < 0:
+            raise ValueError("image_tool_image_input_cache_unknown_tokens must be >= 0")
+        if image_tool_image_input_cache_unknown_tokens > 18446744073709551615:
+            raise ValueError("image_tool_image_input_cache_unknown_tokens must be <= 18446744073709551615")
 
         per = ConfigInputLimitType33Per(d.pop("per"))
 

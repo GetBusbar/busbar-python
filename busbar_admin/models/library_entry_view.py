@@ -22,28 +22,37 @@ T = TypeVar("T", bound="LibraryEntryView")
 def _parse_credential(
     data: object,
 ) -> LibraryCredentialViewType0 | LibraryCredentialViewType1 | LibraryCredentialViewType2:
+    _matched: Any = None
+    _match_count = 0
     _last_err: Exception | None = None
     try:
         if isinstance(data, dict) and "binding" in data:
             componentsschemas_library_credential_view_type_0 = LibraryCredentialViewType0.from_dict(data)
 
-            return componentsschemas_library_credential_view_type_0
+            _matched = componentsschemas_library_credential_view_type_0
+            _match_count += 1
     except (TypeError, ValueError, AttributeError, KeyError) as exc:
         _last_err = exc
     try:
         if isinstance(data, dict) and "binding" in data:
             componentsschemas_library_credential_view_type_1 = LibraryCredentialViewType1.from_dict(data)
 
-            return componentsschemas_library_credential_view_type_1
+            _matched = componentsschemas_library_credential_view_type_1
+            _match_count += 1
     except (TypeError, ValueError, AttributeError, KeyError) as exc:
         _last_err = exc
     try:
         if isinstance(data, dict) and "binding" in data and "instance" in data:
             componentsschemas_library_credential_view_type_2 = LibraryCredentialViewType2.from_dict(data)
 
-            return componentsschemas_library_credential_view_type_2
+            _matched = componentsschemas_library_credential_view_type_2
+            _match_count += 1
     except (TypeError, ValueError, AttributeError, KeyError) as exc:
         _last_err = exc
+    if _match_count == 1:
+        return _matched
+    if _match_count > 1:
+        raise ValueError("Ambiguous value for credential")
     if _last_err is not None:
         raise ValueError("Invalid value for credential") from _last_err
     raise ValueError("Invalid value for credential")
@@ -119,12 +128,7 @@ class LibraryEntryView:
         allow_private = self.allow_private
 
         credential: dict[str, Any]
-        if isinstance(self.credential, LibraryCredentialViewType0):
-            credential = self.credential.to_dict()
-        elif isinstance(self.credential, LibraryCredentialViewType1):
-            credential = self.credential.to_dict()
-        else:
-            credential = self.credential.to_dict()
+        credential = self.credential.to_dict()
 
         deployed = self.deployed
 

@@ -253,13 +253,18 @@ class KeyView:
     additional_properties: dict[str, list[str] | None] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.created_at, int) and not isinstance(self.created_at, bool):
-            if self.created_at < 0:
-                raise ValueError("created_at must be >= 0")
-        if isinstance(self.deleted_at, int) and not isinstance(self.deleted_at, bool):
+        if not isinstance(self.created_at, int) or isinstance(self.created_at, bool):
+            raise TypeError("Expected an integer for created_at")
+        if self.created_at < 0:
+            raise ValueError("created_at must be >= 0")
+        if self.deleted_at is not None:
+            if not isinstance(self.deleted_at, int) or isinstance(self.deleted_at, bool):
+                raise TypeError("Expected an integer for deleted_at")
             if self.deleted_at < 0:
                 raise ValueError("deleted_at must be >= 0")
-        if isinstance(self.expires_at, int) and not isinstance(self.expires_at, bool):
+        if self.expires_at is not None:
+            if not isinstance(self.expires_at, int) or isinstance(self.expires_at, bool):
+                raise TypeError("Expected an integer for expires_at")
             if self.expires_at < 0:
                 raise ValueError("expires_at must be >= 0")
 
@@ -273,14 +278,17 @@ class KeyView:
         binding_mode: None | str
         binding_mode = self.binding_mode
 
-        if isinstance(self.created_at, int) and not isinstance(self.created_at, bool):
-            if self.created_at < 0:
-                raise ValueError("created_at must be >= 0")
+        if not isinstance(self.created_at, int) or isinstance(self.created_at, bool):
+            raise TypeError("Expected an integer for created_at")
+        if self.created_at < 0:
+            raise ValueError("created_at must be >= 0")
         created_at = self.created_at
 
         credentials = [credentials_item_data.to_dict() for credentials_item_data in self.credentials]
 
-        if isinstance(self.deleted_at, int) and not isinstance(self.deleted_at, bool):
+        if self.deleted_at is not None:
+            if not isinstance(self.deleted_at, int) or isinstance(self.deleted_at, bool):
+                raise TypeError("Expected an integer for deleted_at")
             if self.deleted_at < 0:
                 raise ValueError("deleted_at must be >= 0")
         deleted_at: int | None
@@ -290,7 +298,9 @@ class KeyView:
 
         etag = self.etag
 
-        if isinstance(self.expires_at, int) and not isinstance(self.expires_at, bool):
+        if self.expires_at is not None:
+            if not isinstance(self.expires_at, int) or isinstance(self.expires_at, bool):
+                raise TypeError("Expected an integer for expires_at")
             if self.expires_at < 0:
                 raise ValueError("expires_at must be >= 0")
         expires_at: int | None
@@ -383,9 +393,8 @@ class KeyView:
         created_at = d.pop("created_at")
         if not isinstance(created_at, int) or isinstance(created_at, bool):
             raise TypeError("Expected an integer for created_at")
-        if isinstance(created_at, int) and not isinstance(created_at, bool):
-            if created_at < 0:
-                raise ValueError("created_at must be >= 0")
+        if created_at < 0:
+            raise ValueError("created_at must be >= 0")
 
         _credentials = d.pop("credentials")
         if not isinstance(_credentials, list):
@@ -394,7 +403,9 @@ class KeyView:
 
         deleted_at = _parse_deleted_at(d.pop("deleted_at"))
 
-        if isinstance(deleted_at, int) and not isinstance(deleted_at, bool):
+        if deleted_at is not None:
+            if not isinstance(deleted_at, int) or isinstance(deleted_at, bool):
+                raise TypeError("Expected an integer for deleted_at")
             if deleted_at < 0:
                 raise ValueError("deleted_at must be >= 0")
 
@@ -408,7 +419,9 @@ class KeyView:
 
         expires_at = _parse_expires_at(d.pop("expires_at"))
 
-        if isinstance(expires_at, int) and not isinstance(expires_at, bool):
+        if expires_at is not None:
+            if not isinstance(expires_at, int) or isinstance(expires_at, bool):
+                raise TypeError("Expected an integer for expires_at")
             if expires_at < 0:
                 raise ValueError("expires_at must be >= 0")
 
@@ -498,10 +511,6 @@ class KeyView:
 
         additional_properties = {}
         for prop_name, prop_dict in d.items():
-            if prop_name.startswith("allowed_") and isinstance(prop_dict, list):
-                if not all(isinstance(item, str) for item in prop_dict):
-                    raise TypeError("Key grants must be lists of strings or None")
-
             additional_property = _parse_additional_property(prop_dict)
 
             additional_properties[prop_name] = additional_property

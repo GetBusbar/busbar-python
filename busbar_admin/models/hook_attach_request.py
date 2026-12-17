@@ -35,14 +35,16 @@ class HookAttachRequest:
     position: HookPositionWord | int
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.position, int) and not isinstance(self.position, bool):
-            if self.position < 0:
-                raise ValueError("position must be >= 0")
+        if not isinstance(self.position, int) or isinstance(self.position, bool):
+            raise TypeError("Expected an integer for position")
+        if self.position < 0:
+            raise ValueError("position must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.position, int) and not isinstance(self.position, bool):
-            if self.position < 0:
-                raise ValueError("position must be >= 0")
+        if not isinstance(self.position, int) or isinstance(self.position, bool):
+            raise TypeError("Expected an integer for position")
+        if self.position < 0:
+            raise ValueError("position must be >= 0")
         position: int | str
         if isinstance(self.position, HookPositionWord):
             position = self.position.value
@@ -66,9 +68,10 @@ class HookAttachRequest:
 
         position = _parse_position(d.pop("position"))
 
-        if isinstance(position, int) and not isinstance(position, bool):
-            if position < 0:
-                raise ValueError("position must be >= 0")
+        if not isinstance(position, int) or isinstance(position, bool):
+            raise TypeError("Expected an integer for position")
+        if position < 0:
+            raise ValueError("position must be >= 0")
 
         if d:
             raise ValueError("Unexpected fields for HookAttachRequest")

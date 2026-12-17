@@ -27,18 +27,20 @@ class ConfigInputLimitType4:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.input_tokens, int) and not isinstance(self.input_tokens, bool):
-            if self.input_tokens < 0:
-                raise ValueError("input_tokens must be >= 0")
-            if self.input_tokens > 18446744073709551615:
-                raise ValueError("input_tokens must be <= 18446744073709551615")
+        if not isinstance(self.input_tokens, int) or isinstance(self.input_tokens, bool):
+            raise TypeError("Expected an integer for input_tokens")
+        if self.input_tokens < 0:
+            raise ValueError("input_tokens must be >= 0")
+        if self.input_tokens > 18446744073709551615:
+            raise ValueError("input_tokens must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.input_tokens, int) and not isinstance(self.input_tokens, bool):
-            if self.input_tokens < 0:
-                raise ValueError("input_tokens must be >= 0")
-            if self.input_tokens > 18446744073709551615:
-                raise ValueError("input_tokens must be <= 18446744073709551615")
+        if not isinstance(self.input_tokens, int) or isinstance(self.input_tokens, bool):
+            raise TypeError("Expected an integer for input_tokens")
+        if self.input_tokens < 0:
+            raise ValueError("input_tokens must be >= 0")
+        if self.input_tokens > 18446744073709551615:
+            raise ValueError("input_tokens must be <= 18446744073709551615")
         input_tokens = self.input_tokens
 
         per = self.per.value
@@ -65,11 +67,10 @@ class ConfigInputLimitType4:
         input_tokens = d.pop("input_tokens")
         if not isinstance(input_tokens, int) or isinstance(input_tokens, bool):
             raise TypeError("Expected an integer for input_tokens")
-        if isinstance(input_tokens, int) and not isinstance(input_tokens, bool):
-            if input_tokens < 0:
-                raise ValueError("input_tokens must be >= 0")
-            if input_tokens > 18446744073709551615:
-                raise ValueError("input_tokens must be <= 18446744073709551615")
+        if input_tokens < 0:
+            raise ValueError("input_tokens must be >= 0")
+        if input_tokens > 18446744073709551615:
+            raise ValueError("input_tokens must be <= 18446744073709551615")
 
         per = ConfigInputLimitType4Per(d.pop("per"))
 

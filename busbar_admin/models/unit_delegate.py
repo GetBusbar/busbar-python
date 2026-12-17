@@ -57,18 +57,23 @@ class UnitDelegate:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.ceiling, int) and not isinstance(self.ceiling, bool):
+        if self.ceiling is not None:
+            if not isinstance(self.ceiling, int) or isinstance(self.ceiling, bool):
+                raise TypeError("Expected an integer for ceiling")
             if self.ceiling < 0:
                 raise ValueError("ceiling must be >= 0")
-        if isinstance(self.exp, int) and not isinstance(self.exp, bool):
-            if self.exp < 0:
-                raise ValueError("exp must be >= 0")
+        if not isinstance(self.exp, int) or isinstance(self.exp, bool):
+            raise TypeError("Expected an integer for exp")
+        if self.exp < 0:
+            raise ValueError("exp must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         audience: None | str
         audience = self.audience
 
-        if isinstance(self.ceiling, int) and not isinstance(self.ceiling, bool):
+        if self.ceiling is not None:
+            if not isinstance(self.ceiling, int) or isinstance(self.ceiling, bool):
+                raise TypeError("Expected an integer for ceiling")
             if self.ceiling < 0:
                 raise ValueError("ceiling must be >= 0")
         ceiling: int | None
@@ -76,9 +81,10 @@ class UnitDelegate:
 
         chain = self.chain
 
-        if isinstance(self.exp, int) and not isinstance(self.exp, bool):
-            if self.exp < 0:
-                raise ValueError("exp must be >= 0")
+        if not isinstance(self.exp, int) or isinstance(self.exp, bool):
+            raise TypeError("Expected an integer for exp")
+        if self.exp < 0:
+            raise ValueError("exp must be >= 0")
         exp = self.exp
 
         id = self.id
@@ -108,7 +114,9 @@ class UnitDelegate:
 
         ceiling = _parse_ceiling(d.pop("ceiling"))
 
-        if isinstance(ceiling, int) and not isinstance(ceiling, bool):
+        if ceiling is not None:
+            if not isinstance(ceiling, int) or isinstance(ceiling, bool):
+                raise TypeError("Expected an integer for ceiling")
             if ceiling < 0:
                 raise ValueError("ceiling must be >= 0")
 
@@ -122,9 +130,8 @@ class UnitDelegate:
         exp = d.pop("exp")
         if not isinstance(exp, int) or isinstance(exp, bool):
             raise TypeError("Expected an integer for exp")
-        if isinstance(exp, int) and not isinstance(exp, bool):
-            if exp < 0:
-                raise ValueError("exp must be >= 0")
+        if exp < 0:
+            raise ValueError("exp must be >= 0")
 
         id = d.pop("id")
         if not isinstance(id, str):

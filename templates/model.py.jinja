@@ -1,8 +1,16 @@
 from __future__ import annotations
 
 {% set dynamic_grants = model.class_info.name | string in ["CreateKeyReq", "UpdateKeyReq"] %}
-{% set response_grants = model.class_info.name | string in ["KeyView", "CreatedKeyView", "RotatedKeyView"] %}
-{% if dynamic_grants %}
+{% set prop_name_spec = model.data.model_extra.get("propertyNames") if (model.data and model.data.model_extra) else None %}
+{% set prop_name_pattern = prop_name_spec.get("pattern") if prop_name_spec is mapping else None %}
+{% set amount_ns = namespace(has_amount=false) %}
+{% for property in model.required_properties + model.optional_properties %}
+{% set prop_schema = model.data.properties.get(property.name) if model.data.properties else None %}
+{% if prop_schema and prop_schema.model_extra and prop_schema.model_extra.get("x-busbar-amount") %}
+{% set amount_ns.has_amount = true %}
+{% endif %}
+{% endfor %}
+{% if dynamic_grants or prop_name_pattern %}
 import re
 {% endif %}
 from collections.abc import Mapping
@@ -16,7 +24,7 @@ import json
 from .. import types
 {% endif %}
 
-from ..types import UNSET, Unset, _JSON_NUMBER_TYPES, to_standard_json
+from ..types import UNSET, Unset, _JSON_NUMBER_TYPES, to_standard_json{% if amount_ns.has_amount %}, _validate_amount{% endif %}
 
 {% for relative in model.relative_imports | sort %}
 {{ relative }}
@@ -67,6 +75,17 @@ def _validate_grant(key: str, value: list[str] | None) -> None:
         raise TypeError("Key grants must be lists of strings or None")
 
 {% endif %}
+{% if prop_name_pattern %}
+_PROPERTY_NAME_PATTERN = re.compile({{ prop_name_pattern | tojson }})
+
+
+def _validate_property_name(key: str) -> None:
+    if not isinstance(key, str):
+        raise TypeError("Property names for {{ class_name }} must be strings")
+    if _PROPERTY_NAME_PATTERN.fullmatch(key) is None:
+        raise ValueError("Invalid property name for {{ class_name }}")
+
+{% endif %}
 
 {% macro class_docstring_content(model) %}
     {% if model.title %}{{ model.title | safe_for_docstring | wordwrap(116) }}
@@ -102,23 +121,52 @@ def _validate_grant(key: str, value: list[str] | None) -> None:
 {% endif %}
 {% endmacro %}
 
-{% macro int_bounds_check(value, bounds, name) %}
-if isinstance({{ value }}, int) and not isinstance({{ value }}, bool):
+{% macro _int_bounds_body(value, bounds, name) %}
+if not isinstance({{ value }}, int) or isinstance({{ value }}, bool):
+    raise TypeError("Expected an integer for {{ name | in_double_quote_literal }}")
 {% if "minimum" in bounds %}
-    if {{ value }} < {{ bounds["minimum"] }}:
-        raise ValueError("{{ name | in_double_quote_literal }} must be >= {{ bounds["minimum"] }}")
+if {{ value }} < {{ bounds["minimum"] }}:
+    raise ValueError("{{ name | in_double_quote_literal }} must be >= {{ bounds["minimum"] }}")
 {% endif %}
 {% if "exclusiveMinimum" in bounds %}
-    if {{ value }} <= {{ bounds["exclusiveMinimum"] }}:
-        raise ValueError("{{ name | in_double_quote_literal }} must be > {{ bounds["exclusiveMinimum"] }}")
+if {{ value }} <= {{ bounds["exclusiveMinimum"] }}:
+    raise ValueError("{{ name | in_double_quote_literal }} must be > {{ bounds["exclusiveMinimum"] }}")
 {% endif %}
 {% if "maximum" in bounds %}
-    if {{ value }} > {{ bounds["maximum"] }}:
-        raise ValueError("{{ name | in_double_quote_literal }} must be <= {{ bounds["maximum"] }}")
+if {{ value }} > {{ bounds["maximum"] }}:
+    raise ValueError("{{ name | in_double_quote_literal }} must be <= {{ bounds["maximum"] }}")
 {% endif %}
 {% if "exclusiveMaximum" in bounds %}
-    if {{ value }} >= {{ bounds["exclusiveMaximum"] }}:
-        raise ValueError("{{ name | in_double_quote_literal }} must be < {{ bounds["exclusiveMaximum"] }}")
+if {{ value }} >= {{ bounds["exclusiveMaximum"] }}:
+    raise ValueError("{{ name | in_double_quote_literal }} must be < {{ bounds["exclusiveMaximum"] }}")
+{% endif %}
+{% endmacro %}
+{% macro int_bounds_check(value, bounds, name, is_nullable=false, is_optional=false) %}
+{% if is_optional and is_nullable %}
+if not isinstance({{ value }}, Unset) and {{ value }} is not None:
+    {{ _int_bounds_body(value, bounds, name) | trim | indent(4) }}
+{% elif is_optional %}
+if not isinstance({{ value }}, Unset):
+    {{ _int_bounds_body(value, bounds, name) | trim | indent(4) }}
+{% elif is_nullable %}
+if {{ value }} is not None:
+    {{ _int_bounds_body(value, bounds, name) | trim | indent(4) }}
+{% else %}
+{{ _int_bounds_body(value, bounds, name) | trim }}
+{% endif %}
+{% endmacro %}
+{% macro amount_check(value, name, is_nullable=false, is_optional=false) %}
+{% if is_optional and is_nullable %}
+if not isinstance({{ value }}, Unset) and {{ value }} is not None:
+    _validate_amount({{ value }}, "{{ name | in_double_quote_literal }}")
+{% elif is_optional %}
+if not isinstance({{ value }}, Unset):
+    _validate_amount({{ value }}, "{{ name | in_double_quote_literal }}")
+{% elif is_nullable %}
+if {{ value }} is not None:
+    _validate_amount({{ value }}, "{{ name | in_double_quote_literal }}")
+{% else %}
+_validate_amount({{ value }}, "{{ name | in_double_quote_literal }}")
 {% endif %}
 {% endmacro %}
 {% set bounded_ns = namespace(has_bounds=false) %}
@@ -146,14 +194,20 @@ class {{ class_name }}:
     {% if model.additional_properties %}
     additional_properties: dict[str, {{ numeric_types(additional_property_type) }}] = _attrs_field(init=False, factory=dict)
     {% endif %}
-{% if bounded_ns.has_bounds %}
+{% if bounded_ns.has_bounds or amount_ns.has_amount %}
 
     def __attrs_post_init__(self) -> None:
         {% for property in model.required_properties + model.optional_properties %}
         {% set prop_schema = model.data.properties.get(property.name) if model.data.properties else None %}
         {% set bounds = prop_schema.model_extra.get("x-busbar-int-bounds") if (prop_schema and prop_schema.model_extra) else None %}
+        {% set is_amount = prop_schema.model_extra.get("x-busbar-amount") if (prop_schema and prop_schema.model_extra) else false %}
+        {% set is_optional = (not property.required) or ((property.python_name | string) in legacy_omittable) %}
+        {% set is_nullable = (property.template == "union_property.py.jinja") and (PythonCode("None") in property.get_type_strings_in_union(json=True)) %}
         {% if bounds %}
-        {{ int_bounds_check("self." + property.python_name, bounds, property.name) | trim | indent(8) }}
+        {{ int_bounds_check("self." + property.python_name, bounds, property.name, is_nullable, is_optional) | trim | indent(8) }}
+        {% endif %}
+        {% if is_amount %}
+        {{ amount_check("self." + property.python_name, property.name, is_nullable, is_optional) | trim | indent(8) }}
         {% endif %}
         {% endfor %}
 {% endif %}
@@ -181,8 +235,14 @@ if not isinstance({{source}}, Unset):
 {% for property in model.required_properties + model.optional_properties -%}
 {% set prop_schema = model.data.properties.get(property.name) if model.data.properties else None %}
 {% set bounds = prop_schema.model_extra.get("x-busbar-int-bounds") if (prop_schema and prop_schema.model_extra) else None %}
+{% set is_amount = prop_schema.model_extra.get("x-busbar-amount") if (prop_schema and prop_schema.model_extra) else false %}
+{% set is_optional = (not property.required) or ((property.python_name | string) in legacy_omittable) %}
+{% set is_nullable = (property.template == "union_property.py.jinja") and (PythonCode("None") in property.get_type_strings_in_union(json=True)) %}
 {% if bounds %}
-{{ int_bounds_check("self." + property.python_name, bounds, property.name) | trim }}
+{{ int_bounds_check("self." + property.python_name, bounds, property.name, is_nullable, is_optional) | trim }}
+{% endif %}
+{% if is_amount %}
+{{ amount_check("self." + property.python_name, property.name, is_nullable, is_optional) | trim }}
 {% endif %}
 {% if (property.python_name | string) in legacy_omittable %}
 if isinstance(self.{{ property.python_name }}, Unset):
@@ -206,8 +266,15 @@ for prop_name, prop in self.additional_properties.items():
 {% elif prop_template.transform %}
 field_dict: dict[str, Any] = {}
 for prop_name, prop in self.additional_properties.items():
+    {% if prop_name_pattern %}
+    _validate_property_name(prop_name)
+    {% endif %}
     {{ prop_template.transform(model.additional_properties, "prop", "field_dict[prop_name]", declare_type=false) | indent(4) }}
 {% else %}
+{% if prop_name_pattern %}
+for prop_name in self.additional_properties:
+    _validate_property_name(prop_name)
+{% endif %}
 field_dict: dict[str, Any] = dict(self.additional_properties)
 {% endif %}
 {% for property in required_properties if (property.python_name | string) not in legacy_omittable %}
@@ -270,28 +337,43 @@ if {% if optional %}not isinstance({{ value }}, Unset) and ({% elif legacy %}{{ 
     {% set key = '"' + (property.name | in_double_quote_literal) + '"' %}
     {% set property_source = 'd.pop(' + key + (')' if property.required else ', UNSET)') %}
     {% import "property_templates/" + property.template as prop_template %}
+    {% set prop_schema = model.data.properties.get(property.name) if model.data.properties else None %}
+    {% set is_one_of = (property.template == "union_property.py.jinja") and prop_schema and prop_schema.model_extra and prop_schema.model_extra.get("x-busbar-one-of") %}
     {% if (property.python_name | string) in legacy_omittable %}
         if {{ key }} not in d:
             {{ property.python_name }} = UNSET
         else:
         {% if prop_template.construct %}
+            {% if is_one_of %}
+            {{ numeric_types(prop_template.construct(property, property_source, one_of=True)) | trim | indent(12) }}
+            {% else %}
             {{ numeric_types(prop_template.construct(property, property_source)) | trim | indent(12) }}
+            {% endif %}
         {% else %}
             {{ property.python_name }} = {{ property_source }}
         {% endif %}
     {% elif prop_template.construct %}
+        {% if is_one_of %}
+        {{ numeric_types(prop_template.construct(property, property_source, one_of=True)) | indent(8) }}
+        {% else %}
         {{ numeric_types(prop_template.construct(property, property_source)) | indent(8) }}
+        {% endif %}
     {% else %}
         {{ property.python_name }} = {{ property_source }}
     {% endif %}
+    {% set bounds = prop_schema.model_extra.get("x-busbar-int-bounds") if (prop_schema and prop_schema.model_extra) else None %}
+    {% set is_amount = prop_schema.model_extra.get("x-busbar-amount") if (prop_schema and prop_schema.model_extra) else false %}
+    {% set is_optional = (not property.required) or ((property.python_name | string) in legacy_omittable) %}
+    {% set is_nullable = (property.template == "union_property.py.jinja") and (PythonCode("None") in property.get_type_strings_in_union(json=True)) %}
     {% set kind = property.get_instance_type_string() | as_unembedded_code %}
-    {% if not prop_template.construct and kind in scalar_types %}
+    {% if not prop_template.construct and kind in scalar_types and not bounds %}
         {{ validate_scalar(property.python_name, kind, property.name, not property.required, (property.python_name | string) in legacy_omittable) | trim | indent(8) }}
     {% endif %}
-    {% set prop_schema = model.data.properties.get(property.name) if model.data.properties else None %}
-    {% set bounds = prop_schema.model_extra.get("x-busbar-int-bounds") if (prop_schema and prop_schema.model_extra) else None %}
     {% if bounds %}
-        {{ int_bounds_check(property.python_name, bounds, property.name) | trim | indent(8) }}
+        {{ int_bounds_check(property.python_name, bounds, property.name, is_nullable, is_optional) | trim | indent(8) }}
+    {% endif %}
+    {% if is_amount %}
+        {{ amount_check(property.python_name, property.name, is_nullable, is_optional) | trim | indent(8) }}
     {% endif %}
 
 {% endfor %}
@@ -353,10 +435,8 @@ if {% if optional %}not isinstance({{ value }}, Unset) and ({% elif legacy %}{{ 
     {% elif prop_template and prop_template.construct %}
         additional_properties = {}
         for prop_name, prop_dict in d.items():
-            {% if response_grants %}
-            if prop_name.startswith("allowed_") and isinstance(prop_dict, list):
-                if not all(isinstance(item, str) for item in prop_dict):
-                    raise TypeError("Key grants must be lists of strings or None")
+            {% if prop_name_pattern %}
+            _validate_property_name(prop_name)
             {% endif %}
             {{ numeric_types(prop_template.construct(model.additional_properties, "prop_dict")) | indent(12) }}
             additional_properties[prop_name] = {{ model.additional_properties.python_name }}
@@ -366,9 +446,17 @@ if {% if optional %}not isinstance({{ value }}, Unset) and ({% elif legacy %}{{ 
         {# When pop() consumes every key, use the model's existing empty dict so the
            copied input can release its backing table. Subclasses may initialize their
            own additional properties, which from_dict has always overwritten. #}
+        {% if prop_name_pattern %}
+        for prop_name in d:
+            _validate_property_name(prop_name)
+        {% endif %}
         if d or cls is not {{ class_name }}:
             {{ module_name }}.additional_properties = d
     {% else %}
+        {% if prop_name_pattern %}
+        for prop_name in d:
+            _validate_property_name(prop_name)
+        {% endif %}
         {{ module_name }}.additional_properties = d
     {% endif %}
 {% endif %}
@@ -385,6 +473,9 @@ if {% if optional %}not isinstance({{ value }}, Unset) and ({% elif legacy %}{{ 
     def __setitem__(self, key: str, value: {{ numeric_types(additional_property_type) }}) -> None:
 {% if dynamic_grants %}
         _validate_grant(key, value)
+{% endif %}
+{% if prop_name_pattern %}
+        _validate_property_name(key)
 {% endif %}
         self.additional_properties[key] = value
 

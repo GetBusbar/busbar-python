@@ -57,12 +57,16 @@ class WhoamiCredential:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.expires_at, int) and not isinstance(self.expires_at, bool):
+        if self.expires_at is not None:
+            if not isinstance(self.expires_at, int) or isinstance(self.expires_at, bool):
+                raise TypeError("Expected an integer for expires_at")
             if self.expires_at < 0:
                 raise ValueError("expires_at must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.expires_at, int) and not isinstance(self.expires_at, bool):
+        if self.expires_at is not None:
+            if not isinstance(self.expires_at, int) or isinstance(self.expires_at, bool):
+                raise TypeError("Expected an integer for expires_at")
             if self.expires_at < 0:
                 raise ValueError("expires_at must be >= 0")
         expires_at: int | None
@@ -95,7 +99,9 @@ class WhoamiCredential:
 
         expires_at = _parse_expires_at(d.pop("expires_at"))
 
-        if isinstance(expires_at, int) and not isinstance(expires_at, bool):
+        if expires_at is not None:
+            if not isinstance(expires_at, int) or isinstance(expires_at, bool):
+                raise TypeError("Expected an integer for expires_at")
             if expires_at < 0:
                 raise ValueError("expires_at must be >= 0")
 

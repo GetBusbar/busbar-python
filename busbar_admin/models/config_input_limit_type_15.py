@@ -27,18 +27,20 @@ class ConfigInputLimitType15:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.audio_ms, int) and not isinstance(self.audio_ms, bool):
-            if self.audio_ms < 0:
-                raise ValueError("audio_ms must be >= 0")
-            if self.audio_ms > 18446744073709551615:
-                raise ValueError("audio_ms must be <= 18446744073709551615")
+        if not isinstance(self.audio_ms, int) or isinstance(self.audio_ms, bool):
+            raise TypeError("Expected an integer for audio_ms")
+        if self.audio_ms < 0:
+            raise ValueError("audio_ms must be >= 0")
+        if self.audio_ms > 18446744073709551615:
+            raise ValueError("audio_ms must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.audio_ms, int) and not isinstance(self.audio_ms, bool):
-            if self.audio_ms < 0:
-                raise ValueError("audio_ms must be >= 0")
-            if self.audio_ms > 18446744073709551615:
-                raise ValueError("audio_ms must be <= 18446744073709551615")
+        if not isinstance(self.audio_ms, int) or isinstance(self.audio_ms, bool):
+            raise TypeError("Expected an integer for audio_ms")
+        if self.audio_ms < 0:
+            raise ValueError("audio_ms must be >= 0")
+        if self.audio_ms > 18446744073709551615:
+            raise ValueError("audio_ms must be <= 18446744073709551615")
         audio_ms = self.audio_ms
 
         per = self.per.value
@@ -65,11 +67,10 @@ class ConfigInputLimitType15:
         audio_ms = d.pop("audio_ms")
         if not isinstance(audio_ms, int) or isinstance(audio_ms, bool):
             raise TypeError("Expected an integer for audio_ms")
-        if isinstance(audio_ms, int) and not isinstance(audio_ms, bool):
-            if audio_ms < 0:
-                raise ValueError("audio_ms must be >= 0")
-            if audio_ms > 18446744073709551615:
-                raise ValueError("audio_ms must be <= 18446744073709551615")
+        if audio_ms < 0:
+            raise ValueError("audio_ms must be >= 0")
+        if audio_ms > 18446744073709551615:
+            raise ValueError("audio_ms must be <= 18446744073709551615")
 
         per = ConfigInputLimitType15Per(d.pop("per"))
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, TypeVar
 
@@ -14,6 +15,15 @@ if TYPE_CHECKING:
 
 T = TypeVar("T", bound="ConfigInputPlaneRoutes")
 
+_PROPERTY_NAME_PATTERN = re.compile("^[0-9]+$")
+
+
+def _validate_property_name(key: str) -> None:
+    if not isinstance(key, str):
+        raise TypeError("Property names for ConfigInputPlaneRoutes must be strings")
+    if _PROPERTY_NAME_PATTERN.fullmatch(key) is None:
+        raise ValueError("Invalid property name for ConfigInputPlaneRoutes")
+
 
 @_attrs_define(repr=False)
 class ConfigInputPlaneRoutes:
@@ -25,6 +35,7 @@ class ConfigInputPlaneRoutes:
 
         field_dict: dict[str, Any] = {}
         for prop_name, prop in self.additional_properties.items():
+            _validate_property_name(prop_name)
             field_dict[prop_name] = prop.to_dict()
 
         return field_dict
@@ -41,6 +52,7 @@ class ConfigInputPlaneRoutes:
 
         additional_properties = {}
         for prop_name, prop_dict in d.items():
+            _validate_property_name(prop_name)
             additional_property = ConfigInputPlaneRoute.from_dict(prop_dict)
 
             additional_properties[prop_name] = additional_property
@@ -56,6 +68,7 @@ class ConfigInputPlaneRoutes:
         return self.additional_properties[key]
 
     def __setitem__(self, key: str, value: ConfigInputPlaneRoute) -> None:
+        _validate_property_name(key)
         self.additional_properties[key] = value
 
     def __delitem__(self, key: str) -> None:

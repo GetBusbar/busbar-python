@@ -33,30 +33,34 @@ class KeyCredentialView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.created_at, int) and not isinstance(self.created_at, bool):
-            if self.created_at < 0:
-                raise ValueError("created_at must be >= 0")
-        if isinstance(self.slot, int) and not isinstance(self.slot, bool):
-            if self.slot < 0:
-                raise ValueError("slot must be >= 0")
-            if self.slot > 255:
-                raise ValueError("slot must be <= 255")
+        if not isinstance(self.created_at, int) or isinstance(self.created_at, bool):
+            raise TypeError("Expected an integer for created_at")
+        if self.created_at < 0:
+            raise ValueError("created_at must be >= 0")
+        if not isinstance(self.slot, int) or isinstance(self.slot, bool):
+            raise TypeError("Expected an integer for slot")
+        if self.slot < 0:
+            raise ValueError("slot must be >= 0")
+        if self.slot > 255:
+            raise ValueError("slot must be <= 255")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.created_at, int) and not isinstance(self.created_at, bool):
-            if self.created_at < 0:
-                raise ValueError("created_at must be >= 0")
+        if not isinstance(self.created_at, int) or isinstance(self.created_at, bool):
+            raise TypeError("Expected an integer for created_at")
+        if self.created_at < 0:
+            raise ValueError("created_at must be >= 0")
         created_at = self.created_at
 
         kind = self.kind
 
         public_id = self.public_id
 
-        if isinstance(self.slot, int) and not isinstance(self.slot, bool):
-            if self.slot < 0:
-                raise ValueError("slot must be >= 0")
-            if self.slot > 255:
-                raise ValueError("slot must be <= 255")
+        if not isinstance(self.slot, int) or isinstance(self.slot, bool):
+            raise TypeError("Expected an integer for slot")
+        if self.slot < 0:
+            raise ValueError("slot must be >= 0")
+        if self.slot > 255:
+            raise ValueError("slot must be <= 255")
         slot = self.slot
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -78,9 +82,8 @@ class KeyCredentialView:
         created_at = d.pop("created_at")
         if not isinstance(created_at, int) or isinstance(created_at, bool):
             raise TypeError("Expected an integer for created_at")
-        if isinstance(created_at, int) and not isinstance(created_at, bool):
-            if created_at < 0:
-                raise ValueError("created_at must be >= 0")
+        if created_at < 0:
+            raise ValueError("created_at must be >= 0")
 
         kind = d.pop("kind")
         if not isinstance(kind, str):
@@ -93,11 +96,10 @@ class KeyCredentialView:
         slot = d.pop("slot")
         if not isinstance(slot, int) or isinstance(slot, bool):
             raise TypeError("Expected an integer for slot")
-        if isinstance(slot, int) and not isinstance(slot, bool):
-            if slot < 0:
-                raise ValueError("slot must be >= 0")
-            if slot > 255:
-                raise ValueError("slot must be <= 255")
+        if slot < 0:
+            raise ValueError("slot must be >= 0")
+        if slot > 255:
+            raise ValueError("slot must be <= 255")
 
         if cls is KeyCredentialView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

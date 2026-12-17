@@ -27,22 +27,24 @@ class ConfigInputLimitType49:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.interactions_priority_output_tokens, int) and not isinstance(
+        if not isinstance(self.interactions_priority_output_tokens, int) or isinstance(
             self.interactions_priority_output_tokens, bool
         ):
-            if self.interactions_priority_output_tokens < 0:
-                raise ValueError("interactions_priority_output_tokens must be >= 0")
-            if self.interactions_priority_output_tokens > 18446744073709551615:
-                raise ValueError("interactions_priority_output_tokens must be <= 18446744073709551615")
+            raise TypeError("Expected an integer for interactions_priority_output_tokens")
+        if self.interactions_priority_output_tokens < 0:
+            raise ValueError("interactions_priority_output_tokens must be >= 0")
+        if self.interactions_priority_output_tokens > 18446744073709551615:
+            raise ValueError("interactions_priority_output_tokens must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.interactions_priority_output_tokens, int) and not isinstance(
+        if not isinstance(self.interactions_priority_output_tokens, int) or isinstance(
             self.interactions_priority_output_tokens, bool
         ):
-            if self.interactions_priority_output_tokens < 0:
-                raise ValueError("interactions_priority_output_tokens must be >= 0")
-            if self.interactions_priority_output_tokens > 18446744073709551615:
-                raise ValueError("interactions_priority_output_tokens must be <= 18446744073709551615")
+            raise TypeError("Expected an integer for interactions_priority_output_tokens")
+        if self.interactions_priority_output_tokens < 0:
+            raise ValueError("interactions_priority_output_tokens must be >= 0")
+        if self.interactions_priority_output_tokens > 18446744073709551615:
+            raise ValueError("interactions_priority_output_tokens must be <= 18446744073709551615")
         interactions_priority_output_tokens = self.interactions_priority_output_tokens
 
         per = self.per.value
@@ -71,13 +73,10 @@ class ConfigInputLimitType49:
             interactions_priority_output_tokens, bool
         ):
             raise TypeError("Expected an integer for interactions_priority_output_tokens")
-        if isinstance(interactions_priority_output_tokens, int) and not isinstance(
-            interactions_priority_output_tokens, bool
-        ):
-            if interactions_priority_output_tokens < 0:
-                raise ValueError("interactions_priority_output_tokens must be >= 0")
-            if interactions_priority_output_tokens > 18446744073709551615:
-                raise ValueError("interactions_priority_output_tokens must be <= 18446744073709551615")
+        if interactions_priority_output_tokens < 0:
+            raise ValueError("interactions_priority_output_tokens must be >= 0")
+        if interactions_priority_output_tokens > 18446744073709551615:
+            raise ValueError("interactions_priority_output_tokens must be <= 18446744073709551615")
 
         per = ConfigInputLimitType49Per(d.pop("per"))
 

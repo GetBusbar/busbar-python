@@ -27,18 +27,20 @@ class ConfigInputLimitType39:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.image_tool_output_tokens, int) and not isinstance(self.image_tool_output_tokens, bool):
-            if self.image_tool_output_tokens < 0:
-                raise ValueError("image_tool_output_tokens must be >= 0")
-            if self.image_tool_output_tokens > 18446744073709551615:
-                raise ValueError("image_tool_output_tokens must be <= 18446744073709551615")
+        if not isinstance(self.image_tool_output_tokens, int) or isinstance(self.image_tool_output_tokens, bool):
+            raise TypeError("Expected an integer for image_tool_output_tokens")
+        if self.image_tool_output_tokens < 0:
+            raise ValueError("image_tool_output_tokens must be >= 0")
+        if self.image_tool_output_tokens > 18446744073709551615:
+            raise ValueError("image_tool_output_tokens must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.image_tool_output_tokens, int) and not isinstance(self.image_tool_output_tokens, bool):
-            if self.image_tool_output_tokens < 0:
-                raise ValueError("image_tool_output_tokens must be >= 0")
-            if self.image_tool_output_tokens > 18446744073709551615:
-                raise ValueError("image_tool_output_tokens must be <= 18446744073709551615")
+        if not isinstance(self.image_tool_output_tokens, int) or isinstance(self.image_tool_output_tokens, bool):
+            raise TypeError("Expected an integer for image_tool_output_tokens")
+        if self.image_tool_output_tokens < 0:
+            raise ValueError("image_tool_output_tokens must be >= 0")
+        if self.image_tool_output_tokens > 18446744073709551615:
+            raise ValueError("image_tool_output_tokens must be <= 18446744073709551615")
         image_tool_output_tokens = self.image_tool_output_tokens
 
         per = self.per.value
@@ -65,11 +67,10 @@ class ConfigInputLimitType39:
         image_tool_output_tokens = d.pop("image_tool_output_tokens")
         if not isinstance(image_tool_output_tokens, int) or isinstance(image_tool_output_tokens, bool):
             raise TypeError("Expected an integer for image_tool_output_tokens")
-        if isinstance(image_tool_output_tokens, int) and not isinstance(image_tool_output_tokens, bool):
-            if image_tool_output_tokens < 0:
-                raise ValueError("image_tool_output_tokens must be >= 0")
-            if image_tool_output_tokens > 18446744073709551615:
-                raise ValueError("image_tool_output_tokens must be <= 18446744073709551615")
+        if image_tool_output_tokens < 0:
+            raise ValueError("image_tool_output_tokens must be >= 0")
+        if image_tool_output_tokens > 18446744073709551615:
+            raise ValueError("image_tool_output_tokens must be <= 18446744073709551615")
 
         per = ConfigInputLimitType39Per(d.pop("per"))
 

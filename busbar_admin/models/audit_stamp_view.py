@@ -83,98 +83,120 @@ class AuditStampView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.down_from_ms, int) and not isinstance(self.down_from_ms, bool):
-            if self.down_from_ms < 0:
-                raise ValueError("down_from_ms must be >= 0")
-        if isinstance(self.down_to_ms, int) and not isinstance(self.down_to_ms, bool):
-            if self.down_to_ms < 0:
-                raise ValueError("down_to_ms must be >= 0")
-        if isinstance(self.every, int) and not isinstance(self.every, bool):
-            if self.every < 0:
-                raise ValueError("every must be >= 0")
-        if isinstance(self.from_, int) and not isinstance(self.from_, bool):
-            if self.from_ < 0:
-                raise ValueError("from must be >= 0")
-        if isinstance(self.key_cert, int) and not isinstance(self.key_cert, bool):
-            if self.key_cert < 0:
-                raise ValueError("key_cert must be >= 0")
-        if isinstance(self.node, int) and not isinstance(self.node, bool):
-            if self.node < 0:
-                raise ValueError("node must be >= 0")
-        if isinstance(self.sealer, int) and not isinstance(self.sealer, bool):
-            if self.sealer < 0:
-                raise ValueError("sealer must be >= 0")
-        if isinstance(self.stamped_ms, int) and not isinstance(self.stamped_ms, bool):
-            if self.stamped_ms < 0:
-                raise ValueError("stamped_ms must be >= 0")
-        if isinstance(self.to, int) and not isinstance(self.to, bool):
-            if self.to < 0:
-                raise ValueError("to must be >= 0")
-        if isinstance(self.node_seq, int) and not isinstance(self.node_seq, bool):
+        if not isinstance(self.down_from_ms, int) or isinstance(self.down_from_ms, bool):
+            raise TypeError("Expected an integer for down_from_ms")
+        if self.down_from_ms < 0:
+            raise ValueError("down_from_ms must be >= 0")
+        if not isinstance(self.down_to_ms, int) or isinstance(self.down_to_ms, bool):
+            raise TypeError("Expected an integer for down_to_ms")
+        if self.down_to_ms < 0:
+            raise ValueError("down_to_ms must be >= 0")
+        if not isinstance(self.every, int) or isinstance(self.every, bool):
+            raise TypeError("Expected an integer for every")
+        if self.every < 0:
+            raise ValueError("every must be >= 0")
+        if not isinstance(self.from_, int) or isinstance(self.from_, bool):
+            raise TypeError("Expected an integer for from")
+        if self.from_ < 0:
+            raise ValueError("from must be >= 0")
+        if not isinstance(self.key_cert, int) or isinstance(self.key_cert, bool):
+            raise TypeError("Expected an integer for key_cert")
+        if self.key_cert < 0:
+            raise ValueError("key_cert must be >= 0")
+        if not isinstance(self.node, int) or isinstance(self.node, bool):
+            raise TypeError("Expected an integer for node")
+        if self.node < 0:
+            raise ValueError("node must be >= 0")
+        if not isinstance(self.sealer, int) or isinstance(self.sealer, bool):
+            raise TypeError("Expected an integer for sealer")
+        if self.sealer < 0:
+            raise ValueError("sealer must be >= 0")
+        if not isinstance(self.stamped_ms, int) or isinstance(self.stamped_ms, bool):
+            raise TypeError("Expected an integer for stamped_ms")
+        if self.stamped_ms < 0:
+            raise ValueError("stamped_ms must be >= 0")
+        if not isinstance(self.to, int) or isinstance(self.to, bool):
+            raise TypeError("Expected an integer for to")
+        if self.to < 0:
+            raise ValueError("to must be >= 0")
+        if not isinstance(self.node_seq, Unset) and self.node_seq is not None:
+            if not isinstance(self.node_seq, int) or isinstance(self.node_seq, bool):
+                raise TypeError("Expected an integer for node_seq")
             if self.node_seq < 0:
                 raise ValueError("node_seq must be >= 0")
 
     def to_dict(self) -> dict[str, Any]:
         crypto = self.crypto
 
-        if isinstance(self.down_from_ms, int) and not isinstance(self.down_from_ms, bool):
-            if self.down_from_ms < 0:
-                raise ValueError("down_from_ms must be >= 0")
+        if not isinstance(self.down_from_ms, int) or isinstance(self.down_from_ms, bool):
+            raise TypeError("Expected an integer for down_from_ms")
+        if self.down_from_ms < 0:
+            raise ValueError("down_from_ms must be >= 0")
         down_from_ms = self.down_from_ms
 
-        if isinstance(self.down_to_ms, int) and not isinstance(self.down_to_ms, bool):
-            if self.down_to_ms < 0:
-                raise ValueError("down_to_ms must be >= 0")
+        if not isinstance(self.down_to_ms, int) or isinstance(self.down_to_ms, bool):
+            raise TypeError("Expected an integer for down_to_ms")
+        if self.down_to_ms < 0:
+            raise ValueError("down_to_ms must be >= 0")
         down_to_ms = self.down_to_ms
 
-        if isinstance(self.every, int) and not isinstance(self.every, bool):
-            if self.every < 0:
-                raise ValueError("every must be >= 0")
+        if not isinstance(self.every, int) or isinstance(self.every, bool):
+            raise TypeError("Expected an integer for every")
+        if self.every < 0:
+            raise ValueError("every must be >= 0")
         every = self.every
 
         fingerprint = self.fingerprint
 
-        if isinstance(self.from_, int) and not isinstance(self.from_, bool):
-            if self.from_ < 0:
-                raise ValueError("from must be >= 0")
+        if not isinstance(self.from_, int) or isinstance(self.from_, bool):
+            raise TypeError("Expected an integer for from")
+        if self.from_ < 0:
+            raise ValueError("from must be >= 0")
         from_ = self.from_
 
         host = self.host
 
-        if isinstance(self.key_cert, int) and not isinstance(self.key_cert, bool):
-            if self.key_cert < 0:
-                raise ValueError("key_cert must be >= 0")
+        if not isinstance(self.key_cert, int) or isinstance(self.key_cert, bool):
+            raise TypeError("Expected an integer for key_cert")
+        if self.key_cert < 0:
+            raise ValueError("key_cert must be >= 0")
         key_cert = self.key_cert
 
         key_id = self.key_id
 
         kind = self.kind
 
-        if isinstance(self.node, int) and not isinstance(self.node, bool):
-            if self.node < 0:
-                raise ValueError("node must be >= 0")
+        if not isinstance(self.node, int) or isinstance(self.node, bool):
+            raise TypeError("Expected an integer for node")
+        if self.node < 0:
+            raise ValueError("node must be >= 0")
         node = self.node
 
-        if isinstance(self.sealer, int) and not isinstance(self.sealer, bool):
-            if self.sealer < 0:
-                raise ValueError("sealer must be >= 0")
+        if not isinstance(self.sealer, int) or isinstance(self.sealer, bool):
+            raise TypeError("Expected an integer for sealer")
+        if self.sealer < 0:
+            raise ValueError("sealer must be >= 0")
         sealer = self.sealer
 
         sig_alg = self.sig_alg
 
         signature = self.signature
 
-        if isinstance(self.stamped_ms, int) and not isinstance(self.stamped_ms, bool):
-            if self.stamped_ms < 0:
-                raise ValueError("stamped_ms must be >= 0")
+        if not isinstance(self.stamped_ms, int) or isinstance(self.stamped_ms, bool):
+            raise TypeError("Expected an integer for stamped_ms")
+        if self.stamped_ms < 0:
+            raise ValueError("stamped_ms must be >= 0")
         stamped_ms = self.stamped_ms
 
-        if isinstance(self.to, int) and not isinstance(self.to, bool):
-            if self.to < 0:
-                raise ValueError("to must be >= 0")
+        if not isinstance(self.to, int) or isinstance(self.to, bool):
+            raise TypeError("Expected an integer for to")
+        if self.to < 0:
+            raise ValueError("to must be >= 0")
         to = self.to
 
-        if isinstance(self.node_seq, int) and not isinstance(self.node_seq, bool):
+        if not isinstance(self.node_seq, Unset) and self.node_seq is not None:
+            if not isinstance(self.node_seq, int) or isinstance(self.node_seq, bool):
+                raise TypeError("Expected an integer for node_seq")
             if self.node_seq < 0:
                 raise ValueError("node_seq must be >= 0")
         node_seq: int | None | Unset
@@ -220,23 +242,20 @@ class AuditStampView:
         down_from_ms = d.pop("down_from_ms")
         if not isinstance(down_from_ms, int) or isinstance(down_from_ms, bool):
             raise TypeError("Expected an integer for down_from_ms")
-        if isinstance(down_from_ms, int) and not isinstance(down_from_ms, bool):
-            if down_from_ms < 0:
-                raise ValueError("down_from_ms must be >= 0")
+        if down_from_ms < 0:
+            raise ValueError("down_from_ms must be >= 0")
 
         down_to_ms = d.pop("down_to_ms")
         if not isinstance(down_to_ms, int) or isinstance(down_to_ms, bool):
             raise TypeError("Expected an integer for down_to_ms")
-        if isinstance(down_to_ms, int) and not isinstance(down_to_ms, bool):
-            if down_to_ms < 0:
-                raise ValueError("down_to_ms must be >= 0")
+        if down_to_ms < 0:
+            raise ValueError("down_to_ms must be >= 0")
 
         every = d.pop("every")
         if not isinstance(every, int) or isinstance(every, bool):
             raise TypeError("Expected an integer for every")
-        if isinstance(every, int) and not isinstance(every, bool):
-            if every < 0:
-                raise ValueError("every must be >= 0")
+        if every < 0:
+            raise ValueError("every must be >= 0")
 
         fingerprint = d.pop("fingerprint")
         if not isinstance(fingerprint, str):
@@ -245,9 +264,8 @@ class AuditStampView:
         from_ = d.pop("from")
         if not isinstance(from_, int) or isinstance(from_, bool):
             raise TypeError("Expected an integer for from")
-        if isinstance(from_, int) and not isinstance(from_, bool):
-            if from_ < 0:
-                raise ValueError("from must be >= 0")
+        if from_ < 0:
+            raise ValueError("from must be >= 0")
 
         host = d.pop("host")
         if not isinstance(host, str):
@@ -256,9 +274,8 @@ class AuditStampView:
         key_cert = d.pop("key_cert")
         if not isinstance(key_cert, int) or isinstance(key_cert, bool):
             raise TypeError("Expected an integer for key_cert")
-        if isinstance(key_cert, int) and not isinstance(key_cert, bool):
-            if key_cert < 0:
-                raise ValueError("key_cert must be >= 0")
+        if key_cert < 0:
+            raise ValueError("key_cert must be >= 0")
 
         key_id = d.pop("key_id")
         if not isinstance(key_id, str):
@@ -271,16 +288,14 @@ class AuditStampView:
         node = d.pop("node")
         if not isinstance(node, int) or isinstance(node, bool):
             raise TypeError("Expected an integer for node")
-        if isinstance(node, int) and not isinstance(node, bool):
-            if node < 0:
-                raise ValueError("node must be >= 0")
+        if node < 0:
+            raise ValueError("node must be >= 0")
 
         sealer = d.pop("sealer")
         if not isinstance(sealer, int) or isinstance(sealer, bool):
             raise TypeError("Expected an integer for sealer")
-        if isinstance(sealer, int) and not isinstance(sealer, bool):
-            if sealer < 0:
-                raise ValueError("sealer must be >= 0")
+        if sealer < 0:
+            raise ValueError("sealer must be >= 0")
 
         sig_alg = d.pop("sig_alg")
         if not isinstance(sig_alg, str):
@@ -293,20 +308,20 @@ class AuditStampView:
         stamped_ms = d.pop("stamped_ms")
         if not isinstance(stamped_ms, int) or isinstance(stamped_ms, bool):
             raise TypeError("Expected an integer for stamped_ms")
-        if isinstance(stamped_ms, int) and not isinstance(stamped_ms, bool):
-            if stamped_ms < 0:
-                raise ValueError("stamped_ms must be >= 0")
+        if stamped_ms < 0:
+            raise ValueError("stamped_ms must be >= 0")
 
         to = d.pop("to")
         if not isinstance(to, int) or isinstance(to, bool):
             raise TypeError("Expected an integer for to")
-        if isinstance(to, int) and not isinstance(to, bool):
-            if to < 0:
-                raise ValueError("to must be >= 0")
+        if to < 0:
+            raise ValueError("to must be >= 0")
 
         node_seq = _parse_node_seq(d.pop("node_seq", UNSET))
 
-        if isinstance(node_seq, int) and not isinstance(node_seq, bool):
+        if not isinstance(node_seq, Unset) and node_seq is not None:
+            if not isinstance(node_seq, int) or isinstance(node_seq, bool):
+                raise TypeError("Expected an integer for node_seq")
             if node_seq < 0:
                 raise ValueError("node_seq must be >= 0")
 

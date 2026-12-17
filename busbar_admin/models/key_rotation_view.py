@@ -38,7 +38,9 @@ class KeyRotationView:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.rotated_at, int) and not isinstance(self.rotated_at, bool):
+        if self.rotated_at is not None:
+            if not isinstance(self.rotated_at, int) or isinstance(self.rotated_at, bool):
+                raise TypeError("Expected an integer for rotated_at")
             if self.rotated_at < 0:
                 raise ValueError("rotated_at must be >= 0")
 
@@ -47,7 +49,9 @@ class KeyRotationView:
 
         generation = self.generation
 
-        if isinstance(self.rotated_at, int) and not isinstance(self.rotated_at, bool):
+        if self.rotated_at is not None:
+            if not isinstance(self.rotated_at, int) or isinstance(self.rotated_at, bool):
+                raise TypeError("Expected an integer for rotated_at")
             if self.rotated_at < 0:
                 raise ValueError("rotated_at must be >= 0")
         rotated_at: int | None
@@ -78,7 +82,9 @@ class KeyRotationView:
 
         rotated_at = _parse_rotated_at(d.pop("rotated_at"))
 
-        if isinstance(rotated_at, int) and not isinstance(rotated_at, bool):
+        if rotated_at is not None:
+            if not isinstance(rotated_at, int) or isinstance(rotated_at, bool):
+                raise TypeError("Expected an integer for rotated_at")
             if rotated_at < 0:
                 raise ValueError("rotated_at must be >= 0")
 

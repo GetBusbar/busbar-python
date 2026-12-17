@@ -27,22 +27,24 @@ class ConfigInputLimitType42:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.hosted_shell_completed_calls, int) and not isinstance(
+        if not isinstance(self.hosted_shell_completed_calls, int) or isinstance(
             self.hosted_shell_completed_calls, bool
         ):
-            if self.hosted_shell_completed_calls < 0:
-                raise ValueError("hosted_shell_completed_calls must be >= 0")
-            if self.hosted_shell_completed_calls > 18446744073709551615:
-                raise ValueError("hosted_shell_completed_calls must be <= 18446744073709551615")
+            raise TypeError("Expected an integer for hosted_shell_completed_calls")
+        if self.hosted_shell_completed_calls < 0:
+            raise ValueError("hosted_shell_completed_calls must be >= 0")
+        if self.hosted_shell_completed_calls > 18446744073709551615:
+            raise ValueError("hosted_shell_completed_calls must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
-        if isinstance(self.hosted_shell_completed_calls, int) and not isinstance(
+        if not isinstance(self.hosted_shell_completed_calls, int) or isinstance(
             self.hosted_shell_completed_calls, bool
         ):
-            if self.hosted_shell_completed_calls < 0:
-                raise ValueError("hosted_shell_completed_calls must be >= 0")
-            if self.hosted_shell_completed_calls > 18446744073709551615:
-                raise ValueError("hosted_shell_completed_calls must be <= 18446744073709551615")
+            raise TypeError("Expected an integer for hosted_shell_completed_calls")
+        if self.hosted_shell_completed_calls < 0:
+            raise ValueError("hosted_shell_completed_calls must be >= 0")
+        if self.hosted_shell_completed_calls > 18446744073709551615:
+            raise ValueError("hosted_shell_completed_calls must be <= 18446744073709551615")
         hosted_shell_completed_calls = self.hosted_shell_completed_calls
 
         per = self.per.value
@@ -69,11 +71,10 @@ class ConfigInputLimitType42:
         hosted_shell_completed_calls = d.pop("hosted_shell_completed_calls")
         if not isinstance(hosted_shell_completed_calls, int) or isinstance(hosted_shell_completed_calls, bool):
             raise TypeError("Expected an integer for hosted_shell_completed_calls")
-        if isinstance(hosted_shell_completed_calls, int) and not isinstance(hosted_shell_completed_calls, bool):
-            if hosted_shell_completed_calls < 0:
-                raise ValueError("hosted_shell_completed_calls must be >= 0")
-            if hosted_shell_completed_calls > 18446744073709551615:
-                raise ValueError("hosted_shell_completed_calls must be <= 18446744073709551615")
+        if hosted_shell_completed_calls < 0:
+            raise ValueError("hosted_shell_completed_calls must be >= 0")
+        if hosted_shell_completed_calls > 18446744073709551615:
+            raise ValueError("hosted_shell_completed_calls must be <= 18446744073709551615")
 
         per = ConfigInputLimitType42Per(d.pop("per"))
 

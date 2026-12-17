@@ -1,3 +1,10 @@
+import os
+
+
+def clean_git_env() -> dict[str, str]:
+    return {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+
+
 def error_body(code, message):
     return {
         "code": "BUSBAR-0001",

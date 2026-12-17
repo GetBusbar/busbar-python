@@ -27,20 +27,22 @@ class ConfigInputLimitType0:
     pool: str | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        if isinstance(self.requests, int) and not isinstance(self.requests, bool):
-            if self.requests < 0:
-                raise ValueError("requests must be >= 0")
-            if self.requests > 18446744073709551615:
-                raise ValueError("requests must be <= 18446744073709551615")
+        if not isinstance(self.requests, int) or isinstance(self.requests, bool):
+            raise TypeError("Expected an integer for requests")
+        if self.requests < 0:
+            raise ValueError("requests must be >= 0")
+        if self.requests > 18446744073709551615:
+            raise ValueError("requests must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         per = self.per.value
 
-        if isinstance(self.requests, int) and not isinstance(self.requests, bool):
-            if self.requests < 0:
-                raise ValueError("requests must be >= 0")
-            if self.requests > 18446744073709551615:
-                raise ValueError("requests must be <= 18446744073709551615")
+        if not isinstance(self.requests, int) or isinstance(self.requests, bool):
+            raise TypeError("Expected an integer for requests")
+        if self.requests < 0:
+            raise ValueError("requests must be >= 0")
+        if self.requests > 18446744073709551615:
+            raise ValueError("requests must be <= 18446744073709551615")
         requests = self.requests
 
         pool = self.pool
@@ -67,11 +69,10 @@ class ConfigInputLimitType0:
         requests = d.pop("requests")
         if not isinstance(requests, int) or isinstance(requests, bool):
             raise TypeError("Expected an integer for requests")
-        if isinstance(requests, int) and not isinstance(requests, bool):
-            if requests < 0:
-                raise ValueError("requests must be >= 0")
-            if requests > 18446744073709551615:
-                raise ValueError("requests must be <= 18446744073709551615")
+        if requests < 0:
+            raise ValueError("requests must be >= 0")
+        if requests > 18446744073709551615:
+            raise ValueError("requests must be <= 18446744073709551615")
 
         pool = d.pop("pool", UNSET)
         if not isinstance(pool, Unset) and (not isinstance(pool, str)):

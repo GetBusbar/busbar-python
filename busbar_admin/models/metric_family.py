@@ -76,10 +76,7 @@ class MetricFamily:
         series = []
         for series_item_data in self.series:
             series_item: dict[str, Any]
-            if isinstance(series_item_data, MetricSample):
-                series_item = series_item_data.to_dict()
-            else:
-                series_item = series_item_data.to_dict()
+            series_item = series_item_data.to_dict()
 
             series.append(series_item)
 
