@@ -50,3 +50,25 @@ class GeneratedDrift(unittest.TestCase):
             check(0)
             (package / "client.py").unlink()
             check(1)
+
+    def test_committed_openapi_sha256_mismatch_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q", directory], check=True)
+            package = root / "busbar_admin"
+            package.mkdir()
+            (package / "client.py").write_text("original\n")
+            (root / "setup.py").write_text("original\n")
+            (root / "GENERATED_CLIENT.md").write_text("original\n")
+            (root / "openapi.json").write_bytes(b'{"drifted": true}\n')
+            (root / ".busbar-openapi-sha256").write_text(hashlib.sha256(b"{}\n").hexdigest() + "\n")
+            subprocess.run(["git", "-C", directory, "add", "."], check=True)
+            subprocess.run(
+                ["git", "-C", directory, "-c", "core.hooksPath=/dev/null",
+                 "-c", "user.name=Test", "-c",
+                 "user.email=test@example.invalid", "-c", "commit.gpgsign=true",
+                 "-c", f"gpg.program={root / 'missing-gpg'}", "commit", "--no-gpg-sign", "-qm", "fixture"],
+                check=True,
+            )
+            result = subprocess.run(["bash", str(SCRIPT)], cwd=root, capture_output=True)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)

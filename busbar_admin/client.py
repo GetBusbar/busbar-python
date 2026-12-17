@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 _ClientT = TypeVar("_ClientT", bound="Client | AuthenticatedClient")
 
-_DEFAULT_MAX_RESPONSE_BYTES = 32 * 1024 * 1024
+_DEFAULT_MAX_RESPONSE_BYTES = 64 * 1024 * 1024
 
 
 def _validate_response_limit(instance: Any, attribute: Any, value: int) -> None:
@@ -824,7 +824,7 @@ class Client:
 
 
     Attributes:
-        max_response_bytes: Maximum accumulated decoded response bytes per SDK call, including redirects (32 MiB by default).
+        max_response_bytes: Maximum accumulated decoded response bytes per SDK call, including redirects (64 MiB by default).
         raise_on_unexpected_status: Whether or not to raise an errors.UnexpectedStatus if the API returns a
             status code that was not documented in the source OpenAPI document. Can also be provided as a keyword
             argument to the constructor.
@@ -1715,7 +1715,7 @@ class AuthenticatedClient:
 
 
     Attributes:
-        max_response_bytes: Maximum accumulated decoded response bytes per SDK call, including redirects (32 MiB by default).
+        max_response_bytes: Maximum accumulated decoded response bytes per SDK call, including redirects (64 MiB by default).
         raise_on_unexpected_status: Whether or not to raise an errors.UnexpectedStatus if the API returns a
             status code that was not documented in the source OpenAPI document. Can also be provided as a keyword
             argument to the constructor.
