@@ -217,7 +217,7 @@ def _get_kwargs(
 {% if parsed_responses and body_ns.parsed_success %}
 {% set operation_doc = operation_doc | replace(
     "httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.",
-    "httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.\n    ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True."
+    "httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.\n    ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes for recovery."
 ) %}
 {% endif %}
 {% if json_accept or sse %}
@@ -249,7 +249,12 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
             return None
             {% endif %}
         {% else %}
-        {{ parse_body(parsed_responses, response) | trim | indent(8) }}
+        try:
+            {{ parse_body(parsed_responses, response) | trim | indent(12) }}
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            exc.status_code = response.status_code
+            exc.content = response.content
+            raise
         {% endif %}
     {% endfor %}
     {% if endpoint.responses.default %}

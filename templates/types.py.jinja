@@ -26,7 +26,10 @@ def _reject_nonfinite_json_constant(token: str) -> None:
 
 
 def _decode_json(content: bytes) -> Any:
-    return json.loads(content, parse_float=_parse_decimal, parse_constant=_reject_nonfinite_json_constant)
+    try:
+        return json.loads(content, parse_float=_parse_decimal, parse_constant=_reject_nonfinite_json_constant)
+    except RecursionError as exc:
+        raise ValueError("JSON document is nested too deeply") from exc
 
 
 def to_standard_json(value: Any) -> Any:

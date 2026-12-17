@@ -9,7 +9,7 @@ from busbar_admin.api.default import get_audit_stream, get_metrics, get_metrics_
 from busbar_admin.client import _long_poll_timeout, _stream_timeout
 from busbar_admin.models import Error, MetricsDocument
 from busbar_admin.models.describe import _parse_runtime
-from busbar_admin.types import _iter_sse
+from busbar_admin.types import _aiter_sse, _iter_sse
 from tests.wire_fixtures import error_body
 
 FRAME = b"event: audit\ndata: {\"id\":1}\nid: 1\nretry: 500\n\n"
@@ -137,6 +137,24 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
         for chunks in ((crlf,), (frame.replace(b"\n", b"\r"),), tuple(bytes([b]) for b in crlf)):
             with self.subTest(chunks=chunks):
                 self.assertEqual(list(_iter_sse(iter(chunks), len(frame))), [frame.decode()])
+
+    async def test_consecutive_sse_frames_reset_state_and_per_frame_budget(self):
+        frame1 = b"event: audit\nid: 1\ndata: alpha\n\n"
+        frame2 = b"event: audit\nid: 2\ndata: beta-second\n\n"
+        combined = frame1 + frame2
+        limit = max(len(frame1), len(frame2))
+        split = tuple(combined[i : i + 5] for i in range(0, len(combined), 5))
+        expected = [frame1.decode(), frame2.decode()]
+        for chunks in ((combined,), split):
+            with self.subTest(chunks=len(chunks)):
+                self.assertEqual(list(_iter_sse(iter(chunks), limit)), expected)
+
+                async def achunks(items=chunks):
+                    for item in items:
+                        yield item
+
+                got = [frame async for frame in _aiter_sse(achunks(), limit)]
+                self.assertEqual(got, expected)
 
     def test_leading_bom_does_not_count_against_the_frame_limit(self):
         bom = b"\xef\xbb\xbf"

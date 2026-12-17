@@ -301,7 +301,10 @@ class ClientRegressions(unittest.TestCase):
             token="private-token",
             prefix="",
             auth_header_name="x-custom-auth",
-            headers={"X-Admin-Token": "caller-token"},
+            headers={
+                "X-Admin-Token": "caller-token",
+                "Proxy-Authorization": "Basic cHJveHk6c2VjcmV0",
+            },
             follow_redirects=True,
             httpx_args={"transport": httpx2.MockTransport(handle)},
         )
@@ -309,8 +312,10 @@ class ClientRegressions(unittest.TestCase):
             client.get_httpx_client().get("/")
         self.assertEqual(seen[0].headers["x-custom-auth"], "private-token")
         self.assertEqual(seen[0].headers["x-admin-token"], "caller-token")
+        self.assertEqual(seen[0].headers["proxy-authorization"], "Basic cHJveHk6c2VjcmV0")
         self.assertNotIn("x-custom-auth", seen[1].headers)
         self.assertNotIn("x-admin-token", seen[1].headers)
+        self.assertNotIn("proxy-authorization", seen[1].headers)
 
     def test_async_redirect_guard_preserves_same_origin_and_user_hooks(self):
         seen = []
@@ -602,6 +607,130 @@ class ClientRegressions(unittest.TestCase):
         for timeout in seen_timeouts:
             self.assertIsNotNone(timeout)
             self.assertGreaterEqual(timeout["read"], 90.0)
+
+    def test_with_headers_replaces_existing_header_case_insensitively(self):
+        seen_client = []
+        seen_auth = []
+
+        base = Client(base_url="https://example.test", headers={"x-admin-token": "old-secret", "X-Keep": "1"})
+        updated = base.with_headers({"X-Admin-Token": "new-secret"})
+        self.assertEqual(updated._get_headers(), {"X-Keep": "1", "X-Admin-Token": "new-secret"})
+        # Wire check via MockTransport ensures only the new credential value is sent.
+        wired = Client(
+            base_url="https://example.test",
+            headers=updated._get_headers(),
+            httpx_args={"transport": httpx2.MockTransport(lambda req: (seen_client.append(req.headers.get_list("x-admin-token")), httpx2.Response(200))[1])},
+        )
+        with wired:
+            wired.get_httpx_client().get("/")
+        self.assertEqual(seen_client, [["new-secret"]])
+
+        auth_base = AuthenticatedClient(
+            base_url="https://example.test",
+            token="bearer-tok",
+            headers={"x-admin-token": "old-secret"},
+        )
+        auth_updated = auth_base.with_headers({"X-Admin-Token": "new-secret"})
+        self.assertEqual(
+            auth_updated._get_headers(),
+            {"X-Admin-Token": "new-secret", "Authorization": "Bearer bearer-tok"},
+        )
+        auth_wired = AuthenticatedClient(
+            base_url="https://example.test",
+            token="bearer-tok",
+            headers=auth_updated._headers,
+            httpx_args={"transport": httpx2.MockTransport(lambda req: (seen_auth.append(req.headers.get_list("x-admin-token")), httpx2.Response(200))[1])},
+        )
+        with auth_wired:
+            auth_wired.get_httpx_client().get("/")
+        self.assertEqual(seen_auth, [["new-secret"]])
+
+    def test_reentering_context_does_not_close_transport_under_in_flight_stream(self):
+        class TrackedSyncTransport(httpx2.BaseTransport):
+            def __init__(self):
+                self.closed = 0
+
+            def handle_request(self, request):
+                return httpx2.Response(200, content=b"data: 1\n\n")
+
+            def close(self):
+                self.closed += 1
+
+        transport = TrackedSyncTransport()
+        for cls, extra in (
+            (Client, {}),
+            (AuthenticatedClient, {"token": "t"}),
+        ):
+            with self.subTest(cls=cls.__name__):
+                t = TrackedSyncTransport()
+                sdk = cls(base_url="https://example.test", httpx_args={"transport": t}, **extra)
+                with sdk:
+                    cm = sdk._stream_request({"method": "GET", "url": "/stream"})
+                    cm.__enter__()
+                # Context exited while stream on C1 is still active; transport stays open.
+                self.assertEqual(t.closed, 0)
+                # Re-entering builds C2 on the same transport and exits it while C1 still streams.
+                with sdk:
+                    sdk.get_httpx_client()
+                self.assertEqual(t.closed, 0)
+                cm.__exit__(None, None, None)
+                self.assertEqual(t.closed, 1)
+
+        class TrackedAsyncTransport(httpx2.AsyncBaseTransport):
+            def __init__(self):
+                self.closed = 0
+
+            async def handle_async_request(self, request):
+                return httpx2.Response(200, content=b"data: 1\n\n")
+
+            async def aclose(self):
+                self.closed += 1
+
+        async def run_async():
+            for cls, extra in (
+                (Client, {}),
+                (AuthenticatedClient, {"token": "t"}),
+            ):
+                t = TrackedAsyncTransport()
+                sdk = cls(base_url="https://example.test", httpx_args={"transport": t}, **extra)
+                async with sdk:
+                    cm = sdk._async_stream_request({"method": "GET", "url": "/stream"})
+                    await cm.__aenter__()
+                self.assertEqual(t.closed, 0)
+                async with sdk:
+                    sdk.get_async_httpx_client()
+                self.assertEqual(t.closed, 0)
+                await cm.__aexit__(None, None, None)
+                self.assertEqual(t.closed, 1)
+
+        asyncio.run(run_async())
+
+    def test_get_httpx_client_refuses_closing_transport(self):
+        t = httpx2.MockTransport(lambda req: httpx2.Response(200))
+        for cls, extra in ((Client, {}), (AuthenticatedClient, {"token": "t"})):
+            with self.subTest(sync=True, cls=cls.__name__):
+                sdk = cls(base_url="https://example.test", httpx_args={"transport": t}, **extra)
+                sdk._closing_sync_transports[id(t)] = (t, 1)
+                with self.assertRaisesRegex(RuntimeError, "closed or closing"):
+                    sdk.get_httpx_client()
+
+            with self.subTest(sync=False, cls=cls.__name__):
+                at = httpx2.MockTransport(lambda req: httpx2.Response(200))
+                sdk = cls(base_url="https://example.test", httpx_args={"transport": at}, **extra)
+                sdk._closing_async_transports[id(at)] = (at, 1)
+                with self.assertRaisesRegex(RuntimeError, "closed or closing"):
+                    sdk.get_async_httpx_client()
+
+    def test_sync_client_lock_is_reentrant_for_finalizer_cleanup(self):
+        t = httpx2.MockTransport(lambda req: httpx2.Response(200, content=b"ok"))
+        sdk = Client(base_url="https://example.test", httpx_args={"transport": t})
+        with sdk:
+            cm = sdk._stream_request({"method": "GET", "url": "/"})
+            cm.__enter__()
+            with sdk._sync_client_lock:
+                # Simulate GC finalizing an abandoned generator while another call holds _sync_client_lock.
+                cm.__exit__(None, None, None)
+            self.assertEqual(sdk._active_sync_requests, {})
 
 
 if __name__ == "__main__":
