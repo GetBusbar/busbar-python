@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 if TYPE_CHECKING:
     from ..models.unit_attempt import UnitAttempt
@@ -37,7 +37,15 @@ def _parse_delegate(data: object) -> None | UnitDelegate:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if (
+            isinstance(data, dict)
+            and "id" in data
+            and "chain" in data
+            and "exp" in data
+            and "audience" in data
+            and "ceiling" in data
+            and "scope_digest" in data
+        ):
             delegate_type_0 = UnitDelegate.from_dict(data)
 
             return delegate_type_0
@@ -53,7 +61,7 @@ def _parse_delivery(data: object) -> None | UnitDelivery:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "state" in data and "reason" in data and "body_bytes" in data:
             delivery_type_0 = UnitDelivery.from_dict(data)
 
             return delivery_type_0
@@ -101,7 +109,7 @@ def _parse_minted_via(data: object) -> None | UnitMintedVia:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "issuer" in data and "client" in data:
             minted_via_type_0 = UnitMintedVia.from_dict(data)
 
             return minted_via_type_0
@@ -141,7 +149,7 @@ def _parse_reason(data: object) -> None | UnitReason:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "stage" in data and "code" in data and "class" in data:
             reason_type_0 = UnitReason.from_dict(data)
 
             return reason_type_0
@@ -181,7 +189,7 @@ def _parse_timing(data: object) -> None | UnitTiming:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "ttft_us" in data and "total_us" in data and "queue_us" in data:
             timing_type_0 = UnitTiming.from_dict(data)
 
             return timing_type_0
@@ -215,7 +223,27 @@ def _parse_billing(data: object) -> None | UnitBilling | Unset:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if (
+            isinstance(data, dict)
+            and "version" in data
+            and "revision" in data
+            and "request_set" in data
+            and "routing_generation" in data
+            and "era" in data
+            and "session_instance" in data
+            and "session_lane" in data
+            and "session_provider" in data
+            and "logical_request" in data
+            and "logical_preparation" in data
+            and "fee" in data
+            and "disposition" in data
+            and "reason" in data
+            and "far_end_answered" in data
+            and "caller_bytes_committed" in data
+            and "final_target" in data
+            and "dispatched" in data
+            and "partitions" in data
+        ):
             billing_type_0 = UnitBilling.from_dict(data)
 
             return billing_type_0
@@ -363,13 +391,32 @@ class UnitRecord:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.arrived_at_ms, int) and not isinstance(self.arrived_at_ms, bool):
+            if self.arrived_at_ms < 0:
+                raise ValueError("arrived_at_ms must be >= 0")
+        if isinstance(self.attempts_total, int) and not isinstance(self.attempts_total, bool):
+            if self.attempts_total < 0:
+                raise ValueError("attempts_total must be >= 0")
+        if isinstance(self.status, int) and not isinstance(self.status, bool):
+            if self.status < 0:
+                raise ValueError("status must be >= 0")
+            if self.status > 65535:
+                raise ValueError("status must be <= 65535")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.arrived_at_ms, int) and not isinstance(self.arrived_at_ms, bool):
+            if self.arrived_at_ms < 0:
+                raise ValueError("arrived_at_ms must be >= 0")
         arrived_at_ms = self.arrived_at_ms
 
         arrived_at_precision = self.arrived_at_precision
 
         attempts = [attempts_item_data.to_dict() for attempts_item_data in self.attempts]
 
+        if isinstance(self.attempts_total, int) and not isinstance(self.attempts_total, bool):
+            if self.attempts_total < 0:
+                raise ValueError("attempts_total must be >= 0")
         attempts_total = self.attempts_total
 
         attributes = self.attributes.to_dict()
@@ -441,6 +488,11 @@ class UnitRecord:
         spend_micros: None | str
         spend_micros = self.spend_micros
 
+        if isinstance(self.status, int) and not isinstance(self.status, bool):
+            if self.status < 0:
+                raise ValueError("status must be >= 0")
+            if self.status > 65535:
+                raise ValueError("status must be <= 65535")
         status: int | None
         status = self.status
 
@@ -518,6 +570,9 @@ class UnitRecord:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -526,6 +581,9 @@ class UnitRecord:
         arrived_at_ms = d.pop("arrived_at_ms")
         if not isinstance(arrived_at_ms, int) or isinstance(arrived_at_ms, bool):
             raise TypeError("Expected an integer for arrived_at_ms")
+        if isinstance(arrived_at_ms, int) and not isinstance(arrived_at_ms, bool):
+            if arrived_at_ms < 0:
+                raise ValueError("arrived_at_ms must be >= 0")
 
         arrived_at_precision = d.pop("arrived_at_precision")
         if not isinstance(arrived_at_precision, str):
@@ -539,6 +597,9 @@ class UnitRecord:
         attempts_total = d.pop("attempts_total")
         if not isinstance(attempts_total, int) or isinstance(attempts_total, bool):
             raise TypeError("Expected an integer for attempts_total")
+        if isinstance(attempts_total, int) and not isinstance(attempts_total, bool):
+            if attempts_total < 0:
+                raise ValueError("attempts_total must be >= 0")
 
         attributes = UnitRecordAttributes.from_dict(d.pop("attributes"))
 
@@ -599,6 +660,12 @@ class UnitRecord:
         spend_micros = _parse_spend_micros(d.pop("spend_micros"))
 
         status = _parse_status(d.pop("status"))
+
+        if isinstance(status, int) and not isinstance(status, bool):
+            if status < 0:
+                raise ValueError("status must be >= 0")
+            if status > 65535:
+                raise ValueError("status must be <= 65535")
 
         target = _parse_target(d.pop("target"))
 

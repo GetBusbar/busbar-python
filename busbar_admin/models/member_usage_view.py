@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 if TYPE_CHECKING:
     from ..models.member_usage_view_attributes import MemberUsageViewAttributes
@@ -60,6 +60,11 @@ class MemberUsageView:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.requests, int) and not isinstance(self.requests, bool):
+            if self.requests < 0:
+                raise ValueError("requests must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         attributes = self.attributes.to_dict()
 
@@ -67,6 +72,9 @@ class MemberUsageView:
 
         provider = self.provider
 
+        if isinstance(self.requests, int) and not isinstance(self.requests, bool):
+            if self.requests < 0:
+                raise ValueError("requests must be >= 0")
         requests = self.requests
 
         spend_micros = self.spend_micros
@@ -86,6 +94,9 @@ class MemberUsageView:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -104,6 +115,9 @@ class MemberUsageView:
         requests = d.pop("requests")
         if not isinstance(requests, int) or isinstance(requests, bool):
             raise TypeError("Expected an integer for requests")
+        if isinstance(requests, int) and not isinstance(requests, bool):
+            if requests < 0:
+                raise ValueError("requests must be >= 0")
 
         spend_micros = d.pop("spend_micros")
         if not isinstance(spend_micros, int) or isinstance(spend_micros, bool):

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 if TYPE_CHECKING:
     from ..models.plugin_trust_view import PluginTrustView
@@ -71,9 +71,17 @@ class PluginInstallView:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.interface_version, int) and not isinstance(self.interface_version, bool):
+            if self.interface_version < 0:
+                raise ValueError("interface_version must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         file = self.file
 
+        if isinstance(self.interface_version, int) and not isinstance(self.interface_version, bool):
+            if self.interface_version < 0:
+                raise ValueError("interface_version must be >= 0")
         interface_version = self.interface_version
 
         name = self.name
@@ -107,6 +115,9 @@ class PluginInstallView:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -119,6 +130,9 @@ class PluginInstallView:
         interface_version = d.pop("interface_version")
         if not isinstance(interface_version, int) or isinstance(interface_version, bool):
             raise TypeError("Expected an integer for interface_version")
+        if isinstance(interface_version, int) and not isinstance(interface_version, bool):
+            if interface_version < 0:
+                raise ValueError("interface_version must be >= 0")
 
         name = d.pop("name")
         if not isinstance(name, str):

@@ -6,6 +6,8 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="BillingEra")
 
 
@@ -32,7 +34,15 @@ class BillingEra:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.effective_from, int) and not isinstance(self.effective_from, bool):
+            if self.effective_from < 0:
+                raise ValueError("effective_from must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.effective_from, int) and not isinstance(self.effective_from, bool):
+            if self.effective_from < 0:
+                raise ValueError("effective_from must be >= 0")
         effective_from = self.effective_from
 
         entry_id: None | str
@@ -44,6 +54,9 @@ class BillingEra:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -52,6 +65,9 @@ class BillingEra:
         effective_from = d.pop("effective_from")
         if not isinstance(effective_from, int) or isinstance(effective_from, bool):
             raise TypeError("Expected an integer for effective_from")
+        if isinstance(effective_from, int) and not isinstance(effective_from, bool):
+            if effective_from < 0:
+                raise ValueError("effective_from must be >= 0")
 
         entry_id = _parse_entry_id(d.pop("entry_id"))
 

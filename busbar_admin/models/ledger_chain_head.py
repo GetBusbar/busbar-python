@@ -6,6 +6,8 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="LedgerChainHead")
 
 
@@ -28,11 +30,25 @@ class LedgerChainHead:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.node, int) and not isinstance(self.node, bool):
+            if self.node < 0:
+                raise ValueError("node must be >= 0")
+        if isinstance(self.node_seq, int) and not isinstance(self.node_seq, bool):
+            if self.node_seq < 0:
+                raise ValueError("node_seq must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         hash_ = self.hash_
 
+        if isinstance(self.node, int) and not isinstance(self.node, bool):
+            if self.node < 0:
+                raise ValueError("node must be >= 0")
         node = self.node
 
+        if isinstance(self.node_seq, int) and not isinstance(self.node_seq, bool):
+            if self.node_seq < 0:
+                raise ValueError("node_seq must be >= 0")
         node_seq = self.node_seq
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -41,6 +57,9 @@ class LedgerChainHead:
         field_dict["node_seq"] = node_seq
 
         return field_dict
+
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
@@ -54,10 +73,16 @@ class LedgerChainHead:
         node = d.pop("node")
         if not isinstance(node, int) or isinstance(node, bool):
             raise TypeError("Expected an integer for node")
+        if isinstance(node, int) and not isinstance(node, bool):
+            if node < 0:
+                raise ValueError("node must be >= 0")
 
         node_seq = d.pop("node_seq")
         if not isinstance(node_seq, int) or isinstance(node_seq, bool):
             raise TypeError("Expected an integer for node_seq")
+        if isinstance(node_seq, int) and not isinstance(node_seq, bool):
+            if node_seq < 0:
+                raise ValueError("node_seq must be >= 0")
 
         if cls is LedgerChainHead:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

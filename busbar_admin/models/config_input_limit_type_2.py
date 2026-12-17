@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 
 from ..models.config_input_limit_type_2_per import ConfigInputLimitType2Per
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="ConfigInputLimitType2")
 
@@ -26,7 +26,19 @@ class ConfigInputLimitType2:
 
     pool: str | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.decision, int) and not isinstance(self.decision, bool):
+            if self.decision < 0:
+                raise ValueError("decision must be >= 0")
+            if self.decision > 18446744073709551615:
+                raise ValueError("decision must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.decision, int) and not isinstance(self.decision, bool):
+            if self.decision < 0:
+                raise ValueError("decision must be >= 0")
+            if self.decision > 18446744073709551615:
+                raise ValueError("decision must be <= 18446744073709551615")
         decision = self.decision
 
         per = self.per.value
@@ -42,6 +54,9 @@ class ConfigInputLimitType2:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -50,6 +65,11 @@ class ConfigInputLimitType2:
         decision = d.pop("decision")
         if not isinstance(decision, int) or isinstance(decision, bool):
             raise TypeError("Expected an integer for decision")
+        if isinstance(decision, int) and not isinstance(decision, bool):
+            if decision < 0:
+                raise ValueError("decision must be >= 0")
+            if decision > 18446744073709551615:
+                raise ValueError("decision must be <= 18446744073709551615")
 
         per = ConfigInputLimitType2Per(d.pop("per"))
 

@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 if TYPE_CHECKING:
     from ..models.view_page_fields_item import ViewPageFieldsItem
 
@@ -41,7 +43,15 @@ class ViewPage:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.as_of, int) and not isinstance(self.as_of, bool):
+            if self.as_of < 0:
+                raise ValueError("as_of must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.as_of, int) and not isinstance(self.as_of, bool):
+            if self.as_of < 0:
+                raise ValueError("as_of must be >= 0")
         as_of = self.as_of
 
         fields = [fields_item_data.to_dict() for fields_item_data in self.fields]
@@ -63,6 +73,9 @@ class ViewPage:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -71,6 +84,9 @@ class ViewPage:
         as_of = d.pop("as_of")
         if not isinstance(as_of, int) or isinstance(as_of, bool):
             raise TypeError("Expected an integer for as_of")
+        if isinstance(as_of, int) and not isinstance(as_of, bool):
+            if as_of < 0:
+                raise ValueError("as_of must be >= 0")
 
         _fields = d.pop("fields")
         if not isinstance(_fields, list):

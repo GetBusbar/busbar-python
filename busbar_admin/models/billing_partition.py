@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 if TYPE_CHECKING:
     from ..models.billing_partition_classes import BillingPartitionClasses
 
@@ -118,9 +120,20 @@ class BillingPartition:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.dispatch, int) and not isinstance(self.dispatch, bool):
+            if self.dispatch < 0:
+                raise ValueError("dispatch must be >= 0")
+        if isinstance(self.preparation, int) and not isinstance(self.preparation, bool):
+            if self.preparation < 0:
+                raise ValueError("preparation must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         classes = self.classes.to_dict()
 
+        if isinstance(self.dispatch, int) and not isinstance(self.dispatch, bool):
+            if self.dispatch < 0:
+                raise ValueError("dispatch must be >= 0")
         dispatch: int | None
         dispatch = self.dispatch
 
@@ -132,6 +145,9 @@ class BillingPartition:
 
         lane = self.lane
 
+        if isinstance(self.preparation, int) and not isinstance(self.preparation, bool):
+            if self.preparation < 0:
+                raise ValueError("preparation must be >= 0")
         preparation: int | None
         preparation = self.preparation
 
@@ -169,6 +185,9 @@ class BillingPartition:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -177,6 +196,10 @@ class BillingPartition:
         classes = BillingPartitionClasses.from_dict(d.pop("classes"))
 
         dispatch = _parse_dispatch(d.pop("dispatch"))
+
+        if isinstance(dispatch, int) and not isinstance(dispatch, bool):
+            if dispatch < 0:
+                raise ValueError("dispatch must be >= 0")
 
         finality = d.pop("finality")
         if not isinstance(finality, str):
@@ -195,6 +218,10 @@ class BillingPartition:
             raise TypeError("Expected a string for lane")
 
         preparation = _parse_preparation(d.pop("preparation"))
+
+        if isinstance(preparation, int) and not isinstance(preparation, bool):
+            if preparation < 0:
+                raise ValueError("preparation must be >= 0")
 
         priced_by = _parse_priced_by(d.pop("priced_by"))
 

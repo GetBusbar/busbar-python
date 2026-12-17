@@ -7,6 +7,7 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.core_view_trust_subjects_state import CoreViewTrustSubjectsState
+from ..types import to_standard_json
 
 T = TypeVar("T", bound="CoreViewTrustSubjects")
 
@@ -155,6 +156,26 @@ class CoreViewTrustSubjects:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.demoted_items, int) and not isinstance(self.demoted_items, bool):
+            if self.demoted_items < 0:
+                raise ValueError("demoted_items must be >= 0")
+        if isinstance(self.drift_observations, int) and not isinstance(self.drift_observations, bool):
+            if self.drift_observations < 0:
+                raise ValueError("drift_observations must be >= 0")
+        if isinstance(self.last_checked_ms, int) and not isinstance(self.last_checked_ms, bool):
+            if self.last_checked_ms < 0:
+                raise ValueError("last_checked_ms must be >= 0")
+        if isinstance(self.last_drift_ms, int) and not isinstance(self.last_drift_ms, bool):
+            if self.last_drift_ms < 0:
+                raise ValueError("last_drift_ms must be >= 0")
+        if isinstance(self.recovery_backoff_ms, int) and not isinstance(self.recovery_backoff_ms, bool):
+            if self.recovery_backoff_ms < 0:
+                raise ValueError("recovery_backoff_ms must be >= 0")
+        if isinstance(self.ttl_ms, int) and not isinstance(self.ttl_ms, bool):
+            if self.ttl_ms < 0:
+                raise ValueError("ttl_ms must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         approved: None | str
         approved = self.approved
@@ -163,8 +184,14 @@ class CoreViewTrustSubjects:
 
         counterparty = self.counterparty
 
+        if isinstance(self.demoted_items, int) and not isinstance(self.demoted_items, bool):
+            if self.demoted_items < 0:
+                raise ValueError("demoted_items must be >= 0")
         demoted_items = self.demoted_items
 
+        if isinstance(self.drift_observations, int) and not isinstance(self.drift_observations, bool):
+            if self.drift_observations < 0:
+                raise ValueError("drift_observations must be >= 0")
         drift_observations = self.drift_observations
 
         instance = self.instance
@@ -174,9 +201,15 @@ class CoreViewTrustSubjects:
 
         key = self.key
 
+        if isinstance(self.last_checked_ms, int) and not isinstance(self.last_checked_ms, bool):
+            if self.last_checked_ms < 0:
+                raise ValueError("last_checked_ms must be >= 0")
         last_checked_ms: int | None
         last_checked_ms = self.last_checked_ms
 
+        if isinstance(self.last_drift_ms, int) and not isinstance(self.last_drift_ms, bool):
+            if self.last_drift_ms < 0:
+                raise ValueError("last_drift_ms must be >= 0")
         last_drift_ms: int | None
         last_drift_ms = self.last_drift_ms
 
@@ -196,6 +229,9 @@ class CoreViewTrustSubjects:
 
         quarantined = self.quarantined
 
+        if isinstance(self.recovery_backoff_ms, int) and not isinstance(self.recovery_backoff_ms, bool):
+            if self.recovery_backoff_ms < 0:
+                raise ValueError("recovery_backoff_ms must be >= 0")
         recovery_backoff_ms = self.recovery_backoff_ms
 
         revoked = self.revoked
@@ -205,6 +241,9 @@ class CoreViewTrustSubjects:
 
         state = self.state.value
 
+        if isinstance(self.ttl_ms, int) and not isinstance(self.ttl_ms, bool):
+            if self.ttl_ms < 0:
+                raise ValueError("ttl_ms must be >= 0")
         ttl_ms = self.ttl_ms
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -232,6 +271,9 @@ class CoreViewTrustSubjects:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -251,10 +293,16 @@ class CoreViewTrustSubjects:
         demoted_items = d.pop("demoted_items")
         if not isinstance(demoted_items, int) or isinstance(demoted_items, bool):
             raise TypeError("Expected an integer for demoted_items")
+        if isinstance(demoted_items, int) and not isinstance(demoted_items, bool):
+            if demoted_items < 0:
+                raise ValueError("demoted_items must be >= 0")
 
         drift_observations = d.pop("drift_observations")
         if not isinstance(drift_observations, int) or isinstance(drift_observations, bool):
             raise TypeError("Expected an integer for drift_observations")
+        if isinstance(drift_observations, int) and not isinstance(drift_observations, bool):
+            if drift_observations < 0:
+                raise ValueError("drift_observations must be >= 0")
 
         instance = d.pop("instance")
         if not isinstance(instance, str):
@@ -268,7 +316,15 @@ class CoreViewTrustSubjects:
 
         last_checked_ms = _parse_last_checked_ms(d.pop("last_checked_ms"))
 
+        if isinstance(last_checked_ms, int) and not isinstance(last_checked_ms, bool):
+            if last_checked_ms < 0:
+                raise ValueError("last_checked_ms must be >= 0")
+
         last_drift_ms = _parse_last_drift_ms(d.pop("last_drift_ms"))
+
+        if isinstance(last_drift_ms, int) and not isinstance(last_drift_ms, bool):
+            if last_drift_ms < 0:
+                raise ValueError("last_drift_ms must be >= 0")
 
         pending = d.pop("pending")
         if not isinstance(pending, bool):
@@ -289,6 +345,9 @@ class CoreViewTrustSubjects:
         recovery_backoff_ms = d.pop("recovery_backoff_ms")
         if not isinstance(recovery_backoff_ms, int) or isinstance(recovery_backoff_ms, bool):
             raise TypeError("Expected an integer for recovery_backoff_ms")
+        if isinstance(recovery_backoff_ms, int) and not isinstance(recovery_backoff_ms, bool):
+            if recovery_backoff_ms < 0:
+                raise ValueError("recovery_backoff_ms must be >= 0")
 
         revoked = d.pop("revoked")
         if not isinstance(revoked, bool):
@@ -301,6 +360,9 @@ class CoreViewTrustSubjects:
         ttl_ms = d.pop("ttl_ms")
         if not isinstance(ttl_ms, int) or isinstance(ttl_ms, bool):
             raise TypeError("Expected an integer for ttl_ms")
+        if isinstance(ttl_ms, int) and not isinstance(ttl_ms, bool):
+            if ttl_ms < 0:
+                raise ValueError("ttl_ms must be >= 0")
 
         if cls is CoreViewTrustSubjects:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

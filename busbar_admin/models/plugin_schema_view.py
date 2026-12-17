@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 if TYPE_CHECKING:
     from ..models.plugin_configuration import PluginConfiguration
@@ -41,7 +41,19 @@ def _parse_configuration(data: object) -> None | PluginConfiguration | Unset:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if (
+            isinstance(data, dict)
+            and "root_keys" in data
+            and "root_source" in data
+            and "declaration_source" in data
+            and "declaration_availability" in data
+            and "sections" in data
+            and "claims" in data
+            and "settings_schema_scope" in data
+            and "input_schema_complete" in data
+            and "configuration_shape" in data
+            and "host_policy_paths" in data
+        ):
             configuration_type_0 = PluginConfiguration.from_dict(data)
 
             return configuration_type_0
@@ -246,6 +258,9 @@ class PluginSchemaView:
             field_dict["version"] = version
 
         return field_dict
+
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:

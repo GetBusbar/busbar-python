@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 if TYPE_CHECKING:
     from ..models.billing_quantity import BillingQuantity
 
@@ -18,7 +20,7 @@ def _parse_billed(data: object) -> BillingQuantity | None:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "count" in data and "source" in data:
             billed_type_0 = BillingQuantity.from_dict(data)
 
             return billed_type_0
@@ -58,7 +60,7 @@ def _parse_selected(data: object) -> BillingQuantity | None:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "count" in data and "source" in data:
             selected_type_0 = BillingQuantity.from_dict(data)
 
             return selected_type_0
@@ -129,6 +131,9 @@ class BillingClass:
         field_dict["selected"] = selected
 
         return field_dict
+
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:

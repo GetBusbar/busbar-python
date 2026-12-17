@@ -8,7 +8,15 @@ import httpx2
 from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
-from ...types import UNSET, Response, Unset, _aiter_sse, _decode_json, _iter_sse
+from ...types import (
+    UNSET,
+    Response,
+    Unset,
+    _aiter_sse,
+    _build_response_async,
+    _decode_json,
+    _iter_sse,
+)
 
 
 def _get_kwargs(
@@ -178,8 +186,9 @@ def sync_detailed(
         last_event_id (str | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Response[Error | str]
@@ -239,8 +248,9 @@ def sync(
         last_event_id (str | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Error | str
@@ -297,8 +307,9 @@ async def asyncio_detailed(
         last_event_id (str | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Response[Error | str]
@@ -317,7 +328,7 @@ async def asyncio_detailed(
 
     response = await client._async_request(kwargs)
 
-    return _build_response(client=client, response=response)
+    return await _build_response_async(_build_response, client=client, response=response)
 
 
 async def asyncio(
@@ -358,8 +369,9 @@ async def asyncio(
         last_event_id (str | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Error | str
@@ -450,7 +462,7 @@ async def stream_asyncio(
     kwargs.setdefault("headers", {})["Accept"] = "text/event-stream"
     async with client._async_stream_request(kwargs) as response:
         if response.status_code != 200:
-            yield _build_response(client=client, response=response)
+            yield await _build_response_async(_build_response, client=client, response=response)
         else:
             async with aclosing(_aiter_sse(response.aiter_bytes(), client.max_response_bytes)) as events:
                 yield events

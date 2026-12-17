@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 if TYPE_CHECKING:
     from ..models.config_diff_global_hooks import ConfigDiffGlobalHooks
@@ -23,7 +23,7 @@ def _parse_global_hooks(data: object) -> ConfigDiffGlobalHooks | None | Unset:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "from" in data and "to" in data:
             global_hooks_type_0 = ConfigDiffGlobalHooks.from_dict(data)
 
             return global_hooks_type_0
@@ -58,11 +58,25 @@ class ConfigDiffView:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.from_, int) and not isinstance(self.from_, bool):
+            if self.from_ < 0:
+                raise ValueError("from must be >= 0")
+        if isinstance(self.to, int) and not isinstance(self.to, bool):
+            if self.to < 0:
+                raise ValueError("to must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.from_, int) and not isinstance(self.from_, bool):
+            if self.from_ < 0:
+                raise ValueError("from must be >= 0")
         from_ = self.from_
 
         hooks = self.hooks.to_dict()
 
+        if isinstance(self.to, int) and not isinstance(self.to, bool):
+            if self.to < 0:
+                raise ValueError("to must be >= 0")
         to = self.to
 
         global_hooks: dict[str, Any] | None | Unset
@@ -82,6 +96,9 @@ class ConfigDiffView:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -90,12 +107,18 @@ class ConfigDiffView:
         from_ = d.pop("from")
         if not isinstance(from_, int) or isinstance(from_, bool):
             raise TypeError("Expected an integer for from")
+        if isinstance(from_, int) and not isinstance(from_, bool):
+            if from_ < 0:
+                raise ValueError("from must be >= 0")
 
         hooks = ConfigDiffHooks.from_dict(d.pop("hooks"))
 
         to = d.pop("to")
         if not isinstance(to, int) or isinstance(to, bool):
             raise TypeError("Expected an integer for to")
+        if isinstance(to, int) and not isinstance(to, bool):
+            if to < 0:
+                raise ValueError("to must be >= 0")
 
         global_hooks = _parse_global_hooks(d.pop("global_hooks", UNSET))
 

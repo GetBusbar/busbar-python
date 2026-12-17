@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 
 from ..models.config_input_limit_type_6_per import ConfigInputLimitType6Per
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="ConfigInputLimitType6")
 
@@ -26,7 +26,19 @@ class ConfigInputLimitType6:
 
     pool: str | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.input_, int) and not isinstance(self.input_, bool):
+            if self.input_ < 0:
+                raise ValueError("input must be >= 0")
+            if self.input_ > 18446744073709551615:
+                raise ValueError("input must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.input_, int) and not isinstance(self.input_, bool):
+            if self.input_ < 0:
+                raise ValueError("input must be >= 0")
+            if self.input_ > 18446744073709551615:
+                raise ValueError("input must be <= 18446744073709551615")
         input_ = self.input_
 
         per = self.per.value
@@ -42,6 +54,9 @@ class ConfigInputLimitType6:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -50,6 +65,11 @@ class ConfigInputLimitType6:
         input_ = d.pop("input")
         if not isinstance(input_, int) or isinstance(input_, bool):
             raise TypeError("Expected an integer for input")
+        if isinstance(input_, int) and not isinstance(input_, bool):
+            if input_ < 0:
+                raise ValueError("input must be >= 0")
+            if input_ > 18446744073709551615:
+                raise ValueError("input must be <= 18446744073709551615")
 
         per = ConfigInputLimitType6Per(d.pop("per"))
 

@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING, Any, TypeVar
 
 from attrs import define as _attrs_define
 
+from ..types import to_standard_json
+
 if TYPE_CHECKING:
     from ..models.put_config_settings_body_type_2_instance_edit import PutConfigSettingsBodyType2InstanceEdit
 
@@ -35,6 +37,9 @@ class PutConfigSettingsBodyType2:
         }
 
         return field_dict
+
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:

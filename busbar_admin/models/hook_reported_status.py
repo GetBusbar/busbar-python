@@ -6,6 +6,8 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="HookReportedStatus")
 
 
@@ -51,10 +53,18 @@ class HookReportedStatus:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.settings_version, int) and not isinstance(self.settings_version, bool):
+            if self.settings_version < 0:
+                raise ValueError("settings_version must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         settings_keys: list[str] | None
         settings_keys = self.settings_keys
 
+        if isinstance(self.settings_version, int) and not isinstance(self.settings_version, bool):
+            if self.settings_version < 0:
+                raise ValueError("settings_version must be >= 0")
         settings_version: int | None
         settings_version = self.settings_version
 
@@ -63,6 +73,9 @@ class HookReportedStatus:
         field_dict["settings_version"] = settings_version
 
         return field_dict
+
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
@@ -73,6 +86,10 @@ class HookReportedStatus:
         settings_keys = _parse_settings_keys(d.pop("settings_keys"))
 
         settings_version = _parse_settings_version(d.pop("settings_version"))
+
+        if isinstance(settings_version, int) and not isinstance(settings_version, bool):
+            if settings_version < 0:
+                raise ValueError("settings_version must be >= 0")
 
         if cls is HookReportedStatus:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

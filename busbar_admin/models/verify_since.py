@@ -6,6 +6,8 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="VerifySince")
 
 
@@ -27,11 +29,31 @@ class VerifySince:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.checkpoint_seq, int) and not isinstance(self.checkpoint_seq, bool):
+            if self.checkpoint_seq < 0:
+                raise ValueError("checkpoint_seq must be >= 0")
+        if isinstance(self.node, int) and not isinstance(self.node, bool):
+            if self.node < 0:
+                raise ValueError("node must be >= 0")
+        if isinstance(self.wall, int) and not isinstance(self.wall, bool):
+            if self.wall < 0:
+                raise ValueError("wall must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.checkpoint_seq, int) and not isinstance(self.checkpoint_seq, bool):
+            if self.checkpoint_seq < 0:
+                raise ValueError("checkpoint_seq must be >= 0")
         checkpoint_seq = self.checkpoint_seq
 
+        if isinstance(self.node, int) and not isinstance(self.node, bool):
+            if self.node < 0:
+                raise ValueError("node must be >= 0")
         node = self.node
 
+        if isinstance(self.wall, int) and not isinstance(self.wall, bool):
+            if self.wall < 0:
+                raise ValueError("wall must be >= 0")
         wall = self.wall
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -41,6 +63,9 @@ class VerifySince:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -49,14 +74,23 @@ class VerifySince:
         checkpoint_seq = d.pop("checkpoint_seq")
         if not isinstance(checkpoint_seq, int) or isinstance(checkpoint_seq, bool):
             raise TypeError("Expected an integer for checkpoint_seq")
+        if isinstance(checkpoint_seq, int) and not isinstance(checkpoint_seq, bool):
+            if checkpoint_seq < 0:
+                raise ValueError("checkpoint_seq must be >= 0")
 
         node = d.pop("node")
         if not isinstance(node, int) or isinstance(node, bool):
             raise TypeError("Expected an integer for node")
+        if isinstance(node, int) and not isinstance(node, bool):
+            if node < 0:
+                raise ValueError("node must be >= 0")
 
         wall = d.pop("wall")
         if not isinstance(wall, int) or isinstance(wall, bool):
             raise TypeError("Expected an integer for wall")
+        if isinstance(wall, int) and not isinstance(wall, bool):
+            if wall < 0:
+                raise ValueError("wall must be >= 0")
 
         if cls is VerifySince:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

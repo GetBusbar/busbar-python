@@ -1,14 +1,21 @@
 {% from "_sse_paths.jinja" import SSE_STREAM_PATHS %}
 {% set sse = endpoint.path in SSE_STREAM_PATHS %}
 {% set json_accept = endpoint.path in ["/metrics", "/metrics/hooks"] %}
+{% set has_attributes = endpoint.path == "/api/v1/admin/records" %}
+{% set repeatable_view_filter = endpoint.path == "/api/v1/admin/kinds/{kind}/instances/{id}/views/{view}" %}
 {# A bodyless success parses to None, so an unparseable error body must raise instead of
    returning the same None from sync/asyncio, whatever raise_on_unexpected_status says. #}
-{% set body_ns = namespace(bodyless_success=false) %}
+{% set body_ns = namespace(bodyless_success=false, parsed_success=false) %}
 {% for response in endpoint.responses.patterns %}
 {% if response.status_code.range[1] < 300 and response.source.attribute == "None" %}
 {% set body_ns.bodyless_success = true %}
+{% elif response.status_code.range[1] < 400 and response.source.attribute != "None" %}
+{% set body_ns.parsed_success = true %}
 {% endif %}
 {% endfor %}
+{% if has_attributes or repeatable_view_filter %}
+from collections.abc import {{ "Mapping" if has_attributes else "" }}{{ ", " if has_attributes and repeatable_view_filter else "" }}{{ "Sequence" if repeatable_view_filter else "" }}
+{% endif %}
 {% if sse %}
 from collections.abc import AsyncIterator, Iterator
 from contextlib import aclosing, asynccontextmanager, closing, contextmanager
@@ -21,13 +28,7 @@ from urllib.parse import quote
 import httpx2
 
 from ...client import AuthenticatedClient, Client
-{% set standard_json = (
-    endpoint.path == "/api/v1/admin/openapi.json"
-    or endpoint.path == "/api/v1/admin/hooks/{name}/schema"
-    or endpoint.path == "/api/v1/admin/plugins/{file}/schema"
-    or endpoint.path == "/api/v1/admin/plugins/inspect"
-) %}
-from ...types import Response, UNSET, Unset, _JSON_NUMBER_TYPES{{ ", _decode_json" if not standard_json else "" }}
+from ...types import Response, UNSET, Unset, _JSON_NUMBER_TYPES, _build_response_async, _decode_json
 from ... import errors
 
 {% for relative in endpoint.relative_imports | sort %}
@@ -35,13 +36,36 @@ from ... import errors
 {% endfor %}
 
 {% from "endpoint_macros.py.jinja" import header_params, cookie_params, query_params,
-    arguments, kwargs, parse_response, docstring, body_to_kwarg %}
+    arguments as base_arguments, kwargs as base_kwargs, parse_response, docstring, body_to_kwarg %}
 
 {% set return_string = endpoint.response_type() %}
 {% set parsed_responses = (endpoint.responses | length > 0) and return_string != PythonCode("Any") %}
 
+{% macro endpoint_arguments(endpoint, include_client=True) %}
+{% set args_text = base_arguments(endpoint, include_client=include_client) | trim %}
+{% if repeatable_view_filter %}
+{% set args_text = args_text | replace("filter_: list[str] | Unset = UNSET,", "filter_: str | Sequence[str] | Unset = UNSET,") %}
+{% endif %}
+{% if has_attributes %}
+{{ args_text }}
+attributes: Mapping[str, str] | Unset = UNSET,
+{%- else -%}
+{{ args_text }}
+{%- endif %}
+{% endmacro %}
+
+{% macro endpoint_kwargs(endpoint, include_client=True) %}
+{% set kw_text = base_kwargs(endpoint, include_client=include_client) | trim %}
+{% if has_attributes %}
+{{ kw_text }}
+attributes=attributes,
+{%- else -%}
+{{ kw_text }}
+{%- endif %}
+{% endmacro %}
+
 def _get_kwargs(
-    {{ arguments(endpoint, include_client=False) | indent(4) }}
+    {{ endpoint_arguments(endpoint, include_client=False) | indent(4) }}
 ) -> dict[str, Any]:
     {{ header_params(endpoint) | indent(4) }}
 {% if json_accept %}
@@ -59,6 +83,18 @@ def _get_kwargs(
 {% elif endpoint.query_parameters %}
     params: dict[str, Any] = {}
     {% for property in endpoint.query_parameters %}
+    {% if repeatable_view_filter and (property.python_name | string) == "filter_" %}
+    if isinstance(filter_, str):
+        params["filter"] = filter_
+    elif not isinstance(filter_, Unset) and filter_ is not None:
+        if (
+            isinstance(filter_, (bytes, bytearray))
+            or not isinstance(filter_, Sequence)
+            or not all(isinstance(item, str) for item in filter_)
+        ):
+            raise TypeError("filter_ must be a string or sequence of strings")
+        params["filter"] = list(filter_)
+    {% else %}
     {% set destination = property.python_name %}
     {% import "property_templates/" + property.template as prop_template %}
     {% if prop_template.transform %}
@@ -67,7 +103,19 @@ def _get_kwargs(
     {% endif %}
     if not isinstance({{ destination }}, Unset) and {{ destination }} is not None:
         params["{{ property.name | in_double_quote_literal }}"] = {{ destination }}
+    {% endif %}
     {% endfor %}
+    {% if has_attributes %}
+    if not isinstance(attributes, Unset):
+        if not isinstance(attributes, Mapping):
+            raise TypeError("attributes must be a mapping")
+        for attr_name, attr_value in attributes.items():
+            if not isinstance(attr_name, str) or not isinstance(attr_value, str):
+                raise TypeError("attribute filter keys and values must be strings")
+            if not attr_name:
+                raise ValueError("attribute filter key must not be empty")
+            params[f"attr.{attr_name}"] = attr_value
+    {% endif %}
 {% endif %}
 
 {% for parameter in endpoint.path_parameters %}
@@ -135,29 +183,41 @@ def _get_kwargs(
 
 
 {% macro parse_body(parsed, pattern) %}
-{% if standard_json %}
-{{ parse_response(parsed, pattern) }}
-{% else %}
 {{ parse_response(parsed, pattern) | replace("response.json()", "_decode_json(response.content)") }}
-{% endif %}
 {% endmacro %}
 {% macro operation_docstring(endpoint, return_string, is_detailed) %}
 {% set operation_doc = docstring(endpoint, return_string, is_detailed=is_detailed)
    | replace("If the request takes longer than Client.timeout.", "If a connect, read, write, or pool timeout is exceeded.") %}
+{% if repeatable_view_filter %}
+{% set operation_doc = operation_doc | replace("filter_ (list[str] | Unset):", "filter_ (str | Sequence[str] | Unset):") %}
+{% endif %}
+{% if has_attributes %}
+{% set operation_doc = operation_doc | replace(
+    "\n\nRaises:",
+    "\n        attributes (Mapping[str, str] | Unset): Exact record attribute filters emitted as `attr.<name>`.\n\nRaises:",
+    1
+) %}
+{% endif %}
 {% if body_ns.bodyless_success %}
 {% set operation_doc = operation_doc | replace(
     "If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.",
-    "If the server returns a non-success status whose body cannot be parsed, regardless of Client.raise_on_unexpected_status, because a None result means success for this operation."
+    "If the server returns a non-success status whose body cannot be parsed, or an undocumented status without a default response, regardless of Client.raise_on_unexpected_status, because a None result means success for this operation."
 ) %}
 {% elif endpoint.responses.default %}
 {% set operation_doc = operation_doc | replace(
     "If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.",
-    "If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True."
+    "If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model."
 ) %}
 {% else %}
 {% set operation_doc = operation_doc | replace(
     "If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.",
-    "If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True."
+    "If the server returns an undocumented status code, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True."
+) %}
+{% endif %}
+{% if parsed_responses and body_ns.parsed_success %}
+{% set operation_doc = operation_doc | replace(
+    "httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.",
+    "httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.\n    ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True."
 ) %}
 {% endif %}
 {% if json_accept or sse %}
@@ -226,12 +286,12 @@ def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
 
 def sync_detailed(
-    {{ arguments(endpoint) | indent(4) }}
+    {{ endpoint_arguments(endpoint) | indent(4) }}
 ) -> Response[{{ return_string | as_unembedded_code }}]:
     {{ operation_docstring(endpoint, return_string, is_detailed=true) | trim | indent(4) }}
 
     kwargs = _get_kwargs(
-        {{ kwargs(endpoint, include_client=False) }}
+        {{ endpoint_kwargs(endpoint, include_client=False) }}
     )
 
     response = client._request(kwargs)
@@ -240,36 +300,36 @@ def sync_detailed(
 
 {% if parsed_responses %}
 def sync(
-    {{ arguments(endpoint) | indent(4) }}
+    {{ endpoint_arguments(endpoint) | indent(4) }}
 ) -> {{ return_string | as_unembedded_code }} | None:
     {{ operation_docstring(endpoint, return_string, is_detailed=false) | trim | indent(4) }}
 
     return sync_detailed(
-        {{ kwargs(endpoint) }}
+        {{ endpoint_kwargs(endpoint) }}
     ).parsed
 {% endif %}
 
 async def asyncio_detailed(
-    {{ arguments(endpoint) | indent(4) }}
+    {{ endpoint_arguments(endpoint) | indent(4) }}
 ) -> Response[{{ return_string | as_unembedded_code }}]:
     {{ operation_docstring(endpoint, return_string, is_detailed=true) | trim | indent(4) }}
 
     kwargs = _get_kwargs(
-        {{ kwargs(endpoint, include_client=False) }}
+        {{ endpoint_kwargs(endpoint, include_client=False) }}
     )
 
     response = await client._async_request(kwargs)
 
-    return _build_response(client=client, response=response)
+    return await _build_response_async(_build_response, client=client, response=response)
 
 {% if parsed_responses %}
 async def asyncio(
-    {{ arguments(endpoint) | indent(4) }}
+    {{ endpoint_arguments(endpoint) | indent(4) }}
 ) -> {{ return_string | as_unembedded_code }} | None:
     {{ operation_docstring(endpoint, return_string, is_detailed=false) | trim | indent(4) }}
 
     return (await asyncio_detailed(
-        {{ kwargs(endpoint) }}
+        {{ endpoint_kwargs(endpoint) }}
     )).parsed
 {% endif %}
 
@@ -277,7 +337,7 @@ async def asyncio(
 {% set stream_return = "Response[" + (return_string | as_unembedded_code) + "]" %}
 @contextmanager
 def stream_sync(
-    {{ arguments(endpoint) | indent(4) }}
+    {{ endpoint_arguments(endpoint) | indent(4) }}
 ) -> Iterator[Iterator[str] | {{ stream_return }}]:
     """Yield live UTF-8 SSE frames or a detailed response for a non-200 status.
 
@@ -286,7 +346,7 @@ def stream_sync(
     Exiting closes the response.
     """
     kwargs = _get_kwargs(
-        {{ kwargs(endpoint, include_client=False) }}
+        {{ endpoint_kwargs(endpoint, include_client=False) }}
     )
     kwargs.setdefault("headers", {})["Accept"] = "text/event-stream"
     with client._stream_request(kwargs) as response:
@@ -299,7 +359,7 @@ def stream_sync(
 
 @asynccontextmanager
 async def stream_asyncio(
-    {{ arguments(endpoint) | indent(4) }}
+    {{ endpoint_arguments(endpoint) | indent(4) }}
 ) -> AsyncIterator[AsyncIterator[str] | {{ stream_return }}]:
     """Yield live UTF-8 SSE frames or a detailed response for a non-200 status.
 
@@ -308,12 +368,12 @@ async def stream_asyncio(
     Exiting closes the response.
     """
     kwargs = _get_kwargs(
-        {{ kwargs(endpoint, include_client=False) }}
+        {{ endpoint_kwargs(endpoint, include_client=False) }}
     )
     kwargs.setdefault("headers", {})["Accept"] = "text/event-stream"
     async with client._async_stream_request(kwargs) as response:
         if response.status_code != 200:
-            yield _build_response(client=client, response=response)
+            yield await _build_response_async(_build_response, client=client, response=response)
         else:
             async with aclosing(_aiter_sse(response.aiter_bytes(), client.max_response_bytes)) as events:
                 yield events

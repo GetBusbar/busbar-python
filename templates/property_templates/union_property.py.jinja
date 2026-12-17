@@ -45,6 +45,12 @@ def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_stri
     {% if not variants.fallback %}
     _last_err: Exception | None = None
     {% endif %}
+    {% macro check_union_branch(inner_property, inner_template, source) -%}
+{{ inner_template.check_type_for_construct(inner_property, source) }}
+{%- if inner_property.template == "model_property.py.jinja" and inner_property.data.required -%}
+{%- for req in inner_property.data.required %} and "{{ req | in_double_quote_literal }}" in {{ source }}{% endfor -%}
+{%- endif -%}
+{%- endmacro %}
     {% for inner_property in inner_properties %}
     {% import "property_templates/" + inner_property.template as inner_template %}
         {% if not inner_template.construct %}
@@ -57,9 +63,9 @@ def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_stri
     if {{ inner_template.check_type_for_construct(inner_property, "data") }}:
         {{ inner_template.construct(inner_property, "data") | indent(8) }}
         return {{ inner_property.python_name }}
-    {% elif inner_template.check_type_for_construct and (not loop.last or variants.fallback) %}
+    {% elif inner_template.check_type_for_construct and (not loop.last or variants.fallback or variants.parses > 1) %}
     try:
-        if {{ inner_template.check_type_for_construct(inner_property, "data") }}:
+        if {{ check_union_branch(inner_property, inner_template, "data") }}:
             {{ inner_template.construct(inner_property, "data") | indent(12) }}
             return {{ inner_property.python_name }}
     {% if not variants.fallback %}
@@ -71,7 +77,7 @@ def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_stri
     {% endif %}
     {% else  %}{# Don't do try/except for the last one nor any properties with no type checking #}
     {% if inner_template.check_type_for_construct %}
-    if not {{ inner_template.check_type_for_construct(inner_property, "data") }}:
+    if not ({{ check_union_branch(inner_property, inner_template, "data") }}):
         raise TypeError()
     {% endif %}
     {{ inner_template.construct(inner_property, "data") | indent(4) }}

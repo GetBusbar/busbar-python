@@ -6,6 +6,8 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="CommitUpgradeView")
 
 
@@ -30,13 +32,27 @@ class CommitUpgradeView:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.committed_at, int) and not isinstance(self.committed_at, bool):
+            if self.committed_at < 0:
+                raise ValueError("committed_at must be >= 0")
+        if isinstance(self.seq, int) and not isinstance(self.seq, bool):
+            if self.seq < 0:
+                raise ValueError("seq must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         committed = self.committed
 
+        if isinstance(self.committed_at, int) and not isinstance(self.committed_at, bool):
+            if self.committed_at < 0:
+                raise ValueError("committed_at must be >= 0")
         committed_at = self.committed_at
 
         hash_ = self.hash_
 
+        if isinstance(self.seq, int) and not isinstance(self.seq, bool):
+            if self.seq < 0:
+                raise ValueError("seq must be >= 0")
         seq = self.seq
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -46,6 +62,9 @@ class CommitUpgradeView:
         field_dict["seq"] = seq
 
         return field_dict
+
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
@@ -59,6 +78,9 @@ class CommitUpgradeView:
         committed_at = d.pop("committed_at")
         if not isinstance(committed_at, int) or isinstance(committed_at, bool):
             raise TypeError("Expected an integer for committed_at")
+        if isinstance(committed_at, int) and not isinstance(committed_at, bool):
+            if committed_at < 0:
+                raise ValueError("committed_at must be >= 0")
 
         hash_ = d.pop("hash")
         if not isinstance(hash_, str):
@@ -67,6 +89,9 @@ class CommitUpgradeView:
         seq = d.pop("seq")
         if not isinstance(seq, int) or isinstance(seq, bool):
             raise TypeError("Expected an integer for seq")
+        if isinstance(seq, int) and not isinstance(seq, bool):
+            if seq < 0:
+                raise ValueError("seq must be >= 0")
 
         if cls is CommitUpgradeView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

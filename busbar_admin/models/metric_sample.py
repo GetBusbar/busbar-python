@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import _JSON_NUMBER_TYPES, UNSET, Unset
+from ..types import _JSON_NUMBER_TYPES, UNSET, Unset, to_standard_json
 
 if TYPE_CHECKING:
     from ..models.metric_sample_labels import MetricSampleLabels
@@ -57,6 +57,9 @@ class MetricSample:
             field_dict["name"] = name
 
         return field_dict
+
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:

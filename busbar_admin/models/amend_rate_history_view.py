@@ -6,6 +6,8 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="AmendRateHistoryView")
 
 
@@ -42,14 +44,40 @@ class AmendRateHistoryView:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.amended_at, int) and not isinstance(self.amended_at, bool):
+            if self.amended_at < 0:
+                raise ValueError("amended_at must be >= 0")
+        if isinstance(self.effective_from, int) and not isinstance(self.effective_from, bool):
+            if self.effective_from < 0:
+                raise ValueError("effective_from must be >= 0")
+        if isinstance(self.effective_until, int) and not isinstance(self.effective_until, bool):
+            if self.effective_until < 0:
+                raise ValueError("effective_until must be >= 0")
+        if isinstance(self.history_seq, int) and not isinstance(self.history_seq, bool):
+            if self.history_seq < 0:
+                raise ValueError("history_seq must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.amended_at, int) and not isinstance(self.amended_at, bool):
+            if self.amended_at < 0:
+                raise ValueError("amended_at must be >= 0")
         amended_at = self.amended_at
 
+        if isinstance(self.effective_from, int) and not isinstance(self.effective_from, bool):
+            if self.effective_from < 0:
+                raise ValueError("effective_from must be >= 0")
         effective_from = self.effective_from
 
+        if isinstance(self.effective_until, int) and not isinstance(self.effective_until, bool):
+            if self.effective_until < 0:
+                raise ValueError("effective_until must be >= 0")
         effective_until: int | None
         effective_until = self.effective_until
 
+        if isinstance(self.history_seq, int) and not isinstance(self.history_seq, bool):
+            if self.history_seq < 0:
+                raise ValueError("history_seq must be >= 0")
         history_seq = self.history_seq
 
         reason_sha256 = self.reason_sha256
@@ -63,6 +91,9 @@ class AmendRateHistoryView:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -71,16 +102,29 @@ class AmendRateHistoryView:
         amended_at = d.pop("amended_at")
         if not isinstance(amended_at, int) or isinstance(amended_at, bool):
             raise TypeError("Expected an integer for amended_at")
+        if isinstance(amended_at, int) and not isinstance(amended_at, bool):
+            if amended_at < 0:
+                raise ValueError("amended_at must be >= 0")
 
         effective_from = d.pop("effective_from")
         if not isinstance(effective_from, int) or isinstance(effective_from, bool):
             raise TypeError("Expected an integer for effective_from")
+        if isinstance(effective_from, int) and not isinstance(effective_from, bool):
+            if effective_from < 0:
+                raise ValueError("effective_from must be >= 0")
 
         effective_until = _parse_effective_until(d.pop("effective_until"))
+
+        if isinstance(effective_until, int) and not isinstance(effective_until, bool):
+            if effective_until < 0:
+                raise ValueError("effective_until must be >= 0")
 
         history_seq = d.pop("history_seq")
         if not isinstance(history_seq, int) or isinstance(history_seq, bool):
             raise TypeError("Expected an integer for history_seq")
+        if isinstance(history_seq, int) and not isinstance(history_seq, bool):
+            if history_seq < 0:
+                raise ValueError("history_seq must be >= 0")
 
         reason_sha256 = d.pop("reason_sha256")
         if not isinstance(reason_sha256, str):

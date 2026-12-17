@@ -6,6 +6,8 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="UnitDelivery")
 
 
@@ -37,7 +39,15 @@ class UnitDelivery:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.body_bytes, int) and not isinstance(self.body_bytes, bool):
+            if self.body_bytes < 0:
+                raise ValueError("body_bytes must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.body_bytes, int) and not isinstance(self.body_bytes, bool):
+            if self.body_bytes < 0:
+                raise ValueError("body_bytes must be >= 0")
         body_bytes = self.body_bytes
 
         reason: None | str
@@ -52,6 +62,9 @@ class UnitDelivery:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -60,6 +73,9 @@ class UnitDelivery:
         body_bytes = d.pop("body_bytes")
         if not isinstance(body_bytes, int) or isinstance(body_bytes, bool):
             raise TypeError("Expected an integer for body_bytes")
+        if isinstance(body_bytes, int) and not isinstance(body_bytes, bool):
+            if body_bytes < 0:
+                raise ValueError("body_bytes must be >= 0")
 
         reason = _parse_reason(d.pop("reason"))
 

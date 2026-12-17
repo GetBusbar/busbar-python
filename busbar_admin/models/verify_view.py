@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 if TYPE_CHECKING:
     from ..models.verify_since import VerifySince
 
@@ -18,7 +20,7 @@ def _parse_since(data: object) -> None | VerifySince:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if isinstance(data, dict) and "checkpoint_seq" in data and "node" in data and "wall" in data:
             since_type_0 = VerifySince.from_dict(data)
 
             return since_type_0
@@ -68,11 +70,25 @@ class VerifyView:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.checkpoints, int) and not isinstance(self.checkpoints, bool):
+            if self.checkpoints < 0:
+                raise ValueError("checkpoints must be >= 0")
+        if isinstance(self.discrepancies, int) and not isinstance(self.discrepancies, bool):
+            if self.discrepancies < 0:
+                raise ValueError("discrepancies must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         book_verified = self.book_verified
 
+        if isinstance(self.checkpoints, int) and not isinstance(self.checkpoints, bool):
+            if self.checkpoints < 0:
+                raise ValueError("checkpoints must be >= 0")
         checkpoints = self.checkpoints
 
+        if isinstance(self.discrepancies, int) and not isinstance(self.discrepancies, bool):
+            if self.discrepancies < 0:
+                raise ValueError("discrepancies must be >= 0")
         discrepancies = self.discrepancies
 
         findings = self.findings
@@ -98,6 +114,9 @@ class VerifyView:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -110,10 +129,16 @@ class VerifyView:
         checkpoints = d.pop("checkpoints")
         if not isinstance(checkpoints, int) or isinstance(checkpoints, bool):
             raise TypeError("Expected an integer for checkpoints")
+        if isinstance(checkpoints, int) and not isinstance(checkpoints, bool):
+            if checkpoints < 0:
+                raise ValueError("checkpoints must be >= 0")
 
         discrepancies = d.pop("discrepancies")
         if not isinstance(discrepancies, int) or isinstance(discrepancies, bool):
             raise TypeError("Expected an integer for discrepancies")
+        if isinstance(discrepancies, int) and not isinstance(discrepancies, bool):
+            if discrepancies < 0:
+                raise ValueError("discrepancies must be >= 0")
 
         _findings = d.pop("findings")
         if not isinstance(_findings, list):

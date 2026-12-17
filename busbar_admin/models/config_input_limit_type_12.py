@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 
 from ..models.config_input_limit_type_12_per import ConfigInputLimitType12Per
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="ConfigInputLimitType12")
 
@@ -26,9 +26,21 @@ class ConfigInputLimitType12:
 
     pool: str | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.web_fetch_requests, int) and not isinstance(self.web_fetch_requests, bool):
+            if self.web_fetch_requests < 0:
+                raise ValueError("web_fetch_requests must be >= 0")
+            if self.web_fetch_requests > 18446744073709551615:
+                raise ValueError("web_fetch_requests must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
         per = self.per.value
 
+        if isinstance(self.web_fetch_requests, int) and not isinstance(self.web_fetch_requests, bool):
+            if self.web_fetch_requests < 0:
+                raise ValueError("web_fetch_requests must be >= 0")
+            if self.web_fetch_requests > 18446744073709551615:
+                raise ValueError("web_fetch_requests must be <= 18446744073709551615")
         web_fetch_requests = self.web_fetch_requests
 
         pool = self.pool
@@ -42,6 +54,9 @@ class ConfigInputLimitType12:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -52,6 +67,11 @@ class ConfigInputLimitType12:
         web_fetch_requests = d.pop("web_fetch_requests")
         if not isinstance(web_fetch_requests, int) or isinstance(web_fetch_requests, bool):
             raise TypeError("Expected an integer for web_fetch_requests")
+        if isinstance(web_fetch_requests, int) and not isinstance(web_fetch_requests, bool):
+            if web_fetch_requests < 0:
+                raise ValueError("web_fetch_requests must be >= 0")
+            if web_fetch_requests > 18446744073709551615:
+                raise ValueError("web_fetch_requests must be <= 18446744073709551615")
 
         pool = d.pop("pool", UNSET)
         if not isinstance(pool, Unset) and (not isinstance(pool, str)):

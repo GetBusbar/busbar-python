@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 if TYPE_CHECKING:
     from ..models.audit_break_view import AuditBreakView
@@ -23,7 +23,24 @@ def _parse_break_(data: object) -> AuditBreakView | None | Unset:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if (
+            isinstance(data, dict)
+            and "kind" in data
+            and "node" in data
+            and "sealer" in data
+            and "last_good" in data
+            and "unsealed_from" in data
+            and "unsealed_to" in data
+            and "journal_from" in data
+            and "journal_to" in data
+            and "reason" in data
+            and "detected_ms" in data
+            and "host" in data
+            and "crypto" in data
+            and "sig_alg" in data
+            and "key_id" in data
+            and "signature" in data
+        ):
             break_type_0 = AuditBreakView.from_dict(data)
 
             return break_type_0
@@ -51,7 +68,25 @@ def _parse_stamp(data: object) -> AuditStampView | None | Unset:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if (
+            isinstance(data, dict)
+            and "node" in data
+            and "from" in data
+            and "to" in data
+            and "fingerprint" in data
+            and "kind" in data
+            and "sealer" in data
+            and "host" in data
+            and "every" in data
+            and "stamped_ms" in data
+            and "down_from_ms" in data
+            and "down_to_ms" in data
+            and "crypto" in data
+            and "sig_alg" in data
+            and "key_id" in data
+            and "key_cert" in data
+            and "signature" in data
+        ):
             stamp_type_0 = AuditStampView.from_dict(data)
 
             return stamp_type_0
@@ -96,6 +131,14 @@ class AuditSealRowView:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.sealer, int) and not isinstance(self.sealer, bool):
+            if self.sealer < 0:
+                raise ValueError("sealer must be >= 0")
+        if isinstance(self.through, int) and not isinstance(self.through, bool):
+            if self.through < 0:
+                raise ValueError("through must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         outcome = self.outcome
 
@@ -107,6 +150,9 @@ class AuditSealRowView:
         else:
             break_ = self.break_
 
+        if isinstance(self.sealer, int) and not isinstance(self.sealer, bool):
+            if self.sealer < 0:
+                raise ValueError("sealer must be >= 0")
         sealer: int | None | Unset
         if isinstance(self.sealer, Unset):
             sealer = UNSET
@@ -121,6 +167,9 @@ class AuditSealRowView:
         else:
             stamp = self.stamp
 
+        if isinstance(self.through, int) and not isinstance(self.through, bool):
+            if self.through < 0:
+                raise ValueError("through must be >= 0")
         through: int | None | Unset
         if isinstance(self.through, Unset):
             through = UNSET
@@ -140,6 +189,9 @@ class AuditSealRowView:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -153,9 +205,17 @@ class AuditSealRowView:
 
         sealer = _parse_sealer(d.pop("sealer", UNSET))
 
+        if isinstance(sealer, int) and not isinstance(sealer, bool):
+            if sealer < 0:
+                raise ValueError("sealer must be >= 0")
+
         stamp = _parse_stamp(d.pop("stamp", UNSET))
 
         through = _parse_through(d.pop("through", UNSET))
+
+        if isinstance(through, int) and not isinstance(through, bool):
+            if through < 0:
+                raise ValueError("through must be >= 0")
 
         if cls is AuditSealRowView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

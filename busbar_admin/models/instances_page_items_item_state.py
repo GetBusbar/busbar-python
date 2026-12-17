@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 if TYPE_CHECKING:
     from ..models.instances_page_items_item_state_reason_type_0 import InstancesPageItemsItemStateReasonType0
 
@@ -46,6 +48,11 @@ class InstancesPageItemsItemState:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.since, int) and not isinstance(self.since, bool):
+            if self.since < 0:
+                raise ValueError("since must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         reason: dict[str, Any] | None
         if isinstance(self.reason, InstancesPageItemsItemStateReasonType0):
@@ -53,6 +60,9 @@ class InstancesPageItemsItemState:
         else:
             reason = self.reason
 
+        if isinstance(self.since, int) and not isinstance(self.since, bool):
+            if self.since < 0:
+                raise ValueError("since must be >= 0")
         since = self.since
 
         status = self.status
@@ -63,6 +73,9 @@ class InstancesPageItemsItemState:
         field_dict["status"] = status
 
         return field_dict
+
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
@@ -75,6 +88,9 @@ class InstancesPageItemsItemState:
         since = d.pop("since")
         if not isinstance(since, int) or isinstance(since, bool):
             raise TypeError("Expected an integer for since")
+        if isinstance(since, int) and not isinstance(since, bool):
+            if since < 0:
+                raise ValueError("since must be >= 0")
 
         status = d.pop("status")
         if not isinstance(status, str):

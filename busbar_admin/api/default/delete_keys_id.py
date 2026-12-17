@@ -8,7 +8,7 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.mutation_applied_error import MutationAppliedError
-from ...types import UNSET, Response, Unset, _decode_json
+from ...types import UNSET, Response, Unset, _build_response_async, _decode_json
 
 
 def _get_kwargs(
@@ -44,17 +44,27 @@ def _get_kwargs(
 def _parse_response_409(data: object) -> Error | MutationAppliedError:
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if (
+            isinstance(data, dict)
+            and "error" in data
+            and "effect" in data
+            and "operation" in data
+            and "resource" in data
+            and "recovery" in data
+            and "credential_recoverable" in data
+        ):
             response_409_type_1 = MutationAppliedError.from_dict(data)
 
             return response_409_type_1
     except (TypeError, ValueError, AttributeError, KeyError) as exc:
         _last_err = exc
-    if not isinstance(data, dict):
-        raise TypeError()
-    response_409_type_0 = Error.from_dict(data)
+    try:
+        if isinstance(data, dict) and "code" in data and "error" in data:
+            response_409_type_0 = Error.from_dict(data)
 
-    return response_409_type_0
+            return response_409_type_0
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     if _last_err is not None:
         raise ValueError("Invalid value for response_409") from _last_err
     raise ValueError("Invalid value for response_409")
@@ -165,7 +175,7 @@ def sync_detailed(
         idempotency_key (str | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns a non-success status whose body cannot be parsed, regardless of Client.raise_on_unexpected_status, because a None result means success for this operation.
+        errors.UnexpectedStatus: If the server returns a non-success status whose body cannot be parsed, or an undocumented status without a default response, regardless of Client.raise_on_unexpected_status, because a None result means success for this operation.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
@@ -198,7 +208,7 @@ def sync(
         idempotency_key (str | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns a non-success status whose body cannot be parsed, regardless of Client.raise_on_unexpected_status, because a None result means success for this operation.
+        errors.UnexpectedStatus: If the server returns a non-success status whose body cannot be parsed, or an undocumented status without a default response, regardless of Client.raise_on_unexpected_status, because a None result means success for this operation.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
@@ -228,7 +238,7 @@ async def asyncio_detailed(
         idempotency_key (str | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns a non-success status whose body cannot be parsed, regardless of Client.raise_on_unexpected_status, because a None result means success for this operation.
+        errors.UnexpectedStatus: If the server returns a non-success status whose body cannot be parsed, or an undocumented status without a default response, regardless of Client.raise_on_unexpected_status, because a None result means success for this operation.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:
@@ -243,7 +253,7 @@ async def asyncio_detailed(
 
     response = await client._async_request(kwargs)
 
-    return _build_response(client=client, response=response)
+    return await _build_response_async(_build_response, client=client, response=response)
 
 
 async def asyncio(
@@ -261,7 +271,7 @@ async def asyncio(
         idempotency_key (str | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns a non-success status whose body cannot be parsed, regardless of Client.raise_on_unexpected_status, because a None result means success for this operation.
+        errors.UnexpectedStatus: If the server returns a non-success status whose body cannot be parsed, or an undocumented status without a default response, regardless of Client.raise_on_unexpected_status, because a None result means success for this operation.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
 
     Returns:

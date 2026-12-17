@@ -6,6 +6,8 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="UsageWindow")
 
 
@@ -24,9 +26,23 @@ class UsageWindow:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.end, int) and not isinstance(self.end, bool):
+            if self.end < 0:
+                raise ValueError("end must be >= 0")
+        if isinstance(self.start, int) and not isinstance(self.start, bool):
+            if self.start < 0:
+                raise ValueError("start must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.end, int) and not isinstance(self.end, bool):
+            if self.end < 0:
+                raise ValueError("end must be >= 0")
         end = self.end
 
+        if isinstance(self.start, int) and not isinstance(self.start, bool):
+            if self.start < 0:
+                raise ValueError("start must be >= 0")
         start = self.start
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -34,6 +50,9 @@ class UsageWindow:
         field_dict["start"] = start
 
         return field_dict
+
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
@@ -43,10 +62,16 @@ class UsageWindow:
         end = d.pop("end")
         if not isinstance(end, int) or isinstance(end, bool):
             raise TypeError("Expected an integer for end")
+        if isinstance(end, int) and not isinstance(end, bool):
+            if end < 0:
+                raise ValueError("end must be >= 0")
 
         start = d.pop("start")
         if not isinstance(start, int) or isinstance(start, bool):
             raise TypeError("Expected an integer for start")
+        if isinstance(start, int) and not isinstance(start, bool):
+            if start < 0:
+                raise ValueError("start must be >= 0")
 
         if cls is UsageWindow:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

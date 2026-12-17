@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 
 from ..models.config_input_limit_type_60_per import ConfigInputLimitType60Per
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="ConfigInputLimitType60")
 
@@ -26,9 +26,21 @@ class ConfigInputLimitType60:
 
     pool: str | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.video_tokens_in, int) and not isinstance(self.video_tokens_in, bool):
+            if self.video_tokens_in < 0:
+                raise ValueError("video_tokens_in must be >= 0")
+            if self.video_tokens_in > 18446744073709551615:
+                raise ValueError("video_tokens_in must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
         per = self.per.value
 
+        if isinstance(self.video_tokens_in, int) and not isinstance(self.video_tokens_in, bool):
+            if self.video_tokens_in < 0:
+                raise ValueError("video_tokens_in must be >= 0")
+            if self.video_tokens_in > 18446744073709551615:
+                raise ValueError("video_tokens_in must be <= 18446744073709551615")
         video_tokens_in = self.video_tokens_in
 
         pool = self.pool
@@ -42,6 +54,9 @@ class ConfigInputLimitType60:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -52,6 +67,11 @@ class ConfigInputLimitType60:
         video_tokens_in = d.pop("video_tokens_in")
         if not isinstance(video_tokens_in, int) or isinstance(video_tokens_in, bool):
             raise TypeError("Expected an integer for video_tokens_in")
+        if isinstance(video_tokens_in, int) and not isinstance(video_tokens_in, bool):
+            if video_tokens_in < 0:
+                raise ValueError("video_tokens_in must be >= 0")
+            if video_tokens_in > 18446744073709551615:
+                raise ValueError("video_tokens_in must be <= 18446744073709551615")
 
         pool = d.pop("pool", UNSET)
         if not isinstance(pool, Unset) and (not isinstance(pool, str)):

@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 
 from ..models.config_input_limit_type_49_per import ConfigInputLimitType49Per
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="ConfigInputLimitType49")
 
@@ -26,7 +26,23 @@ class ConfigInputLimitType49:
 
     pool: str | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.interactions_priority_output_tokens, int) and not isinstance(
+            self.interactions_priority_output_tokens, bool
+        ):
+            if self.interactions_priority_output_tokens < 0:
+                raise ValueError("interactions_priority_output_tokens must be >= 0")
+            if self.interactions_priority_output_tokens > 18446744073709551615:
+                raise ValueError("interactions_priority_output_tokens must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.interactions_priority_output_tokens, int) and not isinstance(
+            self.interactions_priority_output_tokens, bool
+        ):
+            if self.interactions_priority_output_tokens < 0:
+                raise ValueError("interactions_priority_output_tokens must be >= 0")
+            if self.interactions_priority_output_tokens > 18446744073709551615:
+                raise ValueError("interactions_priority_output_tokens must be <= 18446744073709551615")
         interactions_priority_output_tokens = self.interactions_priority_output_tokens
 
         per = self.per.value
@@ -42,6 +58,9 @@ class ConfigInputLimitType49:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -52,6 +71,13 @@ class ConfigInputLimitType49:
             interactions_priority_output_tokens, bool
         ):
             raise TypeError("Expected an integer for interactions_priority_output_tokens")
+        if isinstance(interactions_priority_output_tokens, int) and not isinstance(
+            interactions_priority_output_tokens, bool
+        ):
+            if interactions_priority_output_tokens < 0:
+                raise ValueError("interactions_priority_output_tokens must be >= 0")
+            if interactions_priority_output_tokens > 18446744073709551615:
+                raise ValueError("interactions_priority_output_tokens must be <= 18446744073709551615")
 
         per = ConfigInputLimitType49Per(d.pop("per"))
 

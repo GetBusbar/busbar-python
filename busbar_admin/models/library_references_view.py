@@ -6,6 +6,8 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="LibraryReferencesView")
 
 
@@ -25,7 +27,15 @@ class LibraryReferencesView:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.count, int) and not isinstance(self.count, bool):
+            if self.count < 0:
+                raise ValueError("count must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.count, int) and not isinstance(self.count, bool):
+            if self.count < 0:
+                raise ValueError("count must be >= 0")
         count = self.count
 
         paths = self.paths
@@ -36,6 +46,9 @@ class LibraryReferencesView:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -44,6 +57,9 @@ class LibraryReferencesView:
         count = d.pop("count")
         if not isinstance(count, int) or isinstance(count, bool):
             raise TypeError("Expected an integer for count")
+        if isinstance(count, int) and not isinstance(count, bool):
+            if count < 0:
+                raise ValueError("count must be >= 0")
 
         _paths = d.pop("paths")
         if not isinstance(_paths, list):

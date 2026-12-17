@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 if TYPE_CHECKING:
     from ..models.update_key_req_labels_type_0 import UpdateKeyReqLabelsType0
@@ -145,6 +145,11 @@ class UpdateKeyReq:
 
     additional_properties: dict[str, list[str] | None] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.expires_at, int) and not isinstance(self.expires_at, bool):
+            if self.expires_at < 0:
+                raise ValueError("expires_at must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         allow_caller_credential: list[str] | None | Unset
         if isinstance(self.allow_caller_credential, Unset):
@@ -158,6 +163,9 @@ class UpdateKeyReq:
         else:
             enabled = self.enabled
 
+        if isinstance(self.expires_at, int) and not isinstance(self.expires_at, bool):
+            if self.expires_at < 0:
+                raise ValueError("expires_at must be >= 0")
         expires_at: int | None | Unset
         if isinstance(self.expires_at, Unset):
             expires_at = UNSET
@@ -195,6 +203,9 @@ class UpdateKeyReq:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -206,6 +217,10 @@ class UpdateKeyReq:
         enabled = _parse_enabled(d.pop("enabled", UNSET))
 
         expires_at = _parse_expires_at(d.pop("expires_at", UNSET))
+
+        if isinstance(expires_at, int) and not isinstance(expires_at, bool):
+            if expires_at < 0:
+                raise ValueError("expires_at must be >= 0")
 
         group = _parse_group(d.pop("group", UNSET))
 

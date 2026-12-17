@@ -6,6 +6,8 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="UnitDelegate")
 
 
@@ -54,15 +56,29 @@ class UnitDelegate:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.ceiling, int) and not isinstance(self.ceiling, bool):
+            if self.ceiling < 0:
+                raise ValueError("ceiling must be >= 0")
+        if isinstance(self.exp, int) and not isinstance(self.exp, bool):
+            if self.exp < 0:
+                raise ValueError("exp must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         audience: None | str
         audience = self.audience
 
+        if isinstance(self.ceiling, int) and not isinstance(self.ceiling, bool):
+            if self.ceiling < 0:
+                raise ValueError("ceiling must be >= 0")
         ceiling: int | None
         ceiling = self.ceiling
 
         chain = self.chain
 
+        if isinstance(self.exp, int) and not isinstance(self.exp, bool):
+            if self.exp < 0:
+                raise ValueError("exp must be >= 0")
         exp = self.exp
 
         id = self.id
@@ -79,6 +95,9 @@ class UnitDelegate:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -88,6 +107,10 @@ class UnitDelegate:
         audience = _parse_audience(d.pop("audience"))
 
         ceiling = _parse_ceiling(d.pop("ceiling"))
+
+        if isinstance(ceiling, int) and not isinstance(ceiling, bool):
+            if ceiling < 0:
+                raise ValueError("ceiling must be >= 0")
 
         _chain = d.pop("chain")
         if not isinstance(_chain, list):
@@ -99,6 +122,9 @@ class UnitDelegate:
         exp = d.pop("exp")
         if not isinstance(exp, int) or isinstance(exp, bool):
             raise TypeError("Expected an integer for exp")
+        if isinstance(exp, int) and not isinstance(exp, bool):
+            if exp < 0:
+                raise ValueError("exp must be >= 0")
 
         id = d.pop("id")
         if not isinstance(id, str):

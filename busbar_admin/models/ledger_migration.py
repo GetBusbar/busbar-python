@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 if TYPE_CHECKING:
     from ..models.ledger_migration_marker import LedgerMigrationMarker
 
@@ -18,7 +20,16 @@ def _parse_marker(data: object) -> LedgerMigrationMarker | None:
         return data
     _last_err: Exception | None = None
     try:
-        if isinstance(data, dict):
+        if (
+            isinstance(data, dict)
+            and "checkpoint_seq" in data
+            and "node" in data
+            and "sealed_at" in data
+            and "body_hash" in data
+            and "balances" in data
+            and "cells_read" in data
+            and "rate_card_version" in data
+        ):
             marker_type_0 = LedgerMigrationMarker.from_dict(data)
 
             return marker_type_0
@@ -60,6 +71,9 @@ class LedgerMigration:
         field_dict["migrated"] = migrated
 
         return field_dict
+
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:

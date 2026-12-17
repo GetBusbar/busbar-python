@@ -1,8 +1,10 @@
 """Contains some shared types for properties"""
 
+import asyncio
 import json
+import math
 import re
-from collections.abc import AsyncIterator, Iterator, Mapping, MutableMapping
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping, MutableMapping
 from decimal import Decimal, InvalidOperation
 from http import HTTPStatus
 from typing import IO, Any, BinaryIO, Generic, Literal, TypeVar
@@ -25,6 +27,37 @@ def _reject_nonfinite_json_constant(token: str) -> None:
 
 def _decode_json(content: bytes) -> Any:
     return json.loads(content, parse_float=_parse_decimal, parse_constant=_reject_nonfinite_json_constant)
+
+
+def to_standard_json(value: Any) -> Any:
+    """Convert exact Decimal JSON trees into standard Python JSON types (float)."""
+    if isinstance(value, Decimal):
+        if not value.is_finite():
+            raise ValueError("JSON numbers must be finite")
+        converted = float(value)
+        if not math.isfinite(converted):
+            raise ValueError("JSON number is out of range for float")
+        return converted
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError("JSON numbers must be finite")
+        return value
+    if isinstance(value, Mapping):
+        return {key: to_standard_json(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [to_standard_json(item) for item in value]
+    if not isinstance(value, type) and callable(getattr(value, "to_dict", None)):
+        return to_standard_json(value.to_dict())
+    return value
+
+
+_ASYNC_PARSE_OFFLOAD_BYTES = 32 * 1024
+
+
+async def _build_response_async(builder: Callable[..., "Response[T]"], *, client: Any, response: Any) -> "Response[T]":
+    if len(response.content) >= _ASYNC_PARSE_OFFLOAD_BYTES:
+        return await asyncio.to_thread(builder, client=client, response=response)
+    return builder(client=client, response=response)
 
 
 _UTF8_BOM = b"\xef\xbb\xbf"
@@ -220,4 +253,4 @@ class Response(Generic[T]):
     parsed: T | None = field(repr=False)
 
 
-__all__ = ["UNSET", "File", "FileTypes", "RequestFiles", "Response", "Unset"]
+__all__ = ["UNSET", "File", "FileTypes", "RequestFiles", "Response", "Unset", "to_standard_json"]

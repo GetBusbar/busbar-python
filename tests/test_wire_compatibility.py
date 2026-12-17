@@ -8,9 +8,9 @@ import httpx2
 
 from busbar_admin import AuthenticatedClient
 from busbar_admin.api.default import (
+    get_api_v1_admin_info,
     get_hooks_name_schema,
     get_info,
-    get_api_v1_admin_info,
     get_openapi_json,
     get_plugins_file_schema,
     get_usage,
@@ -18,11 +18,18 @@ from busbar_admin.api.default import (
     post_plugins_inspect,
 )
 from busbar_admin.errors import UnexpectedStatus
-from busbar_admin.models import AmendRateHistoryReq, AuditEntry, AuditPageView, HookView, InfoView, RestartReq, UsageView
+from busbar_admin.models import (
+    AmendRateHistoryReq,
+    AuditEntry,
+    AuditPageView,
+    HookView,
+    InfoView,
+    RestartReq,
+    UsageView,
+)
 from busbar_admin.models.inspect_plugin_req import InspectPluginReq
-from busbar_admin.types import UNSET
+from busbar_admin.types import UNSET, to_standard_json
 from tests.wire_fixtures import error_body, hook_metadata
-
 
 INFO = {
     "version": "1.6.0",
@@ -152,15 +159,23 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
         self.assertIs(type(usage.cost), int)
         self.assertEqual(result.to_dict()["total"]["classes"]["input"]["count"], usage.count)
 
-    def test_openapi_documents_export_with_standard_json(self):
+    def test_openapi_documents_preserve_exact_decimals_and_export_standard_json(self):
         document = {"openapi": "3.1.0", "components": {"schemas": {"Rate": {"type": "number", "default": 0.5}}}}
+        wire = b'{"openapi":"3.1.0","components":{"schemas":{"Rate":{"type":"number","default":9007199254740992.000001}}}}'
+        with sdk_with_handler(lambda request: httpx2.Response(200, content=wire)) as client:
+            exact_result = get_openapi_json.sync(client=client)
+        self.assertEqual(
+            exact_result.to_dict()["components"]["schemas"]["Rate"]["default"],
+            Decimal("9007199254740992.000001"),
+        )
         with sdk_with_handler(lambda request: httpx2.Response(200, json=document)) as client:
             result = get_openapi_json.sync(client=client)
-        exported = result.to_dict()
-        self.assertIs(type(exported["components"]["schemas"]["Rate"]["default"]), float)
-        self.assertEqual(json.loads(json.dumps(exported)), document)
+        self.assertEqual(result.to_dict()["components"]["schemas"]["Rate"]["default"], Decimal("0.5"))
+        for exported in (result.to_standard_json(), to_standard_json(result)):
+            self.assertIs(type(exported["components"]["schemas"]["Rate"]["default"]), float)
+            self.assertEqual(json.loads(json.dumps(exported)), document)
 
-    def test_hook_and_plugin_schema_documents_export_with_standard_json(self):
+    def test_hook_and_plugin_schema_documents_preserve_exact_decimals_and_export_standard_json(self):
         hook = {"name": "example", "schema": {"type": "number", "default": 0.5}}
         trust = {"key_fingerprint": None, "keys_doc_version": None, "signature_present": False, "verdict": "unverified"}
         plugin = {**hook, "schema_error": None, "trust": trust, "source": "installed_archive"}
@@ -171,11 +186,16 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
         )
         for endpoint, kwargs, payload in cases:
             with self.subTest(endpoint=endpoint.__name__):
-                with sdk_with_handler(lambda request: httpx2.Response(200, json=payload)) as client:
+                exact_wire = json.dumps(payload).replace("0.5", "9007199254740992.000001").encode()
+                with sdk_with_handler(lambda request, raw=exact_wire: httpx2.Response(200, content=raw)) as client:
+                    exact_result = endpoint.sync(client=client, **kwargs)
+                self.assertEqual(exact_result.to_dict()["schema"]["default"], Decimal("9007199254740992.000001"))
+                with sdk_with_handler(lambda request, data=payload: httpx2.Response(200, json=data)) as client:
                     result = endpoint.sync(client=client, **kwargs)
-                exported = result.to_dict()
-                self.assertIs(type(exported["schema"]["default"]), float)
-                self.assertEqual(json.loads(json.dumps(exported)), payload)
+                self.assertEqual(result.to_dict()["schema"]["default"], Decimal("0.5"))
+                for exported in (result.to_standard_json(), to_standard_json(result)):
+                    self.assertIs(type(exported["schema"]["default"]), float)
+                    self.assertEqual(json.loads(json.dumps(exported)), payload)
 
     async def test_usage_preserves_fractional_json_tokens(self):
         wire = json.dumps(USAGE).replace('"count": 7', '"count": 9007199254740992.000001').encode()

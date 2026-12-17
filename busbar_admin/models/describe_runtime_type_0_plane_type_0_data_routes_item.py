@@ -6,6 +6,8 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import to_standard_json
+
 T = TypeVar("T", bound="DescribeRuntimeType0PlaneType0DataRoutesItem")
 
 
@@ -32,6 +34,11 @@ class DescribeRuntimeType0PlaneType0DataRoutesItem:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.route, int) and not isinstance(self.route, bool):
+            if self.route < 0:
+                raise ValueError("route must be >= 0")
+
     def to_dict(self) -> dict[str, Any]:
         auth = self.auth
 
@@ -39,6 +46,9 @@ class DescribeRuntimeType0PlaneType0DataRoutesItem:
 
         path = self.path
 
+        if isinstance(self.route, int) and not isinstance(self.route, bool):
+            if self.route < 0:
+                raise ValueError("route must be >= 0")
         route = self.route
 
         surface = self.surface
@@ -51,6 +61,9 @@ class DescribeRuntimeType0PlaneType0DataRoutesItem:
         field_dict["surface"] = surface
 
         return field_dict
+
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
@@ -78,6 +91,9 @@ class DescribeRuntimeType0PlaneType0DataRoutesItem:
         route = d.pop("route")
         if not isinstance(route, int) or isinstance(route, bool):
             raise TypeError("Expected an integer for route")
+        if isinstance(route, int) and not isinstance(route, bool):
+            if route < 0:
+                raise ValueError("route must be >= 0")
 
         surface = d.pop("surface")
         if not isinstance(surface, str):

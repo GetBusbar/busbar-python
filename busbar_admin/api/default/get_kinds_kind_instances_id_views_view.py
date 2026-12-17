@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from http import HTTPStatus
 from typing import Any
 from urllib.parse import quote
@@ -8,7 +9,7 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.view_page import ViewPage
-from ...types import UNSET, Response, Unset, _decode_json
+from ...types import UNSET, Response, Unset, _build_response_async, _decode_json
 
 
 def _get_kwargs(
@@ -19,7 +20,7 @@ def _get_kwargs(
     from_ms: int | Unset = UNSET,
     to_ms: int | Unset = UNSET,
     step_s: int | Unset = UNSET,
-    filter_: str | Unset = UNSET,
+    filter_: str | Sequence[str] | Unset = UNSET,
     cursor: str | Unset = UNSET,
     limit: int | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -31,8 +32,16 @@ def _get_kwargs(
         params["to_ms"] = to_ms
     if not isinstance(step_s, Unset) and step_s is not None:
         params["step_s"] = step_s
-    if not isinstance(filter_, Unset) and filter_ is not None:
+    if isinstance(filter_, str):
         params["filter"] = filter_
+    elif not isinstance(filter_, Unset) and filter_ is not None:
+        if (
+            isinstance(filter_, (bytes, bytearray))
+            or not isinstance(filter_, Sequence)
+            or not all(isinstance(item, str) for item in filter_)
+        ):
+            raise TypeError("filter_ must be a string or sequence of strings")
+        params["filter"] = list(filter_)
     if not isinstance(cursor, Unset) and cursor is not None:
         params["cursor"] = cursor
     if not isinstance(limit, Unset) and limit is not None:
@@ -156,7 +165,7 @@ def sync_detailed(
     from_ms: int | Unset = UNSET,
     to_ms: int | Unset = UNSET,
     step_s: int | Unset = UNSET,
-    filter_: str | Unset = UNSET,
+    filter_: str | Sequence[str] | Unset = UNSET,
     cursor: str | Unset = UNSET,
     limit: int | Unset = UNSET,
 ) -> Response[Error | ViewPage]:
@@ -174,13 +183,14 @@ def sync_detailed(
         from_ms (int | Unset):
         to_ms (int | Unset):
         step_s (int | Unset):
-        filter_ (str | Unset):
+        filter_ (str | Sequence[str] | Unset):
         cursor (str | Unset):
         limit (int | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Response[Error | ViewPage]
@@ -212,7 +222,7 @@ def sync(
     from_ms: int | Unset = UNSET,
     to_ms: int | Unset = UNSET,
     step_s: int | Unset = UNSET,
-    filter_: str | Unset = UNSET,
+    filter_: str | Sequence[str] | Unset = UNSET,
     cursor: str | Unset = UNSET,
     limit: int | Unset = UNSET,
 ) -> Error | ViewPage | None:
@@ -230,13 +240,14 @@ def sync(
         from_ms (int | Unset):
         to_ms (int | Unset):
         step_s (int | Unset):
-        filter_ (str | Unset):
+        filter_ (str | Sequence[str] | Unset):
         cursor (str | Unset):
         limit (int | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Error | ViewPage
@@ -265,7 +276,7 @@ async def asyncio_detailed(
     from_ms: int | Unset = UNSET,
     to_ms: int | Unset = UNSET,
     step_s: int | Unset = UNSET,
-    filter_: str | Unset = UNSET,
+    filter_: str | Sequence[str] | Unset = UNSET,
     cursor: str | Unset = UNSET,
     limit: int | Unset = UNSET,
 ) -> Response[Error | ViewPage]:
@@ -283,13 +294,14 @@ async def asyncio_detailed(
         from_ms (int | Unset):
         to_ms (int | Unset):
         step_s (int | Unset):
-        filter_ (str | Unset):
+        filter_ (str | Sequence[str] | Unset):
         cursor (str | Unset):
         limit (int | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Response[Error | ViewPage]
@@ -309,7 +321,7 @@ async def asyncio_detailed(
 
     response = await client._async_request(kwargs)
 
-    return _build_response(client=client, response=response)
+    return await _build_response_async(_build_response, client=client, response=response)
 
 
 async def asyncio(
@@ -321,7 +333,7 @@ async def asyncio(
     from_ms: int | Unset = UNSET,
     to_ms: int | Unset = UNSET,
     step_s: int | Unset = UNSET,
-    filter_: str | Unset = UNSET,
+    filter_: str | Sequence[str] | Unset = UNSET,
     cursor: str | Unset = UNSET,
     limit: int | Unset = UNSET,
 ) -> Error | ViewPage | None:
@@ -339,13 +351,14 @@ async def asyncio(
         from_ms (int | Unset):
         to_ms (int | Unset):
         step_s (int | Unset):
-        filter_ (str | Unset):
+        filter_ (str | Sequence[str] | Unset):
         cursor (str | Unset):
         limit (int | Unset):
 
     Raises:
-        errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented status whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
+        errors.UnexpectedStatus: If the server returns an undocumented status code whose body cannot be parsed by the default response parser, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True. Undocumented status codes with parseable default error bodies return the parsed error model.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
 
     Returns:
         Error | ViewPage

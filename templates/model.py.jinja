@@ -16,7 +16,7 @@ import json
 from .. import types
 {% endif %}
 
-from ..types import UNSET, Unset, _JSON_NUMBER_TYPES
+from ..types import UNSET, Unset, _JSON_NUMBER_TYPES, to_standard_json
 
 {% for relative in model.relative_imports | sort %}
 {{ relative }}
@@ -102,6 +102,33 @@ def _validate_grant(key: str, value: list[str] | None) -> None:
 {% endif %}
 {% endmacro %}
 
+{% macro int_bounds_check(value, bounds, name) %}
+if isinstance({{ value }}, int) and not isinstance({{ value }}, bool):
+{% if "minimum" in bounds %}
+    if {{ value }} < {{ bounds["minimum"] }}:
+        raise ValueError("{{ name | in_double_quote_literal }} must be >= {{ bounds["minimum"] }}")
+{% endif %}
+{% if "exclusiveMinimum" in bounds %}
+    if {{ value }} <= {{ bounds["exclusiveMinimum"] }}:
+        raise ValueError("{{ name | in_double_quote_literal }} must be > {{ bounds["exclusiveMinimum"] }}")
+{% endif %}
+{% if "maximum" in bounds %}
+    if {{ value }} > {{ bounds["maximum"] }}:
+        raise ValueError("{{ name | in_double_quote_literal }} must be <= {{ bounds["maximum"] }}")
+{% endif %}
+{% if "exclusiveMaximum" in bounds %}
+    if {{ value }} >= {{ bounds["exclusiveMaximum"] }}:
+        raise ValueError("{{ name | in_double_quote_literal }} must be < {{ bounds["exclusiveMaximum"] }}")
+{% endif %}
+{% endmacro %}
+{% set bounded_ns = namespace(has_bounds=false) %}
+{% for property in model.required_properties + model.optional_properties %}
+{% set prop_schema = model.data.properties.get(property.name) if model.data.properties else None %}
+{% if prop_schema and prop_schema.model_extra and prop_schema.model_extra.get("x-busbar-int-bounds") %}
+{% set bounded_ns.has_bounds = true %}
+{% endif %}
+{% endfor %}
+
 @_attrs_define(repr=False)
 class {{ class_name }}:
     {{ docstring(class_docstring_content(model)) | indent(4) }}
@@ -119,6 +146,17 @@ class {{ class_name }}:
     {% if model.additional_properties %}
     additional_properties: dict[str, {{ numeric_types(additional_property_type) }}] = _attrs_field(init=False, factory=dict)
     {% endif %}
+{% if bounded_ns.has_bounds %}
+
+    def __attrs_post_init__(self) -> None:
+        {% for property in model.required_properties + model.optional_properties %}
+        {% set prop_schema = model.data.properties.get(property.name) if model.data.properties else None %}
+        {% set bounds = prop_schema.model_extra.get("x-busbar-int-bounds") if (prop_schema and prop_schema.model_extra) else None %}
+        {% if bounds %}
+        {{ int_bounds_check("self." + property.python_name, bounds, property.name) | trim | indent(8) }}
+        {% endif %}
+        {% endfor %}
+{% endif %}
 
 {% macro _transform_property(property, content) %}
 {% import "property_templates/" + property.template as prop_template %}
@@ -141,6 +179,11 @@ if not isinstance({{source}}, Unset):
 
 {% macro _to_dict() %}
 {% for property in model.required_properties + model.optional_properties -%}
+{% set prop_schema = model.data.properties.get(property.name) if model.data.properties else None %}
+{% set bounds = prop_schema.model_extra.get("x-busbar-int-bounds") if (prop_schema and prop_schema.model_extra) else None %}
+{% if bounds %}
+{{ int_bounds_check("self." + property.python_name, bounds, property.name) | trim }}
+{% endif %}
 {% if (property.python_name | string) in legacy_omittable %}
 if isinstance(self.{{ property.python_name }}, Unset):
     {{ property.python_name }} = UNSET
@@ -189,6 +232,9 @@ return field_dict
 
     def to_dict(self) -> dict[str, Any]:
         {{ _to_dict() | indent(8) }}
+
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
 
 {% if model.is_multipart_body %}
     def to_multipart(self) -> types.RequestFiles:
@@ -241,6 +287,11 @@ if {% if optional %}not isinstance({{ value }}, Unset) and ({% elif legacy %}{{ 
     {% set kind = property.get_instance_type_string() | as_unembedded_code %}
     {% if not prop_template.construct and kind in scalar_types %}
         {{ validate_scalar(property.python_name, kind, property.name, not property.required, (property.python_name | string) in legacy_omittable) | trim | indent(8) }}
+    {% endif %}
+    {% set prop_schema = model.data.properties.get(property.name) if model.data.properties else None %}
+    {% set bounds = prop_schema.model_extra.get("x-busbar-int-bounds") if (prop_schema and prop_schema.model_extra) else None %}
+    {% if bounds %}
+        {{ int_bounds_check(property.python_name, bounds, property.name) | trim | indent(8) }}
     {% endif %}
 
 {% endfor %}

@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 
 from ..models.config_input_limit_type_4_per import ConfigInputLimitType4Per
-from ..types import UNSET, Unset
+from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="ConfigInputLimitType4")
 
@@ -26,7 +26,19 @@ class ConfigInputLimitType4:
 
     pool: str | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if isinstance(self.input_tokens, int) and not isinstance(self.input_tokens, bool):
+            if self.input_tokens < 0:
+                raise ValueError("input_tokens must be >= 0")
+            if self.input_tokens > 18446744073709551615:
+                raise ValueError("input_tokens must be <= 18446744073709551615")
+
     def to_dict(self) -> dict[str, Any]:
+        if isinstance(self.input_tokens, int) and not isinstance(self.input_tokens, bool):
+            if self.input_tokens < 0:
+                raise ValueError("input_tokens must be >= 0")
+            if self.input_tokens > 18446744073709551615:
+                raise ValueError("input_tokens must be <= 18446744073709551615")
         input_tokens = self.input_tokens
 
         per = self.per.value
@@ -42,6 +54,9 @@ class ConfigInputLimitType4:
 
         return field_dict
 
+    def to_standard_json(self) -> dict[str, Any]:
+        return to_standard_json(self.to_dict())
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         if not isinstance(src_dict, Mapping):
@@ -50,6 +65,11 @@ class ConfigInputLimitType4:
         input_tokens = d.pop("input_tokens")
         if not isinstance(input_tokens, int) or isinstance(input_tokens, bool):
             raise TypeError("Expected an integer for input_tokens")
+        if isinstance(input_tokens, int) and not isinstance(input_tokens, bool):
+            if input_tokens < 0:
+                raise ValueError("input_tokens must be >= 0")
+            if input_tokens > 18446744073709551615:
+                raise ValueError("input_tokens must be <= 18446744073709551615")
 
         per = ConfigInputLimitType4Per(d.pop("per"))
 
