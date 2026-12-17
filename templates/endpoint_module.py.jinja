@@ -1,4 +1,5 @@
-{% set sse = endpoint.path in ["/api/v1/admin/audit/stream", "/api/v1/admin/records/stream"] %}
+{% from "_sse_paths.jinja" import SSE_STREAM_PATHS %}
+{% set sse = endpoint.path in SSE_STREAM_PATHS %}
 {% set json_accept = endpoint.path in ["/metrics", "/metrics/hooks"] %}
 {# A bodyless success parses to None, so an unparseable error body must raise instead of
    returning the same None from sync/asyncio, whatever raise_on_unexpected_status says. #}

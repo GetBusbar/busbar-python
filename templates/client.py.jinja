@@ -768,7 +768,8 @@ def _encode_request(request_kwargs: dict[str, Any]) -> dict[str, Any]:
     return kwargs
 
 
-_SSE_STREAM_PATHS = frozenset({"/api/v1/admin/audit/stream", "/api/v1/admin/records/stream"})
+{% from "_sse_paths.jinja" import SSE_STREAM_PATHS %}
+_SSE_STREAM_PATHS = frozenset({ {{ SSE_STREAM_PATHS | map("tojson") | join(", ") }} })
 
 
 def _stream_timeout(timeout: httpx2.Timeout | None) -> httpx2.Timeout | None:
