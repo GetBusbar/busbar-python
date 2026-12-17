@@ -890,13 +890,15 @@ class Client:
     _closed_sync_strong_transports: dict[int, Any] = field(factory=dict, init=False, repr=False, eq=False)
     _closed_async_transports: dict[int, ReferenceType[Any]] = field(factory=dict, init=False, repr=False, eq=False)
     _closed_async_strong_transports: dict[int, Any] = field(factory=dict, init=False, repr=False, eq=False)
-    _active_sync_requests: dict[httpx2.Client, int] = field(factory=dict, init=False, repr=False, eq=False)
-    _active_async_requests: dict[httpx2.AsyncClient, int] = field(factory=dict, init=False, repr=False, eq=False)
+    _active_sync_requests: dict[httpx2.Client, set[object]] = field(factory=dict, init=False, repr=False, eq=False)
+    _active_async_requests: dict[httpx2.AsyncClient, set[object]] = field(
+        factory=dict, init=False, repr=False, eq=False
+    )
     _has_manual_client: bool = field(default=False, init=False, repr=False)
     _retired_transports: dict[int, ReferenceType[Any]] = field(factory=dict, init=False, repr=False, eq=False)
     _retired_strong_transports: dict[int, Any] = field(factory=dict, init=False, repr=False, eq=False)
     _retired_transports_lock: RLock = field(factory=RLock, init=False, repr=False, eq=False)
-    _sync_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
+    _sync_client_lock: RLock = field(factory=RLock, init=False, repr=False, eq=False)
     _async_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _context_client: httpx2.Client | None = field(default=None, init=False, repr=False, eq=False)
     _context_client_owned: bool = field(default=False, init=False, repr=False, eq=False)
@@ -912,11 +914,12 @@ class Client:
         self, request_kwargs: dict[str, Any], *, stream_success: bool = True
     ) -> Generator[httpx2.Response, None, None]:
         budget = _ResponseBudget(self.max_response_bytes, stream_success=stream_success)
+        request_token = object()
         while True:
             with self._sync_client_lock:
                 client = self._client
                 if client is not None:
-                    self._active_sync_requests[client] = self._active_sync_requests.get(client, 0) + 1
+                    self._active_sync_requests.setdefault(client, set()).add(request_token)
                     break
             self.get_httpx_client()
         primary: BaseException | None = None
@@ -954,12 +957,13 @@ class Client:
         finally:
             budget.active = False
             with self._sync_client_lock:
-                remaining = self._active_sync_requests[client] - 1
-                if remaining:
-                    self._active_sync_requests[client] = remaining
+                tokens = self._active_sync_requests.get(client)
+                if tokens is not None:
+                    tokens.discard(request_token)
+                if tokens:
                     close = False
                 else:
-                    del self._active_sync_requests[client]
+                    self._active_sync_requests.pop(client, None)
                     close = client in self._displaced_clients and client not in self._closing_clients
                     if close:
                         self._closing_clients.add(client)
@@ -981,11 +985,12 @@ class Client:
         self, request_kwargs: dict[str, Any], *, stream_success: bool = True
     ) -> AsyncGenerator[httpx2.Response, None]:
         budget = _ResponseBudget(self.max_response_bytes, stream_success=stream_success)
+        request_token = object()
         while True:
             with self._async_client_lock:
                 client = self._async_client
                 if client is not None:
-                    self._active_async_requests[client] = self._active_async_requests.get(client, 0) + 1
+                    self._active_async_requests.setdefault(client, set()).add(request_token)
                     break
             self.get_async_httpx_client()
         primary: BaseException | None = None
@@ -1023,12 +1028,13 @@ class Client:
         finally:
             budget.active = False
             with self._async_client_lock:
-                remaining = self._active_async_requests[client] - 1
-                if remaining:
-                    self._active_async_requests[client] = remaining
+                tokens = self._active_async_requests.get(client)
+                if tokens is not None:
+                    tokens.discard(request_token)
+                if tokens:
                     close = False
                 else:
-                    del self._active_async_requests[client]
+                    self._active_async_requests.pop(client, None)
                     close = client in self._displaced_async_clients and client not in self._closing_async_clients
                     if close:
                         self._closing_async_clients.add(client)
@@ -1107,7 +1113,10 @@ class Client:
     def with_headers(self, headers: dict[str, str]) -> "Client":
         """Get a new client matching this one with additional headers"""
         self._ensure_copyable()
-        return evolve(self, headers={**self._headers, **headers})
+        incoming = {key.lower() for key in headers}
+        merged = {key: value for key, value in self._headers.items() if key.lower() not in incoming}
+        merged.update(headers)
+        return evolve(self, headers=merged)
 
     def with_cookies(self, cookies: dict[str, str]) -> "Client":
         """Get a new client matching this one with additional cookies"""
@@ -1171,7 +1180,7 @@ class Client:
             self._displaced_clients[client] = _ClientShutdown(
                 client, exclude=exclude, exit_args=exit_args, entered_counts=entered_counts
             )
-        if client in self._closing_clients or self._active_sync_requests.get(client, 0):
+        if client in self._closing_clients or bool(self._active_sync_requests.get(client)):
             return False
         self._closing_clients.add(client)
         return True
@@ -1189,6 +1198,13 @@ class Client:
                 and _transport_excluded(raw, _underlying_transports(active))
             ):
                 return None
+            for other, active_tokens in self._active_sync_requests.items():
+                if (
+                    other is not closing_client
+                    and active_tokens
+                    and _transport_excluded(raw, _underlying_transports(other))
+                ):
+                    return None
             _, count = self._closing_sync_transports.get(tid, (raw, 0))
             self._closing_sync_transports[tid] = (raw, count + 1)
 
@@ -1226,7 +1242,7 @@ class Client:
                 if (
                     client not in self._displaced_clients
                     or client in self._closing_clients
-                    or self._active_sync_requests.get(client, 0)
+                    or bool(self._active_sync_requests.get(client))
                 ):
                     continue
                 self._closing_clients.add(client)
@@ -1238,6 +1254,17 @@ class Client:
         if first_error is not None:
             raise first_error
 
+    def _uses_closing_or_closed_sync_transport(self, args: dict[str, Any]) -> bool:
+        for t in _configured_transports(args):
+            if t is None:
+                continue
+            entry = self._closing_sync_transports.get(id(t))
+            if (entry is not None and entry[0] is t) or self._has_remembered_transport(
+                self._closed_sync_transports, self._closed_sync_strong_transports, t
+            ):
+                return True
+        return False
+
     def get_httpx_client(self) -> httpx2.Client:
         """Get the underlying httpx2.Client, constructing it on first use."""
         with self._sync_client_lock:
@@ -1247,9 +1274,11 @@ class Client:
         args = dict(self._httpx_args)
         if args.get("mounts") is not None:
             args["mounts"] = dict(args["mounts"])
-        with self._retired_transports_lock:
+        with self._sync_client_lock, self._retired_transports_lock:
             if self._uses_retired_transport(args):
                 raise RuntimeError("Cannot reuse a transport retired after failed context entry")
+            if self._uses_closing_or_closed_sync_transport(args):
+                raise RuntimeError("Cannot install a closed or closing httpx client")
         candidate = httpx2.Client(
             base_url=self._base_url,
             cookies=self._cookies,
@@ -1262,13 +1291,19 @@ class Client:
         _wrap_transports(candidate, _SyncTransport, managed=True, header_name=self._sdk_auth_header())
         with self._sync_client_lock, self._retired_transports_lock:
             published = self._client
-            if published is None and not self._uses_retired_transport(args):
+            closing_or_closed = self._uses_closing_or_closed_sync_transport(args)
+            retired = self._uses_retired_transport(args)
+            if published is None and not closing_or_closed and not retired:
                 self._client = candidate
                 self._owns_client = True
                 return candidate
         _detach_shared_transports(candidate, args, httpx2.BaseTransport)
         candidate.close()
         if published is None:
+            if retired:
+                raise RuntimeError("Cannot reuse a transport retired after failed context entry")
+            if closing_or_closed:
+                raise RuntimeError("Cannot install a closed or closing httpx client")
             raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         return published
 
@@ -1300,7 +1335,7 @@ class Client:
                         if client is self._client:
                             self._client = None
                             self._owns_client = False
-                    in_flight = self._active_sync_requests.get(client, 0) > 0
+                    in_flight = bool(self._active_sync_requests.get(client))
                 if owned and not in_flight:
                     for wrapper in (
                         getattr(client, "_transport", None),
@@ -1389,7 +1424,7 @@ class Client:
                 if self._client is client:
                     self._client = None
                     self._owns_client = False
-                if self._active_sync_requests.get(client, 0) > 0:
+                if self._active_sync_requests.get(client):
                     deferred = True
                     self._schedule_displaced_sync_close(
                         client,
@@ -1507,7 +1542,7 @@ class Client:
                 if (
                     client not in self._displaced_async_clients
                     or client in self._closing_async_clients
-                    or self._active_async_requests.get(client, 0)
+                    or bool(self._active_async_requests.get(client))
                 ):
                     continue
                 self._closing_async_clients.add(client)
@@ -1532,6 +1567,13 @@ class Client:
                 and _transport_excluded(raw, _underlying_transports(active))
             ):
                 return None
+            for other, active_tokens in self._active_async_requests.items():
+                if (
+                    other is not closing_client
+                    and active_tokens
+                    and _transport_excluded(raw, _underlying_transports(other))
+                ):
+                    return None
             _, count = self._closing_async_transports.get(tid, (raw, 0))
             self._closing_async_transports[tid] = (raw, count + 1)
 
@@ -1559,6 +1601,17 @@ class Client:
                 if shutdown.completed:
                     del self._displaced_async_clients[client]
 
+    def _uses_closing_or_closed_async_transport(self, args: dict[str, Any]) -> bool:
+        for t in _configured_transports(args):
+            if t is None:
+                continue
+            entry = self._closing_async_transports.get(id(t))
+            if (entry is not None and entry[0] is t) or self._has_remembered_transport(
+                self._closed_async_transports, self._closed_async_strong_transports, t
+            ):
+                return True
+        return False
+
     def get_async_httpx_client(self) -> httpx2.AsyncClient:
         """Get the underlying httpx2.AsyncClient, constructing it on first use."""
         with self._async_client_lock:
@@ -1568,9 +1621,11 @@ class Client:
         args = dict(self._httpx_args)
         if args.get("mounts") is not None:
             args["mounts"] = dict(args["mounts"])
-        with self._retired_transports_lock:
+        with self._async_client_lock, self._retired_transports_lock:
             if self._uses_retired_transport(args):
                 raise RuntimeError("Cannot reuse a transport retired after failed context entry")
+            if self._uses_closing_or_closed_async_transport(args):
+                raise RuntimeError("Cannot install a closed or closing httpx client")
         candidate = httpx2.AsyncClient(
             base_url=self._base_url,
             cookies=self._cookies,
@@ -1583,13 +1638,19 @@ class Client:
         _wrap_transports(candidate, _AsyncTransport, managed=True, header_name=self._sdk_auth_header())
         with self._async_client_lock, self._retired_transports_lock:
             published = self._async_client
-            if published is None and not self._uses_retired_transport(args):
+            closing_or_closed = self._uses_closing_or_closed_async_transport(args)
+            retired = self._uses_retired_transport(args)
+            if published is None and not closing_or_closed and not retired:
                 self._async_client = candidate
                 self._owns_async_client = True
                 return candidate
         _detach_shared_transports(candidate, args, httpx2.AsyncBaseTransport)
         self._close_async_duplicate(candidate)
         if published is None:
+            if retired:
+                raise RuntimeError("Cannot reuse a transport retired after failed context entry")
+            if closing_or_closed:
+                raise RuntimeError("Cannot install a closed or closing httpx client")
             raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         return published
 
@@ -1653,7 +1714,7 @@ class Client:
                         if client is self._async_client:
                             self._async_client = None
                             self._owns_async_client = False
-                    in_flight = self._active_async_requests.get(client, 0) > 0
+                    in_flight = bool(self._active_async_requests.get(client))
                 if owned and not in_flight:
                     for wrapper in (
                         getattr(client, "_transport", None),
@@ -1707,7 +1768,7 @@ class Client:
                             exit_args=entry_exit_args,
                             entered_counts=entered_counts or None,
                         )
-                    close = owned and not interrupted and not self._active_async_requests.get(client, 0)
+                    close = owned and not interrupted and not self._active_async_requests.get(client)
                     if close:
                         self._closing_async_clients.add(client)
             if close:
@@ -1736,7 +1797,7 @@ class Client:
                 if self._async_client is client:
                     self._async_client = None
                     self._owns_async_client = False
-                if self._active_async_requests.get(client, 0) > 0:
+                if self._active_async_requests.get(client):
                     deferred = True
                     if client not in self._displaced_async_clients:
                         self._displaced_async_clients[client] = _ClientShutdown(
@@ -1864,13 +1925,15 @@ class AuthenticatedClient:
     _closed_sync_strong_transports: dict[int, Any] = field(factory=dict, init=False, repr=False, eq=False)
     _closed_async_transports: dict[int, ReferenceType[Any]] = field(factory=dict, init=False, repr=False, eq=False)
     _closed_async_strong_transports: dict[int, Any] = field(factory=dict, init=False, repr=False, eq=False)
-    _active_sync_requests: dict[httpx2.Client, int] = field(factory=dict, init=False, repr=False, eq=False)
-    _active_async_requests: dict[httpx2.AsyncClient, int] = field(factory=dict, init=False, repr=False, eq=False)
+    _active_sync_requests: dict[httpx2.Client, set[object]] = field(factory=dict, init=False, repr=False, eq=False)
+    _active_async_requests: dict[httpx2.AsyncClient, set[object]] = field(
+        factory=dict, init=False, repr=False, eq=False
+    )
     _has_manual_client: bool = field(default=False, init=False, repr=False)
     _retired_transports: dict[int, ReferenceType[Any]] = field(factory=dict, init=False, repr=False, eq=False)
     _retired_strong_transports: dict[int, Any] = field(factory=dict, init=False, repr=False, eq=False)
     _retired_transports_lock: RLock = field(factory=RLock, init=False, repr=False, eq=False)
-    _sync_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
+    _sync_client_lock: RLock = field(factory=RLock, init=False, repr=False, eq=False)
     _async_client_lock: LockType = field(factory=Lock, init=False, repr=False, eq=False)
     _context_client: httpx2.Client | None = field(default=None, init=False, repr=False, eq=False)
     _context_client_owned: bool = field(default=False, init=False, repr=False, eq=False)
@@ -1890,11 +1953,12 @@ class AuthenticatedClient:
         self, request_kwargs: dict[str, Any], *, stream_success: bool = True
     ) -> Generator[httpx2.Response, None, None]:
         budget = _ResponseBudget(self.max_response_bytes, stream_success=stream_success)
+        request_token = object()
         while True:
             with self._sync_client_lock:
                 client = self._client
                 if client is not None:
-                    self._active_sync_requests[client] = self._active_sync_requests.get(client, 0) + 1
+                    self._active_sync_requests.setdefault(client, set()).add(request_token)
                     break
             self.get_httpx_client()
         primary: BaseException | None = None
@@ -1932,12 +1996,13 @@ class AuthenticatedClient:
         finally:
             budget.active = False
             with self._sync_client_lock:
-                remaining = self._active_sync_requests[client] - 1
-                if remaining:
-                    self._active_sync_requests[client] = remaining
+                tokens = self._active_sync_requests.get(client)
+                if tokens is not None:
+                    tokens.discard(request_token)
+                if tokens:
                     close = False
                 else:
-                    del self._active_sync_requests[client]
+                    self._active_sync_requests.pop(client, None)
                     close = client in self._displaced_clients and client not in self._closing_clients
                     if close:
                         self._closing_clients.add(client)
@@ -1959,11 +2024,12 @@ class AuthenticatedClient:
         self, request_kwargs: dict[str, Any], *, stream_success: bool = True
     ) -> AsyncGenerator[httpx2.Response, None]:
         budget = _ResponseBudget(self.max_response_bytes, stream_success=stream_success)
+        request_token = object()
         while True:
             with self._async_client_lock:
                 client = self._async_client
                 if client is not None:
-                    self._active_async_requests[client] = self._active_async_requests.get(client, 0) + 1
+                    self._active_async_requests.setdefault(client, set()).add(request_token)
                     break
             self.get_async_httpx_client()
         primary: BaseException | None = None
@@ -2001,12 +2067,13 @@ class AuthenticatedClient:
         finally:
             budget.active = False
             with self._async_client_lock:
-                remaining = self._active_async_requests[client] - 1
-                if remaining:
-                    self._active_async_requests[client] = remaining
+                tokens = self._active_async_requests.get(client)
+                if tokens is not None:
+                    tokens.discard(request_token)
+                if tokens:
                     close = False
                 else:
-                    del self._active_async_requests[client]
+                    self._active_async_requests.pop(client, None)
                     close = client in self._displaced_async_clients and client not in self._closing_async_clients
                     if close:
                         self._closing_async_clients.add(client)
@@ -2097,7 +2164,10 @@ class AuthenticatedClient:
     def with_headers(self, headers: dict[str, str]) -> "AuthenticatedClient":
         """Get a new client matching this one with additional headers"""
         self._ensure_copyable()
-        return evolve(self, headers={**self._headers, **headers})
+        incoming = {key.lower() for key in headers}
+        merged = {key: value for key, value in self._headers.items() if key.lower() not in incoming}
+        merged.update(headers)
+        return evolve(self, headers=merged)
 
     def with_cookies(self, cookies: dict[str, str]) -> "AuthenticatedClient":
         """Get a new client matching this one with additional cookies"""
@@ -2161,7 +2231,7 @@ class AuthenticatedClient:
             self._displaced_clients[client] = _ClientShutdown(
                 client, exclude=exclude, exit_args=exit_args, entered_counts=entered_counts
             )
-        if client in self._closing_clients or self._active_sync_requests.get(client, 0):
+        if client in self._closing_clients or bool(self._active_sync_requests.get(client)):
             return False
         self._closing_clients.add(client)
         return True
@@ -2179,6 +2249,13 @@ class AuthenticatedClient:
                 and _transport_excluded(raw, _underlying_transports(active))
             ):
                 return None
+            for other, active_tokens in self._active_sync_requests.items():
+                if (
+                    other is not closing_client
+                    and active_tokens
+                    and _transport_excluded(raw, _underlying_transports(other))
+                ):
+                    return None
             _, count = self._closing_sync_transports.get(tid, (raw, 0))
             self._closing_sync_transports[tid] = (raw, count + 1)
 
@@ -2216,7 +2293,7 @@ class AuthenticatedClient:
                 if (
                     client not in self._displaced_clients
                     or client in self._closing_clients
-                    or self._active_sync_requests.get(client, 0)
+                    or bool(self._active_sync_requests.get(client))
                 ):
                     continue
                 self._closing_clients.add(client)
@@ -2228,6 +2305,17 @@ class AuthenticatedClient:
         if first_error is not None:
             raise first_error
 
+    def _uses_closing_or_closed_sync_transport(self, args: dict[str, Any]) -> bool:
+        for t in _configured_transports(args):
+            if t is None:
+                continue
+            entry = self._closing_sync_transports.get(id(t))
+            if (entry is not None and entry[0] is t) or self._has_remembered_transport(
+                self._closed_sync_transports, self._closed_sync_strong_transports, t
+            ):
+                return True
+        return False
+
     def get_httpx_client(self) -> httpx2.Client:
         """Get the underlying httpx2.Client, constructing it on first use."""
         with self._sync_client_lock:
@@ -2237,9 +2325,11 @@ class AuthenticatedClient:
         args = dict(self._httpx_args)
         if args.get("mounts") is not None:
             args["mounts"] = dict(args["mounts"])
-        with self._retired_transports_lock:
+        with self._sync_client_lock, self._retired_transports_lock:
             if self._uses_retired_transport(args):
                 raise RuntimeError("Cannot reuse a transport retired after failed context entry")
+            if self._uses_closing_or_closed_sync_transport(args):
+                raise RuntimeError("Cannot install a closed or closing httpx client")
         candidate = httpx2.Client(
             base_url=self._base_url,
             cookies=self._cookies,
@@ -2252,13 +2342,19 @@ class AuthenticatedClient:
         _wrap_transports(candidate, _SyncTransport, managed=True, header_name=self._sdk_auth_header())
         with self._sync_client_lock, self._retired_transports_lock:
             published = self._client
-            if published is None and not self._uses_retired_transport(args):
+            closing_or_closed = self._uses_closing_or_closed_sync_transport(args)
+            retired = self._uses_retired_transport(args)
+            if published is None and not closing_or_closed and not retired:
                 self._client = candidate
                 self._owns_client = True
                 return candidate
         _detach_shared_transports(candidate, args, httpx2.BaseTransport)
         candidate.close()
         if published is None:
+            if retired:
+                raise RuntimeError("Cannot reuse a transport retired after failed context entry")
+            if closing_or_closed:
+                raise RuntimeError("Cannot install a closed or closing httpx client")
             raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         return published
 
@@ -2290,7 +2386,7 @@ class AuthenticatedClient:
                         if client is self._client:
                             self._client = None
                             self._owns_client = False
-                    in_flight = self._active_sync_requests.get(client, 0) > 0
+                    in_flight = bool(self._active_sync_requests.get(client))
                 if owned and not in_flight:
                     for wrapper in (
                         getattr(client, "_transport", None),
@@ -2379,7 +2475,7 @@ class AuthenticatedClient:
                 if self._client is client:
                     self._client = None
                     self._owns_client = False
-                if self._active_sync_requests.get(client, 0) > 0:
+                if self._active_sync_requests.get(client):
                     deferred = True
                     self._schedule_displaced_sync_close(
                         client,
@@ -2497,7 +2593,7 @@ class AuthenticatedClient:
                 if (
                     client not in self._displaced_async_clients
                     or client in self._closing_async_clients
-                    or self._active_async_requests.get(client, 0)
+                    or bool(self._active_async_requests.get(client))
                 ):
                     continue
                 self._closing_async_clients.add(client)
@@ -2522,6 +2618,13 @@ class AuthenticatedClient:
                 and _transport_excluded(raw, _underlying_transports(active))
             ):
                 return None
+            for other, active_tokens in self._active_async_requests.items():
+                if (
+                    other is not closing_client
+                    and active_tokens
+                    and _transport_excluded(raw, _underlying_transports(other))
+                ):
+                    return None
             _, count = self._closing_async_transports.get(tid, (raw, 0))
             self._closing_async_transports[tid] = (raw, count + 1)
 
@@ -2549,6 +2652,17 @@ class AuthenticatedClient:
                 if shutdown.completed:
                     del self._displaced_async_clients[client]
 
+    def _uses_closing_or_closed_async_transport(self, args: dict[str, Any]) -> bool:
+        for t in _configured_transports(args):
+            if t is None:
+                continue
+            entry = self._closing_async_transports.get(id(t))
+            if (entry is not None and entry[0] is t) or self._has_remembered_transport(
+                self._closed_async_transports, self._closed_async_strong_transports, t
+            ):
+                return True
+        return False
+
     def get_async_httpx_client(self) -> httpx2.AsyncClient:
         """Get the underlying httpx2.AsyncClient, constructing it on first use."""
         with self._async_client_lock:
@@ -2558,9 +2672,11 @@ class AuthenticatedClient:
         args = dict(self._httpx_args)
         if args.get("mounts") is not None:
             args["mounts"] = dict(args["mounts"])
-        with self._retired_transports_lock:
+        with self._async_client_lock, self._retired_transports_lock:
             if self._uses_retired_transport(args):
                 raise RuntimeError("Cannot reuse a transport retired after failed context entry")
+            if self._uses_closing_or_closed_async_transport(args):
+                raise RuntimeError("Cannot install a closed or closing httpx client")
         candidate = httpx2.AsyncClient(
             base_url=self._base_url,
             cookies=self._cookies,
@@ -2573,13 +2689,19 @@ class AuthenticatedClient:
         _wrap_transports(candidate, _AsyncTransport, managed=True, header_name=self._sdk_auth_header())
         with self._async_client_lock, self._retired_transports_lock:
             published = self._async_client
-            if published is None and not self._uses_retired_transport(args):
+            closing_or_closed = self._uses_closing_or_closed_async_transport(args)
+            retired = self._uses_retired_transport(args)
+            if published is None and not closing_or_closed and not retired:
                 self._async_client = candidate
                 self._owns_async_client = True
                 return candidate
         _detach_shared_transports(candidate, args, httpx2.AsyncBaseTransport)
         self._close_async_duplicate(candidate)
         if published is None:
+            if retired:
+                raise RuntimeError("Cannot reuse a transport retired after failed context entry")
+            if closing_or_closed:
+                raise RuntimeError("Cannot install a closed or closing httpx client")
             raise RuntimeError("Cannot reuse a transport retired after failed context entry")
         return published
 
@@ -2643,7 +2765,7 @@ class AuthenticatedClient:
                         if client is self._async_client:
                             self._async_client = None
                             self._owns_async_client = False
-                    in_flight = self._active_async_requests.get(client, 0) > 0
+                    in_flight = bool(self._active_async_requests.get(client))
                 if owned and not in_flight:
                     for wrapper in (
                         getattr(client, "_transport", None),
@@ -2697,7 +2819,7 @@ class AuthenticatedClient:
                             exit_args=entry_exit_args,
                             entered_counts=entered_counts or None,
                         )
-                    close = owned and not interrupted and not self._active_async_requests.get(client, 0)
+                    close = owned and not interrupted and not self._active_async_requests.get(client)
                     if close:
                         self._closing_async_clients.add(client)
             if close:
@@ -2726,7 +2848,7 @@ class AuthenticatedClient:
                 if self._async_client is client:
                     self._async_client = None
                     self._owns_async_client = False
-                if self._active_async_requests.get(client, 0) > 0:
+                if self._active_async_requests.get(client):
                     deferred = True
                     if client not in self._displaced_async_clients:
                         self._displaced_async_clients[client] = _ClientShutdown(

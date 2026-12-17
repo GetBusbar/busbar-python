@@ -405,16 +405,20 @@ class EndpointAndModelContractRegressions(unittest.TestCase):
             "schema": "1",
             "seq": "1",
             "spend_micros": "0",
-            "status": 65536,
+            "status": 65535,
             "target": None,
-            "timing": {"total_us": 1},
+            "timing": {"total_us": 1, "ttft_us": None, "queue_us": None},
             "unit": "requests",
             "unit_key": "u1",
-            "usage": {"classes": {}},
+            "usage": {"classes": {}, "fee_count": 0},
             "user": None,
         }
-        with self.assertRaises(ValueError):
-            UnitRecord.from_dict(rec_payload)
+        parsed_max = UnitRecord.from_dict(dict(rec_payload))
+        self.assertEqual(parsed_max.status, 65535)
+        parsed_none = UnitRecord.from_dict({**rec_payload, "status": None})
+        self.assertIsNone(parsed_none.status)
+        with self.assertRaisesRegex(ValueError, "status must be <= 65535"):
+            UnitRecord.from_dict({**rec_payload, "status": 65536})
 
     def test_l5_endpoint_docstring_matches_actual_parsing_behavior(self):
         doc = " ".join(get_info.sync.__doc__.split())

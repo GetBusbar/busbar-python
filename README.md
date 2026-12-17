@@ -82,6 +82,7 @@ The existing `sync` and `asyncio` calls read the whole stream into memory and re
 - **Builder methods:** Client builder methods return independent configurations. They do not change the original client's transports.
 - **Representations:** Client and response representations leave out credentials and payloads. Model representations leave out fields, because API settings and extension properties can contain secrets. Explicit attributes and `to_dict()` still return the data you ask for.
 - **Unexpected-status exceptions:** These keep the raw response in `.content` but leave it out of their diagnostic text.
+- **2xx/3xx decode errors:** If a documented 2xx/3xx response body fails strict decoding (for example, an unexpected extra field on a committed key mint or rotate), the SDK keeps the raised `ValueError`/`KeyError`/`TypeError` out of its message text while attaching `status_code` and `content` attributes on the exception so callers can inspect or recover the raw response bytes.
 - **Status codes:** Nonstandard HTTP status codes are kept as integers. Standard codes stay `HTTPStatus` values.
 - **Caller-supplied HTTPX clients:** After `set_httpx_client()` or `set_async_httpx_client()`, configure that HTTPX client directly. The `with_headers`, `with_cookies` and `with_timeout` builders refuse this combination: the SDK cannot safely copy a transport you own, and silently dropping it could change where requests go.
 - **Timeouts:** SSE and streamed calls (`stream_sync`/`stream_asyncio`, and `sync`/`asyncio` on the SSE endpoints) raise the configured read timeout to at least 90 seconds. Long polls that pass `wait` raise it to at least min(wait, 30) + 15 seconds. Other timeouts apply as configured.
@@ -109,9 +110,9 @@ The schema is the canonical Busbar 1.6.0 Admin API snapshot.
 - **Unknown fields:** If a model's schema forbids unknown fields, `from_dict()` rejects them rather than silently dropping configuration such as removed key limits.
 - **Null handling:** A malformed nullable model object raises a parsing error. A real JSON `null` is still accepted.
 
-### Busbar 1.5.5 engines
+### Incremental 1.6.0 wire compatibility
 
-Some newer response fields are still optional when decoding, so the SDK keeps working with older 1.5.x engines such as 1.5.5. `tests/test_wire_compatibility.py` covers this behavior.
+This SDK targets Busbar 1.6.0 Admin API responses (not 1.5.x). Selected transitional 1.6.0 response fields remain optional on decode (`UNSET` when omitted by earlier 1.6.0 builds); `tests/test_wire_compatibility.py` covers this behavior.
 
 ## Regenerating and testing the client
 

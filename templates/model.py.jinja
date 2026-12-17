@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 
 {% set class_name = model.class_info.name %}
 {% set module_name = model.class_info.module_name %}
-{# Keep these response fields optional on decode for older 1.5.x engines.
+{# Keep these transitional 1.6.0 response fields optional on decode for earlier 1.6.0 builds.
    See tests/test_wire_compatibility.py. #}
 {% set legacy_omittable = {
     "UsageView": ["rate_card_version"],

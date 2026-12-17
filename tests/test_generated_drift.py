@@ -1,4 +1,5 @@
 import hashlib
+import os
 import subprocess
 import tempfile
 import unittest
@@ -7,11 +8,16 @@ from pathlib import Path
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check-generated.sh"
 
 
+def _clean_git_env() -> dict[str, str]:
+    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+
 class GeneratedDrift(unittest.TestCase):
     def test_generated_changes_are_rejected(self):
+        env = _clean_git_env()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            subprocess.run(["git", "init", "-q", directory], check=True)
+            subprocess.run(["git", "init", "-q", directory], check=True, env=env)
             package = root / "busbar_admin"
             package.mkdir()
             (package / "client.py").write_text("original\n")
@@ -20,17 +26,18 @@ class GeneratedDrift(unittest.TestCase):
             spec = b"{}\n"
             (root / "openapi.json").write_bytes(spec)
             (root / ".busbar-openapi-sha256").write_text(hashlib.sha256(spec).hexdigest() + "\n")
-            subprocess.run(["git", "-C", directory, "add", "."], check=True)
+            subprocess.run(["git", "-C", directory, "add", "."], check=True, env=env)
             subprocess.run(
                 ["git", "-C", directory, "-c", "core.hooksPath=/dev/null",
                  "-c", "user.name=Test", "-c",
                  "user.email=test@example.invalid", "-c", "commit.gpgsign=true",
                  "-c", f"gpg.program={root / 'missing-gpg'}", "commit", "--no-gpg-sign", "-qm", "fixture"],
                 check=True,
+                env=env,
             )
 
             def check(expected):
-                result = subprocess.run(["bash", str(SCRIPT)], cwd=root, capture_output=True)
+                result = subprocess.run(["bash", str(SCRIPT)], cwd=root, capture_output=True, env=env)
                 self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
 
             check(0)
@@ -39,9 +46,9 @@ class GeneratedDrift(unittest.TestCase):
                     original = path.read_bytes() if path.exists() else None
                     path.write_text("changed\n")
                     check(1)
-                    subprocess.run(["git", "-C", directory, "add", str(path)], check=True)
+                    subprocess.run(["git", "-C", directory, "add", str(path)], check=True, env=env)
                     check(1)
-                    subprocess.run(["git", "-C", directory, "reset", "-q", "HEAD"], check=True)
+                    subprocess.run(["git", "-C", directory, "reset", "-q", "HEAD"], check=True, env=env)
                     if original is None:
                         path.unlink()
                     else:
@@ -52,9 +59,10 @@ class GeneratedDrift(unittest.TestCase):
             check(1)
 
     def test_committed_openapi_sha256_mismatch_is_rejected(self):
+        env = _clean_git_env()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            subprocess.run(["git", "init", "-q", directory], check=True)
+            subprocess.run(["git", "init", "-q", directory], check=True, env=env)
             package = root / "busbar_admin"
             package.mkdir()
             (package / "client.py").write_text("original\n")
@@ -62,13 +70,14 @@ class GeneratedDrift(unittest.TestCase):
             (root / "GENERATED_CLIENT.md").write_text("original\n")
             (root / "openapi.json").write_bytes(b'{"drifted": true}\n')
             (root / ".busbar-openapi-sha256").write_text(hashlib.sha256(b"{}\n").hexdigest() + "\n")
-            subprocess.run(["git", "-C", directory, "add", "."], check=True)
+            subprocess.run(["git", "-C", directory, "add", "."], check=True, env=env)
             subprocess.run(
                 ["git", "-C", directory, "-c", "core.hooksPath=/dev/null",
                  "-c", "user.name=Test", "-c",
                  "user.email=test@example.invalid", "-c", "commit.gpgsign=true",
                  "-c", f"gpg.program={root / 'missing-gpg'}", "commit", "--no-gpg-sign", "-qm", "fixture"],
                 check=True,
+                env=env,
             )
-            result = subprocess.run(["bash", str(SCRIPT)], cwd=root, capture_output=True)
+            result = subprocess.run(["bash", str(SCRIPT)], cwd=root, capture_output=True, env=env)
             self.assertEqual(result.returncode, 1, result.stdout + result.stderr)

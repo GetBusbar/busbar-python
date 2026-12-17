@@ -20,10 +20,15 @@ def _get_kwargs() -> dict[str, Any]:
 
 def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Literal["ok"] | str | None:
     if response.status_code == 200:
-        response_200 = cast("Literal['ok']", response.text)
-        if response_200 != "ok":
-            raise ValueError("response_200 must match const 'ok'")
-        return response_200
+        try:
+            response_200 = cast("Literal['ok']", response.text)
+            if response_200 != "ok":
+                raise ValueError("response_200 must match const 'ok'")
+            return response_200
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            exc.status_code = response.status_code
+            exc.content = response.content
+            raise
     if response.status_code == 503:
         try:
             response_503 = response.text
@@ -58,7 +63,7 @@ def sync_detailed(
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
-        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes for recovery.
 
     Returns:
         Response[Literal['ok'] | str]
@@ -80,7 +85,7 @@ def sync(
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
-        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes for recovery.
 
     Returns:
         Literal['ok'] | str
@@ -100,7 +105,7 @@ async def asyncio_detailed(
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
-        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes for recovery.
 
     Returns:
         Response[Literal['ok'] | str]
@@ -122,7 +127,7 @@ async def asyncio(
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code, or a documented error status (4xx/5xx) whose body cannot be parsed, and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If a connect, read, write, or pool timeout is exceeded.
-        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True.
+        ValueError | KeyError | TypeError: If a documented 2xx/3xx response body cannot be parsed, even when Client.raise_on_unexpected_status is True. The raised exception carries status_code and content attributes for recovery.
 
     Returns:
         Literal['ok'] | str

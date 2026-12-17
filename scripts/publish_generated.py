@@ -193,6 +193,11 @@ def _validate_staged_tree(project: Path, package: str, canonical_bytes: bytes) -
                         )
 
 
+def _has_git_marker(root: Path) -> bool:
+    resolved = root.resolve()
+    return any((directory / ".git").exists() for directory in (resolved, *resolved.parents))
+
+
 def _ensure_clean_destination(root: Path, package: str, *, force: bool) -> None:
     if force:
         return
@@ -201,7 +206,15 @@ def _ensure_clean_destination(root: Path, package: str, *, force: bool) -> None:
         capture_output=True,
         text=True,
     )
-    if probe.returncode != 0 or Path(probe.stdout.strip()).resolve() != root.resolve():
+    if probe.returncode != 0:
+        if not _has_git_marker(root):
+            return
+        detail = probe.stderr.strip() or f"git rev-parse exited with status {probe.returncode}"
+        raise RuntimeError(
+            f"Cannot verify whether generated files under {package}/ are clean ({detail}); "
+            "pass --force or FORCE=1 to replace"
+        )
+    if Path(probe.stdout.strip()).resolve() != root.resolve():
         return
     status = subprocess.run(
         [
