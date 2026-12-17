@@ -244,6 +244,21 @@ def _origin(url: httpx2.URL) -> tuple[str, str, int | None]:
     return url.scheme, url.host, port
 
 
+_CREDENTIAL_HEADER_NAMES = frozenset({"authorization", "x-admin-token"})
+
+
+def _validate_credential_headers(headers: dict[str, str]) -> None:
+    # Caller-supplied credential headers get the SDK auth header's checks so malformed
+    # values never reach transport error messages.
+    for key, value in headers.items():
+        name = key.decode("latin-1") if isinstance(key, bytes) else key
+        if not isinstance(name, str) or name.lower() not in _CREDENTIAL_HEADER_NAMES:
+            continue
+        text = value.decode("latin-1") if isinstance(value, bytes) else value
+        if not isinstance(text, str) or not (text.isascii() and text.isprintable()) or text != text.strip(" "):
+            raise ValueError("Credential headers must be printable ASCII without surrounding whitespace")
+
+
 class _TransportGuard:
     def __init__(self, transport, base_url: httpx2.URL, header_name: str | None, *, managed: bool):
         self.transport = transport
@@ -815,6 +830,8 @@ class Client:
 
         ``timeout``: Connect, read, write, and pool timeout settings (30 seconds each by default).
         Pass None to disable timeouts. An exceeded limit raises httpx2.TimeoutException.
+        SSE and streamed calls raise the read timeout to at least 90 seconds, and long polls
+        with ``wait`` raise it to at least min(wait, 30) + 15 seconds.
 
         ``verify_ssl``: Whether or not to verify the SSL certificate of the API server. This should be True in production,
         but can be set to False for testing purposes.
@@ -1010,7 +1027,9 @@ class Client:
                         primary.__cause__ = close_err
 
     def _get_headers(self) -> dict[str, str]:
-        return dict(self._headers)
+        headers = dict(self._headers)
+        _validate_credential_headers(headers)
+        return headers
 
     def _sdk_auth_header(self) -> str | None:
         return None
@@ -1251,7 +1270,16 @@ class Client:
             failed_counts: dict[int, int] = {}
             interrupted = False
             try:
-                if owned:
+                with self._sync_client_lock:
+                    # Unpublish first so no new request picks up this client; in-flight
+                    # requests defer the transport exits to the shutdown run by the last of them.
+                    if owned:
+                        self._retire_transports(client)
+                        if client is self._client:
+                            self._client = None
+                            self._owns_client = False
+                    in_flight = self._active_sync_requests.get(client, 0) > 0
+                if owned and not in_flight:
                     for wrapper in (
                         getattr(client, "_transport", None),
                         *(getattr(client, "_mounts", None) or {}).values(),
@@ -1297,11 +1325,6 @@ class Client:
                 with self._sync_client_lock:
                     self._context_client = None
                     self._context_client_owned = False
-                    if owned:
-                        self._retire_transports(client)
-                    if owned and client is self._client:
-                        self._client = None
-                        self._owns_client = False
                     if owned and interrupted:
                         if client not in self._displaced_clients:
                             self._displaced_clients[client] = _ClientShutdown(
@@ -1568,7 +1591,16 @@ class Client:
             failed_counts: dict[int, int] = {}
             interrupted = False
             try:
-                if owned:
+                with self._async_client_lock:
+                    # Unpublish first so no new request picks up this client; in-flight
+                    # requests defer the transport exits to the shutdown run by the last of them.
+                    if owned:
+                        self._retire_transports(client)
+                        if client is self._async_client:
+                            self._async_client = None
+                            self._owns_async_client = False
+                    in_flight = self._active_async_requests.get(client, 0) > 0
+                if owned and not in_flight:
                     for wrapper in (
                         getattr(client, "_transport", None),
                         *(getattr(client, "_mounts", None) or {}).values(),
@@ -1614,11 +1646,6 @@ class Client:
                 with self._async_client_lock:
                     self._async_context_client = None
                     self._async_context_client_owned = False
-                    if owned:
-                        self._retire_transports(client)
-                    if owned and client is self._async_client:
-                        self._async_client = None
-                        self._owns_async_client = False
                     if owned:
                         self._displaced_async_clients[client] = _ClientShutdown(
                             client,
@@ -1706,6 +1733,8 @@ class AuthenticatedClient:
 
         ``timeout``: Connect, read, write, and pool timeout settings (30 seconds each by default).
         Pass None to disable timeouts. An exceeded limit raises httpx2.TimeoutException.
+        SSE and streamed calls raise the read timeout to at least 90 seconds, and long polls
+        with ``wait`` raise it to at least min(wait, 30) + 15 seconds.
 
         ``verify_ssl``: Whether or not to verify the SSL certificate of the API server. This should be True in production,
         but can be set to False for testing purposes.
@@ -1917,6 +1946,7 @@ class AuthenticatedClient:
         if not self.token or " " in self.token or " " in self.prefix:
             raise ValueError("Authentication token and prefix must not be empty or contain whitespace")
         headers = {key: value for key, value in self._headers.items() if key.lower() != header_name}
+        _validate_credential_headers(headers)
         value = f"{self.prefix} {self.token}" if self.prefix else self.token
         if value != value.strip(" "):
             raise ValueError("Authentication header must not have surrounding whitespace")
@@ -2162,7 +2192,16 @@ class AuthenticatedClient:
             failed_counts: dict[int, int] = {}
             interrupted = False
             try:
-                if owned:
+                with self._sync_client_lock:
+                    # Unpublish first so no new request picks up this client; in-flight
+                    # requests defer the transport exits to the shutdown run by the last of them.
+                    if owned:
+                        self._retire_transports(client)
+                        if client is self._client:
+                            self._client = None
+                            self._owns_client = False
+                    in_flight = self._active_sync_requests.get(client, 0) > 0
+                if owned and not in_flight:
                     for wrapper in (
                         getattr(client, "_transport", None),
                         *(getattr(client, "_mounts", None) or {}).values(),
@@ -2208,11 +2247,6 @@ class AuthenticatedClient:
                 with self._sync_client_lock:
                     self._context_client = None
                     self._context_client_owned = False
-                    if owned:
-                        self._retire_transports(client)
-                    if owned and client is self._client:
-                        self._client = None
-                        self._owns_client = False
                     if owned and interrupted:
                         if client not in self._displaced_clients:
                             self._displaced_clients[client] = _ClientShutdown(
@@ -2479,7 +2513,16 @@ class AuthenticatedClient:
             failed_counts: dict[int, int] = {}
             interrupted = False
             try:
-                if owned:
+                with self._async_client_lock:
+                    # Unpublish first so no new request picks up this client; in-flight
+                    # requests defer the transport exits to the shutdown run by the last of them.
+                    if owned:
+                        self._retire_transports(client)
+                        if client is self._async_client:
+                            self._async_client = None
+                            self._owns_async_client = False
+                    in_flight = self._active_async_requests.get(client, 0) > 0
+                if owned and not in_flight:
                     for wrapper in (
                         getattr(client, "_transport", None),
                         *(getattr(client, "_mounts", None) or {}).values(),
@@ -2525,11 +2568,6 @@ class AuthenticatedClient:
                 with self._async_client_lock:
                     self._async_context_client = None
                     self._async_context_client_owned = False
-                    if owned:
-                        self._retire_transports(client)
-                    if owned and client is self._async_client:
-                        self._async_client = None
-                        self._owns_async_client = False
                     if owned:
                         self._displaced_async_clients[client] = _ClientShutdown(
                             client,

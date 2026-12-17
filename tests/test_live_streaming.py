@@ -440,6 +440,40 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(seen_timeouts), 1)
         self.assertGreaterEqual(seen_timeouts[0]["read"], 45.0)
 
+    async def test_async_long_poll_wait_widens_default_read_timeout(self):
+        from busbar_admin.api.default import get_records
+
+        seen_timeouts = []
+
+        async def handle(request):
+            seen_timeouts.append(request.extensions.get("timeout"))
+            return httpx2.Response(401, json=error_body("unauthorized", "denied"))
+
+        async with self.client(handle) as client:
+            await get_records.asyncio_detailed(client=client, wait=30)
+        self.assertEqual(len(seen_timeouts), 1)
+        self.assertEqual(seen_timeouts[0]["read"], 45.0)
+
+    def test_long_poll_wait_from_client_params_widens_and_request_wait_overrides(self):
+        from busbar_admin.api.default import get_records
+
+        seen = []
+
+        def handle(request):
+            seen.append((request.url.params.get("wait"), request.extensions.get("timeout")["read"]))
+            return httpx2.Response(401, json=error_body("unauthorized", "denied"))
+
+        client = AuthenticatedClient(
+            base_url="https://admin.test",
+            token="secret",
+            timeout=httpx2.Timeout(10.0),
+            httpx_args={"transport": httpx2.MockTransport(handle), "params": {"wait": "30"}},
+        )
+        with client:
+            get_records.sync_detailed(client=client)
+            get_records.sync_detailed(client=client, wait=5)
+        self.assertEqual(seen, [("30", 45.0), ("5", 20.0)])
+
     async def test_async_sse_propagates_cancellation_during_iterator_aclose(self):
         from busbar_admin.types import _aiter_sse
 
@@ -546,6 +580,14 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
         clamped = _long_poll_timeout(base, {"wait": "1e9"})
         self.assertIsNotNone(clamped)
         self.assertEqual(clamped.read, 45.0)
+
+    def test_long_poll_timeout_falls_back_to_client_params_and_prefers_request_wait(self):
+        base = httpx2.Timeout(connect=1.0, read=10.0, write=2.0, pool=3.0)
+        for params in (None, {}):
+            with self.subTest(params=params):
+                self.assertEqual(_long_poll_timeout(base, params, {"wait": "30"}).read, 45.0)
+        self.assertEqual(_long_poll_timeout(base, {"wait": "5"}, {"wait": "30"}).read, 20.0)
+        self.assertEqual(_long_poll_timeout(base, {"wait": "30"}, {"wait": "5"}).read, 45.0)
 
     def test_nullable_object_parser_chains_nested_cause(self):
         with self.assertRaises(ValueError) as ctx:

@@ -1,6 +1,8 @@
 import asyncio
+import threading
 import unittest
 import warnings
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from unittest.mock import call, patch
 
@@ -398,6 +400,59 @@ class ClientContextOwnership(unittest.TestCase):
             with client:
                 self.fail("must fail entry")
         self.assertEqual(primary.entries, 1)
+        self.assertEqual(primary.exits, 1)
+
+    def test_failed_mount_entry_defers_primary_exit_until_in_flight_request_finishes(self):
+        mount_entering = threading.Event()
+        request_started = threading.Event()
+        release_request = threading.Event()
+
+        class LeasePrimary(httpx2.BaseTransport):
+            def __init__(self):
+                self.exits = 0
+
+            def handle_request(self, request):
+                request_started.set()
+                if not release_request.wait(5):
+                    raise RuntimeError("request was never released")
+                if self.exits:
+                    raise RuntimeError("primary transport exited under an in-flight request")
+                return httpx2.Response(200, content=b'{"ok":true}')
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.exits += 1
+
+        class BlockingFailingMount(httpx2.BaseTransport):
+            def __enter__(self):
+                mount_entering.set()
+                if not request_started.wait(5):
+                    raise RuntimeError("request never started")
+                raise ValueError("mount boom")
+
+        primary = LeasePrimary()
+        client = Client(
+            base_url="https://example.test",
+            httpx_args={"transport": primary, "mounts": {"https://m.test": BlockingFailingMount()}},
+        )
+
+        def enter():
+            with client:
+                pass
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            try:
+                entering = pool.submit(enter)
+                self.assertTrue(mount_entering.wait(5))
+                request = pool.submit(get_api_v1_admin_openapi_json.sync_detailed, client=client)
+                with self.assertRaisesRegex(ValueError, "mount boom"):
+                    entering.result(timeout=5)
+                self.assertEqual(primary.exits, 0)
+            finally:
+                release_request.set()
+            self.assertEqual(request.result(timeout=5).status_code, 200)
         self.assertEqual(primary.exits, 1)
 
     def test_failed_mount_entry_preserves_transport_shared_with_mid_entry_replacement(self):
@@ -883,6 +938,60 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
         task.cancel()
         with self.assertRaises(asyncio.CancelledError):
             await task
+
+    async def test_failed_mount_entry_defers_primary_exit_until_in_flight_request_finishes(self):
+        mount_entering = asyncio.Event()
+        request_started = asyncio.Event()
+        release_request = asyncio.Event()
+
+        class LeasePrimary(httpx2.AsyncBaseTransport):
+            def __init__(self):
+                self.exits = 0
+
+            async def handle_async_request(self, request):
+                request_started.set()
+                await release_request.wait()
+                if self.exits:
+                    raise RuntimeError("primary transport exited under an in-flight request")
+                return httpx2.Response(200, content=b'{"ok":true}')
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                self.exits += 1
+
+        class BlockingFailingMount(httpx2.AsyncBaseTransport):
+            async def handle_async_request(self, request):
+                return httpx2.Response(200)
+
+            async def __aenter__(self):
+                mount_entering.set()
+                await request_started.wait()
+                raise OSError("mount entry failed")
+
+        primary = LeasePrimary()
+        client = Client(
+            base_url="https://example.test",
+            httpx_args={"transport": primary, "mounts": {"https://m.test": BlockingFailingMount()}},
+        )
+
+        async def enter():
+            async with client:
+                pass
+
+        entering = asyncio.create_task(enter())
+        await asyncio.wait_for(mount_entering.wait(), timeout=5)
+        request = asyncio.create_task(get_api_v1_admin_openapi_json.asyncio_detailed(client=client))
+        try:
+            with self.assertRaisesRegex(OSError, "mount entry failed"):
+                await asyncio.wait_for(entering, timeout=5)
+            self.assertEqual(primary.exits, 0)
+        finally:
+            release_request.set()
+        response = await asyncio.wait_for(request, timeout=5)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(primary.exits, 1)
 
     async def test_cancelled_unwind_after_mount_entry_failure_resets_context_slot(self):
         unwinding = asyncio.Event()
