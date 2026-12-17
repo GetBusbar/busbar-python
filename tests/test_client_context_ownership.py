@@ -759,7 +759,7 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
         client.set_async_httpx_client(other)
 
         closing_task = asyncio.create_task(client.aclose_displaced_clients())
-        await started.wait()
+        await asyncio.wait_for(started.wait(), timeout=5)
 
         mid_close_replacement = httpx2.AsyncClient(base_url="https://example.test", transport=shared)
         self.addAsyncCleanup(mid_close_replacement.aclose)

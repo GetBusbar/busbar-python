@@ -27,7 +27,7 @@
   - Unexpected-status exceptions leave the raw body out of their diagnostic text.
   - Explicit attributes, `to_dict()` and an exception's `.content` still return the full data, which may include secrets.
 - **Redirect guarantees:** On cross-origin redirects, SDK-managed clients remove `Authorization`, `x-admin-token` and the configured `auth_header_name`. HTTPX clients you supply yourself keep their own authentication and redirect settings.
-- **Bounded responses:** Each SDK call stops reading after 64 MiB of decoded response body by default. Redirect responses count toward this limit.
+- **Bounded responses:** Each SDK call stops reading after 64 MiB of decoded response body by default, and redirect responses count toward this limit. Once an SSE stream (`stream_sync`/`stream_asyncio`) starts on HTTP 200, `max_response_bytes` limits each frame rather than the stream's cumulative total.
 
 ## Versioning
 
@@ -71,7 +71,7 @@ The same calls are available in async form: `get_api_v1_admin_info.asyncio` and 
 
 To iterate over live SSE frames, use `get_audit_stream.stream_sync` or `get_records_stream.stream_sync` as a context manager. With async clients, use `stream_asyncio` with `async with` and `async for`.
 
-- On HTTP 200, the context yields UTF-8 frames with LF line endings.
+- On HTTP 200, the context yields UTF-8 frames with LF line endings. Once streaming starts on HTTP 200, `max_response_bytes` applies per frame rather than to the total stream length.
 - On any other status, it yields a detailed SDK response.
 - The response closes when you exit the context.
 
@@ -84,7 +84,7 @@ The existing `sync` and `asyncio` calls read the whole stream into memory and re
 - **Unexpected-status exceptions:** These keep the raw response in `.content` but leave it out of their diagnostic text.
 - **Status codes:** Nonstandard HTTP status codes are kept as integers. Standard codes stay `HTTPStatus` values.
 - **Caller-supplied HTTPX clients:** After `set_httpx_client()` or `set_async_httpx_client()`, configure that HTTPX client directly. The `with_headers`, `with_cookies` and `with_timeout` builders refuse this combination: the SDK cannot safely copy a transport you own, and silently dropping it could change where requests go.
-- **Response size limit:** SDK endpoint calls stop reading after 64 MiB of decoded response body per call by default, and redirect responses count toward the limit. To allow larger trusted admin responses, set `max_response_bytes` to a positive integer on either client. An oversized response raises `ValueError` and its stream is closed. HTTPX still does the content decoding, so the limit caps what the SDK collects, not the decoder's temporary memory use. The limit also covers SDK calls made through an HTTPX client you supply. Other calls through that client behave as before.
+- **Response size limit:** SDK endpoint calls stop reading after 64 MiB of decoded response body per call by default, and redirect responses count toward the limit. Once SSE streaming (`stream_sync`/`stream_asyncio`) starts on HTTP 200, `max_response_bytes` limits each frame rather than the stream's cumulative total. To allow larger trusted admin responses, set `max_response_bytes` to a positive integer on either client. An oversized response raises `ValueError` and its stream is closed. HTTPX still does the content decoding, so the limit caps what the SDK collects, not the decoder's temporary memory use. The limit also covers SDK calls made through an HTTPX client you supply. Other calls through that client behave as before.
 
 ## Admin API compatibility
 
