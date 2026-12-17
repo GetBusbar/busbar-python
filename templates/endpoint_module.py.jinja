@@ -267,6 +267,9 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
         {{ parse_body(parsed_responses, response) | trim | indent(8) }}
         {% else %}
         try:
+            {% if sse and code_range[0] == 200 %}
+            _validate_sse_content_type(response)
+            {% endif %}
             {{ parse_body(parsed_responses, response) | trim | indent(12) }}
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
             exc.status_code = response.status_code  # type: ignore[attr-defined]
