@@ -16,13 +16,16 @@ T = TypeVar("T", bound="AuditChainHeadView")
 def _parse_head(data: object) -> AuditChainSignedHead | None:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             head_type_0 = AuditChainSignedHead.from_dict(data)
 
             return head_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for head") from _last_err
     raise ValueError("Invalid value for head")
 
 

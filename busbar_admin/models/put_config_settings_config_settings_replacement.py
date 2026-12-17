@@ -64,13 +64,14 @@ def _parse_admin_tls(
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             admin_tls_type_0 = PutConfigSettingsConfigSettingsReplacementAdminTlsType0.from_dict(data)
 
             return admin_tls_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, list):
             _admin_tls_type_1 = data
@@ -79,8 +80,10 @@ def _parse_admin_tls(
             admin_tls_type_1 = cast("list[Any]", _admin_tls_type_1)
 
             return admin_tls_type_1
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for admin_tls") from _last_err
     raise ValueError("Invalid value for admin_tls")
 
 
@@ -91,13 +94,14 @@ def _parse_advanced(
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             advanced_type_0 = PutConfigSettingsConfigSettingsReplacementAdvancedType0.from_dict(data)
 
             return advanced_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, list):
             _advanced_type_1 = data
@@ -106,8 +110,10 @@ def _parse_advanced(
             advanced_type_1 = cast("list[Any]", _advanced_type_1)
 
             return advanced_type_1
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for advanced") from _last_err
     raise ValueError("Invalid value for advanced")
 
 
@@ -118,13 +124,14 @@ def _parse_health(
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             health_type_0 = PutConfigSettingsConfigSettingsReplacementHealthType0.from_dict(data)
 
             return health_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, list):
             _health_type_1 = data
@@ -133,8 +140,10 @@ def _parse_health(
             health_type_1 = cast("list[Any]", _health_type_1)
 
             return health_type_1
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for health") from _last_err
     raise ValueError("Invalid value for health")
 
 
@@ -145,13 +154,14 @@ def _parse_limits(
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             limits_type_0 = PutConfigSettingsConfigSettingsReplacementLimitsType0.from_dict(data)
 
             return limits_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, list):
             _limits_type_1 = data
@@ -160,8 +170,10 @@ def _parse_limits(
             limits_type_1 = cast("list[Any]", _limits_type_1)
 
             return limits_type_1
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for limits") from _last_err
     raise ValueError("Invalid value for limits")
 
 
@@ -182,13 +194,14 @@ def _parse_routing(
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             routing_type_0 = PutConfigSettingsConfigSettingsReplacementRoutingType0.from_dict(data)
 
             return routing_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, list):
             _routing_type_1 = data
@@ -197,8 +210,10 @@ def _parse_routing(
             routing_type_1 = cast("list[Any]", _routing_type_1)
 
             return routing_type_1
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for routing") from _last_err
     raise ValueError("Invalid value for routing")
 
 
@@ -209,13 +224,14 @@ def _parse_security(
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             security_type_0 = PutConfigSettingsConfigSettingsReplacementSecurityType0.from_dict(data)
 
             return security_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, list):
             _security_type_1 = data
@@ -224,8 +240,10 @@ def _parse_security(
             security_type_1 = cast("list[Any]", _security_type_1)
 
             return security_type_1
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for security") from _last_err
     raise ValueError("Invalid value for security")
 
 
@@ -236,13 +254,14 @@ def _parse_store(
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             store_type_0 = PutConfigSettingsConfigSettingsReplacementStoreType0.from_dict(data)
 
             return store_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, list):
             _store_type_1 = data
@@ -251,8 +270,10 @@ def _parse_store(
             store_type_1 = cast("list[Any]", _store_type_1)
 
             return store_type_1
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for store") from _last_err
     raise ValueError("Invalid value for store")
 
 
@@ -261,13 +282,14 @@ def _parse_tls(data: object) -> list[Any] | None | PutConfigSettingsConfigSettin
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             tls_type_0 = PutConfigSettingsConfigSettingsReplacementTlsType0.from_dict(data)
 
             return tls_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, list):
             _tls_type_1 = data
@@ -276,8 +298,10 @@ def _parse_tls(data: object) -> list[Any] | None | PutConfigSettingsConfigSettin
             tls_type_1 = cast("list[Any]", _tls_type_1)
 
             return tls_type_1
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for tls") from _last_err
     raise ValueError("Invalid value for tls")
 
 

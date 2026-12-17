@@ -42,6 +42,9 @@ def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_stri
     if isinstance(data, Unset):
         return data
     {% endif %}
+    {% if not variants.fallback %}
+    _last_err: Exception | None = None
+    {% endif %}
     {% for inner_property in inner_properties %}
     {% import "property_templates/" + inner_property.template as inner_template %}
         {% if not inner_template.construct %}
@@ -59,8 +62,13 @@ def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_stri
         if {{ inner_template.check_type_for_construct(inner_property, "data") }}:
             {{ inner_template.construct(inner_property, "data") | indent(12) }}
             return {{ inner_property.python_name }}
+    {% if not variants.fallback %}
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    {% else %}
     except (TypeError, ValueError, AttributeError, KeyError):
         pass
+    {% endif %}
     {% else  %}{# Don't do try/except for the last one nor any properties with no type checking #}
     {% if inner_template.check_type_for_construct %}
     if not {{ inner_template.check_type_for_construct(inner_property, "data") }}:
@@ -77,6 +85,8 @@ def _parse_{{ property.python_name }}(data: object) -> {{ property.get_type_stri
     {% endif %}
     return cast("{{ property.get_type_string() | as_unembedded_code | in_double_quote_literal }}", data)
     {% else %}
+    if _last_err is not None:
+        raise ValueError("Invalid value for {{ property.python_name }}") from _last_err
     raise ValueError("Invalid value for {{ property.python_name }}")
     {% endif %}
 

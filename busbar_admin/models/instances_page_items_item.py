@@ -18,13 +18,16 @@ T = TypeVar("T", bound="InstancesPageItemsItem")
 def _parse_plugin(data: object) -> InstancesPageItemsItemPluginType0 | None:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             plugin_type_0 = InstancesPageItemsItemPluginType0.from_dict(data)
 
             return plugin_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for plugin") from _last_err
     raise ValueError("Invalid value for plugin")
 
 

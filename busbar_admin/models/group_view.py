@@ -21,6 +21,7 @@ def _parse_child_default(data: object) -> list[LimitView] | None | Unset:
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, list):
             _child_default_type_0 = data
@@ -32,8 +33,10 @@ def _parse_child_default(data: object) -> list[LimitView] | None | Unset:
             ]
 
             return child_default_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for child_default") from _last_err
     raise ValueError("Invalid value for child_default")
 
 
@@ -52,13 +55,16 @@ def _parse_usage(data: object) -> GroupUsageView | None | Unset:
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             usage_type_0 = GroupUsageView.from_dict(data)
 
             return usage_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for usage") from _last_err
     raise ValueError("Invalid value for usage")
 
 

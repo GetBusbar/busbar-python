@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import math
 import ssl
 import warnings
 from _thread import LockType, RLock
@@ -790,11 +791,11 @@ def _long_poll_timeout(timeout: httpx2.Timeout | None, params: Any, client_param
         return timeout
     try:
         wait_seconds = float(wait_raw)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return timeout
-    if wait_seconds <= 0:
+    if not math.isfinite(wait_seconds) or wait_seconds <= 0:
         return timeout
-    min_read = wait_seconds + 15.0
+    min_read = min(wait_seconds, 30.0) + 15.0
     if timeout.read >= min_read:
         return timeout
     return httpx2.Timeout(connect=timeout.connect, read=min_read, write=timeout.write, pool=timeout.pool)

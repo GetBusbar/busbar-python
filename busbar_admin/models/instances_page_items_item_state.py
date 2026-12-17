@@ -16,13 +16,16 @@ T = TypeVar("T", bound="InstancesPageItemsItemState")
 def _parse_reason(data: object) -> InstancesPageItemsItemStateReasonType0 | None:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             reason_type_0 = InstancesPageItemsItemStateReasonType0.from_dict(data)
 
             return reason_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for reason") from _last_err
     raise ValueError("Invalid value for reason")
 
 

@@ -33,13 +33,16 @@ def _parse_correction(data: object) -> None | RateHistoryCorrection | Unset:
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             correction_type_0 = RateHistoryCorrection.from_dict(data)
 
             return correction_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for correction") from _last_err
     raise ValueError("Invalid value for correction")
 
 
@@ -68,13 +71,16 @@ def _parse_migrated_from(data: object) -> None | RateHistoryMigration | Unset:
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             migrated_from_type_0 = RateHistoryMigration.from_dict(data)
 
             return migrated_from_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for migrated_from") from _last_err
     raise ValueError("Invalid value for migrated_from")
 
 

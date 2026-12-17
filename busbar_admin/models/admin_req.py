@@ -15,6 +15,7 @@ def _parse_verbs(data: object) -> list[str] | None | Unset:
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     if isinstance(data, list):
         _verbs_type_0 = data
         if not isinstance(_verbs_type_0, list):
@@ -24,6 +25,8 @@ def _parse_verbs(data: object) -> list[str] | None | Unset:
         verbs_type_0 = cast("list[str]", _verbs_type_0)
 
         return verbs_type_0
+    if _last_err is not None:
+        raise ValueError("Invalid value for verbs") from _last_err
     raise ValueError("Invalid value for verbs")
 
 

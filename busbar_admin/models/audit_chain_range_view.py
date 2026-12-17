@@ -21,13 +21,16 @@ T = TypeVar("T", bound="AuditChainRangeView")
 def _parse_anchor(data: object) -> AuditStampView | None:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             anchor_type_0 = AuditStampView.from_dict(data)
 
             return anchor_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for anchor") from _last_err
     raise ValueError("Invalid value for anchor")
 
 
@@ -58,29 +61,35 @@ def _parse_returned_to(data: object) -> None | str:
 def _parse_seal_row(data: object) -> AuditSealRowView | None:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             seal_row_type_0 = AuditSealRowView.from_dict(data)
 
             return seal_row_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for seal_row") from _last_err
     raise ValueError("Invalid value for seal_row")
 
 
 def _parse_stamps_item(data: object) -> AuditBreakView | AuditStampView:
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             componentsschemas_audit_evidence_view_type_0 = AuditStampView.from_dict(data)
 
             return componentsschemas_audit_evidence_view_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     if not isinstance(data, dict):
         raise TypeError()
     componentsschemas_audit_evidence_view_type_1 = AuditBreakView.from_dict(data)
 
     return componentsschemas_audit_evidence_view_type_1
+    if _last_err is not None:
+        raise ValueError("Invalid value for stamps_item") from _last_err
     raise ValueError("Invalid value for stamps_item")
 
 

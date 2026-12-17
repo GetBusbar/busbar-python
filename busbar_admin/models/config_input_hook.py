@@ -25,13 +25,16 @@ def _parse_on_empty(data: object) -> ConfigInputHookOnEmptyType0 | None | Unset:
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, str):
             on_empty_type_0 = ConfigInputHookOnEmptyType0(data)
 
             return on_empty_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for on_empty") from _last_err
     raise ValueError("Invalid value for on_empty")
 
 

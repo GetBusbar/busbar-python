@@ -20,25 +20,28 @@ T = TypeVar("T", bound="LibraryEntryView")
 def _parse_credential(
     data: object,
 ) -> LibraryCredentialViewType0 | LibraryCredentialViewType1 | LibraryCredentialViewType2:
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             componentsschemas_library_credential_view_type_0 = LibraryCredentialViewType0.from_dict(data)
 
             return componentsschemas_library_credential_view_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     try:
         if isinstance(data, dict):
             componentsschemas_library_credential_view_type_1 = LibraryCredentialViewType1.from_dict(data)
 
             return componentsschemas_library_credential_view_type_1
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     if not isinstance(data, dict):
         raise TypeError()
     componentsschemas_library_credential_view_type_2 = LibraryCredentialViewType2.from_dict(data)
 
     return componentsschemas_library_credential_view_type_2
+    if _last_err is not None:
+        raise ValueError("Invalid value for credential") from _last_err
     raise ValueError("Invalid value for credential")
 
 
@@ -53,13 +56,16 @@ def _parse_host(data: object) -> None | str:
 def _parse_insecure_transport(data: object) -> InsecureTransportView | None:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             insecure_transport_type_0 = InsecureTransportView.from_dict(data)
 
             return insecure_transport_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for insecure_transport") from _last_err
     raise ValueError("Invalid value for insecure_transport")
 
 

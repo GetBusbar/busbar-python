@@ -16,13 +16,16 @@ T = TypeVar("T", bound="VerifyView")
 def _parse_since(data: object) -> None | VerifySince:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             since_type_0 = VerifySince.from_dict(data)
 
             return since_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for since") from _last_err
     raise ValueError("Invalid value for since")
 
 

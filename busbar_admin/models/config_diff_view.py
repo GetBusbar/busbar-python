@@ -21,13 +21,16 @@ def _parse_global_hooks(data: object) -> ConfigDiffGlobalHooks | None | Unset:
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             global_hooks_type_0 = ConfigDiffGlobalHooks.from_dict(data)
 
             return global_hooks_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for global_hooks") from _last_err
     raise ValueError("Invalid value for global_hooks")
 
 

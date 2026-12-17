@@ -15,18 +15,21 @@ T = TypeVar("T", bound="MetricFamily")
 
 
 def _parse_series_item(data: object) -> MetricHistogram | MetricSample:
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             series_item_type_0 = MetricSample.from_dict(data)
 
             return series_item_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
     if not isinstance(data, dict):
         raise TypeError()
     series_item_type_1 = MetricHistogram.from_dict(data)
 
     return series_item_type_1
+    if _last_err is not None:
+        raise ValueError("Invalid value for series_item") from _last_err
     raise ValueError("Invalid value for series_item")
 
 

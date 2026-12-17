@@ -35,26 +35,32 @@ def _parse_category(data: object) -> None | str:
 def _parse_delegate(data: object) -> None | UnitDelegate:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             delegate_type_0 = UnitDelegate.from_dict(data)
 
             return delegate_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for delegate") from _last_err
     raise ValueError("Invalid value for delegate")
 
 
 def _parse_delivery(data: object) -> None | UnitDelivery:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             delivery_type_0 = UnitDelivery.from_dict(data)
 
             return delivery_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for delivery") from _last_err
     raise ValueError("Invalid value for delivery")
 
 
@@ -93,13 +99,16 @@ def _parse_kind(data: object) -> None | str:
 def _parse_minted_via(data: object) -> None | UnitMintedVia:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             minted_via_type_0 = UnitMintedVia.from_dict(data)
 
             return minted_via_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for minted_via") from _last_err
     raise ValueError("Invalid value for minted_via")
 
 
@@ -130,13 +139,16 @@ def _parse_rate_card_version(data: object) -> None | str:
 def _parse_reason(data: object) -> None | UnitReason:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             reason_type_0 = UnitReason.from_dict(data)
 
             return reason_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for reason") from _last_err
     raise ValueError("Invalid value for reason")
 
 
@@ -167,13 +179,16 @@ def _parse_target(data: object) -> None | str:
 def _parse_timing(data: object) -> None | UnitTiming:
     if data is None:
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             timing_type_0 = UnitTiming.from_dict(data)
 
             return timing_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for timing") from _last_err
     raise ValueError("Invalid value for timing")
 
 
@@ -198,13 +213,16 @@ def _parse_billing(data: object) -> None | UnitBilling | Unset:
         return data
     if isinstance(data, Unset):
         return data
+    _last_err: Exception | None = None
     try:
         if isinstance(data, dict):
             billing_type_0 = UnitBilling.from_dict(data)
 
             return billing_type_0
-    except (TypeError, ValueError, AttributeError, KeyError):
-        pass
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        _last_err = exc
+    if _last_err is not None:
+        raise ValueError("Invalid value for billing") from _last_err
     raise ValueError("Invalid value for billing")
 
 
