@@ -1,3 +1,4 @@
+import base64
 import asyncio
 import pickle
 import ssl
@@ -331,7 +332,7 @@ class ClientRegressions(unittest.TestCase):
             token="private-token",
             prefix="",
             auth_header_name="x-custom-auth",
-            headers={"X-Admin-Token": "caller-token", "Proxy-Authorization": "Basic dXNlcjpwYXNz"},
+            headers={"X-Admin-Token": "caller-token", "Proxy-Authorization": "Basic " + base64.b64encode(b"user:pass").decode("ascii")},
             follow_redirects=True,
             httpx_args={"transport": httpx2.MockTransport(handle)},
         )
@@ -339,7 +340,7 @@ class ClientRegressions(unittest.TestCase):
             client.get_httpx_client().get("/")
         self.assertEqual(seen[0].headers["x-custom-auth"], "private-token")
         self.assertEqual(seen[0].headers["x-admin-token"], "caller-token")
-        self.assertEqual(seen[0].headers["proxy-authorization"], "Basic dXNlcjpwYXNz")
+        self.assertEqual(seen[0].headers["proxy-authorization"], "Basic " + base64.b64encode(b"user:pass").decode("ascii"))
         self.assertNotIn("x-custom-auth", seen[1].headers)
         self.assertNotIn("x-admin-token", seen[1].headers)
         self.assertNotIn("proxy-authorization", seen[1].headers)
