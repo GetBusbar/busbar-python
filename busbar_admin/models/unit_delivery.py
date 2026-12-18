@@ -44,12 +44,16 @@ class UnitDelivery:
             raise TypeError("Expected an integer for body_bytes")
         if self.body_bytes < 0:
             raise ValueError("body_bytes must be >= 0")
+        if self.body_bytes > 18446744073709551615:
+            raise ValueError("body_bytes must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.body_bytes, int) or isinstance(self.body_bytes, bool):
             raise TypeError("Expected an integer for body_bytes")
         if self.body_bytes < 0:
             raise ValueError("body_bytes must be >= 0")
+        if self.body_bytes > 18446744073709551615:
+            raise ValueError("body_bytes must be <= 18446744073709551615")
         body_bytes = self.body_bytes
 
         reason: None | str
@@ -77,6 +81,8 @@ class UnitDelivery:
             raise TypeError("Expected an integer for body_bytes")
         if body_bytes < 0:
             raise ValueError("body_bytes must be >= 0")
+        if body_bytes > 18446744073709551615:
+            raise ValueError("body_bytes must be <= 18446744073709551615")
 
         reason = _parse_reason(d.pop("reason"))
 

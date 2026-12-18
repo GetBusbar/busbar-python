@@ -28,12 +28,16 @@ class RollbackReq:
             raise TypeError("Expected an integer for version")
         if self.version < 0:
             raise ValueError("version must be >= 0")
+        if self.version > 18446744073709551615:
+            raise ValueError("version must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.version, int) or isinstance(self.version, bool):
             raise TypeError("Expected an integer for version")
         if self.version < 0:
             raise ValueError("version must be >= 0")
+        if self.version > 18446744073709551615:
+            raise ValueError("version must be <= 18446744073709551615")
         version = self.version
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -54,6 +58,8 @@ class RollbackReq:
             raise TypeError("Expected an integer for version")
         if version < 0:
             raise ValueError("version must be >= 0")
+        if version > 18446744073709551615:
+            raise ValueError("version must be <= 18446744073709551615")
 
         rollback_req = cls(
             version=version,

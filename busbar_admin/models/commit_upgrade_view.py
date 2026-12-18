@@ -37,10 +37,14 @@ class CommitUpgradeView:
             raise TypeError("Expected an integer for committed_at")
         if self.committed_at < 0:
             raise ValueError("committed_at must be >= 0")
+        if self.committed_at > 18446744073709551615:
+            raise ValueError("committed_at must be <= 18446744073709551615")
         if not isinstance(self.seq, int) or isinstance(self.seq, bool):
             raise TypeError("Expected an integer for seq")
         if self.seq < 0:
             raise ValueError("seq must be >= 0")
+        if self.seq > 18446744073709551615:
+            raise ValueError("seq must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         committed = self.committed
@@ -49,6 +53,8 @@ class CommitUpgradeView:
             raise TypeError("Expected an integer for committed_at")
         if self.committed_at < 0:
             raise ValueError("committed_at must be >= 0")
+        if self.committed_at > 18446744073709551615:
+            raise ValueError("committed_at must be <= 18446744073709551615")
         committed_at = self.committed_at
 
         hash_ = self.hash_
@@ -57,6 +63,8 @@ class CommitUpgradeView:
             raise TypeError("Expected an integer for seq")
         if self.seq < 0:
             raise ValueError("seq must be >= 0")
+        if self.seq > 18446744073709551615:
+            raise ValueError("seq must be <= 18446744073709551615")
         seq = self.seq
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -84,6 +92,8 @@ class CommitUpgradeView:
             raise TypeError("Expected an integer for committed_at")
         if committed_at < 0:
             raise ValueError("committed_at must be >= 0")
+        if committed_at > 18446744073709551615:
+            raise ValueError("committed_at must be <= 18446744073709551615")
 
         hash_ = d.pop("hash")
         if not isinstance(hash_, str):
@@ -94,6 +104,8 @@ class CommitUpgradeView:
             raise TypeError("Expected an integer for seq")
         if seq < 0:
             raise ValueError("seq must be >= 0")
+        if seq > 18446744073709551615:
+            raise ValueError("seq must be <= 18446744073709551615")
 
         if cls is CommitUpgradeView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

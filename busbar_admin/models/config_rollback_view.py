@@ -32,22 +32,30 @@ class ConfigRollbackView:
             raise TypeError("Expected an integer for config_version")
         if self.config_version < 0:
             raise ValueError("config_version must be >= 0")
+        if self.config_version > 18446744073709551615:
+            raise ValueError("config_version must be <= 18446744073709551615")
         if not isinstance(self.restored_version, int) or isinstance(self.restored_version, bool):
             raise TypeError("Expected an integer for restored_version")
         if self.restored_version < 0:
             raise ValueError("restored_version must be >= 0")
+        if self.restored_version > 18446744073709551615:
+            raise ValueError("restored_version must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.config_version, int) or isinstance(self.config_version, bool):
             raise TypeError("Expected an integer for config_version")
         if self.config_version < 0:
             raise ValueError("config_version must be >= 0")
+        if self.config_version > 18446744073709551615:
+            raise ValueError("config_version must be <= 18446744073709551615")
         config_version = self.config_version
 
         if not isinstance(self.restored_version, int) or isinstance(self.restored_version, bool):
             raise TypeError("Expected an integer for restored_version")
         if self.restored_version < 0:
             raise ValueError("restored_version must be >= 0")
+        if self.restored_version > 18446744073709551615:
+            raise ValueError("restored_version must be <= 18446744073709551615")
         restored_version = self.restored_version
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -69,12 +77,16 @@ class ConfigRollbackView:
             raise TypeError("Expected an integer for config_version")
         if config_version < 0:
             raise ValueError("config_version must be >= 0")
+        if config_version > 18446744073709551615:
+            raise ValueError("config_version must be <= 18446744073709551615")
 
         restored_version = d.pop("restored_version")
         if not isinstance(restored_version, int) or isinstance(restored_version, bool):
             raise TypeError("Expected an integer for restored_version")
         if restored_version < 0:
             raise ValueError("restored_version must be >= 0")
+        if restored_version > 18446744073709551615:
+            raise ValueError("restored_version must be <= 18446744073709551615")
 
         if cls is ConfigRollbackView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

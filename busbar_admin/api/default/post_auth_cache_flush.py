@@ -8,13 +8,14 @@ from ...client import AuthenticatedClient, Client
 from ...models.cache_flush_view import CacheFlushView
 from ...models.error import Error
 from ...models.flush_cache_req import FlushCacheReq
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json
+from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody
 
 
-def _get_kwargs(
+def _build_kwargs(
     *,
     body: FlushCacheReq | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
+    _defer_json: bool = False,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(idempotency_key, Unset):
@@ -25,14 +26,29 @@ def _get_kwargs(
         "url": "/api/v1/admin/auth/cache/flush",
     }
 
-    if not isinstance(body, Unset):
-        _kwargs["json"] = body.to_dict()
+    if _defer_json:
+        if not isinstance(body, Unset):
+            _kwargs["json"] = _DeferredJSONBody(body)
+    else:
+        if not isinstance(body, Unset):
+            _kwargs["json"] = body.to_dict()
 
     if not isinstance(body, Unset):
         headers["Content-Type"] = "application/json"
 
     _kwargs["headers"] = headers
     return _kwargs
+
+
+def _get_kwargs(
+    *,
+    body: FlushCacheReq | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
+) -> dict[str, Any]:
+    return _build_kwargs(
+        body=body,
+        idempotency_key=idempotency_key,
+    )
 
 
 def _parse_response(
@@ -228,9 +244,10 @@ async def asyncio_detailed(
         Response[CacheFlushView | Error]
     """
 
-    kwargs = _get_kwargs(
+    kwargs = _build_kwargs(
         body=body,
         idempotency_key=idempotency_key,
+        _defer_json=True,
     )
 
     response = await client._async_request(kwargs)

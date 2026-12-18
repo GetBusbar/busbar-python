@@ -77,27 +77,37 @@ class AmendRateHistoryReq:
             raise TypeError("Expected an integer for effective_from")
         if self.effective_from < 0:
             raise ValueError("effective_from must be >= 0")
+        if self.effective_from > 18446744073709551615:
+            raise ValueError("effective_from must be <= 18446744073709551615")
         if not isinstance(self.effective_until, int) or isinstance(self.effective_until, bool):
             raise TypeError("Expected an integer for effective_until")
         if self.effective_until < 0:
             raise ValueError("effective_until must be >= 0")
+        if self.effective_until > 18446744073709551615:
+            raise ValueError("effective_until must be <= 18446744073709551615")
         if not isinstance(self.per_request_fee, Unset) and self.per_request_fee is not None:
             if not isinstance(self.per_request_fee, int) or isinstance(self.per_request_fee, bool):
                 raise TypeError("Expected an integer for per_request_fee")
             if self.per_request_fee < 0:
                 raise ValueError("per_request_fee must be >= 0")
+            if self.per_request_fee > 18446744073709551615:
+                raise ValueError("per_request_fee must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.effective_from, int) or isinstance(self.effective_from, bool):
             raise TypeError("Expected an integer for effective_from")
         if self.effective_from < 0:
             raise ValueError("effective_from must be >= 0")
+        if self.effective_from > 18446744073709551615:
+            raise ValueError("effective_from must be <= 18446744073709551615")
         effective_from = self.effective_from
 
         if not isinstance(self.effective_until, int) or isinstance(self.effective_until, bool):
             raise TypeError("Expected an integer for effective_until")
         if self.effective_until < 0:
             raise ValueError("effective_until must be >= 0")
+        if self.effective_until > 18446744073709551615:
+            raise ValueError("effective_until must be <= 18446744073709551615")
         effective_until = self.effective_until
 
         reason = self.reason
@@ -107,6 +117,8 @@ class AmendRateHistoryReq:
                 raise TypeError("Expected an integer for per_request_fee")
             if self.per_request_fee < 0:
                 raise ValueError("per_request_fee must be >= 0")
+            if self.per_request_fee > 18446744073709551615:
+                raise ValueError("per_request_fee must be <= 18446744073709551615")
         per_request_fee: int | None | Unset
         if isinstance(self.per_request_fee, Unset):
             per_request_fee = UNSET
@@ -149,12 +161,16 @@ class AmendRateHistoryReq:
             raise TypeError("Expected an integer for effective_from")
         if effective_from < 0:
             raise ValueError("effective_from must be >= 0")
+        if effective_from > 18446744073709551615:
+            raise ValueError("effective_from must be <= 18446744073709551615")
 
         effective_until = d.pop("effective_until")
         if not isinstance(effective_until, int) or isinstance(effective_until, bool):
             raise TypeError("Expected an integer for effective_until")
         if effective_until < 0:
             raise ValueError("effective_until must be >= 0")
+        if effective_until > 18446744073709551615:
+            raise ValueError("effective_until must be <= 18446744073709551615")
 
         reason = d.pop("reason")
         if not isinstance(reason, str):
@@ -167,6 +183,8 @@ class AmendRateHistoryReq:
                 raise TypeError("Expected an integer for per_request_fee")
             if per_request_fee < 0:
                 raise ValueError("per_request_fee must be >= 0")
+            if per_request_fee > 18446744073709551615:
+                raise ValueError("per_request_fee must be <= 18446744073709551615")
 
         plane = _parse_plane(d.pop("plane", UNSET))
 

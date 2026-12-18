@@ -161,28 +161,40 @@ class CoreViewTrustSubjects:
             raise TypeError("Expected an integer for demoted_items")
         if self.demoted_items < 0:
             raise ValueError("demoted_items must be >= 0")
+        if self.demoted_items > 18446744073709551615:
+            raise ValueError("demoted_items must be <= 18446744073709551615")
         if not isinstance(self.drift_observations, int) or isinstance(self.drift_observations, bool):
             raise TypeError("Expected an integer for drift_observations")
         if self.drift_observations < 0:
             raise ValueError("drift_observations must be >= 0")
+        if self.drift_observations > 18446744073709551615:
+            raise ValueError("drift_observations must be <= 18446744073709551615")
         if self.last_checked_ms is not None:
             if not isinstance(self.last_checked_ms, int) or isinstance(self.last_checked_ms, bool):
                 raise TypeError("Expected an integer for last_checked_ms")
             if self.last_checked_ms < 0:
                 raise ValueError("last_checked_ms must be >= 0")
+            if self.last_checked_ms > 18446744073709551615:
+                raise ValueError("last_checked_ms must be <= 18446744073709551615")
         if self.last_drift_ms is not None:
             if not isinstance(self.last_drift_ms, int) or isinstance(self.last_drift_ms, bool):
                 raise TypeError("Expected an integer for last_drift_ms")
             if self.last_drift_ms < 0:
                 raise ValueError("last_drift_ms must be >= 0")
+            if self.last_drift_ms > 18446744073709551615:
+                raise ValueError("last_drift_ms must be <= 18446744073709551615")
         if not isinstance(self.recovery_backoff_ms, int) or isinstance(self.recovery_backoff_ms, bool):
             raise TypeError("Expected an integer for recovery_backoff_ms")
         if self.recovery_backoff_ms < 0:
             raise ValueError("recovery_backoff_ms must be >= 0")
+        if self.recovery_backoff_ms > 18446744073709551615:
+            raise ValueError("recovery_backoff_ms must be <= 18446744073709551615")
         if not isinstance(self.ttl_ms, int) or isinstance(self.ttl_ms, bool):
             raise TypeError("Expected an integer for ttl_ms")
         if self.ttl_ms < 0:
             raise ValueError("ttl_ms must be >= 0")
+        if self.ttl_ms > 18446744073709551615:
+            raise ValueError("ttl_ms must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         approved: None | str
@@ -196,12 +208,16 @@ class CoreViewTrustSubjects:
             raise TypeError("Expected an integer for demoted_items")
         if self.demoted_items < 0:
             raise ValueError("demoted_items must be >= 0")
+        if self.demoted_items > 18446744073709551615:
+            raise ValueError("demoted_items must be <= 18446744073709551615")
         demoted_items = self.demoted_items
 
         if not isinstance(self.drift_observations, int) or isinstance(self.drift_observations, bool):
             raise TypeError("Expected an integer for drift_observations")
         if self.drift_observations < 0:
             raise ValueError("drift_observations must be >= 0")
+        if self.drift_observations > 18446744073709551615:
+            raise ValueError("drift_observations must be <= 18446744073709551615")
         drift_observations = self.drift_observations
 
         instance = self.instance
@@ -216,6 +232,8 @@ class CoreViewTrustSubjects:
                 raise TypeError("Expected an integer for last_checked_ms")
             if self.last_checked_ms < 0:
                 raise ValueError("last_checked_ms must be >= 0")
+            if self.last_checked_ms > 18446744073709551615:
+                raise ValueError("last_checked_ms must be <= 18446744073709551615")
         last_checked_ms: int | None
         last_checked_ms = self.last_checked_ms
 
@@ -224,6 +242,8 @@ class CoreViewTrustSubjects:
                 raise TypeError("Expected an integer for last_drift_ms")
             if self.last_drift_ms < 0:
                 raise ValueError("last_drift_ms must be >= 0")
+            if self.last_drift_ms > 18446744073709551615:
+                raise ValueError("last_drift_ms must be <= 18446744073709551615")
         last_drift_ms: int | None
         last_drift_ms = self.last_drift_ms
 
@@ -247,6 +267,8 @@ class CoreViewTrustSubjects:
             raise TypeError("Expected an integer for recovery_backoff_ms")
         if self.recovery_backoff_ms < 0:
             raise ValueError("recovery_backoff_ms must be >= 0")
+        if self.recovery_backoff_ms > 18446744073709551615:
+            raise ValueError("recovery_backoff_ms must be <= 18446744073709551615")
         recovery_backoff_ms = self.recovery_backoff_ms
 
         revoked = self.revoked
@@ -260,6 +282,8 @@ class CoreViewTrustSubjects:
             raise TypeError("Expected an integer for ttl_ms")
         if self.ttl_ms < 0:
             raise ValueError("ttl_ms must be >= 0")
+        if self.ttl_ms > 18446744073709551615:
+            raise ValueError("ttl_ms must be <= 18446744073709551615")
         ttl_ms = self.ttl_ms
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -311,12 +335,16 @@ class CoreViewTrustSubjects:
             raise TypeError("Expected an integer for demoted_items")
         if demoted_items < 0:
             raise ValueError("demoted_items must be >= 0")
+        if demoted_items > 18446744073709551615:
+            raise ValueError("demoted_items must be <= 18446744073709551615")
 
         drift_observations = d.pop("drift_observations")
         if not isinstance(drift_observations, int) or isinstance(drift_observations, bool):
             raise TypeError("Expected an integer for drift_observations")
         if drift_observations < 0:
             raise ValueError("drift_observations must be >= 0")
+        if drift_observations > 18446744073709551615:
+            raise ValueError("drift_observations must be <= 18446744073709551615")
 
         instance = d.pop("instance")
         if not isinstance(instance, str):
@@ -335,6 +363,8 @@ class CoreViewTrustSubjects:
                 raise TypeError("Expected an integer for last_checked_ms")
             if last_checked_ms < 0:
                 raise ValueError("last_checked_ms must be >= 0")
+            if last_checked_ms > 18446744073709551615:
+                raise ValueError("last_checked_ms must be <= 18446744073709551615")
 
         last_drift_ms = _parse_last_drift_ms(d.pop("last_drift_ms"))
 
@@ -343,6 +373,8 @@ class CoreViewTrustSubjects:
                 raise TypeError("Expected an integer for last_drift_ms")
             if last_drift_ms < 0:
                 raise ValueError("last_drift_ms must be >= 0")
+            if last_drift_ms > 18446744073709551615:
+                raise ValueError("last_drift_ms must be <= 18446744073709551615")
 
         pending = d.pop("pending")
         if not isinstance(pending, bool):
@@ -365,6 +397,8 @@ class CoreViewTrustSubjects:
             raise TypeError("Expected an integer for recovery_backoff_ms")
         if recovery_backoff_ms < 0:
             raise ValueError("recovery_backoff_ms must be >= 0")
+        if recovery_backoff_ms > 18446744073709551615:
+            raise ValueError("recovery_backoff_ms must be <= 18446744073709551615")
 
         revoked = d.pop("revoked")
         if not isinstance(revoked, bool):
@@ -379,6 +413,8 @@ class CoreViewTrustSubjects:
             raise TypeError("Expected an integer for ttl_ms")
         if ttl_ms < 0:
             raise ValueError("ttl_ms must be >= 0")
+        if ttl_ms > 18446744073709551615:
+            raise ValueError("ttl_ms must be <= 18446744073709551615")
 
         if cls is CoreViewTrustSubjects:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

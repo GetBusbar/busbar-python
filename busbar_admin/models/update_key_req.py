@@ -151,6 +151,8 @@ class UpdateKeyReq:
                 raise TypeError("Expected an integer for expires_at")
             if self.expires_at < 0:
                 raise ValueError("expires_at must be >= 0")
+            if self.expires_at > 18446744073709551615:
+                raise ValueError("expires_at must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         allow_caller_credential: list[str] | None | Unset
@@ -170,6 +172,8 @@ class UpdateKeyReq:
                 raise TypeError("Expected an integer for expires_at")
             if self.expires_at < 0:
                 raise ValueError("expires_at must be >= 0")
+            if self.expires_at > 18446744073709551615:
+                raise ValueError("expires_at must be <= 18446744073709551615")
         expires_at: int | None | Unset
         if isinstance(self.expires_at, Unset):
             expires_at = UNSET
@@ -227,6 +231,8 @@ class UpdateKeyReq:
                 raise TypeError("Expected an integer for expires_at")
             if expires_at < 0:
                 raise ValueError("expires_at must be >= 0")
+            if expires_at > 18446744073709551615:
+                raise ValueError("expires_at must be <= 18446744073709551615")
 
         group = _parse_group(d.pop("group", UNSET))
 

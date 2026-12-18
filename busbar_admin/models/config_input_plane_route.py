@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 
-from ..types import UNSET, Unset, to_standard_json
+from ..types import UNSET, Unset, _has_unique_items, to_standard_json
 
 if TYPE_CHECKING:
     from ..models.config_input_plane_route_media import ConfigInputPlaneRouteMedia
@@ -34,6 +34,15 @@ class ConfigInputPlaneRoute:
 
     media: ConfigInputPlaneRouteMedia | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        if not isinstance(self.auth_instances, Unset):
+            if not isinstance(self.auth_instances, list):
+                raise TypeError("Expected a list for auth_instances")
+            if len(self.auth_instances) < 1:
+                raise ValueError("auth_instances must contain at least 1 item(s)")
+            if not _has_unique_items(self.auth_instances):
+                raise ValueError("auth_instances must contain unique items")
+
     def to_dict(self) -> dict[str, Any]:
         allow_unread_output = self.allow_unread_output
 
@@ -41,6 +50,12 @@ class ConfigInputPlaneRoute:
 
         auth_instances: list[str] | Unset = UNSET
         if not isinstance(self.auth_instances, Unset):
+            if not isinstance(self.auth_instances, list):
+                raise TypeError("Expected a list for auth_instances")
+            if len(self.auth_instances) < 1:
+                raise ValueError("auth_instances must contain at least 1 item(s)")
+            if not _has_unique_items(self.auth_instances):
+                raise ValueError("auth_instances must contain unique items")
             auth_instances = self.auth_instances
 
         media: dict[str, Any] | Unset = UNSET
@@ -83,6 +98,10 @@ class ConfigInputPlaneRoute:
             if not all(isinstance(item, str) for item in _auth_instances):
                 raise TypeError("Invalid list element for auth_instances")
             auth_instances = cast("list[str]", _auth_instances)
+            if len(auth_instances) < 1:
+                raise ValueError("auth_instances must contain at least 1 item(s)")
+            if not _has_unique_items(auth_instances):
+                raise ValueError("auth_instances must contain unique items")
 
         _media = d.pop("media", UNSET)
         media: ConfigInputPlaneRouteMedia | Unset

@@ -99,10 +99,14 @@ class EffectiveConfigView:
             raise TypeError("Expected an integer for config_generation")
         if self.config_generation < 0:
             raise ValueError("config_generation must be >= 0")
+        if self.config_generation > 18446744073709551615:
+            raise ValueError("config_generation must be <= 18446744073709551615")
         if not isinstance(self.version, int) or isinstance(self.version, bool):
             raise TypeError("Expected an integer for version")
         if self.version < 0:
             raise ValueError("version must be >= 0")
+        if self.version > 18446744073709551615:
+            raise ValueError("version must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         auth = self.auth.to_dict()
@@ -114,6 +118,8 @@ class EffectiveConfigView:
             raise TypeError("Expected an integer for config_generation")
         if self.config_generation < 0:
             raise ValueError("config_generation must be >= 0")
+        if self.config_generation > 18446744073709551615:
+            raise ValueError("config_generation must be <= 18446744073709551615")
         config_generation = self.config_generation
 
         global_hooks = self.global_hooks
@@ -130,6 +136,8 @@ class EffectiveConfigView:
             raise TypeError("Expected an integer for version")
         if self.version < 0:
             raise ValueError("version must be >= 0")
+        if self.version > 18446744073709551615:
+            raise ValueError("version must be <= 18446744073709551615")
         version = self.version
 
         reload_to_apply: list[str] | Unset = UNSET
@@ -168,6 +176,8 @@ class EffectiveConfigView:
             raise TypeError("Expected an integer for config_generation")
         if config_generation < 0:
             raise ValueError("config_generation must be >= 0")
+        if config_generation > 18446744073709551615:
+            raise ValueError("config_generation must be <= 18446744073709551615")
 
         _global_hooks = d.pop("global_hooks")
         if not isinstance(_global_hooks, list):
@@ -198,6 +208,8 @@ class EffectiveConfigView:
             raise TypeError("Expected an integer for version")
         if version < 0:
             raise ValueError("version must be >= 0")
+        if version > 18446744073709551615:
+            raise ValueError("version must be <= 18446744073709551615")
 
         _reload_to_apply = d.pop("reload_to_apply", UNSET)
         reload_to_apply: list[str] | Unset = UNSET

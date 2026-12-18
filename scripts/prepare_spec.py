@@ -7,6 +7,17 @@ from pathlib import Path
 from sys import argv
 
 _INT_BOUND_KEYS = ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum")
+_INT_FORMAT_BOUNDS = {
+    "int8": (-128, 127),
+    "int16": (-32768, 32767),
+    "int32": (-2147483648, 2147483647),
+    "int64": (-9223372036854775808, 9223372036854775807),
+    "uint8": (0, 255),
+    "uint16": (0, 65535),
+    "uint32": (0, 4294967295),
+    "uint64": (0, 18446744073709551615),
+    "uint": (0, None),
+}
 
 
 def _extract_int_bounds(node: dict) -> dict[str, str] | None:
@@ -15,7 +26,47 @@ def _extract_int_bounds(node: dict) -> dict[str, str] | None:
     if not is_int:
         return None
     bounds = {key: str(node[key]) for key in _INT_BOUND_KEYS if key in node}
+    fmt_min, fmt_max = _INT_FORMAT_BOUNDS.get(node.get("format"), (None, None))
+    if fmt_min is not None:
+        if "exclusiveMinimum" in node:
+            if int(node["exclusiveMinimum"]) < fmt_min - 1:
+                bounds["minimum"] = str(fmt_min)
+        elif "minimum" in node:
+            bounds["minimum"] = str(max(int(node["minimum"]), fmt_min))
+        else:
+            bounds["minimum"] = str(fmt_min)
+    if fmt_max is not None:
+        if "exclusiveMaximum" in node:
+            if int(node["exclusiveMaximum"]) > fmt_max + 1:
+                bounds["maximum"] = str(fmt_max)
+        elif "maximum" in node:
+            bounds["maximum"] = str(min(int(node["maximum"]), fmt_max))
+        else:
+            bounds["maximum"] = str(fmt_max)
     return bounds or None
+
+
+def _annotate_one_of_exclusivity(branches: list[object]) -> None:
+    dict_branches = [b for b in branches if isinstance(b, dict) and b.get("type") == "object"]
+    if len(dict_branches) < 2:
+        return
+    for idx, branch in enumerate(dict_branches):
+        props = branch.get("properties")
+        req = set(branch.get("required") or ())
+        if not isinstance(props, dict) or not props:
+            continue
+        forbidden: set[str] = set()
+        for other_idx, other in enumerate(dict_branches):
+            if other_idx == idx:
+                continue
+            other_req = set(other.get("required") or ())
+            if other_req and other_req <= set(props.keys()) and not (other_req <= req):
+                # If all required fields of another oneOf arm are also set here,
+                # both branches would match simultaneously and violate oneOf.
+                if len(other_req) == 1:
+                    forbidden.update(other_req - req)
+        if forbidden:
+            branch["x-busbar-forbidden-fields"] = sorted(forbidden)
 
 
 def _normalize(node: object) -> None:
@@ -31,6 +82,18 @@ def _normalize(node: object) -> None:
         node["items"] = {}
     if "oneOf" in node and isinstance(node["oneOf"], list):
         node["x-busbar-one-of"] = True
+        _annotate_one_of_exclusivity(node["oneOf"])
+    props = node.get("properties")
+    if isinstance(props, dict) and "set" in props and "remove" in props:
+        set_schema = props["set"]
+        remove_schema = props["remove"]
+        if (
+            isinstance(set_schema, dict)
+            and isinstance(remove_schema, dict)
+            and set_schema.get("type") == "object"
+            and remove_schema.get("type") == "array"
+        ):
+            node["x-busbar-disjoint-set-remove"] = True
     bounds = _extract_int_bounds(node)
     if bounds is not None:
         node["x-busbar-int-bounds"] = bounds

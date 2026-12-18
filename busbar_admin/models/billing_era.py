@@ -39,12 +39,16 @@ class BillingEra:
             raise TypeError("Expected an integer for effective_from")
         if self.effective_from < 0:
             raise ValueError("effective_from must be >= 0")
+        if self.effective_from > 18446744073709551615:
+            raise ValueError("effective_from must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.effective_from, int) or isinstance(self.effective_from, bool):
             raise TypeError("Expected an integer for effective_from")
         if self.effective_from < 0:
             raise ValueError("effective_from must be >= 0")
+        if self.effective_from > 18446744073709551615:
+            raise ValueError("effective_from must be <= 18446744073709551615")
         effective_from = self.effective_from
 
         entry_id: None | str
@@ -69,6 +73,8 @@ class BillingEra:
             raise TypeError("Expected an integer for effective_from")
         if effective_from < 0:
             raise ValueError("effective_from must be >= 0")
+        if effective_from > 18446744073709551615:
+            raise ValueError("effective_from must be <= 18446744073709551615")
 
         entry_id = _parse_entry_id(d.pop("entry_id"))
 

@@ -30,12 +30,25 @@ class PatchHooksNameSettingsBodyType1:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if not isinstance(self.settings, Unset):
+            raise ValueError("PatchHooksNameSettingsBodyType1 cannot include 'settings'")
+        for _forbidden in ["settings"]:
+            if _forbidden in self.additional_properties:
+                raise ValueError("PatchHooksNameSettingsBodyType1 cannot include " + repr(_forbidden))
+
     def to_dict(self) -> dict[str, Any]:
         edit = self.edit.to_dict()
 
+        if not isinstance(self.settings, Unset):
+            raise ValueError("PatchHooksNameSettingsBodyType1 cannot include 'settings'")
         settings: dict[str, Any] | Unset = UNSET
         if not isinstance(self.settings, Unset):
             settings = self.settings.to_dict()
+
+        for _forbidden in ["settings"]:
+            if _forbidden in self.additional_properties:
+                raise ValueError("PatchHooksNameSettingsBodyType1 cannot include " + repr(_forbidden))
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["edit"] = edit
@@ -52,6 +65,8 @@ class PatchHooksNameSettingsBodyType1:
         if not isinstance(src_dict, Mapping):
             raise TypeError("PatchHooksNameSettingsBodyType1.from_dict requires a mapping")
         d = dict(src_dict)
+        if "settings" in d:
+            raise ValueError("PatchHooksNameSettingsBodyType1 cannot include 'settings'")
         edit = PatchHooksNameSettingsBodyType1Edit.from_dict(d.pop("edit"))
 
         _settings = d.pop("settings", UNSET)
@@ -87,6 +102,8 @@ class PatchHooksNameSettingsBodyType1:
         return self.additional_properties[key]
 
     def __setitem__(self, key: str, value: Any) -> None:
+        if key in ["settings"]:
+            raise ValueError("PatchHooksNameSettingsBodyType1 cannot include " + repr(key))
         self.additional_properties[key] = value
 
     def __delitem__(self, key: str) -> None:

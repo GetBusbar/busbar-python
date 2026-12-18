@@ -21,17 +21,33 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-    if not isinstance(enabled, Unset) and enabled is not None:
+    if not isinstance(enabled, Unset):
+        if not isinstance(enabled, str):
+            raise TypeError("query parameter enabled must be a string")
         params["enabled"] = enabled
-    if not isinstance(prefix, Unset) and prefix is not None:
+    if not isinstance(prefix, Unset):
+        if not isinstance(prefix, str):
+            raise TypeError("query parameter prefix must be a string")
         params["prefix"] = prefix
-    if not isinstance(group, Unset) and group is not None:
+    if not isinstance(group, Unset):
+        if not isinstance(group, str):
+            raise TypeError("query parameter group must be a string")
         params["group"] = group
-    if not isinstance(limit, Unset) and limit is not None:
+    if not isinstance(limit, Unset):
+        if not isinstance(limit, int) or isinstance(limit, bool):
+            raise TypeError("query parameter limit must be an integer")
+        if limit < 1:
+            raise ValueError("query parameter limit must be >= 1")
+        if limit > 1000:
+            raise ValueError("query parameter limit must be <= 1000")
         params["limit"] = limit
-    if not isinstance(cursor, Unset) and cursor is not None:
+    if not isinstance(cursor, Unset):
+        if not isinstance(cursor, str):
+            raise TypeError("query parameter cursor must be a string")
         params["cursor"] = cursor
-    if not isinstance(include, Unset) and include is not None:
+    if not isinstance(include, Unset):
+        if not isinstance(include, str):
+            raise TypeError("query parameter include must be a string")
         params["include"] = include
 
     _kwargs: dict[str, Any] = {

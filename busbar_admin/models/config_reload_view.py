@@ -50,12 +50,16 @@ class ConfigReloadView:
             raise TypeError("Expected an integer for config_version")
         if self.config_version < 0:
             raise ValueError("config_version must be >= 0")
+        if self.config_version > 18446744073709551615:
+            raise ValueError("config_version must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.config_version, int) or isinstance(self.config_version, bool):
             raise TypeError("Expected an integer for config_version")
         if self.config_version < 0:
             raise ValueError("config_version must be >= 0")
+        if self.config_version > 18446744073709551615:
+            raise ValueError("config_version must be <= 18446744073709551615")
         config_version = self.config_version
 
         reloaded = self.reloaded
@@ -93,6 +97,8 @@ class ConfigReloadView:
             raise TypeError("Expected an integer for config_version")
         if config_version < 0:
             raise ValueError("config_version must be >= 0")
+        if config_version > 18446744073709551615:
+            raise ValueError("config_version must be <= 18446744073709551615")
 
         reloaded = d.pop("reloaded")
         if not isinstance(reloaded, bool):

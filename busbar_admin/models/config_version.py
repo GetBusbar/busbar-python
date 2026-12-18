@@ -39,10 +39,14 @@ class ConfigVersion:
             raise TypeError("Expected an integer for ts")
         if self.ts < 0:
             raise ValueError("ts must be >= 0")
+        if self.ts > 18446744073709551615:
+            raise ValueError("ts must be <= 18446744073709551615")
         if not isinstance(self.version, int) or isinstance(self.version, bool):
             raise TypeError("Expected an integer for version")
         if self.version < 0:
             raise ValueError("version must be >= 0")
+        if self.version > 18446744073709551615:
+            raise ValueError("version must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         principal = self.principal
@@ -53,12 +57,16 @@ class ConfigVersion:
             raise TypeError("Expected an integer for ts")
         if self.ts < 0:
             raise ValueError("ts must be >= 0")
+        if self.ts > 18446744073709551615:
+            raise ValueError("ts must be <= 18446744073709551615")
         ts = self.ts
 
         if not isinstance(self.version, int) or isinstance(self.version, bool):
             raise TypeError("Expected an integer for version")
         if self.version < 0:
             raise ValueError("version must be >= 0")
+        if self.version > 18446744073709551615:
+            raise ValueError("version must be <= 18446744073709551615")
         version = self.version
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -90,12 +98,16 @@ class ConfigVersion:
             raise TypeError("Expected an integer for ts")
         if ts < 0:
             raise ValueError("ts must be >= 0")
+        if ts > 18446744073709551615:
+            raise ValueError("ts must be <= 18446744073709551615")
 
         version = d.pop("version")
         if not isinstance(version, int) or isinstance(version, bool):
             raise TypeError("Expected an integer for version")
         if version < 0:
             raise ValueError("version must be >= 0")
+        if version > 18446744073709551615:
+            raise ValueError("version must be <= 18446744073709551615")
 
         if cls is ConfigVersion:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -13,15 +13,19 @@ import httpx2
 
 from busbar_admin import AuthenticatedClient, Client
 from busbar_admin.api.default import (
+    get_audit_range,
     get_groups,
     get_hooks,
     get_info,
+    get_keys,
     get_keys_id_usage,
     get_kinds_kind_instances_id_views_view,
     get_records,
+    patch_hooks_name_settings,
     post_plugins,
 )
 from busbar_admin.models import (
+    AmendRateHistoryReq,
     ConfigInputChildDefault,
     ConfigInputGroup,
     ConfigInputHook,
@@ -29,8 +33,25 @@ from busbar_admin.models import (
     ConfigInputLimitType0,
     ConfigInputLimitType0Per,
     ConfigInputLimitType67,
+    ConfigInputPlaneRoute,
+    Describe,
+    Error,
+    HookAttachRequest,
+    HookPositionWord,
     InstallPluginReq,
     PatchGroupsNameBody,
+    PatchHooksNameSettingsBodyType0,
+    PatchHooksNameSettingsBodyType0Edit,
+    PatchHooksNameSettingsBodyType0EditSet,
+    PatchHooksNameSettingsBodyType0Settings,
+    PatchHooksNameSettingsBodyType1,
+    PatchHooksNameSettingsBodyType1Edit,
+    PatchHooksNameSettingsBodyType1EditSet,
+    PatchHooksNameSettingsBodyType1Settings,
+    PutConfigSettingsConfigDocumentModificationDocumentPatch,
+    PutConfigSettingsConfigDocumentModificationDocumentPatchSet,
+    SettingsModificationEdit,
+    SettingsModificationEditSet,
     UnitRecord,
 )
 from busbar_admin.types import to_standard_json
@@ -520,3 +541,294 @@ class EndpointAndModelContractRegressions(unittest.TestCase):
         )
         loaded_count = int(proc.stdout.strip())
         self.assertLess(loaded_count, 20)
+
+
+class AstraRoundTwoRegressions(unittest.TestCase):
+    def test_m1_hook_attach_position_allows_word_and_checks_int_bounds(self):
+        word_req = HookAttachRequest(position=HookPositionWord.LAST)
+        self.assertEqual(word_req.to_dict(), {"position": "last"})
+        parsed_word = HookAttachRequest.from_dict({"position": "last"})
+        self.assertEqual(parsed_word.position, HookPositionWord.LAST)
+
+        num_req = HookAttachRequest(position=0)
+        self.assertEqual(num_req.to_dict(), {"position": 0})
+        self.assertEqual(HookAttachRequest.from_dict({"position": 4294967295}).position, 4294967295)
+
+        for bad in (-1, 4294967296):
+            with self.assertRaises(ValueError):
+                HookAttachRequest(position=bad)
+            with self.assertRaises(ValueError):
+                HookAttachRequest.from_dict({"position": bad})
+        with self.assertRaises(TypeError):
+            HookAttachRequest(position=True)  # type: ignore[arg-type]
+
+    def test_m4_hook_settings_one_of_and_disjoint_set_remove(self):
+        s0 = PatchHooksNameSettingsBodyType0Settings()
+        e0 = PatchHooksNameSettingsBodyType0Edit(remove=["x"])
+        with self.assertRaises(ValueError):
+            PatchHooksNameSettingsBodyType0(settings=s0, edit=e0)
+        with self.assertRaises(ValueError):
+            PatchHooksNameSettingsBodyType0.from_dict({"settings": {}, "edit": {"remove": ["x"]}})
+
+        e1 = PatchHooksNameSettingsBodyType1Edit(remove=["x"])
+        s1 = PatchHooksNameSettingsBodyType1Settings()
+        with self.assertRaises(ValueError):
+            PatchHooksNameSettingsBodyType1(edit=e1, settings=s1)
+        with self.assertRaises(ValueError):
+            PatchHooksNameSettingsBodyType1.from_dict({"edit": {"remove": ["x"]}, "settings": {}})
+
+        combined = PatchHooksNameSettingsBodyType0(settings=s0)
+        with self.assertRaises(ValueError):
+            combined["edit"] = {}
+        combined.additional_properties["edit"] = {}
+        with self.assertRaises(ValueError):
+            patch_hooks_name_settings._get_kwargs("hook", body=combined)
+
+        overlap_set0 = PatchHooksNameSettingsBodyType0EditSet.from_dict({"token": "a"})
+        with self.assertRaises(ValueError):
+            PatchHooksNameSettingsBodyType0Edit(set_=overlap_set0, remove=["token"])
+        with self.assertRaises(ValueError):
+            PatchHooksNameSettingsBodyType0Edit.from_dict({"set": {"token": "a"}, "remove": ["token"]})
+
+        overlap_set1 = PatchHooksNameSettingsBodyType1EditSet.from_dict({"k": 1})
+        with self.assertRaises(ValueError):
+            PatchHooksNameSettingsBodyType1Edit(set_=overlap_set1, remove=["k"])
+        with self.assertRaises(ValueError):
+            SettingsModificationEdit(set_=SettingsModificationEditSet.from_dict({"k": 1}), remove=["k"])
+        with self.assertRaises(ValueError):
+            PutConfigSettingsConfigDocumentModificationDocumentPatch(
+                set_=PutConfigSettingsConfigDocumentModificationDocumentPatchSet.from_dict({"/limits/x": 1}),
+                remove=["/limits"],
+            )
+
+    def test_l1_uint64_format_bounds_derived(self):
+        max_u64 = 18446744073709551615
+        ok = AmendRateHistoryReq(effective_from=0, effective_until=max_u64, reason="fix", per_request_fee=max_u64)
+        self.assertEqual(ok.to_dict()["effective_until"], max_u64)
+        with self.assertRaisesRegex(ValueError, "18446744073709551615"):
+            AmendRateHistoryReq(effective_from=0, effective_until=max_u64 + 1, reason="fix")
+        with self.assertRaisesRegex(ValueError, "18446744073709551615"):
+            AmendRateHistoryReq.from_dict({"effective_from": 0, "effective_until": max_u64 + 1, "reason": "fix"})
+
+    def test_l2_query_parameter_type_and_range_validation(self):
+        with self.assertRaises(TypeError):
+            get_records._get_kwargs(limit="bad")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            get_records._get_kwargs(limit=True)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            get_records._get_kwargs(limit=-1)
+        with self.assertRaises(ValueError):
+            get_records._get_kwargs(limit=1001)
+        with self.assertRaises(ValueError):
+            get_records._get_kwargs(wait=31)
+        with self.assertRaises(ValueError):
+            get_audit_range._get_kwargs(from_=-1, to=0)
+        with self.assertRaises(TypeError):
+            get_keys._get_kwargs(cursor=123)  # type: ignore[arg-type]
+        self.assertEqual(get_records._get_kwargs(limit=10, wait=30)["params"], {"limit": 10, "wait": 30})
+
+    def test_l3_array_min_max_and_unique_items(self):
+        with self.assertRaises(ValueError):
+            ConfigInputPlaneRoute(auth_instances=[])
+        with self.assertRaises(ValueError):
+            ConfigInputPlaneRoute(auth_instances=["a", "a"])
+        with self.assertRaises(ValueError):
+            ConfigInputPlaneRoute.from_dict({"auth_instances": []})
+        with self.assertRaises(ValueError):
+            ConfigInputPlaneRoute.from_dict({"auth_instances": ["a", "a"]})
+        ok = ConfigInputPlaneRoute.from_dict({"auth_instances": ["a", "b"]})
+        self.assertEqual(ok.to_dict()["auth_instances"], ["a", "b"])
+
+        import bench.hot_paths as hot_paths
+
+        describe_dict = hot_paths.sample(hot_paths.COMPONENTS["Describe"], 2, [0])
+        self.assertEqual(len(describe_dict["actions"]), 1)
+        dup_action = dict(describe_dict["actions"][0])
+        with self.assertRaises(ValueError):
+            Describe.from_dict({**describe_dict, "actions": [describe_dict["actions"][0], dup_action]})
+
+    def test_l4_catalog_error_code_pattern_and_unknown_valid_code(self):
+        unknown_valid = {
+            "code": "BUSBAR-9999",
+            "error": {
+                "code": "future_code",
+                "reason": None,
+                "message": "future refusal",
+                "request_id": "req-1",
+                "retryable": False,
+                "details": {},
+            },
+        }
+        parsed = Error.from_dict(unknown_valid)
+        self.assertEqual(parsed.code, "BUSBAR-9999")
+        for bad in ("BUSBAR-123", "INVALID-0001", "conflict", ""):
+            with self.assertRaises(ValueError):
+                Error.from_dict({**unknown_valid, "code": bad})
+            with self.assertRaises(ValueError):
+                Error(code=bad, error=parsed.error)
+
+    def test_m2_sync_get_httpx_client_rechecks_manual_closed_under_lock(self):
+        for cls in (Client, AuthenticatedClient):
+            kwargs = {"token": "admin"} if cls is AuthenticatedClient else {}
+            sdk = cls(base_url="https://example.test", **kwargs)
+            manual = httpx2.Client(base_url="https://example.test")
+            sdk.set_httpx_client(manual)
+            with sdk:
+                pass
+            # After context exit, simulate racing into construction before _manual_sync_client_closed check.
+            entered = threading.Event()
+            release = threading.Event()
+            real_client = httpx2.Client
+
+            def slow_client(*a, **kw):
+                entered.set()
+                release.wait(timeout=5)
+                return real_client(*a, **kw)
+
+            with patch("busbar_admin.client.httpx2.Client", side_effect=slow_client):
+                # Temporarily clear flag so first lock passes and races with exit setting the flag.
+                sdk._manual_sync_client_closed = False
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    fut = pool.submit(sdk.get_httpx_client)
+                    self.assertTrue(entered.wait(timeout=5))
+                    sdk._manual_sync_client_closed = True
+                    release.set()
+                    with self.assertRaisesRegex(RuntimeError, "set_httpx_client"):
+                        fut.result()
+                self.assertIsNone(sdk._client)
+
+    def test_m3_sync_shared_transport_close_deferred_not_skipped(self):
+        started = threading.Event()
+        release = threading.Event()
+        closes: list[int] = []
+
+        class SharedTransport(httpx2.BaseTransport):
+            def handle_request(self, request):
+                started.set()
+                release.wait(timeout=5)
+                return httpx2.Response(200)
+
+            def close(self):
+                closes.append(1)
+
+        transport = SharedTransport()
+        sdk = AuthenticatedClient(base_url="https://example.test", token="admin")
+        first = httpx2.Client(base_url="https://example.test", transport=transport)
+        second = httpx2.Client(base_url="https://example.test", transport=transport)
+        sdk.set_httpx_client(first)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            req_fut = pool.submit(lambda: sdk._request({"method": "GET", "url": "/"}))
+            self.assertTrue(started.wait(timeout=5))
+            # Displace first (retains active request on SharedTransport) via second, then exit second while first is active.
+            sdk._sync_client_lock.acquire()
+            try:
+                sdk._displaced_clients[first] = sdk._displaced_clients.get(first) or __import__("busbar_admin.client", fromlist=["_ClientShutdown"])._ClientShutdown(first, exclude=(transport,))
+                sdk._client = None
+                sdk._owns_client = False
+            finally:
+                sdk._sync_client_lock.release()
+            sdk.set_httpx_client(second)
+            with sdk:
+                pass
+            # second exited while first still has active request -> must remain pending, NOT closed yet!
+            self.assertEqual(closes, [])
+            self.assertIn(second, sdk._displaced_clients)
+            release.set()
+            self.assertEqual(req_fut.result().status_code, 200)
+        self.assertEqual(len(closes), 1)
+        self.assertNotIn(second, sdk._displaced_clients)
+
+
+class AstraRoundTwoAsyncRegressions(unittest.IsolatedAsyncioTestCase):
+    async def test_m2_async_get_httpx_client_rechecks_manual_closed_under_lock(self):
+        sdk = AuthenticatedClient(base_url="https://example.test", token="admin")
+        manual = httpx2.AsyncClient(base_url="https://example.test")
+        sdk.set_async_httpx_client(manual)
+        async with sdk:
+            pass
+        sdk._manual_async_client_closed = False
+        orig_async_client = httpx2.AsyncClient
+
+        def race_factory(*a, **kw):
+            sdk._manual_async_client_closed = True
+            return orig_async_client(*a, **kw)
+
+        with patch("busbar_admin.client.httpx2.AsyncClient", side_effect=race_factory):
+            with self.assertRaisesRegex(RuntimeError, "set_async_httpx_client"):
+                sdk.get_async_httpx_client()
+        await sdk.aclose_displaced_clients()
+        self.assertIsNone(sdk._async_client)
+
+    async def test_m3_async_shared_transport_close_deferred_not_skipped(self):
+        started = asyncio.Event()
+        release = asyncio.Event()
+        closes: list[int] = []
+
+        class SharedAsyncTransport(httpx2.AsyncBaseTransport):
+            async def handle_async_request(self, request):
+                started.set()
+                await release.wait()
+                return httpx2.Response(200)
+
+            async def aclose(self):
+                closes.append(1)
+
+        transport = SharedAsyncTransport()
+        sdk = AuthenticatedClient(base_url="https://example.test", token="admin")
+        first = httpx2.AsyncClient(base_url="https://example.test", transport=transport)
+        second = httpx2.AsyncClient(base_url="https://example.test", transport=transport)
+        sdk.set_async_httpx_client(first)
+        req_task = asyncio.create_task(sdk._async_request({"method": "GET", "url": "/"}))
+        await asyncio.wait_for(started.wait(), timeout=5)
+        from busbar_admin.client import _ClientShutdown
+
+        with sdk._async_client_lock:
+            sdk._displaced_async_clients[first] = _ClientShutdown(first, exclude=(transport,))
+            sdk._async_client = None
+            sdk._owns_async_client = False
+        sdk.set_async_httpx_client(second)
+        async with sdk:
+            pass
+        self.assertEqual(closes, [])
+        self.assertIn(second, sdk._displaced_async_clients)
+        release.set()
+        self.assertEqual((await asyncio.wait_for(req_task, timeout=5)).status_code, 200)
+        self.assertEqual(len(closes), 1)
+        self.assertNotIn(second, sdk._displaced_async_clients)
+
+    async def test_l5_async_endpoint_offloads_to_dict_for_large_bodies_only(self):
+        main_tid = threading.get_ident()
+        call_tids: list[int] = []
+        orig_to_dict = InstallPluginReq.to_dict
+
+        def tracked_to_dict(self_req):
+            call_tids.append(threading.get_ident())
+            return orig_to_dict(self_req)
+
+        small_req = InstallPluginReq(file="small.tar.gz", tarball_b64="AA==")
+        large_req = InstallPluginReq(file="large.tar.gz", tarball_b64="A" * (40 * 1024))
+
+        with patch.object(InstallPluginReq, "to_dict", tracked_to_dict):
+            async with AuthenticatedClient(
+                base_url="https://example.test",
+                token="admin",
+                httpx_args={"transport": httpx2.MockTransport(lambda req: httpx2.Response(204))},
+            ) as client:
+                await post_plugins.asyncio_detailed(client=client, body=small_req)
+                await post_plugins.asyncio_detailed(client=client, body=large_req)
+
+        self.assertEqual(len(call_tids), 2)
+        self.assertEqual(call_tids[0], main_tid)
+        self.assertNotEqual(call_tids[1], main_tid)
+
+    def test_l6_bench_hot_paths_generates_valid_bounded_fixtures(self):
+        import bench.hot_paths as hot_paths
+
+        with hot_paths.cases() as benchmarks:
+            self.assertIn("key_by_id", benchmarks)
+            self.assertIn("audit_200", benchmarks)
+            self.assertIn("error_400", benchmarks)
+            for name in ("info", "key_by_id", "keys_200", "usage_200", "audit_200", "error_400"):
+                fn, _ = benchmarks[name]
+                rsp = fn()
+                self.assertIn(rsp.status_code, (200, 400))

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any, TypeVar
 
@@ -9,6 +10,15 @@ from attrs import field as _attrs_field
 from ..types import to_standard_json
 
 T = TypeVar("T", bound="InfoReadinessReason")
+
+_CATALOG_CODE_PATTERN = re.compile(r"^BUSBAR-[0-9]{4}$")
+
+
+def _validate_catalog_code(value: Any) -> None:
+    if not isinstance(value, str):
+        raise TypeError("Expected a string for code")
+    if _CATALOG_CODE_PATTERN.fullmatch(value) is None:
+        raise ValueError("code must match ^BUSBAR-[0-9]{4}$")
 
 
 @_attrs_define(repr=False)
@@ -32,14 +42,20 @@ class InfoReadinessReason:
             raise TypeError("Expected an integer for since_ms")
         if self.since_ms < 0:
             raise ValueError("since_ms must be >= 0")
+        if self.since_ms > 18446744073709551615:
+            raise ValueError("since_ms must be <= 18446744073709551615")
+        _validate_catalog_code(self.code)
 
     def to_dict(self) -> dict[str, Any]:
+        _validate_catalog_code(self.code)
         code = self.code
 
         if not isinstance(self.since_ms, int) or isinstance(self.since_ms, bool):
             raise TypeError("Expected an integer for since_ms")
         if self.since_ms < 0:
             raise ValueError("since_ms must be >= 0")
+        if self.since_ms > 18446744073709551615:
+            raise ValueError("since_ms must be <= 18446744073709551615")
         since_ms = self.since_ms
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -59,12 +75,15 @@ class InfoReadinessReason:
         code = d.pop("code")
         if not isinstance(code, str):
             raise TypeError("Expected a string for code")
+        _validate_catalog_code(code)
 
         since_ms = d.pop("since_ms")
         if not isinstance(since_ms, int) or isinstance(since_ms, bool):
             raise TypeError("Expected an integer for since_ms")
         if since_ms < 0:
             raise ValueError("since_ms must be >= 0")
+        if since_ms > 18446744073709551615:
+            raise ValueError("since_ms must be <= 18446744073709551615")
 
         if cls is InfoReadinessReason:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

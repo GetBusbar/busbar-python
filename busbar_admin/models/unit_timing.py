@@ -59,16 +59,22 @@ class UnitTiming:
                 raise TypeError("Expected an integer for queue_us")
             if self.queue_us < 0:
                 raise ValueError("queue_us must be >= 0")
+            if self.queue_us > 18446744073709551615:
+                raise ValueError("queue_us must be <= 18446744073709551615")
         if self.total_us is not None:
             if not isinstance(self.total_us, int) or isinstance(self.total_us, bool):
                 raise TypeError("Expected an integer for total_us")
             if self.total_us < 0:
                 raise ValueError("total_us must be >= 0")
+            if self.total_us > 18446744073709551615:
+                raise ValueError("total_us must be <= 18446744073709551615")
         if self.ttft_us is not None:
             if not isinstance(self.ttft_us, int) or isinstance(self.ttft_us, bool):
                 raise TypeError("Expected an integer for ttft_us")
             if self.ttft_us < 0:
                 raise ValueError("ttft_us must be >= 0")
+            if self.ttft_us > 18446744073709551615:
+                raise ValueError("ttft_us must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if self.queue_us is not None:
@@ -76,6 +82,8 @@ class UnitTiming:
                 raise TypeError("Expected an integer for queue_us")
             if self.queue_us < 0:
                 raise ValueError("queue_us must be >= 0")
+            if self.queue_us > 18446744073709551615:
+                raise ValueError("queue_us must be <= 18446744073709551615")
         queue_us: int | None
         queue_us = self.queue_us
 
@@ -84,6 +92,8 @@ class UnitTiming:
                 raise TypeError("Expected an integer for total_us")
             if self.total_us < 0:
                 raise ValueError("total_us must be >= 0")
+            if self.total_us > 18446744073709551615:
+                raise ValueError("total_us must be <= 18446744073709551615")
         total_us: int | None
         total_us = self.total_us
 
@@ -92,6 +102,8 @@ class UnitTiming:
                 raise TypeError("Expected an integer for ttft_us")
             if self.ttft_us < 0:
                 raise ValueError("ttft_us must be >= 0")
+            if self.ttft_us > 18446744073709551615:
+                raise ValueError("ttft_us must be <= 18446744073709551615")
         ttft_us: int | None
         ttft_us = self.ttft_us
 
@@ -118,6 +130,8 @@ class UnitTiming:
                 raise TypeError("Expected an integer for queue_us")
             if queue_us < 0:
                 raise ValueError("queue_us must be >= 0")
+            if queue_us > 18446744073709551615:
+                raise ValueError("queue_us must be <= 18446744073709551615")
 
         total_us = _parse_total_us(d.pop("total_us"))
 
@@ -126,6 +140,8 @@ class UnitTiming:
                 raise TypeError("Expected an integer for total_us")
             if total_us < 0:
                 raise ValueError("total_us must be >= 0")
+            if total_us > 18446744073709551615:
+                raise ValueError("total_us must be <= 18446744073709551615")
 
         ttft_us = _parse_ttft_us(d.pop("ttft_us"))
 
@@ -134,6 +150,8 @@ class UnitTiming:
                 raise TypeError("Expected an integer for ttft_us")
             if ttft_us < 0:
                 raise ValueError("ttft_us must be >= 0")
+            if ttft_us > 18446744073709551615:
+                raise ValueError("ttft_us must be <= 18446744073709551615")
 
         if cls is UnitTiming:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

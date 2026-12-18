@@ -39,7 +39,19 @@ from busbar_admin.api.default import (  # noqa: E402
     get_usage,
     patch_keys_id,
 )
-from busbar_admin.models import Error, UpdateKeyReq  # noqa: E402
+from busbar_admin.models import AuditPageView, Error, InfoView, KeyPageView, KeyView, UpdateKeyReq, UsageView  # noqa: E402
+
+_FORMAT_BOUNDS = {
+    "int8": (-128, 127),
+    "int16": (-32768, 32767),
+    "int32": (-2147483648, 2147483647),
+    "int64": (-9223372036854775808, 9223372036854775807),
+    "uint8": (0, 255),
+    "uint16": (0, 65535),
+    "uint32": (0, 4294967295),
+    "uint64": (0, 18446744073709551615),
+    "uint": (0, 18446744073709551615),
+}
 
 SCHEMA = json.loads((ROOT / "openapi.json").read_text(encoding="utf-8"))
 COMPONENTS = SCHEMA["components"]["schemas"]
@@ -81,15 +93,53 @@ def sample(schema: dict[str, Any], rows: int, seed: list[int], depth: int = 0) -
         return result
     if kind == "array":
         count = rows if depth <= 2 else 2
+        if "minItems" in schema:
+            count = max(count, int(schema["minItems"]))
+        if "maxItems" in schema:
+            count = min(count, int(schema["maxItems"]))
         return [sample(schema.get("items", {}), rows, seed, depth + 1) for _ in range(count)]
     if kind == "string":
-        if schema.get("pattern") == "^[0-9a-f]{32}$":
+        pat = schema.get("pattern")
+        if pat == "^[0-9a-f]{32}$":
             return f"{n:032x}"
-        if schema.get("pattern") == "^[0-9a-f]{40}$":
+        if pat == "^[0-9a-f]{40}$":
             return f"{n:040x}"
+        if pat == "^[0-9a-f]{64}$":
+            return f"{n:064x}"
+        if pat == "^[0-9a-f]{128}$":
+            return f"{n:0128x}"
+        if pat == "^[0-9a-f]{16}$":
+            return f"{n:016x}"
+        if pat == "^[0-9a-f]{24}$":
+            return f"{n:024x}"
+        if pat == "^BUSBAR-[0-9]{4}$":
+            return f"BUSBAR-{n % 10000:04d}"
+        if pat == "^sha256:[0-9a-f]{64}$":
+            return f"sha256:{n:064x}"
+        if pat == "^dep_[0-9a-f]{32}$":
+            return f"dep_{n:032x}"
+        if pat == "^node_[0-9a-f]{16}$":
+            return f"node_{n:016x}"
+        if pat == "^[a-z][a-z0-9_]{0,31}$":
+            return f"kind_{n}"
         return f"value-{n}"
     if kind == "integer":
-        return 1_700_000_000 + n
+        fmt_min, fmt_max = _FORMAT_BOUNDS.get(schema.get("format"), (None, None))
+        lo_candidates = [v for v in (fmt_min, schema.get("minimum")) if v is not None]
+        if "exclusiveMinimum" in schema:
+            lo_candidates.append(int(schema["exclusiveMinimum"]) + 1)
+        lo = max(lo_candidates) if lo_candidates else 0
+        hi_candidates = [v for v in (fmt_max, schema.get("maximum")) if v is not None]
+        if "exclusiveMaximum" in schema:
+            hi_candidates.append(int(schema["exclusiveMaximum"]) - 1)
+        hi = min(hi_candidates) if hi_candidates else None
+        val = 1_700_000_000 + n
+        if val < lo:
+            val = lo + n
+        if hi is not None and val > hi:
+            span = hi - lo + 1
+            val = lo + (n % span) if span > 0 else hi
+        return int(val)
     if kind == "number":
         return n + 0.5
     if kind == "boolean":
@@ -162,16 +212,31 @@ def async_client_for(payload: bytes, status: int = 200) -> AuthenticatedClient:
 def cases() -> Iterator[dict[str, tuple[Callable[[], Any], int]]]:
     with ExitStack() as stack:
         info_payload = body("InfoView")
+        key_payload = body("KeyView")
+        keys_payload = body("KeyPageView", 200)
+        usage_payload = body("UsageView", 200)
+        audit_payload = body("AuditPageView", 200)
+        update_payload = body("UpdateKeyReq")
+        for model_cls, raw_payload in (
+            (InfoView, info_payload),
+            (KeyView, key_payload),
+            (KeyPageView, keys_payload),
+            (UsageView, usage_payload),
+            (AuditPageView, audit_payload),
+            (UpdateKeyReq, update_payload),
+        ):
+            model_cls.from_dict(json.loads(raw_payload))
+        Error.from_dict(json.loads(ERROR))
         info = stack.enter_context(client_for(info_payload))
-        key = stack.enter_context(client_for(body("KeyView")))
-        keys = stack.enter_context(client_for(body("KeyPageView", 200)))
-        usage = stack.enter_context(client_for(body("UsageView", 200)))
-        audit = stack.enter_context(client_for(body("AuditPageView", 200)))
+        key = stack.enter_context(client_for(key_payload))
+        keys = stack.enter_context(client_for(keys_payload))
+        usage = stack.enter_context(client_for(usage_payload))
+        audit = stack.enter_context(client_for(audit_payload))
         error = stack.enter_context(client_for(ERROR, 400))
-        response = get_keys.sync_detailed(client=error, limit="x")
+        response = get_keys.sync_detailed(client=error, limit=1)
         if not isinstance(response.parsed, Error):
             raise RuntimeError(f"expected Error response, got {type(response.parsed).__name__}")
-        update = UpdateKeyReq.from_dict(json.loads(body("UpdateKeyReq")))
+        update = UpdateKeyReq.from_dict(json.loads(update_payload))
         async_info = async_client_for(info_payload)
         loop = asyncio.new_event_loop()
         stack.callback(loop.close)
@@ -205,10 +270,10 @@ def cases() -> Iterator[dict[str, tuple[Callable[[], Any], int]]]:
             "info_async": (run_async, 1000),
             "key_by_id": (lambda: get_keys_id.sync_detailed("key/1.a", client=key), 2000),
             "key_patch": (lambda: patch_keys_id.sync_detailed("key-1", client=key, body=update), 2000),
-            "keys_200": (lambda: get_keys.sync_detailed(client=keys, limit="200"), 100),
+            "keys_200": (lambda: get_keys.sync_detailed(client=keys, limit=200), 100),
             "usage_200": (lambda: get_usage.sync_detailed(client=usage), 50),
             "audit_200": (lambda: get_audit.sync_detailed(client=audit), 100),
-            "error_400": (lambda: get_keys.sync_detailed(client=error, limit="x"), 2000),
+            "error_400": (lambda: get_keys.sync_detailed(client=error, limit=1), 2000),
         }
 
 

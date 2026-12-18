@@ -8,13 +8,14 @@ from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.plane_record_write_req import PlaneRecordWriteReq
 from ...models.plane_record_write_view import PlaneRecordWriteView
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json
+from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody
 
 
-def _get_kwargs(
+def _build_kwargs(
     *,
     body: PlaneRecordWriteReq,
     idempotency_key: str | Unset = UNSET,
+    _defer_json: bool = False,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(idempotency_key, Unset):
@@ -25,12 +26,26 @@ def _get_kwargs(
         "url": "/api/v1/admin/plane-record-write",
     }
 
-    _kwargs["json"] = body.to_dict()
+    if _defer_json:
+        _kwargs["json"] = _DeferredJSONBody(body)
+    else:
+        _kwargs["json"] = body.to_dict()
 
     headers["Content-Type"] = "application/json"
 
     _kwargs["headers"] = headers
     return _kwargs
+
+
+def _get_kwargs(
+    *,
+    body: PlaneRecordWriteReq,
+    idempotency_key: str | Unset = UNSET,
+) -> dict[str, Any]:
+    return _build_kwargs(
+        body=body,
+        idempotency_key=idempotency_key,
+    )
 
 
 def _parse_response(
@@ -241,9 +256,10 @@ async def asyncio_detailed(
         Response[Error | PlaneRecordWriteView]
     """
 
-    kwargs = _get_kwargs(
+    kwargs = _build_kwargs(
         body=body,
         idempotency_key=idempotency_key,
+        _defer_json=True,
     )
 
     response = await client._async_request(kwargs)

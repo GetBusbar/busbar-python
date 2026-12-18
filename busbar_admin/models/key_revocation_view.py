@@ -31,12 +31,16 @@ class KeyRevocationView:
             raise TypeError("Expected an integer for at")
         if self.at < 0:
             raise ValueError("at must be >= 0")
+        if self.at > 18446744073709551615:
+            raise ValueError("at must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.at, int) or isinstance(self.at, bool):
             raise TypeError("Expected an integer for at")
         if self.at < 0:
             raise ValueError("at must be >= 0")
+        if self.at > 18446744073709551615:
+            raise ValueError("at must be <= 18446744073709551615")
         at = self.at
 
         reason = self.reason
@@ -60,6 +64,8 @@ class KeyRevocationView:
             raise TypeError("Expected an integer for at")
         if at < 0:
             raise ValueError("at must be >= 0")
+        if at > 18446744073709551615:
+            raise ValueError("at must be <= 18446744073709551615")
 
         reason = d.pop("reason")
         if not isinstance(reason, str):

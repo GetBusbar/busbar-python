@@ -26,7 +26,9 @@ def _get_kwargs(
 
     if not isinstance(json_source, Unset) and json_source is not None:
         params["source"] = json_source
-    if not isinstance(expected_archive_sha256, Unset) and expected_archive_sha256 is not None:
+    if not isinstance(expected_archive_sha256, Unset):
+        if not isinstance(expected_archive_sha256, str):
+            raise TypeError("query parameter expected_archive_sha256 must be a string")
         params["expected_archive_sha256"] = expected_archive_sha256
 
     if not isinstance(file, str):

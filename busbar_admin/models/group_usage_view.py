@@ -47,12 +47,16 @@ class GroupUsageView:
             raise TypeError("Expected an integer for as_of")
         if self.as_of < 0:
             raise ValueError("as_of must be >= 0")
+        if self.as_of > 18446744073709551615:
+            raise ValueError("as_of must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.as_of, int) or isinstance(self.as_of, bool):
             raise TypeError("Expected an integer for as_of")
         if self.as_of < 0:
             raise ValueError("as_of must be >= 0")
+        if self.as_of > 18446744073709551615:
+            raise ValueError("as_of must be <= 18446744073709551615")
         as_of = self.as_of
 
         buckets = [buckets_item_data.to_dict() for buckets_item_data in self.buckets]
@@ -82,6 +86,8 @@ class GroupUsageView:
             raise TypeError("Expected an integer for as_of")
         if as_of < 0:
             raise ValueError("as_of must be >= 0")
+        if as_of > 18446744073709551615:
+            raise ValueError("as_of must be <= 18446744073709551615")
 
         _buckets = d.pop("buckets")
         if not isinstance(_buckets, list):

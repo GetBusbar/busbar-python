@@ -76,6 +76,8 @@ class PluginInstallView:
             raise TypeError("Expected an integer for interface_version")
         if self.interface_version < 0:
             raise ValueError("interface_version must be >= 0")
+        if self.interface_version > 4294967295:
+            raise ValueError("interface_version must be <= 4294967295")
 
     def to_dict(self) -> dict[str, Any]:
         file = self.file
@@ -84,6 +86,8 @@ class PluginInstallView:
             raise TypeError("Expected an integer for interface_version")
         if self.interface_version < 0:
             raise ValueError("interface_version must be >= 0")
+        if self.interface_version > 4294967295:
+            raise ValueError("interface_version must be <= 4294967295")
         interface_version = self.interface_version
 
         name = self.name
@@ -134,6 +138,8 @@ class PluginInstallView:
             raise TypeError("Expected an integer for interface_version")
         if interface_version < 0:
             raise ValueError("interface_version must be >= 0")
+        if interface_version > 4294967295:
+            raise ValueError("interface_version must be <= 4294967295")
 
         name = d.pop("name")
         if not isinstance(name, str):

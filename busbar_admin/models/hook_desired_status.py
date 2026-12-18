@@ -32,6 +32,8 @@ class HookDesiredStatus:
             raise TypeError("Expected an integer for settings_version")
         if self.settings_version < 0:
             raise ValueError("settings_version must be >= 0")
+        if self.settings_version > 18446744073709551615:
+            raise ValueError("settings_version must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         settings_keys = self.settings_keys
@@ -40,6 +42,8 @@ class HookDesiredStatus:
             raise TypeError("Expected an integer for settings_version")
         if self.settings_version < 0:
             raise ValueError("settings_version must be >= 0")
+        if self.settings_version > 18446744073709551615:
+            raise ValueError("settings_version must be <= 18446744073709551615")
         settings_version = self.settings_version
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -68,6 +72,8 @@ class HookDesiredStatus:
             raise TypeError("Expected an integer for settings_version")
         if settings_version < 0:
             raise ValueError("settings_version must be >= 0")
+        if settings_version > 18446744073709551615:
+            raise ValueError("settings_version must be <= 18446744073709551615")
 
         if cls is HookDesiredStatus:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

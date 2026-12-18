@@ -30,12 +30,25 @@ class PatchHooksNameSettingsBodyType0:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if not isinstance(self.edit, Unset):
+            raise ValueError("PatchHooksNameSettingsBodyType0 cannot include 'edit'")
+        for _forbidden in ["edit"]:
+            if _forbidden in self.additional_properties:
+                raise ValueError("PatchHooksNameSettingsBodyType0 cannot include " + repr(_forbidden))
+
     def to_dict(self) -> dict[str, Any]:
         settings = self.settings.to_dict()
 
+        if not isinstance(self.edit, Unset):
+            raise ValueError("PatchHooksNameSettingsBodyType0 cannot include 'edit'")
         edit: dict[str, Any] | Unset = UNSET
         if not isinstance(self.edit, Unset):
             edit = self.edit.to_dict()
+
+        for _forbidden in ["edit"]:
+            if _forbidden in self.additional_properties:
+                raise ValueError("PatchHooksNameSettingsBodyType0 cannot include " + repr(_forbidden))
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["settings"] = settings
@@ -52,6 +65,8 @@ class PatchHooksNameSettingsBodyType0:
         if not isinstance(src_dict, Mapping):
             raise TypeError("PatchHooksNameSettingsBodyType0.from_dict requires a mapping")
         d = dict(src_dict)
+        if "edit" in d:
+            raise ValueError("PatchHooksNameSettingsBodyType0 cannot include 'edit'")
         settings = PatchHooksNameSettingsBodyType0Settings.from_dict(d.pop("settings"))
 
         _edit = d.pop("edit", UNSET)
@@ -87,6 +102,8 @@ class PatchHooksNameSettingsBodyType0:
         return self.additional_properties[key]
 
     def __setitem__(self, key: str, value: Any) -> None:
+        if key in ["edit"]:
+            raise ValueError("PatchHooksNameSettingsBodyType0 cannot include " + repr(key))
         self.additional_properties[key] = value
 
     def __delitem__(self, key: str) -> None:

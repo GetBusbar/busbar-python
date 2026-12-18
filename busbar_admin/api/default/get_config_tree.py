@@ -32,7 +32,9 @@ def _get_kwargs(
 
     if not isinstance(json_layer, Unset) and json_layer is not None:
         params["layer"] = json_layer
-    if not isinstance(section, Unset) and section is not None:
+    if not isinstance(section, Unset):
+        if not isinstance(section, str):
+            raise TypeError("query parameter section must be a string")
         params["section"] = section
 
     _kwargs: dict[str, Any] = {

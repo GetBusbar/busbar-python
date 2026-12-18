@@ -9,15 +9,16 @@ from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.member_approve_req import MemberApproveReq
 from ...models.member_approve_view import MemberApproveView
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json
+from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody
 
 
-def _get_kwargs(
+def _build_kwargs(
     term: str,
     name: str,
     *,
     body: MemberApproveReq,
     idempotency_key: str | Unset = UNSET,
+    _defer_json: bool = False,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(idempotency_key, Unset):
@@ -42,12 +43,30 @@ def _get_kwargs(
         ),
     }
 
-    _kwargs["json"] = body.to_dict()
+    if _defer_json:
+        _kwargs["json"] = _DeferredJSONBody(body)
+    else:
+        _kwargs["json"] = body.to_dict()
 
     headers["Content-Type"] = "application/json"
 
     _kwargs["headers"] = headers
     return _kwargs
+
+
+def _get_kwargs(
+    term: str,
+    name: str,
+    *,
+    body: MemberApproveReq,
+    idempotency_key: str | Unset = UNSET,
+) -> dict[str, Any]:
+    return _build_kwargs(
+        term=term,
+        name=name,
+        body=body,
+        idempotency_key=idempotency_key,
+    )
 
 
 def _parse_response(
@@ -298,11 +317,12 @@ async def asyncio_detailed(
         Response[Error | MemberApproveView]
     """
 
-    kwargs = _get_kwargs(
+    kwargs = _build_kwargs(
         term=term,
         name=name,
         body=body,
         idempotency_key=idempotency_key,
+        _defer_json=True,
     )
 
     response = await client._async_request(kwargs)

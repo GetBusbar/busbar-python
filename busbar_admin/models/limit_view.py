@@ -123,12 +123,16 @@ class LimitView:
             raise TypeError("Expected an integer for amount")
         if self.amount < 0:
             raise ValueError("amount must be >= 0")
+        if self.amount > 18446744073709551615:
+            raise ValueError("amount must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.amount, int) or isinstance(self.amount, bool):
             raise TypeError("Expected an integer for amount")
         if self.amount < 0:
             raise ValueError("amount must be >= 0")
+        if self.amount > 18446744073709551615:
+            raise ValueError("amount must be <= 18446744073709551615")
         amount = self.amount
 
         metric = self.metric
@@ -200,6 +204,8 @@ class LimitView:
             raise TypeError("Expected an integer for amount")
         if amount < 0:
             raise ValueError("amount must be >= 0")
+        if amount > 18446744073709551615:
+            raise ValueError("amount must be <= 18446744073709551615")
 
         metric = d.pop("metric")
         if not isinstance(metric, str):

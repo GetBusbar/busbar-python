@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, TypeVar
 
@@ -13,6 +14,15 @@ if TYPE_CHECKING:
 
 
 T = TypeVar("T", bound="Error")
+
+_CATALOG_CODE_PATTERN = re.compile(r"^BUSBAR-[0-9]{4}$")
+
+
+def _validate_catalog_code(value: Any) -> None:
+    if not isinstance(value, str):
+        raise TypeError("Expected a string for code")
+    if _CATALOG_CODE_PATTERN.fullmatch(value) is None:
+        raise ValueError("code must match ^BUSBAR-[0-9]{4}$")
 
 
 @_attrs_define(repr=False)
@@ -30,7 +40,11 @@ class Error:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        _validate_catalog_code(self.code)
+
     def to_dict(self) -> dict[str, Any]:
+        _validate_catalog_code(self.code)
         code = self.code
 
         error = self.error.to_dict()
@@ -52,6 +66,7 @@ class Error:
         code = d.pop("code")
         if not isinstance(code, str):
             raise TypeError("Expected a string for code")
+        _validate_catalog_code(code)
 
         error = ErrorError.from_dict(d.pop("error"))
 

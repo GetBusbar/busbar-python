@@ -46,6 +46,8 @@ class HookAttachment:
             raise TypeError("Expected an integer for position")
         if self.position < 0:
             raise ValueError("position must be >= 0")
+        if self.position > 4294967295:
+            raise ValueError("position must be <= 4294967295")
 
     def to_dict(self) -> dict[str, Any]:
         instance: None | str
@@ -55,6 +57,8 @@ class HookAttachment:
             raise TypeError("Expected an integer for position")
         if self.position < 0:
             raise ValueError("position must be >= 0")
+        if self.position > 4294967295:
+            raise ValueError("position must be <= 4294967295")
         position = self.position
 
         target = self.target
@@ -82,6 +86,8 @@ class HookAttachment:
             raise TypeError("Expected an integer for position")
         if position < 0:
             raise ValueError("position must be >= 0")
+        if position > 4294967295:
+            raise ValueError("position must be <= 4294967295")
 
         target = d.pop("target")
         if not isinstance(target, str):

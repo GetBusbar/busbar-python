@@ -30,22 +30,30 @@ class TrustReverify:
             raise TypeError("Expected an integer for recovery_backoff_ms")
         if self.recovery_backoff_ms < 0:
             raise ValueError("recovery_backoff_ms must be >= 0")
+        if self.recovery_backoff_ms > 18446744073709551615:
+            raise ValueError("recovery_backoff_ms must be <= 18446744073709551615")
         if not isinstance(self.ttl_ms, int) or isinstance(self.ttl_ms, bool):
             raise TypeError("Expected an integer for ttl_ms")
         if self.ttl_ms < 0:
             raise ValueError("ttl_ms must be >= 0")
+        if self.ttl_ms > 18446744073709551615:
+            raise ValueError("ttl_ms must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.recovery_backoff_ms, int) or isinstance(self.recovery_backoff_ms, bool):
             raise TypeError("Expected an integer for recovery_backoff_ms")
         if self.recovery_backoff_ms < 0:
             raise ValueError("recovery_backoff_ms must be >= 0")
+        if self.recovery_backoff_ms > 18446744073709551615:
+            raise ValueError("recovery_backoff_ms must be <= 18446744073709551615")
         recovery_backoff_ms = self.recovery_backoff_ms
 
         if not isinstance(self.ttl_ms, int) or isinstance(self.ttl_ms, bool):
             raise TypeError("Expected an integer for ttl_ms")
         if self.ttl_ms < 0:
             raise ValueError("ttl_ms must be >= 0")
+        if self.ttl_ms > 18446744073709551615:
+            raise ValueError("ttl_ms must be <= 18446744073709551615")
         ttl_ms = self.ttl_ms
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -67,12 +75,16 @@ class TrustReverify:
             raise TypeError("Expected an integer for recovery_backoff_ms")
         if recovery_backoff_ms < 0:
             raise ValueError("recovery_backoff_ms must be >= 0")
+        if recovery_backoff_ms > 18446744073709551615:
+            raise ValueError("recovery_backoff_ms must be <= 18446744073709551615")
 
         ttl_ms = d.pop("ttl_ms")
         if not isinstance(ttl_ms, int) or isinstance(ttl_ms, bool):
             raise TypeError("Expected an integer for ttl_ms")
         if ttl_ms < 0:
             raise ValueError("ttl_ms must be >= 0")
+        if ttl_ms > 18446744073709551615:
+            raise ValueError("ttl_ms must be <= 18446744073709551615")
 
         if cls is TrustReverify:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

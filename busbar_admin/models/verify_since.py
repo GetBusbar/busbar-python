@@ -34,32 +34,44 @@ class VerifySince:
             raise TypeError("Expected an integer for checkpoint_seq")
         if self.checkpoint_seq < 0:
             raise ValueError("checkpoint_seq must be >= 0")
+        if self.checkpoint_seq > 18446744073709551615:
+            raise ValueError("checkpoint_seq must be <= 18446744073709551615")
         if not isinstance(self.node, int) or isinstance(self.node, bool):
             raise TypeError("Expected an integer for node")
         if self.node < 0:
             raise ValueError("node must be >= 0")
+        if self.node > 18446744073709551615:
+            raise ValueError("node must be <= 18446744073709551615")
         if not isinstance(self.wall, int) or isinstance(self.wall, bool):
             raise TypeError("Expected an integer for wall")
         if self.wall < 0:
             raise ValueError("wall must be >= 0")
+        if self.wall > 18446744073709551615:
+            raise ValueError("wall must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.checkpoint_seq, int) or isinstance(self.checkpoint_seq, bool):
             raise TypeError("Expected an integer for checkpoint_seq")
         if self.checkpoint_seq < 0:
             raise ValueError("checkpoint_seq must be >= 0")
+        if self.checkpoint_seq > 18446744073709551615:
+            raise ValueError("checkpoint_seq must be <= 18446744073709551615")
         checkpoint_seq = self.checkpoint_seq
 
         if not isinstance(self.node, int) or isinstance(self.node, bool):
             raise TypeError("Expected an integer for node")
         if self.node < 0:
             raise ValueError("node must be >= 0")
+        if self.node > 18446744073709551615:
+            raise ValueError("node must be <= 18446744073709551615")
         node = self.node
 
         if not isinstance(self.wall, int) or isinstance(self.wall, bool):
             raise TypeError("Expected an integer for wall")
         if self.wall < 0:
             raise ValueError("wall must be >= 0")
+        if self.wall > 18446744073709551615:
+            raise ValueError("wall must be <= 18446744073709551615")
         wall = self.wall
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -82,18 +94,24 @@ class VerifySince:
             raise TypeError("Expected an integer for checkpoint_seq")
         if checkpoint_seq < 0:
             raise ValueError("checkpoint_seq must be >= 0")
+        if checkpoint_seq > 18446744073709551615:
+            raise ValueError("checkpoint_seq must be <= 18446744073709551615")
 
         node = d.pop("node")
         if not isinstance(node, int) or isinstance(node, bool):
             raise TypeError("Expected an integer for node")
         if node < 0:
             raise ValueError("node must be >= 0")
+        if node > 18446744073709551615:
+            raise ValueError("node must be <= 18446744073709551615")
 
         wall = d.pop("wall")
         if not isinstance(wall, int) or isinstance(wall, bool):
             raise TypeError("Expected an integer for wall")
         if wall < 0:
             raise ValueError("wall must be >= 0")
+        if wall > 18446744073709551615:
+            raise ValueError("wall must be <= 18446744073709551615")
 
         if cls is VerifySince:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

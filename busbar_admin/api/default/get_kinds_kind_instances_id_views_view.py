@@ -26,11 +26,23 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-    if not isinstance(from_ms, Unset) and from_ms is not None:
+    if not isinstance(from_ms, Unset):
+        if not isinstance(from_ms, int) or isinstance(from_ms, bool):
+            raise TypeError("query parameter from_ms must be an integer")
+        if from_ms < 0:
+            raise ValueError("query parameter from_ms must be >= 0")
         params["from_ms"] = from_ms
-    if not isinstance(to_ms, Unset) and to_ms is not None:
+    if not isinstance(to_ms, Unset):
+        if not isinstance(to_ms, int) or isinstance(to_ms, bool):
+            raise TypeError("query parameter to_ms must be an integer")
+        if to_ms < 0:
+            raise ValueError("query parameter to_ms must be >= 0")
         params["to_ms"] = to_ms
-    if not isinstance(step_s, Unset) and step_s is not None:
+    if not isinstance(step_s, Unset):
+        if not isinstance(step_s, int) or isinstance(step_s, bool):
+            raise TypeError("query parameter step_s must be an integer")
+        if step_s < 0:
+            raise ValueError("query parameter step_s must be >= 0")
         params["step_s"] = step_s
     if isinstance(filter_, str):
         params["filter"] = filter_
@@ -42,9 +54,17 @@ def _get_kwargs(
         ):
             raise TypeError("filter_ must be a string or sequence of strings")
         params["filter"] = list(filter_)
-    if not isinstance(cursor, Unset) and cursor is not None:
+    if not isinstance(cursor, Unset):
+        if not isinstance(cursor, str):
+            raise TypeError("query parameter cursor must be a string")
         params["cursor"] = cursor
-    if not isinstance(limit, Unset) and limit is not None:
+    if not isinstance(limit, Unset):
+        if not isinstance(limit, int) or isinstance(limit, bool):
+            raise TypeError("query parameter limit must be an integer")
+        if limit < 1:
+            raise ValueError("query parameter limit must be >= 1")
+        if limit > 1000:
+            raise ValueError("query parameter limit must be <= 1000")
         params["limit"] = limit
 
     if not isinstance(kind, str):

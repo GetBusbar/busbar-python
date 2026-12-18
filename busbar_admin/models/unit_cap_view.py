@@ -31,12 +31,16 @@ class UnitCapView:
             raise TypeError("Expected an integer for cap")
         if self.cap < 0:
             raise ValueError("cap must be >= 0")
+        if self.cap > 18446744073709551615:
+            raise ValueError("cap must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.cap, int) or isinstance(self.cap, bool):
             raise TypeError("Expected an integer for cap")
         if self.cap < 0:
             raise ValueError("cap must be >= 0")
+        if self.cap > 18446744073709551615:
+            raise ValueError("cap must be <= 18446744073709551615")
         cap = self.cap
 
         unit = self.unit
@@ -60,6 +64,8 @@ class UnitCapView:
             raise TypeError("Expected an integer for cap")
         if cap < 0:
             raise ValueError("cap must be >= 0")
+        if cap > 18446744073709551615:
+            raise ValueError("cap must be <= 18446744073709551615")
 
         unit = d.pop("unit")
         if not isinstance(unit, str):

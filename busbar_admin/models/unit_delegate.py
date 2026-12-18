@@ -62,10 +62,14 @@ class UnitDelegate:
                 raise TypeError("Expected an integer for ceiling")
             if self.ceiling < 0:
                 raise ValueError("ceiling must be >= 0")
+            if self.ceiling > 18446744073709551615:
+                raise ValueError("ceiling must be <= 18446744073709551615")
         if not isinstance(self.exp, int) or isinstance(self.exp, bool):
             raise TypeError("Expected an integer for exp")
         if self.exp < 0:
             raise ValueError("exp must be >= 0")
+        if self.exp > 18446744073709551615:
+            raise ValueError("exp must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         audience: None | str
@@ -76,6 +80,8 @@ class UnitDelegate:
                 raise TypeError("Expected an integer for ceiling")
             if self.ceiling < 0:
                 raise ValueError("ceiling must be >= 0")
+            if self.ceiling > 18446744073709551615:
+                raise ValueError("ceiling must be <= 18446744073709551615")
         ceiling: int | None
         ceiling = self.ceiling
 
@@ -85,6 +91,8 @@ class UnitDelegate:
             raise TypeError("Expected an integer for exp")
         if self.exp < 0:
             raise ValueError("exp must be >= 0")
+        if self.exp > 18446744073709551615:
+            raise ValueError("exp must be <= 18446744073709551615")
         exp = self.exp
 
         id = self.id
@@ -119,6 +127,8 @@ class UnitDelegate:
                 raise TypeError("Expected an integer for ceiling")
             if ceiling < 0:
                 raise ValueError("ceiling must be >= 0")
+            if ceiling > 18446744073709551615:
+                raise ValueError("ceiling must be <= 18446744073709551615")
 
         _chain = d.pop("chain")
         if not isinstance(_chain, list):
@@ -132,6 +142,8 @@ class UnitDelegate:
             raise TypeError("Expected an integer for exp")
         if exp < 0:
             raise ValueError("exp must be >= 0")
+        if exp > 18446744073709551615:
+            raise ValueError("exp must be <= 18446744073709551615")
 
         id = d.pop("id")
         if not isinstance(id, str):

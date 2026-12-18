@@ -35,6 +35,8 @@ class UnitUsage:
             raise TypeError("Expected an integer for fee_count")
         if self.fee_count < 0:
             raise ValueError("fee_count must be >= 0")
+        if self.fee_count > 4294967295:
+            raise ValueError("fee_count must be <= 4294967295")
 
     def to_dict(self) -> dict[str, Any]:
         classes = self.classes.to_dict()
@@ -43,6 +45,8 @@ class UnitUsage:
             raise TypeError("Expected an integer for fee_count")
         if self.fee_count < 0:
             raise ValueError("fee_count must be >= 0")
+        if self.fee_count > 4294967295:
+            raise ValueError("fee_count must be <= 4294967295")
         fee_count = self.fee_count
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -66,6 +70,8 @@ class UnitUsage:
             raise TypeError("Expected an integer for fee_count")
         if fee_count < 0:
             raise ValueError("fee_count must be >= 0")
+        if fee_count > 4294967295:
+            raise ValueError("fee_count must be <= 4294967295")
 
         if cls is UnitUsage:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

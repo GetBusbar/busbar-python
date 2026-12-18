@@ -48,6 +48,8 @@ class EngineIdentityProof:
             raise TypeError("Expected an integer for observed_at_ms")
         if self.observed_at_ms < 0:
             raise ValueError("observed_at_ms must be >= 0")
+        if self.observed_at_ms > 18446744073709551615:
+            raise ValueError("observed_at_ms must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         identity = self.identity
@@ -56,6 +58,8 @@ class EngineIdentityProof:
             raise TypeError("Expected an integer for observed_at_ms")
         if self.observed_at_ms < 0:
             raise ValueError("observed_at_ms must be >= 0")
+        if self.observed_at_ms > 18446744073709551615:
+            raise ValueError("observed_at_ms must be <= 18446744073709551615")
         observed_at_ms = self.observed_at_ms
 
         public_key = self.public_key
@@ -87,6 +91,8 @@ class EngineIdentityProof:
             raise TypeError("Expected an integer for observed_at_ms")
         if observed_at_ms < 0:
             raise ValueError("observed_at_ms must be >= 0")
+        if observed_at_ms > 18446744073709551615:
+            raise ValueError("observed_at_ms must be <= 18446744073709551615")
 
         public_key = d.pop("public_key")
         if not isinstance(public_key, str):

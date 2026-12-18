@@ -123,14 +123,20 @@ class LedgerTotalsCell:
             raise TypeError("Expected an integer for oldest_dispute_age_secs")
         if self.oldest_dispute_age_secs < 0:
             raise ValueError("oldest_dispute_age_secs must be >= 0")
+        if self.oldest_dispute_age_secs > 18446744073709551615:
+            raise ValueError("oldest_dispute_age_secs must be <= 18446744073709551615")
         if not isinstance(self.oldest_open_hold_age_secs, int) or isinstance(self.oldest_open_hold_age_secs, bool):
             raise TypeError("Expected an integer for oldest_open_hold_age_secs")
         if self.oldest_open_hold_age_secs < 0:
             raise ValueError("oldest_open_hold_age_secs must be >= 0")
+        if self.oldest_open_hold_age_secs > 18446744073709551615:
+            raise ValueError("oldest_open_hold_age_secs must be <= 18446744073709551615")
         if not isinstance(self.open_dispute_count, int) or isinstance(self.open_dispute_count, bool):
             raise TypeError("Expected an integer for open_dispute_count")
         if self.open_dispute_count < 0:
             raise ValueError("open_dispute_count must be >= 0")
+        if self.open_dispute_count > 18446744073709551615:
+            raise ValueError("open_dispute_count must be <= 18446744073709551615")
         _validate_amount(self.open_holds, "open_holds")
         _validate_amount(self.open_slice_remainders, "open_slice_remainders")
         _validate_amount(self.overdraft_carried_in, "overdraft_carried_in")
@@ -142,6 +148,8 @@ class LedgerTotalsCell:
             raise TypeError("Expected an integer for window")
         if self.window < 0:
             raise ValueError("window must be >= 0")
+        if self.window > 18446744073709551615:
+            raise ValueError("window must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         _validate_amount(self.adjustments, "adjustments")
@@ -167,18 +175,24 @@ class LedgerTotalsCell:
             raise TypeError("Expected an integer for oldest_dispute_age_secs")
         if self.oldest_dispute_age_secs < 0:
             raise ValueError("oldest_dispute_age_secs must be >= 0")
+        if self.oldest_dispute_age_secs > 18446744073709551615:
+            raise ValueError("oldest_dispute_age_secs must be <= 18446744073709551615")
         oldest_dispute_age_secs = self.oldest_dispute_age_secs
 
         if not isinstance(self.oldest_open_hold_age_secs, int) or isinstance(self.oldest_open_hold_age_secs, bool):
             raise TypeError("Expected an integer for oldest_open_hold_age_secs")
         if self.oldest_open_hold_age_secs < 0:
             raise ValueError("oldest_open_hold_age_secs must be >= 0")
+        if self.oldest_open_hold_age_secs > 18446744073709551615:
+            raise ValueError("oldest_open_hold_age_secs must be <= 18446744073709551615")
         oldest_open_hold_age_secs = self.oldest_open_hold_age_secs
 
         if not isinstance(self.open_dispute_count, int) or isinstance(self.open_dispute_count, bool):
             raise TypeError("Expected an integer for open_dispute_count")
         if self.open_dispute_count < 0:
             raise ValueError("open_dispute_count must be >= 0")
+        if self.open_dispute_count > 18446744073709551615:
+            raise ValueError("open_dispute_count must be <= 18446744073709551615")
         open_dispute_count = self.open_dispute_count
 
         _validate_amount(self.open_holds, "open_holds")
@@ -208,6 +222,8 @@ class LedgerTotalsCell:
             raise TypeError("Expected an integer for window")
         if self.window < 0:
             raise ValueError("window must be >= 0")
+        if self.window > 18446744073709551615:
+            raise ValueError("window must be <= 18446744073709551615")
         window = self.window
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -279,18 +295,24 @@ class LedgerTotalsCell:
             raise TypeError("Expected an integer for oldest_dispute_age_secs")
         if oldest_dispute_age_secs < 0:
             raise ValueError("oldest_dispute_age_secs must be >= 0")
+        if oldest_dispute_age_secs > 18446744073709551615:
+            raise ValueError("oldest_dispute_age_secs must be <= 18446744073709551615")
 
         oldest_open_hold_age_secs = d.pop("oldest_open_hold_age_secs")
         if not isinstance(oldest_open_hold_age_secs, int) or isinstance(oldest_open_hold_age_secs, bool):
             raise TypeError("Expected an integer for oldest_open_hold_age_secs")
         if oldest_open_hold_age_secs < 0:
             raise ValueError("oldest_open_hold_age_secs must be >= 0")
+        if oldest_open_hold_age_secs > 18446744073709551615:
+            raise ValueError("oldest_open_hold_age_secs must be <= 18446744073709551615")
 
         open_dispute_count = d.pop("open_dispute_count")
         if not isinstance(open_dispute_count, int) or isinstance(open_dispute_count, bool):
             raise TypeError("Expected an integer for open_dispute_count")
         if open_dispute_count < 0:
             raise ValueError("open_dispute_count must be >= 0")
+        if open_dispute_count > 18446744073709551615:
+            raise ValueError("open_dispute_count must be <= 18446744073709551615")
 
         open_holds = d.pop("open_holds")
         if not isinstance(open_holds, str):
@@ -336,6 +358,8 @@ class LedgerTotalsCell:
             raise TypeError("Expected an integer for window")
         if window < 0:
             raise ValueError("window must be >= 0")
+        if window > 18446744073709551615:
+            raise ValueError("window must be <= 18446744073709551615")
 
         if cls is LedgerTotalsCell:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

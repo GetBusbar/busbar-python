@@ -302,6 +302,8 @@ class PluginView:
                 raise TypeError("Expected an integer for interface_version")
             if self.interface_version < 0:
                 raise ValueError("interface_version must be >= 0")
+            if self.interface_version > 4294967295:
+                raise ValueError("interface_version must be <= 4294967295")
 
     def to_dict(self) -> dict[str, Any]:
         active: bool | None
@@ -357,6 +359,8 @@ class PluginView:
                 raise TypeError("Expected an integer for interface_version")
             if self.interface_version < 0:
                 raise ValueError("interface_version must be >= 0")
+            if self.interface_version > 4294967295:
+                raise ValueError("interface_version must be <= 4294967295")
         interface_version: int | None | Unset
         if isinstance(self.interface_version, Unset):
             interface_version = UNSET
@@ -481,6 +485,8 @@ class PluginView:
                 raise TypeError("Expected an integer for interface_version")
             if interface_version < 0:
                 raise ValueError("interface_version must be >= 0")
+            if interface_version > 4294967295:
+                raise ValueError("interface_version must be <= 4294967295")
 
         publisher = _parse_publisher(d.pop("publisher", UNSET))
 

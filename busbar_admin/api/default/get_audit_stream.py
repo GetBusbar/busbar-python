@@ -36,19 +36,37 @@ def _get_kwargs(
         headers["Last-Event-ID"] = last_event_id
 
     params: dict[str, Any] = {}
-    if not isinstance(chain, Unset) and chain is not None:
+    if not isinstance(chain, Unset):
+        if not isinstance(chain, str):
+            raise TypeError("query parameter chain must be a string")
         params["chain"] = chain
-    if not isinstance(action, Unset) and action is not None:
+    if not isinstance(action, Unset):
+        if not isinstance(action, str):
+            raise TypeError("query parameter action must be a string")
         params["action"] = action
-    if not isinstance(resource, Unset) and resource is not None:
+    if not isinstance(resource, Unset):
+        if not isinstance(resource, str):
+            raise TypeError("query parameter resource must be a string")
         params["resource"] = resource
-    if not isinstance(severity, Unset) and severity is not None:
+    if not isinstance(severity, Unset):
+        if not isinstance(severity, str):
+            raise TypeError("query parameter severity must be a string")
         params["severity"] = severity
-    if not isinstance(kind, Unset) and kind is not None:
+    if not isinstance(kind, Unset):
+        if not isinstance(kind, str):
+            raise TypeError("query parameter kind must be a string")
         params["kind"] = kind
-    if not isinstance(instance, Unset) and instance is not None:
+    if not isinstance(instance, Unset):
+        if not isinstance(instance, str):
+            raise TypeError("query parameter instance must be a string")
         params["instance"] = instance
-    if not isinstance(limit, Unset) and limit is not None:
+    if not isinstance(limit, Unset):
+        if not isinstance(limit, int) or isinstance(limit, bool):
+            raise TypeError("query parameter limit must be an integer")
+        if limit < 0:
+            raise ValueError("query parameter limit must be >= 0")
+        if limit > 1000:
+            raise ValueError("query parameter limit must be <= 1000")
         params["limit"] = limit
 
     _kwargs: dict[str, Any] = {

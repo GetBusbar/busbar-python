@@ -75,10 +75,14 @@ class VerifyView:
             raise TypeError("Expected an integer for checkpoints")
         if self.checkpoints < 0:
             raise ValueError("checkpoints must be >= 0")
+        if self.checkpoints > 18446744073709551615:
+            raise ValueError("checkpoints must be <= 18446744073709551615")
         if not isinstance(self.discrepancies, int) or isinstance(self.discrepancies, bool):
             raise TypeError("Expected an integer for discrepancies")
         if self.discrepancies < 0:
             raise ValueError("discrepancies must be >= 0")
+        if self.discrepancies > 18446744073709551615:
+            raise ValueError("discrepancies must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         book_verified = self.book_verified
@@ -87,12 +91,16 @@ class VerifyView:
             raise TypeError("Expected an integer for checkpoints")
         if self.checkpoints < 0:
             raise ValueError("checkpoints must be >= 0")
+        if self.checkpoints > 18446744073709551615:
+            raise ValueError("checkpoints must be <= 18446744073709551615")
         checkpoints = self.checkpoints
 
         if not isinstance(self.discrepancies, int) or isinstance(self.discrepancies, bool):
             raise TypeError("Expected an integer for discrepancies")
         if self.discrepancies < 0:
             raise ValueError("discrepancies must be >= 0")
+        if self.discrepancies > 18446744073709551615:
+            raise ValueError("discrepancies must be <= 18446744073709551615")
         discrepancies = self.discrepancies
 
         findings = self.findings
@@ -135,12 +143,16 @@ class VerifyView:
             raise TypeError("Expected an integer for checkpoints")
         if checkpoints < 0:
             raise ValueError("checkpoints must be >= 0")
+        if checkpoints > 18446744073709551615:
+            raise ValueError("checkpoints must be <= 18446744073709551615")
 
         discrepancies = d.pop("discrepancies")
         if not isinstance(discrepancies, int) or isinstance(discrepancies, bool):
             raise TypeError("Expected an integer for discrepancies")
         if discrepancies < 0:
             raise ValueError("discrepancies must be >= 0")
+        if discrepancies > 18446744073709551615:
+            raise ValueError("discrepancies must be <= 18446744073709551615")
 
         _findings = d.pop("findings")
         if not isinstance(_findings, list):

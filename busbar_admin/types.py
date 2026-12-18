@@ -4,7 +4,7 @@ import asyncio
 import json
 import math
 import re
-from collections.abc import AsyncIterator, Callable, Iterator, Mapping, MutableMapping
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping, MutableMapping, Sequence
 from decimal import Decimal, InvalidOperation
 from http import HTTPStatus
 from typing import IO, Any, BinaryIO, Generic, Literal, TypeVar
@@ -12,6 +12,76 @@ from typing import IO, Any, BinaryIO, Generic, Literal, TypeVar
 from attrs import define, field
 
 _JSON_NUMBER_TYPES = (Decimal, float, int)
+
+
+def _unique_item_key(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return ("map", tuple(sorted((k, _unique_item_key(v)) for k, v in value.items())))
+    if isinstance(value, list):
+        return ("list", tuple(_unique_item_key(item) for item in value))
+    if isinstance(value, tuple):
+        return ("tuple", tuple(_unique_item_key(item) for item in value))
+    if not isinstance(value, type) and callable(getattr(value, "to_dict", None)):
+        return _unique_item_key(value.to_dict())
+    if isinstance(value, bool):
+        return ("bool", value)
+    if isinstance(value, int):
+        return ("int", value)
+    return (type(value), value)
+
+
+def _has_unique_items(items: Sequence[Any]) -> bool:
+    seen: set[Any] = set()
+    for item in items:
+        key = _unique_item_key(item)
+        if key in seen:
+            return False
+        seen.add(key)
+    return True
+
+
+def _check_set_remove_overlap(set_value: Any, remove_value: Any) -> None:
+    if isinstance(set_value, Unset) or isinstance(remove_value, Unset) or set_value is None or remove_value is None:
+        return
+    if not isinstance(set_value, Mapping) and callable(getattr(set_value, "to_dict", None)):
+        set_map = set_value.to_dict()
+    elif isinstance(set_value, Mapping):
+        set_map = set_value
+    else:
+        return
+    if not isinstance(remove_value, Sequence) or isinstance(remove_value, (str, bytes, bytearray)):
+        return
+    set_keys = {k for k in set_map if isinstance(k, str)}
+    remove_keys = {k for k in remove_value if isinstance(k, str)}
+    overlap = set_keys & remove_keys
+    if overlap:
+        first = sorted(overlap)[0]
+        raise ValueError(f"Overlapping key {first!r} cannot appear in both 'set' and 'remove'")
+    # RFC 6901 pointer paths (starting with '/') also overlap when one is an ancestor of another.
+    pointer_sets = [k for k in set_keys if k.startswith("/")]
+    pointer_removes = [k for k in remove_keys if k.startswith("/")]
+    for s_path in pointer_sets:
+        for r_path in pointer_removes:
+            if s_path.startswith(r_path + "/") or r_path.startswith(s_path + "/"):
+                raise ValueError(f"Overlapping paths {s_path!r} and {r_path!r} in 'set' and 'remove'")
+
+
+class _DeferredJSONBody:
+    __slots__ = ("body",)
+
+    def __init__(self, body: Any) -> None:
+        self.body = body
+
+    def resolve(self) -> Any:
+        body = self.body
+        if isinstance(body, (list, tuple)):
+            return [
+                item.to_dict() if not isinstance(item, type) and callable(getattr(item, "to_dict", None)) else item
+                for item in body
+            ]
+        if not isinstance(body, type) and callable(getattr(body, "to_dict", None)):
+            return body.to_dict()
+        return body
 
 
 def _parse_decimal(token: str) -> Decimal:
@@ -101,10 +171,21 @@ async def _build_response_async(builder: Callable[..., "Response[T]"], *, client
 
 def _is_large_json_payload(value: Any, threshold: int = _ASYNC_PARSE_OFFLOAD_BYTES) -> bool:
     total = 0
-    stack = [value]
+    stack = [value.body if isinstance(value, _DeferredJSONBody) else value]
     while stack:
         item = stack.pop()
-        if isinstance(item, str):
+        if isinstance(item, _DeferredJSONBody):
+            stack.append(item.body)
+        elif not isinstance(item, type) and callable(getattr(item, "to_dict", None)):
+            attrs_attrs = getattr(type(item), "__attrs_attrs__", None)
+            if attrs_attrs is not None:
+                for attr in attrs_attrs:
+                    stack.append(getattr(item, attr.name))
+            elif hasattr(item, "__dict__"):
+                stack.extend(item.__dict__.values())
+            else:
+                total += threshold
+        elif isinstance(item, str):
             total += len(item) + 2
         elif isinstance(item, bytes):
             total += len(item)

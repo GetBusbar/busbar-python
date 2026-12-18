@@ -35,6 +35,8 @@ class InfoWarning:
             raise TypeError("Expected an integer for since_ms")
         if self.since_ms < 0:
             raise ValueError("since_ms must be >= 0")
+        if self.since_ms > 18446744073709551615:
+            raise ValueError("since_ms must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         code = self.code
@@ -45,6 +47,8 @@ class InfoWarning:
             raise TypeError("Expected an integer for since_ms")
         if self.since_ms < 0:
             raise ValueError("since_ms must be >= 0")
+        if self.since_ms > 18446744073709551615:
+            raise ValueError("since_ms must be <= 18446744073709551615")
         since_ms = self.since_ms
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -75,6 +79,8 @@ class InfoWarning:
             raise TypeError("Expected an integer for since_ms")
         if since_ms < 0:
             raise ValueError("since_ms must be >= 0")
+        if since_ms > 18446744073709551615:
+            raise ValueError("since_ms must be <= 18446744073709551615")
 
         if cls is InfoWarning:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

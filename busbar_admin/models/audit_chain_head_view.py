@@ -68,6 +68,8 @@ class AuditChainHeadView:
             raise TypeError("Expected an integer for next_seq")
         if self.next_seq < 0:
             raise ValueError("next_seq must be >= 0")
+        if self.next_seq > 18446744073709551615:
+            raise ValueError("next_seq must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         algorithm = self.algorithm
@@ -82,6 +84,8 @@ class AuditChainHeadView:
             raise TypeError("Expected an integer for next_seq")
         if self.next_seq < 0:
             raise ValueError("next_seq must be >= 0")
+        if self.next_seq > 18446744073709551615:
+            raise ValueError("next_seq must be <= 18446744073709551615")
         next_seq = self.next_seq
 
         recipe = self.recipe
@@ -116,6 +120,8 @@ class AuditChainHeadView:
             raise TypeError("Expected an integer for next_seq")
         if next_seq < 0:
             raise ValueError("next_seq must be >= 0")
+        if next_seq > 18446744073709551615:
+            raise ValueError("next_seq must be <= 18446744073709551615")
 
         recipe = d.pop("recipe")
         if not isinstance(recipe, str):

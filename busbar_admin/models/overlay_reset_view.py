@@ -38,6 +38,8 @@ class OverlayResetView:
             raise TypeError("Expected an integer for config_version")
         if self.config_version < 0:
             raise ValueError("config_version must be >= 0")
+        if self.config_version > 18446744073709551615:
+            raise ValueError("config_version must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         changed = self.changed
@@ -46,6 +48,8 @@ class OverlayResetView:
             raise TypeError("Expected an integer for config_version")
         if self.config_version < 0:
             raise ValueError("config_version must be >= 0")
+        if self.config_version > 18446744073709551615:
+            raise ValueError("config_version must be <= 18446744073709551615")
         config_version = self.config_version
 
         reset = self.reset
@@ -74,6 +78,8 @@ class OverlayResetView:
             raise TypeError("Expected an integer for config_version")
         if config_version < 0:
             raise ValueError("config_version must be >= 0")
+        if config_version > 18446744073709551615:
+            raise ValueError("config_version must be <= 18446744073709551615")
 
         reset = d.pop("reset")
         if not isinstance(reset, str):
