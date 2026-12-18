@@ -18,7 +18,9 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-    if not isinstance(principal, Unset) and principal is not None:
+    if not isinstance(principal, Unset):
+        if not isinstance(principal, str):
+            raise TypeError("query parameter principal must be a string")
         params["principal"] = principal
 
     if not isinstance(key, str):

@@ -31,22 +31,30 @@ class UsageWindow:
             raise TypeError("Expected an integer for end")
         if self.end < 0:
             raise ValueError("end must be >= 0")
+        if self.end > 18446744073709551615:
+            raise ValueError("end must be <= 18446744073709551615")
         if not isinstance(self.start, int) or isinstance(self.start, bool):
             raise TypeError("Expected an integer for start")
         if self.start < 0:
             raise ValueError("start must be >= 0")
+        if self.start > 18446744073709551615:
+            raise ValueError("start must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.end, int) or isinstance(self.end, bool):
             raise TypeError("Expected an integer for end")
         if self.end < 0:
             raise ValueError("end must be >= 0")
+        if self.end > 18446744073709551615:
+            raise ValueError("end must be <= 18446744073709551615")
         end = self.end
 
         if not isinstance(self.start, int) or isinstance(self.start, bool):
             raise TypeError("Expected an integer for start")
         if self.start < 0:
             raise ValueError("start must be >= 0")
+        if self.start > 18446744073709551615:
+            raise ValueError("start must be <= 18446744073709551615")
         start = self.start
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -68,12 +76,16 @@ class UsageWindow:
             raise TypeError("Expected an integer for end")
         if end < 0:
             raise ValueError("end must be >= 0")
+        if end > 18446744073709551615:
+            raise ValueError("end must be <= 18446744073709551615")
 
         start = d.pop("start")
         if not isinstance(start, int) or isinstance(start, bool):
             raise TypeError("Expected an integer for start")
         if start < 0:
             raise ValueError("start must be >= 0")
+        if start > 18446744073709551615:
+            raise ValueError("start must be <= 18446744073709551615")
 
         if cls is UsageWindow:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

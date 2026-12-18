@@ -84,39 +84,57 @@ class AuditBreakView:
             raise TypeError("Expected an integer for detected_ms")
         if self.detected_ms < 0:
             raise ValueError("detected_ms must be >= 0")
+        if self.detected_ms > 18446744073709551615:
+            raise ValueError("detected_ms must be <= 18446744073709551615")
         if not isinstance(self.journal_from, int) or isinstance(self.journal_from, bool):
             raise TypeError("Expected an integer for journal_from")
         if self.journal_from < 0:
             raise ValueError("journal_from must be >= 0")
+        if self.journal_from > 18446744073709551615:
+            raise ValueError("journal_from must be <= 18446744073709551615")
         if not isinstance(self.journal_to, int) or isinstance(self.journal_to, bool):
             raise TypeError("Expected an integer for journal_to")
         if self.journal_to < 0:
             raise ValueError("journal_to must be >= 0")
+        if self.journal_to > 18446744073709551615:
+            raise ValueError("journal_to must be <= 18446744073709551615")
         if not isinstance(self.last_good, int) or isinstance(self.last_good, bool):
             raise TypeError("Expected an integer for last_good")
         if self.last_good < 0:
             raise ValueError("last_good must be >= 0")
+        if self.last_good > 18446744073709551615:
+            raise ValueError("last_good must be <= 18446744073709551615")
         if not isinstance(self.node, int) or isinstance(self.node, bool):
             raise TypeError("Expected an integer for node")
         if self.node < 0:
             raise ValueError("node must be >= 0")
+        if self.node > 18446744073709551615:
+            raise ValueError("node must be <= 18446744073709551615")
         if not isinstance(self.sealer, int) or isinstance(self.sealer, bool):
             raise TypeError("Expected an integer for sealer")
         if self.sealer < 0:
             raise ValueError("sealer must be >= 0")
+        if self.sealer > 18446744073709551615:
+            raise ValueError("sealer must be <= 18446744073709551615")
         if not isinstance(self.unsealed_from, int) or isinstance(self.unsealed_from, bool):
             raise TypeError("Expected an integer for unsealed_from")
         if self.unsealed_from < 0:
             raise ValueError("unsealed_from must be >= 0")
+        if self.unsealed_from > 18446744073709551615:
+            raise ValueError("unsealed_from must be <= 18446744073709551615")
         if not isinstance(self.unsealed_to, int) or isinstance(self.unsealed_to, bool):
             raise TypeError("Expected an integer for unsealed_to")
         if self.unsealed_to < 0:
             raise ValueError("unsealed_to must be >= 0")
+        if self.unsealed_to > 18446744073709551615:
+            raise ValueError("unsealed_to must be <= 18446744073709551615")
         if not isinstance(self.node_seq, Unset) and self.node_seq is not None:
             if not isinstance(self.node_seq, int) or isinstance(self.node_seq, bool):
                 raise TypeError("Expected an integer for node_seq")
             if self.node_seq < 0:
                 raise ValueError("node_seq must be >= 0")
+            if self.node_seq > 18446744073709551615:
+                raise ValueError("node_seq must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         crypto = self.crypto
@@ -125,6 +143,8 @@ class AuditBreakView:
             raise TypeError("Expected an integer for detected_ms")
         if self.detected_ms < 0:
             raise ValueError("detected_ms must be >= 0")
+        if self.detected_ms > 18446744073709551615:
+            raise ValueError("detected_ms must be <= 18446744073709551615")
         detected_ms = self.detected_ms
 
         host = self.host
@@ -133,12 +153,16 @@ class AuditBreakView:
             raise TypeError("Expected an integer for journal_from")
         if self.journal_from < 0:
             raise ValueError("journal_from must be >= 0")
+        if self.journal_from > 18446744073709551615:
+            raise ValueError("journal_from must be <= 18446744073709551615")
         journal_from = self.journal_from
 
         if not isinstance(self.journal_to, int) or isinstance(self.journal_to, bool):
             raise TypeError("Expected an integer for journal_to")
         if self.journal_to < 0:
             raise ValueError("journal_to must be >= 0")
+        if self.journal_to > 18446744073709551615:
+            raise ValueError("journal_to must be <= 18446744073709551615")
         journal_to = self.journal_to
 
         key_id = self.key_id
@@ -149,12 +173,16 @@ class AuditBreakView:
             raise TypeError("Expected an integer for last_good")
         if self.last_good < 0:
             raise ValueError("last_good must be >= 0")
+        if self.last_good > 18446744073709551615:
+            raise ValueError("last_good must be <= 18446744073709551615")
         last_good = self.last_good
 
         if not isinstance(self.node, int) or isinstance(self.node, bool):
             raise TypeError("Expected an integer for node")
         if self.node < 0:
             raise ValueError("node must be >= 0")
+        if self.node > 18446744073709551615:
+            raise ValueError("node must be <= 18446744073709551615")
         node = self.node
 
         reason = self.reason
@@ -163,6 +191,8 @@ class AuditBreakView:
             raise TypeError("Expected an integer for sealer")
         if self.sealer < 0:
             raise ValueError("sealer must be >= 0")
+        if self.sealer > 18446744073709551615:
+            raise ValueError("sealer must be <= 18446744073709551615")
         sealer = self.sealer
 
         sig_alg = self.sig_alg
@@ -173,12 +203,16 @@ class AuditBreakView:
             raise TypeError("Expected an integer for unsealed_from")
         if self.unsealed_from < 0:
             raise ValueError("unsealed_from must be >= 0")
+        if self.unsealed_from > 18446744073709551615:
+            raise ValueError("unsealed_from must be <= 18446744073709551615")
         unsealed_from = self.unsealed_from
 
         if not isinstance(self.unsealed_to, int) or isinstance(self.unsealed_to, bool):
             raise TypeError("Expected an integer for unsealed_to")
         if self.unsealed_to < 0:
             raise ValueError("unsealed_to must be >= 0")
+        if self.unsealed_to > 18446744073709551615:
+            raise ValueError("unsealed_to must be <= 18446744073709551615")
         unsealed_to = self.unsealed_to
 
         if not isinstance(self.node_seq, Unset) and self.node_seq is not None:
@@ -186,6 +220,8 @@ class AuditBreakView:
                 raise TypeError("Expected an integer for node_seq")
             if self.node_seq < 0:
                 raise ValueError("node_seq must be >= 0")
+            if self.node_seq > 18446744073709551615:
+                raise ValueError("node_seq must be <= 18446744073709551615")
         node_seq: int | None | Unset
         if isinstance(self.node_seq, Unset):
             node_seq = UNSET
@@ -230,6 +266,8 @@ class AuditBreakView:
             raise TypeError("Expected an integer for detected_ms")
         if detected_ms < 0:
             raise ValueError("detected_ms must be >= 0")
+        if detected_ms > 18446744073709551615:
+            raise ValueError("detected_ms must be <= 18446744073709551615")
 
         host = d.pop("host")
         if not isinstance(host, str):
@@ -240,12 +278,16 @@ class AuditBreakView:
             raise TypeError("Expected an integer for journal_from")
         if journal_from < 0:
             raise ValueError("journal_from must be >= 0")
+        if journal_from > 18446744073709551615:
+            raise ValueError("journal_from must be <= 18446744073709551615")
 
         journal_to = d.pop("journal_to")
         if not isinstance(journal_to, int) or isinstance(journal_to, bool):
             raise TypeError("Expected an integer for journal_to")
         if journal_to < 0:
             raise ValueError("journal_to must be >= 0")
+        if journal_to > 18446744073709551615:
+            raise ValueError("journal_to must be <= 18446744073709551615")
 
         key_id = d.pop("key_id")
         if not isinstance(key_id, str):
@@ -260,12 +302,16 @@ class AuditBreakView:
             raise TypeError("Expected an integer for last_good")
         if last_good < 0:
             raise ValueError("last_good must be >= 0")
+        if last_good > 18446744073709551615:
+            raise ValueError("last_good must be <= 18446744073709551615")
 
         node = d.pop("node")
         if not isinstance(node, int) or isinstance(node, bool):
             raise TypeError("Expected an integer for node")
         if node < 0:
             raise ValueError("node must be >= 0")
+        if node > 18446744073709551615:
+            raise ValueError("node must be <= 18446744073709551615")
 
         reason = d.pop("reason")
         if not isinstance(reason, str):
@@ -276,6 +322,8 @@ class AuditBreakView:
             raise TypeError("Expected an integer for sealer")
         if sealer < 0:
             raise ValueError("sealer must be >= 0")
+        if sealer > 18446744073709551615:
+            raise ValueError("sealer must be <= 18446744073709551615")
 
         sig_alg = d.pop("sig_alg")
         if not isinstance(sig_alg, str):
@@ -290,12 +338,16 @@ class AuditBreakView:
             raise TypeError("Expected an integer for unsealed_from")
         if unsealed_from < 0:
             raise ValueError("unsealed_from must be >= 0")
+        if unsealed_from > 18446744073709551615:
+            raise ValueError("unsealed_from must be <= 18446744073709551615")
 
         unsealed_to = d.pop("unsealed_to")
         if not isinstance(unsealed_to, int) or isinstance(unsealed_to, bool):
             raise TypeError("Expected an integer for unsealed_to")
         if unsealed_to < 0:
             raise ValueError("unsealed_to must be >= 0")
+        if unsealed_to > 18446744073709551615:
+            raise ValueError("unsealed_to must be <= 18446744073709551615")
 
         node_seq = _parse_node_seq(d.pop("node_seq", UNSET))
 
@@ -304,6 +356,8 @@ class AuditBreakView:
                 raise TypeError("Expected an integer for node_seq")
             if node_seq < 0:
                 raise ValueError("node_seq must be >= 0")
+            if node_seq > 18446744073709551615:
+                raise ValueError("node_seq must be <= 18446744073709551615")
 
         if cls is AuditBreakView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

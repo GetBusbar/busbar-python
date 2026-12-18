@@ -8,14 +8,15 @@ from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.plugin_rollback_req import PluginRollbackReq
 from ...models.plugin_rollback_view import PluginRollbackView
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json
+from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody
 
 
-def _get_kwargs(
+def _build_kwargs(
     *,
     body: PluginRollbackReq,
     if_match: str | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
+    _defer_json: bool = False,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(if_match, Unset):
@@ -29,12 +30,28 @@ def _get_kwargs(
         "url": "/api/v1/admin/plugins/rollback",
     }
 
-    _kwargs["json"] = body.to_dict()
+    if _defer_json:
+        _kwargs["json"] = _DeferredJSONBody(body)
+    else:
+        _kwargs["json"] = body.to_dict()
 
     headers["Content-Type"] = "application/json"
 
     _kwargs["headers"] = headers
     return _kwargs
+
+
+def _get_kwargs(
+    *,
+    body: PluginRollbackReq,
+    if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
+) -> dict[str, Any]:
+    return _build_kwargs(
+        body=body,
+        if_match=if_match,
+        idempotency_key=idempotency_key,
+    )
 
 
 def _parse_response(
@@ -256,10 +273,11 @@ async def asyncio_detailed(
         Response[Error | PluginRollbackView]
     """
 
-    kwargs = _get_kwargs(
+    kwargs = _build_kwargs(
         body=body,
         if_match=if_match,
         idempotency_key=idempotency_key,
+        _defer_json=True,
     )
 
     response = await client._async_request(kwargs)

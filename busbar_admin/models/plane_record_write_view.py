@@ -51,6 +51,8 @@ class PlaneRecordWriteView:
             raise TypeError("Expected an integer for written_at")
         if self.written_at < 0:
             raise ValueError("written_at must be >= 0")
+        if self.written_at > 18446744073709551615:
+            raise ValueError("written_at must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         id = self.id
@@ -68,6 +70,8 @@ class PlaneRecordWriteView:
             raise TypeError("Expected an integer for written_at")
         if self.written_at < 0:
             raise ValueError("written_at must be >= 0")
+        if self.written_at > 18446744073709551615:
+            raise ValueError("written_at must be <= 18446744073709551615")
         written_at = self.written_at
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -111,6 +115,8 @@ class PlaneRecordWriteView:
             raise TypeError("Expected an integer for written_at")
         if written_at < 0:
             raise ValueError("written_at must be >= 0")
+        if written_at > 18446744073709551615:
+            raise ValueError("written_at must be <= 18446744073709551615")
 
         if cls is PlaneRecordWriteView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -17,9 +17,13 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-    if not isinstance(window, Unset) and window is not None:
+    if not isinstance(window, Unset):
+        if not isinstance(window, str):
+            raise TypeError("query parameter window must be a string")
         params["window"] = window
-    if not isinstance(as_of, Unset) and as_of is not None:
+    if not isinstance(as_of, Unset):
+        if not isinstance(as_of, str):
+            raise TypeError("query parameter as_of must be a string")
         params["as_of"] = as_of
 
     _kwargs: dict[str, Any] = {

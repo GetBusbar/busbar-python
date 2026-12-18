@@ -44,17 +44,23 @@ class RateHistoryCorrection:
             raise TypeError("Expected an integer for from_ms")
         if self.from_ms < 0:
             raise ValueError("from_ms must be >= 0")
+        if self.from_ms > 18446744073709551615:
+            raise ValueError("from_ms must be <= 18446744073709551615")
         if not isinstance(self.until_ms, Unset) and self.until_ms is not None:
             if not isinstance(self.until_ms, int) or isinstance(self.until_ms, bool):
                 raise TypeError("Expected an integer for until_ms")
             if self.until_ms < 0:
                 raise ValueError("until_ms must be >= 0")
+            if self.until_ms > 18446744073709551615:
+                raise ValueError("until_ms must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.from_ms, int) or isinstance(self.from_ms, bool):
             raise TypeError("Expected an integer for from_ms")
         if self.from_ms < 0:
             raise ValueError("from_ms must be >= 0")
+        if self.from_ms > 18446744073709551615:
+            raise ValueError("from_ms must be <= 18446744073709551615")
         from_ms = self.from_ms
 
         reason_sha256 = self.reason_sha256
@@ -64,6 +70,8 @@ class RateHistoryCorrection:
                 raise TypeError("Expected an integer for until_ms")
             if self.until_ms < 0:
                 raise ValueError("until_ms must be >= 0")
+            if self.until_ms > 18446744073709551615:
+                raise ValueError("until_ms must be <= 18446744073709551615")
         until_ms: int | None | Unset
         if isinstance(self.until_ms, Unset):
             until_ms = UNSET
@@ -91,6 +99,8 @@ class RateHistoryCorrection:
             raise TypeError("Expected an integer for from_ms")
         if from_ms < 0:
             raise ValueError("from_ms must be >= 0")
+        if from_ms > 18446744073709551615:
+            raise ValueError("from_ms must be <= 18446744073709551615")
 
         reason_sha256 = d.pop("reason_sha256")
         if not isinstance(reason_sha256, str):
@@ -103,6 +113,8 @@ class RateHistoryCorrection:
                 raise TypeError("Expected an integer for until_ms")
             if until_ms < 0:
                 raise ValueError("until_ms must be >= 0")
+            if until_ms > 18446744073709551615:
+                raise ValueError("until_ms must be <= 18446744073709551615")
 
         if cls is RateHistoryCorrection:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

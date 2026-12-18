@@ -118,20 +118,28 @@ class UnitBilling:
             raise TypeError("Expected an integer for dispatched")
         if self.dispatched < 0:
             raise ValueError("dispatched must be >= 0")
+        if self.dispatched > 4294967295:
+            raise ValueError("dispatched must be <= 4294967295")
         if self.final_target is not None:
             if not isinstance(self.final_target, int) or isinstance(self.final_target, bool):
                 raise TypeError("Expected an integer for final_target")
             if self.final_target < 0:
                 raise ValueError("final_target must be >= 0")
+            if self.final_target > 4294967295:
+                raise ValueError("final_target must be <= 4294967295")
         if self.logical_preparation is not None:
             if not isinstance(self.logical_preparation, int) or isinstance(self.logical_preparation, bool):
                 raise TypeError("Expected an integer for logical_preparation")
             if self.logical_preparation < 0:
                 raise ValueError("logical_preparation must be >= 0")
+            if self.logical_preparation > 4294967295:
+                raise ValueError("logical_preparation must be <= 4294967295")
         if not isinstance(self.version, int) or isinstance(self.version, bool):
             raise TypeError("Expected an integer for version")
         if self.version < 0:
             raise ValueError("version must be >= 0")
+        if self.version > 4294967295:
+            raise ValueError("version must be <= 4294967295")
 
     def to_dict(self) -> dict[str, Any]:
         caller_bytes_committed = self.caller_bytes_committed
@@ -140,6 +148,8 @@ class UnitBilling:
             raise TypeError("Expected an integer for dispatched")
         if self.dispatched < 0:
             raise ValueError("dispatched must be >= 0")
+        if self.dispatched > 4294967295:
+            raise ValueError("dispatched must be <= 4294967295")
         dispatched = self.dispatched
 
         disposition = self.disposition
@@ -155,6 +165,8 @@ class UnitBilling:
                 raise TypeError("Expected an integer for final_target")
             if self.final_target < 0:
                 raise ValueError("final_target must be >= 0")
+            if self.final_target > 4294967295:
+                raise ValueError("final_target must be <= 4294967295")
         final_target: int | None
         final_target = self.final_target
 
@@ -163,6 +175,8 @@ class UnitBilling:
                 raise TypeError("Expected an integer for logical_preparation")
             if self.logical_preparation < 0:
                 raise ValueError("logical_preparation must be >= 0")
+            if self.logical_preparation > 4294967295:
+                raise ValueError("logical_preparation must be <= 4294967295")
         logical_preparation: int | None
         logical_preparation = self.logical_preparation
 
@@ -190,6 +204,8 @@ class UnitBilling:
             raise TypeError("Expected an integer for version")
         if self.version < 0:
             raise ValueError("version must be >= 0")
+        if self.version > 4294967295:
+            raise ValueError("version must be <= 4294967295")
         version = self.version
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -231,6 +247,8 @@ class UnitBilling:
             raise TypeError("Expected an integer for dispatched")
         if dispatched < 0:
             raise ValueError("dispatched must be >= 0")
+        if dispatched > 4294967295:
+            raise ValueError("dispatched must be <= 4294967295")
 
         disposition = d.pop("disposition")
         if not isinstance(disposition, str):
@@ -251,6 +269,8 @@ class UnitBilling:
                 raise TypeError("Expected an integer for final_target")
             if final_target < 0:
                 raise ValueError("final_target must be >= 0")
+            if final_target > 4294967295:
+                raise ValueError("final_target must be <= 4294967295")
 
         logical_preparation = _parse_logical_preparation(d.pop("logical_preparation"))
 
@@ -259,6 +279,8 @@ class UnitBilling:
                 raise TypeError("Expected an integer for logical_preparation")
             if logical_preparation < 0:
                 raise ValueError("logical_preparation must be >= 0")
+            if logical_preparation > 4294967295:
+                raise ValueError("logical_preparation must be <= 4294967295")
 
         logical_request = d.pop("logical_request")
         if not isinstance(logical_request, str):
@@ -298,6 +320,8 @@ class UnitBilling:
             raise TypeError("Expected an integer for version")
         if version < 0:
             raise ValueError("version must be >= 0")
+        if version > 4294967295:
+            raise ValueError("version must be <= 4294967295")
 
         if cls is UnitBilling:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

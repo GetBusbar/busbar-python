@@ -274,16 +274,22 @@ class RotatedKeyView:
             raise TypeError("Expected an integer for created_at")
         if self.created_at < 0:
             raise ValueError("created_at must be >= 0")
+        if self.created_at > 18446744073709551615:
+            raise ValueError("created_at must be <= 18446744073709551615")
         if self.deleted_at is not None:
             if not isinstance(self.deleted_at, int) or isinstance(self.deleted_at, bool):
                 raise TypeError("Expected an integer for deleted_at")
             if self.deleted_at < 0:
                 raise ValueError("deleted_at must be >= 0")
+            if self.deleted_at > 18446744073709551615:
+                raise ValueError("deleted_at must be <= 18446744073709551615")
         if not isinstance(self.expires_at, Unset) and self.expires_at is not None:
             if not isinstance(self.expires_at, int) or isinstance(self.expires_at, bool):
                 raise TypeError("Expected an integer for expires_at")
             if self.expires_at < 0:
                 raise ValueError("expires_at must be >= 0")
+            if self.expires_at > 18446744073709551615:
+                raise ValueError("expires_at must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         admin: dict[str, Any] | None
@@ -299,6 +305,8 @@ class RotatedKeyView:
             raise TypeError("Expected an integer for created_at")
         if self.created_at < 0:
             raise ValueError("created_at must be >= 0")
+        if self.created_at > 18446744073709551615:
+            raise ValueError("created_at must be <= 18446744073709551615")
         created_at = self.created_at
 
         credentials = [credentials_item_data.to_dict() for credentials_item_data in self.credentials]
@@ -308,6 +316,8 @@ class RotatedKeyView:
                 raise TypeError("Expected an integer for deleted_at")
             if self.deleted_at < 0:
                 raise ValueError("deleted_at must be >= 0")
+            if self.deleted_at > 18446744073709551615:
+                raise ValueError("deleted_at must be <= 18446744073709551615")
         deleted_at: int | None
         deleted_at = self.deleted_at
 
@@ -362,6 +372,8 @@ class RotatedKeyView:
                 raise TypeError("Expected an integer for expires_at")
             if self.expires_at < 0:
                 raise ValueError("expires_at must be >= 0")
+            if self.expires_at > 18446744073709551615:
+                raise ValueError("expires_at must be <= 18446744073709551615")
         expires_at: int | None | Unset
         if isinstance(self.expires_at, Unset):
             expires_at = UNSET
@@ -432,6 +444,8 @@ class RotatedKeyView:
             raise TypeError("Expected an integer for created_at")
         if created_at < 0:
             raise ValueError("created_at must be >= 0")
+        if created_at > 18446744073709551615:
+            raise ValueError("created_at must be <= 18446744073709551615")
 
         _credentials = d.pop("credentials")
         if not isinstance(_credentials, list):
@@ -445,6 +459,8 @@ class RotatedKeyView:
                 raise TypeError("Expected an integer for deleted_at")
             if deleted_at < 0:
                 raise ValueError("deleted_at must be >= 0")
+            if deleted_at > 18446744073709551615:
+                raise ValueError("deleted_at must be <= 18446744073709551615")
 
         enabled = d.pop("enabled")
         if not isinstance(enabled, bool):
@@ -493,6 +509,8 @@ class RotatedKeyView:
                 raise TypeError("Expected an integer for expires_at")
             if expires_at < 0:
                 raise ValueError("expires_at must be >= 0")
+            if expires_at > 18446744073709551615:
+                raise ValueError("expires_at must be <= 18446744073709551615")
 
         secret = _parse_secret(d.pop("secret", UNSET))
 

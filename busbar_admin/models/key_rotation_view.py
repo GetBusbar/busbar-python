@@ -43,6 +43,8 @@ class KeyRotationView:
                 raise TypeError("Expected an integer for rotated_at")
             if self.rotated_at < 0:
                 raise ValueError("rotated_at must be >= 0")
+            if self.rotated_at > 18446744073709551615:
+                raise ValueError("rotated_at must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         count = self.count
@@ -54,6 +56,8 @@ class KeyRotationView:
                 raise TypeError("Expected an integer for rotated_at")
             if self.rotated_at < 0:
                 raise ValueError("rotated_at must be >= 0")
+            if self.rotated_at > 18446744073709551615:
+                raise ValueError("rotated_at must be <= 18446744073709551615")
         rotated_at: int | None
         rotated_at = self.rotated_at
 
@@ -87,6 +91,8 @@ class KeyRotationView:
                 raise TypeError("Expected an integer for rotated_at")
             if rotated_at < 0:
                 raise ValueError("rotated_at must be >= 0")
+            if rotated_at > 18446744073709551615:
+                raise ValueError("rotated_at must be <= 18446744073709551615")
 
         if cls is KeyRotationView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

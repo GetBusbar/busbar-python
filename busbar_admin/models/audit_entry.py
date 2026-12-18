@@ -254,15 +254,21 @@ class AuditEntry:
             raise TypeError("Expected an integer for seq")
         if self.seq < 0:
             raise ValueError("seq must be >= 0")
+        if self.seq > 18446744073709551615:
+            raise ValueError("seq must be <= 18446744073709551615")
         if not isinstance(self.ts, int) or isinstance(self.ts, bool):
             raise TypeError("Expected an integer for ts")
         if self.ts < 0:
             raise ValueError("ts must be >= 0")
+        if self.ts > 18446744073709551615:
+            raise ValueError("ts must be <= 18446744073709551615")
         if not isinstance(self.at_ms, Unset) and self.at_ms is not None:
             if not isinstance(self.at_ms, int) or isinstance(self.at_ms, bool):
                 raise TypeError("Expected an integer for at_ms")
             if self.at_ms < 0:
                 raise ValueError("at_ms must be >= 0")
+            if self.at_ms > 18446744073709551615:
+                raise ValueError("at_ms must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         action = self.action
@@ -316,6 +322,8 @@ class AuditEntry:
             raise TypeError("Expected an integer for seq")
         if self.seq < 0:
             raise ValueError("seq must be >= 0")
+        if self.seq > 18446744073709551615:
+            raise ValueError("seq must be <= 18446744073709551615")
         seq = self.seq
 
         severity = self.severity
@@ -324,6 +332,8 @@ class AuditEntry:
             raise TypeError("Expected an integer for ts")
         if self.ts < 0:
             raise ValueError("ts must be >= 0")
+        if self.ts > 18446744073709551615:
+            raise ValueError("ts must be <= 18446744073709551615")
         ts = self.ts
 
         if not isinstance(self.at_ms, Unset) and self.at_ms is not None:
@@ -331,6 +341,8 @@ class AuditEntry:
                 raise TypeError("Expected an integer for at_ms")
             if self.at_ms < 0:
                 raise ValueError("at_ms must be >= 0")
+            if self.at_ms > 18446744073709551615:
+                raise ValueError("at_ms must be <= 18446744073709551615")
         at_ms: int | None | Unset
         if isinstance(self.at_ms, Unset):
             at_ms = UNSET
@@ -471,6 +483,8 @@ class AuditEntry:
             raise TypeError("Expected an integer for seq")
         if seq < 0:
             raise ValueError("seq must be >= 0")
+        if seq > 18446744073709551615:
+            raise ValueError("seq must be <= 18446744073709551615")
 
         severity = d.pop("severity")
         if not isinstance(severity, str):
@@ -481,6 +495,8 @@ class AuditEntry:
             raise TypeError("Expected an integer for ts")
         if ts < 0:
             raise ValueError("ts must be >= 0")
+        if ts > 18446744073709551615:
+            raise ValueError("ts must be <= 18446744073709551615")
 
         at_ms = _parse_at_ms(d.pop("at_ms", UNSET))
 
@@ -489,6 +505,8 @@ class AuditEntry:
                 raise TypeError("Expected an integer for at_ms")
             if at_ms < 0:
                 raise ValueError("at_ms must be >= 0")
+            if at_ms > 18446744073709551615:
+                raise ValueError("at_ms must be <= 18446744073709551615")
 
         client_request_id = _parse_client_request_id(d.pop("client_request_id", UNSET))
 

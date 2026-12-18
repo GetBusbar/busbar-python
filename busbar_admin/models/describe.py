@@ -154,7 +154,17 @@ class Describe:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if not isinstance(self.actions, list):
+            raise TypeError("Expected a list for actions")
+        if len(self.actions) > 1:
+            raise ValueError("actions must contain at most 1 item(s)")
+
     def to_dict(self) -> dict[str, Any]:
+        if not isinstance(self.actions, list):
+            raise TypeError("Expected a list for actions")
+        if len(self.actions) > 1:
+            raise ValueError("actions must contain at most 1 item(s)")
         actions = [actions_item_data.to_dict() for actions_item_data in self.actions]
 
         config = self.config
@@ -244,6 +254,9 @@ class Describe:
         if not isinstance(_actions, list):
             raise TypeError("Expected a list for actions")
         actions = [DescribeActionsItem.from_dict(actions_item_data) for actions_item_data in _actions]
+
+        if len(actions) > 1:
+            raise ValueError("actions must contain at most 1 item(s)")
 
         config = d.pop("config")
 

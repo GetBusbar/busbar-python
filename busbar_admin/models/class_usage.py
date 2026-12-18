@@ -33,7 +33,21 @@ class ClassUsage:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        if not isinstance(self.cost, int) or isinstance(self.cost, bool):
+            raise TypeError("Expected an integer for cost")
+        if self.cost < -9223372036854775808:
+            raise ValueError("cost must be >= -9223372036854775808")
+        if self.cost > 9223372036854775807:
+            raise ValueError("cost must be <= 9223372036854775807")
+
     def to_dict(self) -> dict[str, Any]:
+        if not isinstance(self.cost, int) or isinstance(self.cost, bool):
+            raise TypeError("Expected an integer for cost")
+        if self.cost < -9223372036854775808:
+            raise ValueError("cost must be >= -9223372036854775808")
+        if self.cost > 9223372036854775807:
+            raise ValueError("cost must be <= 9223372036854775807")
         cost = self.cost
 
         count = self.count
@@ -55,6 +69,10 @@ class ClassUsage:
         cost = d.pop("cost")
         if not isinstance(cost, int) or isinstance(cost, bool):
             raise TypeError("Expected an integer for cost")
+        if cost < -9223372036854775808:
+            raise ValueError("cost must be >= -9223372036854775808")
+        if cost > 9223372036854775807:
+            raise ValueError("cost must be <= 9223372036854775807")
 
         count = d.pop("count")
         if not isinstance(count, _JSON_NUMBER_TYPES) or isinstance(count, bool):

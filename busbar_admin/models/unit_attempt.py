@@ -56,17 +56,23 @@ class UnitAttempt:
             raise TypeError("Expected an integer for n")
         if self.n < 0:
             raise ValueError("n must be >= 0")
+        if self.n > 4294967295:
+            raise ValueError("n must be <= 4294967295")
         if self.us is not None:
             if not isinstance(self.us, int) or isinstance(self.us, bool):
                 raise TypeError("Expected an integer for us")
             if self.us < 0:
                 raise ValueError("us must be >= 0")
+            if self.us > 18446744073709551615:
+                raise ValueError("us must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.n, int) or isinstance(self.n, bool):
             raise TypeError("Expected an integer for n")
         if self.n < 0:
             raise ValueError("n must be >= 0")
+        if self.n > 4294967295:
+            raise ValueError("n must be <= 4294967295")
         n = self.n
 
         outcome = self.outcome
@@ -81,6 +87,8 @@ class UnitAttempt:
                 raise TypeError("Expected an integer for us")
             if self.us < 0:
                 raise ValueError("us must be >= 0")
+            if self.us > 18446744073709551615:
+                raise ValueError("us must be <= 18446744073709551615")
         us: int | None
         us = self.us
 
@@ -106,6 +114,8 @@ class UnitAttempt:
             raise TypeError("Expected an integer for n")
         if n < 0:
             raise ValueError("n must be >= 0")
+        if n > 4294967295:
+            raise ValueError("n must be <= 4294967295")
 
         outcome = d.pop("outcome")
         if not isinstance(outcome, str):
@@ -124,6 +134,8 @@ class UnitAttempt:
                 raise TypeError("Expected an integer for us")
             if us < 0:
                 raise ValueError("us must be >= 0")
+            if us > 18446744073709551615:
+                raise ValueError("us must be <= 18446744073709551615")
 
         if cls is UnitAttempt:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

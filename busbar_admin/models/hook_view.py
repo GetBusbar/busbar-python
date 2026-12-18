@@ -167,6 +167,8 @@ class HookView:
             raise TypeError("Expected an integer for timeout_ms")
         if self.timeout_ms < 0:
             raise ValueError("timeout_ms must be >= 0")
+        if self.timeout_ms > 18446744073709551615:
+            raise ValueError("timeout_ms must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         attachments = [attachments_item_data.to_dict() for attachments_item_data in self.attachments]
@@ -226,6 +228,8 @@ class HookView:
             raise TypeError("Expected an integer for timeout_ms")
         if self.timeout_ms < 0:
             raise ValueError("timeout_ms must be >= 0")
+        if self.timeout_ms > 18446744073709551615:
+            raise ValueError("timeout_ms must be <= 18446744073709551615")
         timeout_ms = self.timeout_ms
 
         transport = self.transport.to_dict()
@@ -378,6 +382,8 @@ class HookView:
             raise TypeError("Expected an integer for timeout_ms")
         if timeout_ms < 0:
             raise ValueError("timeout_ms must be >= 0")
+        if timeout_ms > 18446744073709551615:
+            raise ValueError("timeout_ms must be <= 18446744073709551615")
 
         transport = HookTransportView.from_dict(d.pop("transport"))
 

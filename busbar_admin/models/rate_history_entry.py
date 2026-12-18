@@ -174,19 +174,27 @@ class RateHistoryEntry:
             raise TypeError("Expected an integer for appended_at_ms")
         if self.appended_at_ms < 0:
             raise ValueError("appended_at_ms must be >= 0")
+        if self.appended_at_ms > 18446744073709551615:
+            raise ValueError("appended_at_ms must be <= 18446744073709551615")
         if not isinstance(self.authored_from_ms, int) or isinstance(self.authored_from_ms, bool):
             raise TypeError("Expected an integer for authored_from_ms")
         if self.authored_from_ms < 0:
             raise ValueError("authored_from_ms must be >= 0")
+        if self.authored_from_ms > 18446744073709551615:
+            raise ValueError("authored_from_ms must be <= 18446744073709551615")
         if not isinstance(self.effective_from_ms, int) or isinstance(self.effective_from_ms, bool):
             raise TypeError("Expected an integer for effective_from_ms")
         if self.effective_from_ms < 0:
             raise ValueError("effective_from_ms must be >= 0")
+        if self.effective_from_ms > 18446744073709551615:
+            raise ValueError("effective_from_ms must be <= 18446744073709551615")
         if not isinstance(self.effective_until_ms, Unset) and self.effective_until_ms is not None:
             if not isinstance(self.effective_until_ms, int) or isinstance(self.effective_until_ms, bool):
                 raise TypeError("Expected an integer for effective_until_ms")
             if self.effective_until_ms < 0:
                 raise ValueError("effective_until_ms must be >= 0")
+            if self.effective_until_ms > 18446744073709551615:
+                raise ValueError("effective_until_ms must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         actor = self.actor
@@ -195,6 +203,8 @@ class RateHistoryEntry:
             raise TypeError("Expected an integer for appended_at_ms")
         if self.appended_at_ms < 0:
             raise ValueError("appended_at_ms must be >= 0")
+        if self.appended_at_ms > 18446744073709551615:
+            raise ValueError("appended_at_ms must be <= 18446744073709551615")
         appended_at_ms = self.appended_at_ms
 
         author = self.author
@@ -203,12 +213,16 @@ class RateHistoryEntry:
             raise TypeError("Expected an integer for authored_from_ms")
         if self.authored_from_ms < 0:
             raise ValueError("authored_from_ms must be >= 0")
+        if self.authored_from_ms > 18446744073709551615:
+            raise ValueError("authored_from_ms must be <= 18446744073709551615")
         authored_from_ms = self.authored_from_ms
 
         if not isinstance(self.effective_from_ms, int) or isinstance(self.effective_from_ms, bool):
             raise TypeError("Expected an integer for effective_from_ms")
         if self.effective_from_ms < 0:
             raise ValueError("effective_from_ms must be >= 0")
+        if self.effective_from_ms > 18446744073709551615:
+            raise ValueError("effective_from_ms must be <= 18446744073709551615")
         effective_from_ms = self.effective_from_ms
 
         entry_id = self.entry_id
@@ -246,6 +260,8 @@ class RateHistoryEntry:
                 raise TypeError("Expected an integer for effective_until_ms")
             if self.effective_until_ms < 0:
                 raise ValueError("effective_until_ms must be >= 0")
+            if self.effective_until_ms > 18446744073709551615:
+                raise ValueError("effective_until_ms must be <= 18446744073709551615")
         effective_until_ms: int | None | Unset
         if isinstance(self.effective_until_ms, Unset):
             effective_until_ms = UNSET
@@ -310,6 +326,8 @@ class RateHistoryEntry:
             raise TypeError("Expected an integer for appended_at_ms")
         if appended_at_ms < 0:
             raise ValueError("appended_at_ms must be >= 0")
+        if appended_at_ms > 18446744073709551615:
+            raise ValueError("appended_at_ms must be <= 18446744073709551615")
 
         author = d.pop("author")
         if not isinstance(author, str):
@@ -320,12 +338,16 @@ class RateHistoryEntry:
             raise TypeError("Expected an integer for authored_from_ms")
         if authored_from_ms < 0:
             raise ValueError("authored_from_ms must be >= 0")
+        if authored_from_ms > 18446744073709551615:
+            raise ValueError("authored_from_ms must be <= 18446744073709551615")
 
         effective_from_ms = d.pop("effective_from_ms")
         if not isinstance(effective_from_ms, int) or isinstance(effective_from_ms, bool):
             raise TypeError("Expected an integer for effective_from_ms")
         if effective_from_ms < 0:
             raise ValueError("effective_from_ms must be >= 0")
+        if effective_from_ms > 18446744073709551615:
+            raise ValueError("effective_from_ms must be <= 18446744073709551615")
 
         entry_id = d.pop("entry_id")
         if not isinstance(entry_id, str):
@@ -372,6 +394,8 @@ class RateHistoryEntry:
                 raise TypeError("Expected an integer for effective_until_ms")
             if effective_until_ms < 0:
                 raise ValueError("effective_until_ms must be >= 0")
+            if effective_until_ms > 18446744073709551615:
+                raise ValueError("effective_until_ms must be <= 18446744073709551615")
 
         envelope = _parse_envelope(d.pop("envelope", UNSET))
 

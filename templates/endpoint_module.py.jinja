@@ -1,5 +1,7 @@
 {% from "_sse_paths.jinja" import SSE_STREAM_PATHS %}
+{% from "_query_bounds.jinja" import QUERY_INT_BOUNDS %}
 {% set sse = endpoint.path in SSE_STREAM_PATHS %}
+{% set has_json_body = (endpoint.bodies | selectattr("body_type", "equalto", "json") | list | length) > 0 %}
 {% set json_accept = endpoint.path in ["/metrics", "/metrics/hooks"] %}
 {% set has_attributes = endpoint.path == "/api/v1/admin/records" %}
 {% set repeatable_view_filter = endpoint.path == "/api/v1/admin/kinds/{kind}/instances/{id}/views/{view}" %}
@@ -28,7 +30,7 @@ from urllib.parse import quote
 import httpx2
 
 from ...client import AuthenticatedClient, Client
-from ...types import Response, UNSET, Unset, _JSON_NUMBER_TYPES, _build_response_async, _decode_json
+from ...types import Response, UNSET, Unset, _JSON_NUMBER_TYPES, _build_response_async, _decode_json{% if has_json_body %}, _DeferredJSONBody{% endif +%}
 from ... import errors
 
 {% for relative in endpoint.relative_imports | sort %}
@@ -64,9 +66,32 @@ attributes=attributes,
 {%- endif %}
 {% endmacro %}
 
+{% macro body_or_deferred(body) %}
+{% if body.body_type == "json" %}
+if _defer_json:
+    {% if body.prop.required %}
+    _kwargs["json"] = _DeferredJSONBody(body)
+    {% else %}
+    if not isinstance(body, Unset):
+        _kwargs["json"] = _DeferredJSONBody(body)
+    {% endif %}
+else:
+    {{ body_to_kwarg(body) | indent(4) }}
+{% else %}
+{{ body_to_kwarg(body) }}
+{% endif %}
+{% endmacro %}
+
+{% if has_json_body %}
+def _build_kwargs(
+    {{ endpoint_arguments(endpoint, include_client=False) | indent(4) }}
+    _defer_json: bool = False,
+) -> dict[str, Any]:
+{% else %}
 def _get_kwargs(
     {{ endpoint_arguments(endpoint, include_client=False) | indent(4) }}
 ) -> dict[str, Any]:
+{% endif %}
     {{ header_params(endpoint) | indent(4) }}
 {% if json_accept %}
     {% if not endpoint.header_parameters %}
@@ -95,14 +120,73 @@ def _get_kwargs(
             raise TypeError("filter_ must be a string or sequence of strings")
         params["filter"] = list(filter_)
     {% else %}
+    {% set q_bounds = QUERY_INT_BOUNDS.get(endpoint.path, {}).get(property.name) %}
+    {% set q_kind = property.get_instance_type_string() | as_unembedded_code %}
     {% set destination = property.python_name %}
     {% import "property_templates/" + property.template as prop_template %}
     {% if prop_template.transform %}
     {% set destination = "json_" + property.python_name %}
     {{ prop_template.transform(property, property.python_name, destination) | indent(4) }}
-    {% endif %}
     if not isinstance({{ destination }}, Unset) and {{ destination }} is not None:
         params["{{ property.name | in_double_quote_literal }}"] = {{ destination }}
+    {% elif q_kind == "int" %}
+    {% if property.required %}
+    if not isinstance({{ destination }}, int) or isinstance({{ destination }}, bool):
+        raise TypeError("query parameter {{ property.name | in_double_quote_literal }} must be an integer")
+    {% if q_bounds and "minimum" in q_bounds %}
+    if {{ destination }} < {{ q_bounds["minimum"] }}:
+        raise ValueError("query parameter {{ property.name | in_double_quote_literal }} must be >= {{ q_bounds['minimum'] }}")
+    {% endif %}
+    {% if q_bounds and "exclusiveMinimum" in q_bounds %}
+    if {{ destination }} <= {{ q_bounds["exclusiveMinimum"] }}:
+        raise ValueError("query parameter {{ property.name | in_double_quote_literal }} must be > {{ q_bounds['exclusiveMinimum'] }}")
+    {% endif %}
+    {% if q_bounds and "maximum" in q_bounds %}
+    if {{ destination }} > {{ q_bounds["maximum"] }}:
+        raise ValueError("query parameter {{ property.name | in_double_quote_literal }} must be <= {{ q_bounds['maximum'] }}")
+    {% endif %}
+    {% if q_bounds and "exclusiveMaximum" in q_bounds %}
+    if {{ destination }} >= {{ q_bounds["exclusiveMaximum"] }}:
+        raise ValueError("query parameter {{ property.name | in_double_quote_literal }} must be < {{ q_bounds['exclusiveMaximum'] }}")
+    {% endif %}
+    params["{{ property.name | in_double_quote_literal }}"] = {{ destination }}
+    {% else %}
+    if not isinstance({{ destination }}, Unset):
+        if not isinstance({{ destination }}, int) or isinstance({{ destination }}, bool):
+            raise TypeError("query parameter {{ property.name | in_double_quote_literal }} must be an integer")
+        {% if q_bounds and "minimum" in q_bounds %}
+        if {{ destination }} < {{ q_bounds["minimum"] }}:
+            raise ValueError("query parameter {{ property.name | in_double_quote_literal }} must be >= {{ q_bounds['minimum'] }}")
+        {% endif %}
+        {% if q_bounds and "exclusiveMinimum" in q_bounds %}
+        if {{ destination }} <= {{ q_bounds["exclusiveMinimum"] }}:
+            raise ValueError("query parameter {{ property.name | in_double_quote_literal }} must be > {{ q_bounds['exclusiveMinimum'] }}")
+        {% endif %}
+        {% if q_bounds and "maximum" in q_bounds %}
+        if {{ destination }} > {{ q_bounds["maximum"] }}:
+            raise ValueError("query parameter {{ property.name | in_double_quote_literal }} must be <= {{ q_bounds['maximum'] }}")
+        {% endif %}
+        {% if q_bounds and "exclusiveMaximum" in q_bounds %}
+        if {{ destination }} >= {{ q_bounds["exclusiveMaximum"] }}:
+            raise ValueError("query parameter {{ property.name | in_double_quote_literal }} must be < {{ q_bounds['exclusiveMaximum'] }}")
+        {% endif %}
+        params["{{ property.name | in_double_quote_literal }}"] = {{ destination }}
+    {% endif %}
+    {% elif q_kind == "str" %}
+    {% if property.required %}
+    if not isinstance({{ destination }}, str):
+        raise TypeError("query parameter {{ property.name | in_double_quote_literal }} must be a string")
+    params["{{ property.name | in_double_quote_literal }}"] = {{ destination }}
+    {% else %}
+    if not isinstance({{ destination }}, Unset):
+        if not isinstance({{ destination }}, str):
+            raise TypeError("query parameter {{ property.name | in_double_quote_literal }} must be a string")
+        params["{{ property.name | in_double_quote_literal }}"] = {{ destination }}
+    {% endif %}
+    {% else %}
+    if not isinstance({{ destination }}, Unset) and {{ destination }} is not None:
+        params["{{ property.name | in_double_quote_literal }}"] = {{ destination }}
+    {% endif %}
     {% endif %}
     {% endfor %}
     {% if has_attributes %}
@@ -154,7 +238,11 @@ def _get_kwargs(
 {% if endpoint.bodies | length > 1 %}
 {% for body in endpoint.bodies %}
     if isinstance(body, {{body.prop.get_type_string(no_optional=True) | as_unembedded_code }}):
+        {% if has_json_body %}
+        {{ body_or_deferred(body) | indent(8) }}
+        {% else %}
         {{ body_to_kwarg(body) | indent(8) }}
+        {% endif %}
         {%- if body.content_type == "multipart/form-data" %}
         headers["Content-Type"] = "multipart/form-data; boundary=+++"
         {% else %}
@@ -163,7 +251,11 @@ def _get_kwargs(
 {% endfor %}
 {% elif endpoint.bodies | length == 1 %}
 {% set body = endpoint.bodies[0] %}
+    {% if has_json_body %}
+    {{ body_or_deferred(body) | indent(4) }}
+    {% else %}
     {{ body_to_kwarg(body) | indent(4) }}
+    {% endif %}
     {%- if body.content_type == "application/json" and not body.prop.required %}
     if not isinstance(body, Unset):
         headers["Content-Type"] = "application/json"
@@ -178,6 +270,16 @@ def _get_kwargs(
     _kwargs["headers"] = headers
 {% endif %}
     return _kwargs
+{% if has_json_body %}
+
+
+def _get_kwargs(
+    {{ endpoint_arguments(endpoint, include_client=False) | indent(4) }}
+) -> dict[str, Any]:
+    return _build_kwargs(
+        {{ endpoint_kwargs(endpoint, include_client=False) }}
+    )
+{% endif %}
 
 {% set return_type = (return_string | as_unembedded_code) + " | None" %}
 
@@ -339,9 +441,16 @@ async def asyncio_detailed(
 ) -> Response[{{ return_string | as_unembedded_code }}]:
     {{ operation_docstring(endpoint, return_string, is_detailed=true) | trim | indent(4) }}
 
+    {% if has_json_body %}
+    kwargs = _build_kwargs(
+        {{ endpoint_kwargs(endpoint, include_client=False) }}
+        _defer_json=True,
+    )
+    {% else %}
     kwargs = _get_kwargs(
         {{ endpoint_kwargs(endpoint, include_client=False) }}
     )
+    {% endif %}
 
     response = await client._async_request(kwargs)
 
@@ -393,9 +502,16 @@ async def stream_asyncio(
     is limited by client.max_response_bytes after line ending normalization.
     Exiting closes the response.
     """
+    {% if has_json_body %}
+    kwargs = _build_kwargs(
+        {{ endpoint_kwargs(endpoint, include_client=False) }}
+        _defer_json=True,
+    )
+    {% else %}
     kwargs = _get_kwargs(
         {{ endpoint_kwargs(endpoint, include_client=False) }}
     )
+    {% endif %}
     kwargs.setdefault("headers", {})["Accept"] = "text/event-stream"
     async with client._async_stream_request(kwargs) as response:
         if response.status_code != 200:

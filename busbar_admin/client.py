@@ -4,7 +4,7 @@ import math
 import ssl
 import warnings
 from _thread import RLock
-from collections.abc import AsyncGenerator, Callable, Generator
+from collections.abc import AsyncGenerator, Generator
 from contextlib import asynccontextmanager, contextmanager
 from datetime import timedelta
 from threading import Lock
@@ -15,7 +15,7 @@ from weakref import ReferenceType, ref
 import httpx2
 from attrs import define, evolve, field
 
-from .types import _encode_json, _is_large_json_payload
+from .types import _DeferredJSONBody, _encode_json, _is_large_json_payload
 
 logger = logging.getLogger(__name__)
 
@@ -436,6 +436,9 @@ def _transport_excluded(transport: Any, excluded: tuple[Any, ...]) -> bool:
     return any(raw is target for target in excluded)
 
 
+_DEFERRED_TRANSPORT_CLOSE = object()
+
+
 class _TransportClose:
     def __init__(self, transport, *, skip_close: bool = False, claim_close=None):
         self.transport = transport
@@ -454,6 +457,8 @@ class _TransportClose:
             self.skip_close = True
             self.attempted = True
             self.completed = True
+            return None
+        if release is _DEFERRED_TRANSPORT_CLOSE:
             return None
         return release
 
@@ -788,7 +793,10 @@ def _encode_request(request_kwargs: dict[str, Any]) -> dict[str, Any]:
     if "json" not in request_kwargs:
         return request_kwargs
     kwargs = dict(request_kwargs)
-    kwargs["content"] = _encode_json(kwargs.pop("json"))
+    payload = kwargs.pop("json")
+    if isinstance(payload, _DeferredJSONBody):
+        payload = payload.resolve()
+    kwargs["content"] = _encode_json(payload)
     headers = httpx2.Headers(kwargs.get("headers"))
     headers.setdefault("Content-Type", "application/json")
     kwargs["headers"] = headers
@@ -964,6 +972,8 @@ class Client:
             raise
         finally:
             budget.active = False
+            to_close: list[httpx2.Client] = []
+            client_transports = _underlying_transports(client)
             with self._sync_client_lock:
                 tokens = self._active_sync_requests.get(client)
                 if tokens is not None:
@@ -971,14 +981,24 @@ class Client:
                     if not tokens:
                         del self._active_sync_requests[client]
                 if not self._active_sync_requests.get(client):
-                    close = client in self._displaced_clients and client not in self._closing_clients
-                    if close:
+                    if client in self._displaced_clients and client not in self._closing_clients:
                         self._closing_clients.add(client)
-                else:
-                    close = False
-            if close:
+                        to_close.append(client)
+                    for other in list(self._displaced_clients):
+                        if (
+                            other is not client
+                            and other not in self._closing_clients
+                            and not self._active_sync_requests.get(other)
+                            and any(
+                                _transport_excluded(transport, client_transports)
+                                for transport in _underlying_transports(other)
+                            )
+                        ):
+                            self._closing_clients.add(other)
+                            to_close.append(other)
+            for displaced_client in to_close:
                 try:
-                    self._close_displaced_client(client)
+                    self._close_displaced_client(displaced_client)
                 except Exception as close_err:
                     if primary is None:
                         _warn_displaced_close_failure(close_err)
@@ -1036,6 +1056,8 @@ class Client:
             raise
         finally:
             budget.active = False
+            to_close: list[httpx2.AsyncClient] = []
+            client_transports = _underlying_transports(client)
             with self._async_client_lock:
                 tokens = self._active_async_requests.get(client)
                 if tokens is not None:
@@ -1043,14 +1065,24 @@ class Client:
                     if not tokens:
                         del self._active_async_requests[client]
                 if not self._active_async_requests.get(client):
-                    close = client in self._displaced_async_clients and client not in self._closing_async_clients
-                    if close:
+                    if client in self._displaced_async_clients and client not in self._closing_async_clients:
                         self._closing_async_clients.add(client)
-                else:
-                    close = False
-            if close:
+                        to_close.append(client)
+                    for other in list(self._displaced_async_clients):
+                        if (
+                            other is not client
+                            and other not in self._closing_async_clients
+                            and not self._active_async_requests.get(other)
+                            and any(
+                                _transport_excluded(transport, client_transports)
+                                for transport in _underlying_transports(other)
+                            )
+                        ):
+                            self._closing_async_clients.add(other)
+                            to_close.append(other)
+            for displaced_client in to_close:
                 try:
-                    await self._close_displaced_async_client(client)
+                    await self._close_displaced_async_client(displaced_client)
                 except Exception as close_err:
                     if primary is None:
                         _warn_displaced_close_failure(close_err)
@@ -1186,9 +1218,7 @@ class Client:
         self._closing_clients.add(client)
         return True
 
-    def _claim_sync_transport_close(
-        self, closing_client: httpx2.Client, transport: Any
-    ) -> Callable[[bool], None] | None:
+    def _claim_sync_transport_close(self, closing_client: httpx2.Client, transport: Any) -> Any:
         raw = transport.transport if isinstance(transport, _TransportGuard) else transport
         tid = id(raw)
         with self._sync_client_lock:
@@ -1203,7 +1233,7 @@ class Client:
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
                 for other, tokens in self._active_sync_requests.copy().items()
             ):
-                return None
+                return _DEFERRED_TRANSPORT_CLOSE
             _, count = self._closing_sync_transports.get(tid, (raw, 0))
             self._closing_sync_transports[tid] = (raw, count + 1)
 
@@ -1280,14 +1310,19 @@ class Client:
         with self._sync_client_lock:
             published = self._client
             if published is None:
-                try:
-                    self._ensure_sync_transports_usable(transports)
-                except RuntimeError as exc:
-                    usable_error = exc
+                if self._manual_sync_client_closed:
+                    usable_error = RuntimeError(
+                        "Manual httpx client was closed by context exit; call set_httpx_client()"
+                    )
                 else:
-                    self._client = candidate
-                    self._owns_client = True
-                    return candidate
+                    try:
+                        self._ensure_sync_transports_usable(transports)
+                    except RuntimeError as exc:
+                        usable_error = exc
+                    else:
+                        self._client = candidate
+                        self._owns_client = True
+                        return candidate
         _detach_shared_transports(candidate, args, httpx2.BaseTransport)
         candidate.close()
         if usable_error is not None:
@@ -1539,9 +1574,7 @@ class Client:
         if first_error is not None:
             raise first_error
 
-    def _claim_async_transport_close(
-        self, closing_client: httpx2.AsyncClient, transport: Any
-    ) -> Callable[[bool], None] | None:
+    def _claim_async_transport_close(self, closing_client: httpx2.AsyncClient, transport: Any) -> Any:
         raw = transport.transport if isinstance(transport, _TransportGuard) else transport
         tid = id(raw)
         with self._async_client_lock:
@@ -1556,7 +1589,7 @@ class Client:
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
                 for other, tokens in self._active_async_requests.copy().items()
             ):
-                return None
+                return _DEFERRED_TRANSPORT_CLOSE
             _, count = self._closing_async_transports.get(tid, (raw, 0))
             self._closing_async_transports[tid] = (raw, count + 1)
 
@@ -1611,14 +1644,19 @@ class Client:
         with self._async_client_lock:
             published = self._async_client
             if published is None:
-                try:
-                    self._ensure_async_transports_usable(transports)
-                except RuntimeError as exc:
-                    usable_error = exc
+                if self._manual_async_client_closed:
+                    usable_error = RuntimeError(
+                        "Manual httpx client was closed by context exit; call set_async_httpx_client()"
+                    )
                 else:
-                    self._async_client = candidate
-                    self._owns_async_client = True
-                    return candidate
+                    try:
+                        self._ensure_async_transports_usable(transports)
+                    except RuntimeError as exc:
+                        usable_error = exc
+                    else:
+                        self._async_client = candidate
+                        self._owns_async_client = True
+                        return candidate
         _detach_shared_transports(candidate, args, httpx2.AsyncBaseTransport)
         self._close_async_duplicate(candidate)
         if usable_error is not None:
@@ -1963,6 +2001,8 @@ class AuthenticatedClient:
             raise
         finally:
             budget.active = False
+            to_close: list[httpx2.Client] = []
+            client_transports = _underlying_transports(client)
             with self._sync_client_lock:
                 tokens = self._active_sync_requests.get(client)
                 if tokens is not None:
@@ -1970,14 +2010,24 @@ class AuthenticatedClient:
                     if not tokens:
                         del self._active_sync_requests[client]
                 if not self._active_sync_requests.get(client):
-                    close = client in self._displaced_clients and client not in self._closing_clients
-                    if close:
+                    if client in self._displaced_clients and client not in self._closing_clients:
                         self._closing_clients.add(client)
-                else:
-                    close = False
-            if close:
+                        to_close.append(client)
+                    for other in list(self._displaced_clients):
+                        if (
+                            other is not client
+                            and other not in self._closing_clients
+                            and not self._active_sync_requests.get(other)
+                            and any(
+                                _transport_excluded(transport, client_transports)
+                                for transport in _underlying_transports(other)
+                            )
+                        ):
+                            self._closing_clients.add(other)
+                            to_close.append(other)
+            for displaced_client in to_close:
                 try:
-                    self._close_displaced_client(client)
+                    self._close_displaced_client(displaced_client)
                 except Exception as close_err:
                     if primary is None:
                         _warn_displaced_close_failure(close_err)
@@ -2035,6 +2085,8 @@ class AuthenticatedClient:
             raise
         finally:
             budget.active = False
+            to_close: list[httpx2.AsyncClient] = []
+            client_transports = _underlying_transports(client)
             with self._async_client_lock:
                 tokens = self._active_async_requests.get(client)
                 if tokens is not None:
@@ -2042,14 +2094,24 @@ class AuthenticatedClient:
                     if not tokens:
                         del self._active_async_requests[client]
                 if not self._active_async_requests.get(client):
-                    close = client in self._displaced_async_clients and client not in self._closing_async_clients
-                    if close:
+                    if client in self._displaced_async_clients and client not in self._closing_async_clients:
                         self._closing_async_clients.add(client)
-                else:
-                    close = False
-            if close:
+                        to_close.append(client)
+                    for other in list(self._displaced_async_clients):
+                        if (
+                            other is not client
+                            and other not in self._closing_async_clients
+                            and not self._active_async_requests.get(other)
+                            and any(
+                                _transport_excluded(transport, client_transports)
+                                for transport in _underlying_transports(other)
+                            )
+                        ):
+                            self._closing_async_clients.add(other)
+                            to_close.append(other)
+            for displaced_client in to_close:
                 try:
-                    await self._close_displaced_async_client(client)
+                    await self._close_displaced_async_client(displaced_client)
                 except Exception as close_err:
                     if primary is None:
                         _warn_displaced_close_failure(close_err)
@@ -2197,9 +2259,7 @@ class AuthenticatedClient:
         self._closing_clients.add(client)
         return True
 
-    def _claim_sync_transport_close(
-        self, closing_client: httpx2.Client, transport: Any
-    ) -> Callable[[bool], None] | None:
+    def _claim_sync_transport_close(self, closing_client: httpx2.Client, transport: Any) -> Any:
         raw = transport.transport if isinstance(transport, _TransportGuard) else transport
         tid = id(raw)
         with self._sync_client_lock:
@@ -2214,7 +2274,7 @@ class AuthenticatedClient:
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
                 for other, tokens in self._active_sync_requests.copy().items()
             ):
-                return None
+                return _DEFERRED_TRANSPORT_CLOSE
             _, count = self._closing_sync_transports.get(tid, (raw, 0))
             self._closing_sync_transports[tid] = (raw, count + 1)
 
@@ -2291,14 +2351,19 @@ class AuthenticatedClient:
         with self._sync_client_lock:
             published = self._client
             if published is None:
-                try:
-                    self._ensure_sync_transports_usable(transports)
-                except RuntimeError as exc:
-                    usable_error = exc
+                if self._manual_sync_client_closed:
+                    usable_error = RuntimeError(
+                        "Manual httpx client was closed by context exit; call set_httpx_client()"
+                    )
                 else:
-                    self._client = candidate
-                    self._owns_client = True
-                    return candidate
+                    try:
+                        self._ensure_sync_transports_usable(transports)
+                    except RuntimeError as exc:
+                        usable_error = exc
+                    else:
+                        self._client = candidate
+                        self._owns_client = True
+                        return candidate
         _detach_shared_transports(candidate, args, httpx2.BaseTransport)
         candidate.close()
         if usable_error is not None:
@@ -2550,9 +2615,7 @@ class AuthenticatedClient:
         if first_error is not None:
             raise first_error
 
-    def _claim_async_transport_close(
-        self, closing_client: httpx2.AsyncClient, transport: Any
-    ) -> Callable[[bool], None] | None:
+    def _claim_async_transport_close(self, closing_client: httpx2.AsyncClient, transport: Any) -> Any:
         raw = transport.transport if isinstance(transport, _TransportGuard) else transport
         tid = id(raw)
         with self._async_client_lock:
@@ -2567,7 +2630,7 @@ class AuthenticatedClient:
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
                 for other, tokens in self._active_async_requests.copy().items()
             ):
-                return None
+                return _DEFERRED_TRANSPORT_CLOSE
             _, count = self._closing_async_transports.get(tid, (raw, 0))
             self._closing_async_transports[tid] = (raw, count + 1)
 
@@ -2622,14 +2685,19 @@ class AuthenticatedClient:
         with self._async_client_lock:
             published = self._async_client
             if published is None:
-                try:
-                    self._ensure_async_transports_usable(transports)
-                except RuntimeError as exc:
-                    usable_error = exc
+                if self._manual_async_client_closed:
+                    usable_error = RuntimeError(
+                        "Manual httpx client was closed by context exit; call set_async_httpx_client()"
+                    )
                 else:
-                    self._async_client = candidate
-                    self._owns_async_client = True
-                    return candidate
+                    try:
+                        self._ensure_async_transports_usable(transports)
+                    except RuntimeError as exc:
+                        usable_error = exc
+                    else:
+                        self._async_client = candidate
+                        self._owns_async_client = True
+                        return candidate
         _detach_shared_transports(candidate, args, httpx2.AsyncBaseTransport)
         self._close_async_duplicate(candidate)
         if usable_error is not None:

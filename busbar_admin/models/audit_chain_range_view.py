@@ -241,10 +241,14 @@ class AuditChainRangeView:
             raise TypeError("Expected an integer for from")
         if self.from_ < 0:
             raise ValueError("from must be >= 0")
+        if self.from_ > 18446744073709551615:
+            raise ValueError("from must be <= 18446744073709551615")
         if not isinstance(self.to, int) or isinstance(self.to, bool):
             raise TypeError("Expected an integer for to")
         if self.to < 0:
             raise ValueError("to must be >= 0")
+        if self.to > 18446744073709551615:
+            raise ValueError("to must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         algorithm = self.algorithm
@@ -265,6 +269,8 @@ class AuditChainRangeView:
             raise TypeError("Expected an integer for from")
         if self.from_ < 0:
             raise ValueError("from must be >= 0")
+        if self.from_ > 18446744073709551615:
+            raise ValueError("from must be <= 18446744073709551615")
         from_ = self.from_
 
         gaps = [gaps_item_data.to_dict() for gaps_item_data in self.gaps]
@@ -313,6 +319,8 @@ class AuditChainRangeView:
             raise TypeError("Expected an integer for to")
         if self.to < 0:
             raise ValueError("to must be >= 0")
+        if self.to > 18446744073709551615:
+            raise ValueError("to must be <= 18446744073709551615")
         to = self.to
 
         truncated = self.truncated
@@ -377,6 +385,8 @@ class AuditChainRangeView:
             raise TypeError("Expected an integer for from")
         if from_ < 0:
             raise ValueError("from must be >= 0")
+        if from_ > 18446744073709551615:
+            raise ValueError("from must be <= 18446744073709551615")
 
         _gaps = d.pop("gaps")
         if not isinstance(_gaps, list):
@@ -440,6 +450,8 @@ class AuditChainRangeView:
             raise TypeError("Expected an integer for to")
         if to < 0:
             raise ValueError("to must be >= 0")
+        if to > 18446744073709551615:
+            raise ValueError("to must be <= 18446744073709551615")
 
         truncated = d.pop("truncated")
         if not isinstance(truncated, bool):

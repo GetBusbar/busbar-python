@@ -41,12 +41,16 @@ class OperationResult:
             raise TypeError("Expected an integer for config_generation")
         if self.config_generation < 0:
             raise ValueError("config_generation must be >= 0")
+        if self.config_generation > 18446744073709551615:
+            raise ValueError("config_generation must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.config_generation, int) or isinstance(self.config_generation, bool):
             raise TypeError("Expected an integer for config_generation")
         if self.config_generation < 0:
             raise ValueError("config_generation must be >= 0")
+        if self.config_generation > 18446744073709551615:
+            raise ValueError("config_generation must be <= 18446744073709551615")
         config_generation = self.config_generation
 
         incarnation: None | str
@@ -71,6 +75,8 @@ class OperationResult:
             raise TypeError("Expected an integer for config_generation")
         if config_generation < 0:
             raise ValueError("config_generation must be >= 0")
+        if config_generation > 18446744073709551615:
+            raise ValueError("config_generation must be <= 18446744073709551615")
 
         incarnation = _parse_incarnation(d.pop("incarnation"))
 

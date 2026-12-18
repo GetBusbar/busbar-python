@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 
-from ..types import UNSET, Unset, to_standard_json
+from ..types import UNSET, Unset, _check_set_remove_overlap, to_standard_json
 
 if TYPE_CHECKING:
     from ..models.put_config_settings_config_document_modification_providers_patch_set import (
@@ -30,6 +30,9 @@ class PutConfigSettingsConfigDocumentModificationProvidersPatch:
 
     set_: PutConfigSettingsConfigDocumentModificationProvidersPatchSet | Unset = UNSET
 
+    def __attrs_post_init__(self) -> None:
+        _check_set_remove_overlap(self.set_, self.remove)
+
     def to_dict(self) -> dict[str, Any]:
         remove: list[str] | Unset = UNSET
         if not isinstance(self.remove, Unset):
@@ -38,6 +41,8 @@ class PutConfigSettingsConfigDocumentModificationProvidersPatch:
         set_: dict[str, Any] | Unset = UNSET
         if not isinstance(self.set_, Unset):
             set_ = self.set_.to_dict()
+
+        _check_set_remove_overlap(set_, remove)
 
         field_dict: dict[str, Any] = {}
         if not isinstance(remove, Unset):
@@ -71,6 +76,7 @@ class PutConfigSettingsConfigDocumentModificationProvidersPatch:
         else:
             set_ = PutConfigSettingsConfigDocumentModificationProvidersPatchSet.from_dict(_set_)
 
+        _check_set_remove_overlap(set_, remove)
         if d:
             raise ValueError("Unexpected fields for PutConfigSettingsConfigDocumentModificationProvidersPatch")
         if cls is PutConfigSettingsConfigDocumentModificationProvidersPatch:

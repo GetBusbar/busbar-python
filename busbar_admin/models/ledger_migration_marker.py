@@ -47,32 +47,46 @@ class LedgerMigrationMarker:
             raise TypeError("Expected an integer for balances")
         if self.balances < 0:
             raise ValueError("balances must be >= 0")
+        if self.balances > 18446744073709551615:
+            raise ValueError("balances must be <= 18446744073709551615")
         if not isinstance(self.cells_read, int) or isinstance(self.cells_read, bool):
             raise TypeError("Expected an integer for cells_read")
         if self.cells_read < 0:
             raise ValueError("cells_read must be >= 0")
+        if self.cells_read > 18446744073709551615:
+            raise ValueError("cells_read must be <= 18446744073709551615")
         if not isinstance(self.checkpoint_seq, int) or isinstance(self.checkpoint_seq, bool):
             raise TypeError("Expected an integer for checkpoint_seq")
         if self.checkpoint_seq < 0:
             raise ValueError("checkpoint_seq must be >= 0")
+        if self.checkpoint_seq > 18446744073709551615:
+            raise ValueError("checkpoint_seq must be <= 18446744073709551615")
         if not isinstance(self.node, int) or isinstance(self.node, bool):
             raise TypeError("Expected an integer for node")
         if self.node < 0:
             raise ValueError("node must be >= 0")
+        if self.node > 18446744073709551615:
+            raise ValueError("node must be <= 18446744073709551615")
         if not isinstance(self.rate_card_version, int) or isinstance(self.rate_card_version, bool):
             raise TypeError("Expected an integer for rate_card_version")
         if self.rate_card_version < 0:
             raise ValueError("rate_card_version must be >= 0")
+        if self.rate_card_version > 18446744073709551615:
+            raise ValueError("rate_card_version must be <= 18446744073709551615")
         if not isinstance(self.sealed_at, int) or isinstance(self.sealed_at, bool):
             raise TypeError("Expected an integer for sealed_at")
         if self.sealed_at < 0:
             raise ValueError("sealed_at must be >= 0")
+        if self.sealed_at > 18446744073709551615:
+            raise ValueError("sealed_at must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.balances, int) or isinstance(self.balances, bool):
             raise TypeError("Expected an integer for balances")
         if self.balances < 0:
             raise ValueError("balances must be >= 0")
+        if self.balances > 18446744073709551615:
+            raise ValueError("balances must be <= 18446744073709551615")
         balances = self.balances
 
         body_hash = self.body_hash
@@ -81,30 +95,40 @@ class LedgerMigrationMarker:
             raise TypeError("Expected an integer for cells_read")
         if self.cells_read < 0:
             raise ValueError("cells_read must be >= 0")
+        if self.cells_read > 18446744073709551615:
+            raise ValueError("cells_read must be <= 18446744073709551615")
         cells_read = self.cells_read
 
         if not isinstance(self.checkpoint_seq, int) or isinstance(self.checkpoint_seq, bool):
             raise TypeError("Expected an integer for checkpoint_seq")
         if self.checkpoint_seq < 0:
             raise ValueError("checkpoint_seq must be >= 0")
+        if self.checkpoint_seq > 18446744073709551615:
+            raise ValueError("checkpoint_seq must be <= 18446744073709551615")
         checkpoint_seq = self.checkpoint_seq
 
         if not isinstance(self.node, int) or isinstance(self.node, bool):
             raise TypeError("Expected an integer for node")
         if self.node < 0:
             raise ValueError("node must be >= 0")
+        if self.node > 18446744073709551615:
+            raise ValueError("node must be <= 18446744073709551615")
         node = self.node
 
         if not isinstance(self.rate_card_version, int) or isinstance(self.rate_card_version, bool):
             raise TypeError("Expected an integer for rate_card_version")
         if self.rate_card_version < 0:
             raise ValueError("rate_card_version must be >= 0")
+        if self.rate_card_version > 18446744073709551615:
+            raise ValueError("rate_card_version must be <= 18446744073709551615")
         rate_card_version = self.rate_card_version
 
         if not isinstance(self.sealed_at, int) or isinstance(self.sealed_at, bool):
             raise TypeError("Expected an integer for sealed_at")
         if self.sealed_at < 0:
             raise ValueError("sealed_at must be >= 0")
+        if self.sealed_at > 18446744073709551615:
+            raise ValueError("sealed_at must be <= 18446744073709551615")
         sealed_at = self.sealed_at
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -131,6 +155,8 @@ class LedgerMigrationMarker:
             raise TypeError("Expected an integer for balances")
         if balances < 0:
             raise ValueError("balances must be >= 0")
+        if balances > 18446744073709551615:
+            raise ValueError("balances must be <= 18446744073709551615")
 
         body_hash = d.pop("body_hash")
         if not isinstance(body_hash, str):
@@ -141,30 +167,40 @@ class LedgerMigrationMarker:
             raise TypeError("Expected an integer for cells_read")
         if cells_read < 0:
             raise ValueError("cells_read must be >= 0")
+        if cells_read > 18446744073709551615:
+            raise ValueError("cells_read must be <= 18446744073709551615")
 
         checkpoint_seq = d.pop("checkpoint_seq")
         if not isinstance(checkpoint_seq, int) or isinstance(checkpoint_seq, bool):
             raise TypeError("Expected an integer for checkpoint_seq")
         if checkpoint_seq < 0:
             raise ValueError("checkpoint_seq must be >= 0")
+        if checkpoint_seq > 18446744073709551615:
+            raise ValueError("checkpoint_seq must be <= 18446744073709551615")
 
         node = d.pop("node")
         if not isinstance(node, int) or isinstance(node, bool):
             raise TypeError("Expected an integer for node")
         if node < 0:
             raise ValueError("node must be >= 0")
+        if node > 18446744073709551615:
+            raise ValueError("node must be <= 18446744073709551615")
 
         rate_card_version = d.pop("rate_card_version")
         if not isinstance(rate_card_version, int) or isinstance(rate_card_version, bool):
             raise TypeError("Expected an integer for rate_card_version")
         if rate_card_version < 0:
             raise ValueError("rate_card_version must be >= 0")
+        if rate_card_version > 18446744073709551615:
+            raise ValueError("rate_card_version must be <= 18446744073709551615")
 
         sealed_at = d.pop("sealed_at")
         if not isinstance(sealed_at, int) or isinstance(sealed_at, bool):
             raise TypeError("Expected an integer for sealed_at")
         if sealed_at < 0:
             raise ValueError("sealed_at must be >= 0")
+        if sealed_at > 18446744073709551615:
+            raise ValueError("sealed_at must be <= 18446744073709551615")
 
         if cls is LedgerMigrationMarker:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

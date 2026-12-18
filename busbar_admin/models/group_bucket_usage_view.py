@@ -106,19 +106,51 @@ class GroupBucketUsageView:
             raise TypeError("Expected an integer for requests")
         if self.requests < 0:
             raise ValueError("requests must be >= 0")
+        if self.requests > 18446744073709551615:
+            raise ValueError("requests must be <= 18446744073709551615")
+        if not isinstance(self.spend_cents, int) or isinstance(self.spend_cents, bool):
+            raise TypeError("Expected an integer for spend_cents")
+        if self.spend_cents < -9223372036854775808:
+            raise ValueError("spend_cents must be >= -9223372036854775808")
+        if self.spend_cents > 9223372036854775807:
+            raise ValueError("spend_cents must be <= 9223372036854775807")
+        if not isinstance(self.budget_cap, Unset) and self.budget_cap is not None:
+            if not isinstance(self.budget_cap, int) or isinstance(self.budget_cap, bool):
+                raise TypeError("Expected an integer for budget_cap")
+            if self.budget_cap < -9223372036854775808:
+                raise ValueError("budget_cap must be >= -9223372036854775808")
+            if self.budget_cap > 9223372036854775807:
+                raise ValueError("budget_cap must be <= 9223372036854775807")
+        if not isinstance(self.budget_remaining_cents, Unset) and self.budget_remaining_cents is not None:
+            if not isinstance(self.budget_remaining_cents, int) or isinstance(self.budget_remaining_cents, bool):
+                raise TypeError("Expected an integer for budget_remaining_cents")
+            if self.budget_remaining_cents < -9223372036854775808:
+                raise ValueError("budget_remaining_cents must be >= -9223372036854775808")
+            if self.budget_remaining_cents > 9223372036854775807:
+                raise ValueError("budget_remaining_cents must be <= 9223372036854775807")
         if not isinstance(self.requests_cap, Unset) and self.requests_cap is not None:
             if not isinstance(self.requests_cap, int) or isinstance(self.requests_cap, bool):
                 raise TypeError("Expected an integer for requests_cap")
             if self.requests_cap < 0:
                 raise ValueError("requests_cap must be >= 0")
+            if self.requests_cap > 18446744073709551615:
+                raise ValueError("requests_cap must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.requests, int) or isinstance(self.requests, bool):
             raise TypeError("Expected an integer for requests")
         if self.requests < 0:
             raise ValueError("requests must be >= 0")
+        if self.requests > 18446744073709551615:
+            raise ValueError("requests must be <= 18446744073709551615")
         requests = self.requests
 
+        if not isinstance(self.spend_cents, int) or isinstance(self.spend_cents, bool):
+            raise TypeError("Expected an integer for spend_cents")
+        if self.spend_cents < -9223372036854775808:
+            raise ValueError("spend_cents must be >= -9223372036854775808")
+        if self.spend_cents > 9223372036854775807:
+            raise ValueError("spend_cents must be <= 9223372036854775807")
         spend_cents = self.spend_cents
 
         unit_caps = [unit_caps_item_data.to_dict() for unit_caps_item_data in self.unit_caps]
@@ -127,12 +159,26 @@ class GroupBucketUsageView:
 
         window = self.window
 
+        if not isinstance(self.budget_cap, Unset) and self.budget_cap is not None:
+            if not isinstance(self.budget_cap, int) or isinstance(self.budget_cap, bool):
+                raise TypeError("Expected an integer for budget_cap")
+            if self.budget_cap < -9223372036854775808:
+                raise ValueError("budget_cap must be >= -9223372036854775808")
+            if self.budget_cap > 9223372036854775807:
+                raise ValueError("budget_cap must be <= 9223372036854775807")
         budget_cap: int | None | Unset
         if isinstance(self.budget_cap, Unset):
             budget_cap = UNSET
         else:
             budget_cap = self.budget_cap
 
+        if not isinstance(self.budget_remaining_cents, Unset) and self.budget_remaining_cents is not None:
+            if not isinstance(self.budget_remaining_cents, int) or isinstance(self.budget_remaining_cents, bool):
+                raise TypeError("Expected an integer for budget_remaining_cents")
+            if self.budget_remaining_cents < -9223372036854775808:
+                raise ValueError("budget_remaining_cents must be >= -9223372036854775808")
+            if self.budget_remaining_cents > 9223372036854775807:
+                raise ValueError("budget_remaining_cents must be <= 9223372036854775807")
         budget_remaining_cents: int | None | Unset
         if isinstance(self.budget_remaining_cents, Unset):
             budget_remaining_cents = UNSET
@@ -150,6 +196,8 @@ class GroupBucketUsageView:
                 raise TypeError("Expected an integer for requests_cap")
             if self.requests_cap < 0:
                 raise ValueError("requests_cap must be >= 0")
+            if self.requests_cap > 18446744073709551615:
+                raise ValueError("requests_cap must be <= 18446744073709551615")
         requests_cap: int | None | Unset
         if isinstance(self.requests_cap, Unset):
             requests_cap = UNSET
@@ -186,10 +234,16 @@ class GroupBucketUsageView:
             raise TypeError("Expected an integer for requests")
         if requests < 0:
             raise ValueError("requests must be >= 0")
+        if requests > 18446744073709551615:
+            raise ValueError("requests must be <= 18446744073709551615")
 
         spend_cents = d.pop("spend_cents")
         if not isinstance(spend_cents, int) or isinstance(spend_cents, bool):
             raise TypeError("Expected an integer for spend_cents")
+        if spend_cents < -9223372036854775808:
+            raise ValueError("spend_cents must be >= -9223372036854775808")
+        if spend_cents > 9223372036854775807:
+            raise ValueError("spend_cents must be <= 9223372036854775807")
 
         _unit_caps = d.pop("unit_caps")
         if not isinstance(_unit_caps, list):
@@ -207,7 +261,23 @@ class GroupBucketUsageView:
 
         budget_cap = _parse_budget_cap(d.pop("budget_cap", UNSET))
 
+        if not isinstance(budget_cap, Unset) and budget_cap is not None:
+            if not isinstance(budget_cap, int) or isinstance(budget_cap, bool):
+                raise TypeError("Expected an integer for budget_cap")
+            if budget_cap < -9223372036854775808:
+                raise ValueError("budget_cap must be >= -9223372036854775808")
+            if budget_cap > 9223372036854775807:
+                raise ValueError("budget_cap must be <= 9223372036854775807")
+
         budget_remaining_cents = _parse_budget_remaining_cents(d.pop("budget_remaining_cents", UNSET))
+
+        if not isinstance(budget_remaining_cents, Unset) and budget_remaining_cents is not None:
+            if not isinstance(budget_remaining_cents, int) or isinstance(budget_remaining_cents, bool):
+                raise TypeError("Expected an integer for budget_remaining_cents")
+            if budget_remaining_cents < -9223372036854775808:
+                raise ValueError("budget_remaining_cents must be >= -9223372036854775808")
+            if budget_remaining_cents > 9223372036854775807:
+                raise ValueError("budget_remaining_cents must be <= 9223372036854775807")
 
         member_set = _parse_member_set(d.pop("member_set", UNSET))
 
@@ -218,6 +288,8 @@ class GroupBucketUsageView:
                 raise TypeError("Expected an integer for requests_cap")
             if requests_cap < 0:
                 raise ValueError("requests_cap must be >= 0")
+            if requests_cap > 18446744073709551615:
+                raise ValueError("requests_cap must be <= 18446744073709551615")
 
         if cls is GroupBucketUsageView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

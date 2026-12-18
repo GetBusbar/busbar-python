@@ -8,14 +8,15 @@ from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.restart_req import RestartReq
 from ...models.restart_view import RestartView
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json
+from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody
 
 
-def _get_kwargs(
+def _build_kwargs(
     *,
     body: RestartReq | Unset = UNSET,
     if_match: str | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
+    _defer_json: bool = False,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(if_match, Unset):
@@ -29,14 +30,31 @@ def _get_kwargs(
         "url": "/api/v1/admin/restart",
     }
 
-    if not isinstance(body, Unset):
-        _kwargs["json"] = body.to_dict()
+    if _defer_json:
+        if not isinstance(body, Unset):
+            _kwargs["json"] = _DeferredJSONBody(body)
+    else:
+        if not isinstance(body, Unset):
+            _kwargs["json"] = body.to_dict()
 
     if not isinstance(body, Unset):
         headers["Content-Type"] = "application/json"
 
     _kwargs["headers"] = headers
     return _kwargs
+
+
+def _get_kwargs(
+    *,
+    body: RestartReq | Unset = UNSET,
+    if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
+) -> dict[str, Any]:
+    return _build_kwargs(
+        body=body,
+        if_match=if_match,
+        idempotency_key=idempotency_key,
+    )
 
 
 def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | RestartView | None:
@@ -238,10 +256,11 @@ async def asyncio_detailed(
         Response[Error | RestartView]
     """
 
-    kwargs = _get_kwargs(
+    kwargs = _build_kwargs(
         body=body,
         if_match=if_match,
         idempotency_key=idempotency_key,
+        _defer_json=True,
     )
 
     response = await client._async_request(kwargs)

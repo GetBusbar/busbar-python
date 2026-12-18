@@ -62,6 +62,8 @@ class WhoamiCredential:
                 raise TypeError("Expected an integer for expires_at")
             if self.expires_at < 0:
                 raise ValueError("expires_at must be >= 0")
+            if self.expires_at > 18446744073709551615:
+                raise ValueError("expires_at must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if self.expires_at is not None:
@@ -69,6 +71,8 @@ class WhoamiCredential:
                 raise TypeError("Expected an integer for expires_at")
             if self.expires_at < 0:
                 raise ValueError("expires_at must be >= 0")
+            if self.expires_at > 18446744073709551615:
+                raise ValueError("expires_at must be <= 18446744073709551615")
         expires_at: int | None
         expires_at = self.expires_at
 
@@ -104,6 +108,8 @@ class WhoamiCredential:
                 raise TypeError("Expected an integer for expires_at")
             if expires_at < 0:
                 raise ValueError("expires_at must be >= 0")
+            if expires_at > 18446744073709551615:
+                raise ValueError("expires_at must be <= 18446744073709551615")
 
         id = _parse_id(d.pop("id"))
 

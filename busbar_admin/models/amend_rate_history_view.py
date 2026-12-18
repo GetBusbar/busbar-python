@@ -49,31 +49,43 @@ class AmendRateHistoryView:
             raise TypeError("Expected an integer for amended_at")
         if self.amended_at < 0:
             raise ValueError("amended_at must be >= 0")
+        if self.amended_at > 18446744073709551615:
+            raise ValueError("amended_at must be <= 18446744073709551615")
         if not isinstance(self.effective_from, int) or isinstance(self.effective_from, bool):
             raise TypeError("Expected an integer for effective_from")
         if self.effective_from < 0:
             raise ValueError("effective_from must be >= 0")
+        if self.effective_from > 18446744073709551615:
+            raise ValueError("effective_from must be <= 18446744073709551615")
         if self.effective_until is not None:
             if not isinstance(self.effective_until, int) or isinstance(self.effective_until, bool):
                 raise TypeError("Expected an integer for effective_until")
             if self.effective_until < 0:
                 raise ValueError("effective_until must be >= 0")
+            if self.effective_until > 18446744073709551615:
+                raise ValueError("effective_until must be <= 18446744073709551615")
         if not isinstance(self.history_seq, int) or isinstance(self.history_seq, bool):
             raise TypeError("Expected an integer for history_seq")
         if self.history_seq < 0:
             raise ValueError("history_seq must be >= 0")
+        if self.history_seq > 18446744073709551615:
+            raise ValueError("history_seq must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.amended_at, int) or isinstance(self.amended_at, bool):
             raise TypeError("Expected an integer for amended_at")
         if self.amended_at < 0:
             raise ValueError("amended_at must be >= 0")
+        if self.amended_at > 18446744073709551615:
+            raise ValueError("amended_at must be <= 18446744073709551615")
         amended_at = self.amended_at
 
         if not isinstance(self.effective_from, int) or isinstance(self.effective_from, bool):
             raise TypeError("Expected an integer for effective_from")
         if self.effective_from < 0:
             raise ValueError("effective_from must be >= 0")
+        if self.effective_from > 18446744073709551615:
+            raise ValueError("effective_from must be <= 18446744073709551615")
         effective_from = self.effective_from
 
         if self.effective_until is not None:
@@ -81,6 +93,8 @@ class AmendRateHistoryView:
                 raise TypeError("Expected an integer for effective_until")
             if self.effective_until < 0:
                 raise ValueError("effective_until must be >= 0")
+            if self.effective_until > 18446744073709551615:
+                raise ValueError("effective_until must be <= 18446744073709551615")
         effective_until: int | None
         effective_until = self.effective_until
 
@@ -88,6 +102,8 @@ class AmendRateHistoryView:
             raise TypeError("Expected an integer for history_seq")
         if self.history_seq < 0:
             raise ValueError("history_seq must be >= 0")
+        if self.history_seq > 18446744073709551615:
+            raise ValueError("history_seq must be <= 18446744073709551615")
         history_seq = self.history_seq
 
         reason_sha256 = self.reason_sha256
@@ -114,12 +130,16 @@ class AmendRateHistoryView:
             raise TypeError("Expected an integer for amended_at")
         if amended_at < 0:
             raise ValueError("amended_at must be >= 0")
+        if amended_at > 18446744073709551615:
+            raise ValueError("amended_at must be <= 18446744073709551615")
 
         effective_from = d.pop("effective_from")
         if not isinstance(effective_from, int) or isinstance(effective_from, bool):
             raise TypeError("Expected an integer for effective_from")
         if effective_from < 0:
             raise ValueError("effective_from must be >= 0")
+        if effective_from > 18446744073709551615:
+            raise ValueError("effective_from must be <= 18446744073709551615")
 
         effective_until = _parse_effective_until(d.pop("effective_until"))
 
@@ -128,12 +148,16 @@ class AmendRateHistoryView:
                 raise TypeError("Expected an integer for effective_until")
             if effective_until < 0:
                 raise ValueError("effective_until must be >= 0")
+            if effective_until > 18446744073709551615:
+                raise ValueError("effective_until must be <= 18446744073709551615")
 
         history_seq = d.pop("history_seq")
         if not isinstance(history_seq, int) or isinstance(history_seq, bool):
             raise TypeError("Expected an integer for history_seq")
         if history_seq < 0:
             raise ValueError("history_seq must be >= 0")
+        if history_seq > 18446744073709551615:
+            raise ValueError("history_seq must be <= 18446744073709551615")
 
         reason_sha256 = d.pop("reason_sha256")
         if not isinstance(reason_sha256, str):

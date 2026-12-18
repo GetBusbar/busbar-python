@@ -126,11 +126,15 @@ class BillingPartition:
                 raise TypeError("Expected an integer for dispatch")
             if self.dispatch < 0:
                 raise ValueError("dispatch must be >= 0")
+            if self.dispatch > 4294967295:
+                raise ValueError("dispatch must be <= 4294967295")
         if self.preparation is not None:
             if not isinstance(self.preparation, int) or isinstance(self.preparation, bool):
                 raise TypeError("Expected an integer for preparation")
             if self.preparation < 0:
                 raise ValueError("preparation must be >= 0")
+            if self.preparation > 4294967295:
+                raise ValueError("preparation must be <= 4294967295")
 
     def to_dict(self) -> dict[str, Any]:
         classes = self.classes.to_dict()
@@ -140,6 +144,8 @@ class BillingPartition:
                 raise TypeError("Expected an integer for dispatch")
             if self.dispatch < 0:
                 raise ValueError("dispatch must be >= 0")
+            if self.dispatch > 4294967295:
+                raise ValueError("dispatch must be <= 4294967295")
         dispatch: int | None
         dispatch = self.dispatch
 
@@ -156,6 +162,8 @@ class BillingPartition:
                 raise TypeError("Expected an integer for preparation")
             if self.preparation < 0:
                 raise ValueError("preparation must be >= 0")
+            if self.preparation > 4294967295:
+                raise ValueError("preparation must be <= 4294967295")
         preparation: int | None
         preparation = self.preparation
 
@@ -210,6 +218,8 @@ class BillingPartition:
                 raise TypeError("Expected an integer for dispatch")
             if dispatch < 0:
                 raise ValueError("dispatch must be >= 0")
+            if dispatch > 4294967295:
+                raise ValueError("dispatch must be <= 4294967295")
 
         finality = d.pop("finality")
         if not isinstance(finality, str):
@@ -234,6 +244,8 @@ class BillingPartition:
                 raise TypeError("Expected an integer for preparation")
             if preparation < 0:
                 raise ValueError("preparation must be >= 0")
+            if preparation > 4294967295:
+                raise ValueError("preparation must be <= 4294967295")
 
         priced_by = _parse_priced_by(d.pop("priced_by"))
 

@@ -59,6 +59,8 @@ class HookReportedStatus:
                 raise TypeError("Expected an integer for settings_version")
             if self.settings_version < 0:
                 raise ValueError("settings_version must be >= 0")
+            if self.settings_version > 18446744073709551615:
+                raise ValueError("settings_version must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         settings_keys: list[str] | None
@@ -69,6 +71,8 @@ class HookReportedStatus:
                 raise TypeError("Expected an integer for settings_version")
             if self.settings_version < 0:
                 raise ValueError("settings_version must be >= 0")
+            if self.settings_version > 18446744073709551615:
+                raise ValueError("settings_version must be <= 18446744073709551615")
         settings_version: int | None
         settings_version = self.settings_version
 
@@ -96,6 +100,8 @@ class HookReportedStatus:
                 raise TypeError("Expected an integer for settings_version")
             if settings_version < 0:
                 raise ValueError("settings_version must be >= 0")
+            if settings_version > 18446744073709551615:
+                raise ValueError("settings_version must be <= 18446744073709551615")
 
         if cls is HookReportedStatus:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

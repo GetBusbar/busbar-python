@@ -51,14 +51,20 @@ class LedgerDiscrepancy:
             raise TypeError("Expected an integer for day")
         if self.day < 0:
             raise ValueError("day must be >= 0")
+        if self.day > 18446744073709551615:
+            raise ValueError("day must be <= 18446744073709551615")
         if not isinstance(self.ledger_fee_count, int) or isinstance(self.ledger_fee_count, bool):
             raise TypeError("Expected an integer for ledger_fee_count")
         if self.ledger_fee_count < 0:
             raise ValueError("ledger_fee_count must be >= 0")
+        if self.ledger_fee_count > 18446744073709551615:
+            raise ValueError("ledger_fee_count must be <= 18446744073709551615")
         if not isinstance(self.legacy_billable_requests, int) or isinstance(self.legacy_billable_requests, bool):
             raise TypeError("Expected an integer for legacy_billable_requests")
         if self.legacy_billable_requests < 0:
             raise ValueError("legacy_billable_requests must be >= 0")
+        if self.legacy_billable_requests > 18446744073709551615:
+            raise ValueError("legacy_billable_requests must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         bucket = self.bucket
@@ -67,6 +73,8 @@ class LedgerDiscrepancy:
             raise TypeError("Expected an integer for day")
         if self.day < 0:
             raise ValueError("day must be >= 0")
+        if self.day > 18446744073709551615:
+            raise ValueError("day must be <= 18446744073709551615")
         day = self.day
 
         lane = self.lane
@@ -75,12 +83,16 @@ class LedgerDiscrepancy:
             raise TypeError("Expected an integer for ledger_fee_count")
         if self.ledger_fee_count < 0:
             raise ValueError("ledger_fee_count must be >= 0")
+        if self.ledger_fee_count > 18446744073709551615:
+            raise ValueError("ledger_fee_count must be <= 18446744073709551615")
         ledger_fee_count = self.ledger_fee_count
 
         if not isinstance(self.legacy_billable_requests, int) or isinstance(self.legacy_billable_requests, bool):
             raise TypeError("Expected an integer for legacy_billable_requests")
         if self.legacy_billable_requests < 0:
             raise ValueError("legacy_billable_requests must be >= 0")
+        if self.legacy_billable_requests > 18446744073709551615:
+            raise ValueError("legacy_billable_requests must be <= 18446744073709551615")
         legacy_billable_requests = self.legacy_billable_requests
 
         provider = self.provider
@@ -115,6 +127,8 @@ class LedgerDiscrepancy:
             raise TypeError("Expected an integer for day")
         if day < 0:
             raise ValueError("day must be >= 0")
+        if day > 18446744073709551615:
+            raise ValueError("day must be <= 18446744073709551615")
 
         lane = d.pop("lane")
         if not isinstance(lane, str):
@@ -125,12 +139,16 @@ class LedgerDiscrepancy:
             raise TypeError("Expected an integer for ledger_fee_count")
         if ledger_fee_count < 0:
             raise ValueError("ledger_fee_count must be >= 0")
+        if ledger_fee_count > 18446744073709551615:
+            raise ValueError("ledger_fee_count must be <= 18446744073709551615")
 
         legacy_billable_requests = d.pop("legacy_billable_requests")
         if not isinstance(legacy_billable_requests, int) or isinstance(legacy_billable_requests, bool):
             raise TypeError("Expected an integer for legacy_billable_requests")
         if legacy_billable_requests < 0:
             raise ValueError("legacy_billable_requests must be >= 0")
+        if legacy_billable_requests > 18446744073709551615:
+            raise ValueError("legacy_billable_requests must be <= 18446744073709551615")
 
         provider = d.pop("provider")
         if not isinstance(provider, str):

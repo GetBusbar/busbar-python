@@ -10,15 +10,16 @@ from ...models.error import Error
 from ...models.key_view import KeyView
 from ...models.mutation_applied_error import MutationAppliedError
 from ...models.update_key_req import UpdateKeyReq
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json
+from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody
 
 
-def _get_kwargs(
+def _build_kwargs(
     id: str,
     *,
     body: UpdateKeyReq,
     if_match: str | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
+    _defer_json: bool = False,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(if_match, Unset):
@@ -40,12 +41,30 @@ def _get_kwargs(
         ),
     }
 
-    _kwargs["json"] = body.to_dict()
+    if _defer_json:
+        _kwargs["json"] = _DeferredJSONBody(body)
+    else:
+        _kwargs["json"] = body.to_dict()
 
     headers["Content-Type"] = "application/json"
 
     _kwargs["headers"] = headers
     return _kwargs
+
+
+def _get_kwargs(
+    id: str,
+    *,
+    body: UpdateKeyReq,
+    if_match: str | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
+) -> dict[str, Any]:
+    return _build_kwargs(
+        id=id,
+        body=body,
+        if_match=if_match,
+        idempotency_key=idempotency_key,
+    )
 
 
 def _parse_response_409(data: object) -> Error | MutationAppliedError:
@@ -370,11 +389,12 @@ async def asyncio_detailed(
         Response[Error | Error | MutationAppliedError | KeyView]
     """
 
-    kwargs = _get_kwargs(
+    kwargs = _build_kwargs(
         id=id,
         body=body,
         if_match=if_match,
         idempotency_key=idempotency_key,
+        _defer_json=True,
     )
 
     response = await client._async_request(kwargs)

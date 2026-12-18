@@ -37,6 +37,8 @@ class KeyCredentialView:
             raise TypeError("Expected an integer for created_at")
         if self.created_at < 0:
             raise ValueError("created_at must be >= 0")
+        if self.created_at > 18446744073709551615:
+            raise ValueError("created_at must be <= 18446744073709551615")
         if not isinstance(self.slot, int) or isinstance(self.slot, bool):
             raise TypeError("Expected an integer for slot")
         if self.slot < 0:
@@ -49,6 +51,8 @@ class KeyCredentialView:
             raise TypeError("Expected an integer for created_at")
         if self.created_at < 0:
             raise ValueError("created_at must be >= 0")
+        if self.created_at > 18446744073709551615:
+            raise ValueError("created_at must be <= 18446744073709551615")
         created_at = self.created_at
 
         kind = self.kind
@@ -84,6 +88,8 @@ class KeyCredentialView:
             raise TypeError("Expected an integer for created_at")
         if created_at < 0:
             raise ValueError("created_at must be >= 0")
+        if created_at > 18446744073709551615:
+            raise ValueError("created_at must be <= 18446744073709551615")
 
         kind = d.pop("kind")
         if not isinstance(kind, str):

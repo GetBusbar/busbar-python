@@ -182,6 +182,8 @@ class CoreViewTrustRulings:
                 raise TypeError("Expected an integer for decided_ms")
             if self.decided_ms < 0:
                 raise ValueError("decided_ms must be >= 0")
+            if self.decided_ms > 18446744073709551615:
+                raise ValueError("decided_ms must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         approved: None | str
@@ -200,6 +202,8 @@ class CoreViewTrustRulings:
                 raise TypeError("Expected an integer for decided_ms")
             if self.decided_ms < 0:
                 raise ValueError("decided_ms must be >= 0")
+            if self.decided_ms > 18446744073709551615:
+                raise ValueError("decided_ms must be <= 18446744073709551615")
         decided_ms: int | None
         decided_ms = self.decided_ms
 
@@ -283,6 +287,8 @@ class CoreViewTrustRulings:
                 raise TypeError("Expected an integer for decided_ms")
             if decided_ms < 0:
                 raise ValueError("decided_ms must be >= 0")
+            if decided_ms > 18446744073709551615:
+                raise ValueError("decided_ms must be <= 18446744073709551615")
 
         decision = d.pop("decision")
         if not isinstance(decision, str):

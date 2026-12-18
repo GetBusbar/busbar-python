@@ -40,6 +40,8 @@ class ConfigApplyView:
             raise TypeError("Expected an integer for config_version")
         if self.config_version < 0:
             raise ValueError("config_version must be >= 0")
+        if self.config_version > 18446744073709551615:
+            raise ValueError("config_version must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         applied = self.applied
@@ -48,6 +50,8 @@ class ConfigApplyView:
             raise TypeError("Expected an integer for config_version")
         if self.config_version < 0:
             raise ValueError("config_version must be >= 0")
+        if self.config_version > 18446744073709551615:
+            raise ValueError("config_version must be <= 18446744073709551615")
         config_version = self.config_version
 
         note = self.note
@@ -82,6 +86,8 @@ class ConfigApplyView:
             raise TypeError("Expected an integer for config_version")
         if config_version < 0:
             raise ValueError("config_version must be >= 0")
+        if config_version > 18446744073709551615:
+            raise ValueError("config_version must be <= 18446744073709551615")
 
         note = d.pop("note")
         if not isinstance(note, str):

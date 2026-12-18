@@ -52,14 +52,30 @@ class UsageBreakdown:
             raise TypeError("Expected an integer for requests")
         if self.requests < 0:
             raise ValueError("requests must be >= 0")
+        if self.requests > 18446744073709551615:
+            raise ValueError("requests must be <= 18446744073709551615")
+        if not isinstance(self.spend_micros, int) or isinstance(self.spend_micros, bool):
+            raise TypeError("Expected an integer for spend_micros")
+        if self.spend_micros < -9223372036854775808:
+            raise ValueError("spend_micros must be >= -9223372036854775808")
+        if self.spend_micros > 9223372036854775807:
+            raise ValueError("spend_micros must be <= 9223372036854775807")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.requests, int) or isinstance(self.requests, bool):
             raise TypeError("Expected an integer for requests")
         if self.requests < 0:
             raise ValueError("requests must be >= 0")
+        if self.requests > 18446744073709551615:
+            raise ValueError("requests must be <= 18446744073709551615")
         requests = self.requests
 
+        if not isinstance(self.spend_micros, int) or isinstance(self.spend_micros, bool):
+            raise TypeError("Expected an integer for spend_micros")
+        if self.spend_micros < -9223372036854775808:
+            raise ValueError("spend_micros must be >= -9223372036854775808")
+        if self.spend_micros > 9223372036854775807:
+            raise ValueError("spend_micros must be <= 9223372036854775807")
         spend_micros = self.spend_micros
 
         classes: dict[str, Any] | Unset = UNSET
@@ -87,10 +103,16 @@ class UsageBreakdown:
             raise TypeError("Expected an integer for requests")
         if requests < 0:
             raise ValueError("requests must be >= 0")
+        if requests > 18446744073709551615:
+            raise ValueError("requests must be <= 18446744073709551615")
 
         spend_micros = d.pop("spend_micros")
         if not isinstance(spend_micros, int) or isinstance(spend_micros, bool):
             raise TypeError("Expected an integer for spend_micros")
+        if spend_micros < -9223372036854775808:
+            raise ValueError("spend_micros must be >= -9223372036854775808")
+        if spend_micros > 9223372036854775807:
+            raise ValueError("spend_micros must be <= 9223372036854775807")
 
         _classes = d.pop("classes", UNSET)
         classes: UsageBreakdownClasses | Unset

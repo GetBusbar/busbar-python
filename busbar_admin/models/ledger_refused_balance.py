@@ -46,6 +46,8 @@ class LedgerRefusedBalance:
             raise TypeError("Expected an integer for day")
         if self.day < 0:
             raise ValueError("day must be >= 0")
+        if self.day > 18446744073709551615:
+            raise ValueError("day must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         bucket = self.bucket
@@ -54,6 +56,8 @@ class LedgerRefusedBalance:
             raise TypeError("Expected an integer for day")
         if self.day < 0:
             raise ValueError("day must be >= 0")
+        if self.day > 18446744073709551615:
+            raise ValueError("day must be <= 18446744073709551615")
         day = self.day
 
         dimension = self.dimension
@@ -91,6 +95,8 @@ class LedgerRefusedBalance:
             raise TypeError("Expected an integer for day")
         if day < 0:
             raise ValueError("day must be >= 0")
+        if day > 18446744073709551615:
+            raise ValueError("day must be <= 18446744073709551615")
 
         dimension = d.pop("dimension")
         if not isinstance(dimension, str):

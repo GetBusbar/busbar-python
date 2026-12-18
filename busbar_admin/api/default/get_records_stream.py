@@ -42,31 +42,69 @@ def _get_kwargs(
         headers["Last-Event-ID"] = last_event_id
 
     params: dict[str, Any] = {}
-    if not isinstance(cursor, Unset) and cursor is not None:
+    if not isinstance(cursor, Unset):
+        if not isinstance(cursor, str):
+            raise TypeError("query parameter cursor must be a string")
         params["cursor"] = cursor
-    if not isinstance(limit, Unset) and limit is not None:
+    if not isinstance(limit, Unset):
+        if not isinstance(limit, int) or isinstance(limit, bool):
+            raise TypeError("query parameter limit must be an integer")
+        if limit < 0:
+            raise ValueError("query parameter limit must be >= 0")
+        if limit > 1000:
+            raise ValueError("query parameter limit must be <= 1000")
         params["limit"] = limit
-    if not isinstance(from_ms, Unset) and from_ms is not None:
+    if not isinstance(from_ms, Unset):
+        if not isinstance(from_ms, int) or isinstance(from_ms, bool):
+            raise TypeError("query parameter from_ms must be an integer")
+        if from_ms < 0:
+            raise ValueError("query parameter from_ms must be >= 0")
+        if from_ms > 18446744073709551615:
+            raise ValueError("query parameter from_ms must be <= 18446744073709551615")
         params["from_ms"] = from_ms
-    if not isinstance(to_ms, Unset) and to_ms is not None:
+    if not isinstance(to_ms, Unset):
+        if not isinstance(to_ms, int) or isinstance(to_ms, bool):
+            raise TypeError("query parameter to_ms must be an integer")
+        if to_ms < 0:
+            raise ValueError("query parameter to_ms must be >= 0")
+        if to_ms > 18446744073709551615:
+            raise ValueError("query parameter to_ms must be <= 18446744073709551615")
         params["to_ms"] = to_ms
-    if not isinstance(kind, Unset) and kind is not None:
+    if not isinstance(kind, Unset):
+        if not isinstance(kind, str):
+            raise TypeError("query parameter kind must be a string")
         params["kind"] = kind
-    if not isinstance(instance, Unset) and instance is not None:
+    if not isinstance(instance, Unset):
+        if not isinstance(instance, str):
+            raise TypeError("query parameter instance must be a string")
         params["instance"] = instance
-    if not isinstance(key, Unset) and key is not None:
+    if not isinstance(key, Unset):
+        if not isinstance(key, str):
+            raise TypeError("query parameter key must be a string")
         params["key"] = key
-    if not isinstance(group, Unset) and group is not None:
+    if not isinstance(group, Unset):
+        if not isinstance(group, str):
+            raise TypeError("query parameter group must be a string")
         params["group"] = group
-    if not isinstance(provider, Unset) and provider is not None:
+    if not isinstance(provider, Unset):
+        if not isinstance(provider, str):
+            raise TypeError("query parameter provider must be a string")
         params["provider"] = provider
-    if not isinstance(target, Unset) and target is not None:
+    if not isinstance(target, Unset):
+        if not isinstance(target, str):
+            raise TypeError("query parameter target must be a string")
         params["target"] = target
-    if not isinstance(outcome, Unset) and outcome is not None:
+    if not isinstance(outcome, Unset):
+        if not isinstance(outcome, str):
+            raise TypeError("query parameter outcome must be a string")
         params["outcome"] = outcome
-    if not isinstance(reason, Unset) and reason is not None:
+    if not isinstance(reason, Unset):
+        if not isinstance(reason, str):
+            raise TypeError("query parameter reason must be a string")
         params["reason"] = reason
-    if not isinstance(unit, Unset) and unit is not None:
+    if not isinstance(unit, Unset):
+        if not isinstance(unit, str):
+            raise TypeError("query parameter unit must be a string")
         params["unit"] = unit
 
     _kwargs: dict[str, Any] = {

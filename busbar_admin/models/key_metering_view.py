@@ -79,20 +79,34 @@ class KeyMeteringView:
             raise TypeError("Expected an integer for as_of")
         if self.as_of < 0:
             raise ValueError("as_of must be >= 0")
+        if self.as_of > 18446744073709551615:
+            raise ValueError("as_of must be <= 18446744073709551615")
         if not isinstance(self.requests, int) or isinstance(self.requests, bool):
             raise TypeError("Expected an integer for requests")
         if self.requests < 0:
             raise ValueError("requests must be >= 0")
+        if self.requests > 18446744073709551615:
+            raise ValueError("requests must be <= 18446744073709551615")
+        if not isinstance(self.spend_cents, int) or isinstance(self.spend_cents, bool):
+            raise TypeError("Expected an integer for spend_cents")
+        if self.spend_cents < -9223372036854775808:
+            raise ValueError("spend_cents must be >= -9223372036854775808")
+        if self.spend_cents > 9223372036854775807:
+            raise ValueError("spend_cents must be <= 9223372036854775807")
         if not isinstance(self.window_start, int) or isinstance(self.window_start, bool):
             raise TypeError("Expected an integer for window_start")
         if self.window_start < 0:
             raise ValueError("window_start must be >= 0")
+        if self.window_start > 18446744073709551615:
+            raise ValueError("window_start must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.as_of, int) or isinstance(self.as_of, bool):
             raise TypeError("Expected an integer for as_of")
         if self.as_of < 0:
             raise ValueError("as_of must be >= 0")
+        if self.as_of > 18446744073709551615:
+            raise ValueError("as_of must be <= 18446744073709551615")
         as_of = self.as_of
 
         budget_period = self.budget_period
@@ -109,8 +123,16 @@ class KeyMeteringView:
             raise TypeError("Expected an integer for requests")
         if self.requests < 0:
             raise ValueError("requests must be >= 0")
+        if self.requests > 18446744073709551615:
+            raise ValueError("requests must be <= 18446744073709551615")
         requests = self.requests
 
+        if not isinstance(self.spend_cents, int) or isinstance(self.spend_cents, bool):
+            raise TypeError("Expected an integer for spend_cents")
+        if self.spend_cents < -9223372036854775808:
+            raise ValueError("spend_cents must be >= -9223372036854775808")
+        if self.spend_cents > 9223372036854775807:
+            raise ValueError("spend_cents must be <= 9223372036854775807")
         spend_cents = self.spend_cents
 
         units = [units_item_data.to_dict() for units_item_data in self.units]
@@ -119,6 +141,8 @@ class KeyMeteringView:
             raise TypeError("Expected an integer for window_start")
         if self.window_start < 0:
             raise ValueError("window_start must be >= 0")
+        if self.window_start > 18446744073709551615:
+            raise ValueError("window_start must be <= 18446744073709551615")
         window_start = self.window_start
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -147,6 +171,8 @@ class KeyMeteringView:
             raise TypeError("Expected an integer for as_of")
         if as_of < 0:
             raise ValueError("as_of must be >= 0")
+        if as_of > 18446744073709551615:
+            raise ValueError("as_of must be <= 18446744073709551615")
 
         budget_period = d.pop("budget_period")
         if not isinstance(budget_period, str):
@@ -165,10 +191,16 @@ class KeyMeteringView:
             raise TypeError("Expected an integer for requests")
         if requests < 0:
             raise ValueError("requests must be >= 0")
+        if requests > 18446744073709551615:
+            raise ValueError("requests must be <= 18446744073709551615")
 
         spend_cents = d.pop("spend_cents")
         if not isinstance(spend_cents, int) or isinstance(spend_cents, bool):
             raise TypeError("Expected an integer for spend_cents")
+        if spend_cents < -9223372036854775808:
+            raise ValueError("spend_cents must be >= -9223372036854775808")
+        if spend_cents > 9223372036854775807:
+            raise ValueError("spend_cents must be <= 9223372036854775807")
 
         _units = d.pop("units")
         if not isinstance(_units, list):
@@ -180,6 +212,8 @@ class KeyMeteringView:
             raise TypeError("Expected an integer for window_start")
         if window_start < 0:
             raise ValueError("window_start must be >= 0")
+        if window_start > 18446744073709551615:
+            raise ValueError("window_start must be <= 18446744073709551615")
 
         if cls is KeyMeteringView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

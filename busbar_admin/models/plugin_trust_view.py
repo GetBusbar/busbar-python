@@ -55,6 +55,8 @@ class PluginTrustView:
                 raise TypeError("Expected an integer for keys_doc_version")
             if self.keys_doc_version < 0:
                 raise ValueError("keys_doc_version must be >= 0")
+            if self.keys_doc_version > 18446744073709551615:
+                raise ValueError("keys_doc_version must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         key_fingerprint: None | str
@@ -65,6 +67,8 @@ class PluginTrustView:
                 raise TypeError("Expected an integer for keys_doc_version")
             if self.keys_doc_version < 0:
                 raise ValueError("keys_doc_version must be >= 0")
+            if self.keys_doc_version > 18446744073709551615:
+                raise ValueError("keys_doc_version must be <= 18446744073709551615")
         keys_doc_version: int | None
         keys_doc_version = self.keys_doc_version
 
@@ -98,6 +102,8 @@ class PluginTrustView:
                 raise TypeError("Expected an integer for keys_doc_version")
             if keys_doc_version < 0:
                 raise ValueError("keys_doc_version must be >= 0")
+            if keys_doc_version > 18446744073709551615:
+                raise ValueError("keys_doc_version must be <= 18446744073709551615")
 
         signature_present = d.pop("signature_present")
         if not isinstance(signature_present, bool):

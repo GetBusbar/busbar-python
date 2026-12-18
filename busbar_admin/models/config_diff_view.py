@@ -63,16 +63,22 @@ class ConfigDiffView:
             raise TypeError("Expected an integer for from")
         if self.from_ < 0:
             raise ValueError("from must be >= 0")
+        if self.from_ > 18446744073709551615:
+            raise ValueError("from must be <= 18446744073709551615")
         if not isinstance(self.to, int) or isinstance(self.to, bool):
             raise TypeError("Expected an integer for to")
         if self.to < 0:
             raise ValueError("to must be >= 0")
+        if self.to > 18446744073709551615:
+            raise ValueError("to must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         if not isinstance(self.from_, int) or isinstance(self.from_, bool):
             raise TypeError("Expected an integer for from")
         if self.from_ < 0:
             raise ValueError("from must be >= 0")
+        if self.from_ > 18446744073709551615:
+            raise ValueError("from must be <= 18446744073709551615")
         from_ = self.from_
 
         hooks = self.hooks.to_dict()
@@ -81,6 +87,8 @@ class ConfigDiffView:
             raise TypeError("Expected an integer for to")
         if self.to < 0:
             raise ValueError("to must be >= 0")
+        if self.to > 18446744073709551615:
+            raise ValueError("to must be <= 18446744073709551615")
         to = self.to
 
         global_hooks: dict[str, Any] | None | Unset
@@ -113,6 +121,8 @@ class ConfigDiffView:
             raise TypeError("Expected an integer for from")
         if from_ < 0:
             raise ValueError("from must be >= 0")
+        if from_ > 18446744073709551615:
+            raise ValueError("from must be <= 18446744073709551615")
 
         hooks = ConfigDiffHooks.from_dict(d.pop("hooks"))
 
@@ -121,6 +131,8 @@ class ConfigDiffView:
             raise TypeError("Expected an integer for to")
         if to < 0:
             raise ValueError("to must be >= 0")
+        if to > 18446744073709551615:
+            raise ValueError("to must be <= 18446744073709551615")
 
         global_hooks = _parse_global_hooks(d.pop("global_hooks", UNSET))
 

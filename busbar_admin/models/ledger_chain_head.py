@@ -35,10 +35,14 @@ class LedgerChainHead:
             raise TypeError("Expected an integer for node")
         if self.node < 0:
             raise ValueError("node must be >= 0")
+        if self.node > 18446744073709551615:
+            raise ValueError("node must be <= 18446744073709551615")
         if not isinstance(self.node_seq, int) or isinstance(self.node_seq, bool):
             raise TypeError("Expected an integer for node_seq")
         if self.node_seq < 0:
             raise ValueError("node_seq must be >= 0")
+        if self.node_seq > 18446744073709551615:
+            raise ValueError("node_seq must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         hash_ = self.hash_
@@ -47,12 +51,16 @@ class LedgerChainHead:
             raise TypeError("Expected an integer for node")
         if self.node < 0:
             raise ValueError("node must be >= 0")
+        if self.node > 18446744073709551615:
+            raise ValueError("node must be <= 18446744073709551615")
         node = self.node
 
         if not isinstance(self.node_seq, int) or isinstance(self.node_seq, bool):
             raise TypeError("Expected an integer for node_seq")
         if self.node_seq < 0:
             raise ValueError("node_seq must be >= 0")
+        if self.node_seq > 18446744073709551615:
+            raise ValueError("node_seq must be <= 18446744073709551615")
         node_seq = self.node_seq
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -79,12 +87,16 @@ class LedgerChainHead:
             raise TypeError("Expected an integer for node")
         if node < 0:
             raise ValueError("node must be >= 0")
+        if node > 18446744073709551615:
+            raise ValueError("node must be <= 18446744073709551615")
 
         node_seq = d.pop("node_seq")
         if not isinstance(node_seq, int) or isinstance(node_seq, bool):
             raise TypeError("Expected an integer for node_seq")
         if node_seq < 0:
             raise ValueError("node_seq must be >= 0")
+        if node_seq > 18446744073709551615:
+            raise ValueError("node_seq must be <= 18446744073709551615")
 
         if cls is LedgerChainHead:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

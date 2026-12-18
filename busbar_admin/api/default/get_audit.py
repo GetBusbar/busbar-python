@@ -25,25 +25,49 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-    if not isinstance(action, Unset) and action is not None:
+    if not isinstance(action, Unset):
+        if not isinstance(action, str):
+            raise TypeError("query parameter action must be a string")
         params["action"] = action
-    if not isinstance(resource, Unset) and resource is not None:
+    if not isinstance(resource, Unset):
+        if not isinstance(resource, str):
+            raise TypeError("query parameter resource must be a string")
         params["resource"] = resource
-    if not isinstance(severity, Unset) and severity is not None:
+    if not isinstance(severity, Unset):
+        if not isinstance(severity, str):
+            raise TypeError("query parameter severity must be a string")
         params["severity"] = severity
-    if not isinstance(kind, Unset) and kind is not None:
+    if not isinstance(kind, Unset):
+        if not isinstance(kind, str):
+            raise TypeError("query parameter kind must be a string")
         params["kind"] = kind
-    if not isinstance(instance, Unset) and instance is not None:
+    if not isinstance(instance, Unset):
+        if not isinstance(instance, str):
+            raise TypeError("query parameter instance must be a string")
         params["instance"] = instance
-    if not isinstance(limit, Unset) and limit is not None:
+    if not isinstance(limit, Unset):
+        if not isinstance(limit, int) or isinstance(limit, bool):
+            raise TypeError("query parameter limit must be an integer")
+        if limit < 1:
+            raise ValueError("query parameter limit must be >= 1")
+        if limit > 1000:
+            raise ValueError("query parameter limit must be <= 1000")
         params["limit"] = limit
-    if not isinstance(cursor, Unset) and cursor is not None:
+    if not isinstance(cursor, Unset):
+        if not isinstance(cursor, str):
+            raise TypeError("query parameter cursor must be a string")
         params["cursor"] = cursor
-    if not isinstance(order, Unset) and order is not None:
+    if not isinstance(order, Unset):
+        if not isinstance(order, str):
+            raise TypeError("query parameter order must be a string")
         params["order"] = order
-    if not isinstance(wait, Unset) and wait is not None:
+    if not isinstance(wait, Unset):
+        if not isinstance(wait, str):
+            raise TypeError("query parameter wait must be a string")
         params["wait"] = wait
-    if not isinstance(chain, Unset) and chain is not None:
+    if not isinstance(chain, Unset):
+        if not isinstance(chain, str):
+            raise TypeError("query parameter chain must be a string")
         params["chain"] = chain
 
     _kwargs: dict[str, Any] = {

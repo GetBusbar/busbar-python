@@ -53,10 +53,14 @@ class LedgerTotalsRow:
             raise TypeError("Expected an integer for day")
         if self.day < 0:
             raise ValueError("day must be >= 0")
+        if self.day > 18446744073709551615:
+            raise ValueError("day must be <= 18446744073709551615")
         if not isinstance(self.fee_count, int) or isinstance(self.fee_count, bool):
             raise TypeError("Expected an integer for fee_count")
         if self.fee_count < 0:
             raise ValueError("fee_count must be >= 0")
+        if self.fee_count > 18446744073709551615:
+            raise ValueError("fee_count must be <= 18446744073709551615")
         _validate_amount(self.priced_micros, "priced_micros")
         _validate_amount(self.priced_nanos, "priced_nanos")
 
@@ -67,12 +71,16 @@ class LedgerTotalsRow:
             raise TypeError("Expected an integer for day")
         if self.day < 0:
             raise ValueError("day must be >= 0")
+        if self.day > 18446744073709551615:
+            raise ValueError("day must be <= 18446744073709551615")
         day = self.day
 
         if not isinstance(self.fee_count, int) or isinstance(self.fee_count, bool):
             raise TypeError("Expected an integer for fee_count")
         if self.fee_count < 0:
             raise ValueError("fee_count must be >= 0")
+        if self.fee_count > 18446744073709551615:
+            raise ValueError("fee_count must be <= 18446744073709551615")
         fee_count = self.fee_count
 
         lane = self.lane
@@ -113,12 +121,16 @@ class LedgerTotalsRow:
             raise TypeError("Expected an integer for day")
         if day < 0:
             raise ValueError("day must be >= 0")
+        if day > 18446744073709551615:
+            raise ValueError("day must be <= 18446744073709551615")
 
         fee_count = d.pop("fee_count")
         if not isinstance(fee_count, int) or isinstance(fee_count, bool):
             raise TypeError("Expected an integer for fee_count")
         if fee_count < 0:
             raise ValueError("fee_count must be >= 0")
+        if fee_count > 18446744073709551615:
+            raise ValueError("fee_count must be <= 18446744073709551615")
 
         lane = d.pop("lane")
         if not isinstance(lane, str):

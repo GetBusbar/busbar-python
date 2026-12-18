@@ -18,11 +18,21 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-    if not isinstance(limit, Unset) and limit is not None:
+    if not isinstance(limit, Unset):
+        if not isinstance(limit, int) or isinstance(limit, bool):
+            raise TypeError("query parameter limit must be an integer")
+        if limit < 1:
+            raise ValueError("query parameter limit must be >= 1")
+        if limit > 1000:
+            raise ValueError("query parameter limit must be <= 1000")
         params["limit"] = limit
-    if not isinstance(cursor, Unset) and cursor is not None:
+    if not isinstance(cursor, Unset):
+        if not isinstance(cursor, str):
+            raise TypeError("query parameter cursor must be a string")
         params["cursor"] = cursor
-    if not isinstance(include, Unset) and include is not None:
+    if not isinstance(include, Unset):
+        if not isinstance(include, str):
+            raise TypeError("query parameter include must be a string")
         params["include"] = include
 
     _kwargs: dict[str, Any] = {

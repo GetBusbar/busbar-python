@@ -116,20 +116,28 @@ class OperationView:
                 raise TypeError("Expected an integer for audit_seq")
             if self.audit_seq < 0:
                 raise ValueError("audit_seq must be >= 0")
+            if self.audit_seq > 18446744073709551615:
+                raise ValueError("audit_seq must be <= 18446744073709551615")
         if self.completed_at is not None:
             if not isinstance(self.completed_at, int) or isinstance(self.completed_at, bool):
                 raise TypeError("Expected an integer for completed_at")
             if self.completed_at < 0:
                 raise ValueError("completed_at must be >= 0")
+            if self.completed_at > 18446744073709551615:
+                raise ValueError("completed_at must be <= 18446744073709551615")
         if self.config_generation is not None:
             if not isinstance(self.config_generation, int) or isinstance(self.config_generation, bool):
                 raise TypeError("Expected an integer for config_generation")
             if self.config_generation < 0:
                 raise ValueError("config_generation must be >= 0")
+            if self.config_generation > 18446744073709551615:
+                raise ValueError("config_generation must be <= 18446744073709551615")
         if not isinstance(self.received_at, int) or isinstance(self.received_at, bool):
             raise TypeError("Expected an integer for received_at")
         if self.received_at < 0:
             raise ValueError("received_at must be >= 0")
+        if self.received_at > 18446744073709551615:
+            raise ValueError("received_at must be <= 18446744073709551615")
         if self.status is not None:
             if not isinstance(self.status, int) or isinstance(self.status, bool):
                 raise TypeError("Expected an integer for status")
@@ -144,6 +152,8 @@ class OperationView:
                 raise TypeError("Expected an integer for audit_seq")
             if self.audit_seq < 0:
                 raise ValueError("audit_seq must be >= 0")
+            if self.audit_seq > 18446744073709551615:
+                raise ValueError("audit_seq must be <= 18446744073709551615")
         audit_seq: int | None
         audit_seq = self.audit_seq
 
@@ -152,6 +162,8 @@ class OperationView:
                 raise TypeError("Expected an integer for completed_at")
             if self.completed_at < 0:
                 raise ValueError("completed_at must be >= 0")
+            if self.completed_at > 18446744073709551615:
+                raise ValueError("completed_at must be <= 18446744073709551615")
         completed_at: int | None
         completed_at = self.completed_at
 
@@ -160,6 +172,8 @@ class OperationView:
                 raise TypeError("Expected an integer for config_generation")
             if self.config_generation < 0:
                 raise ValueError("config_generation must be >= 0")
+            if self.config_generation > 18446744073709551615:
+                raise ValueError("config_generation must be <= 18446744073709551615")
         config_generation: int | None
         config_generation = self.config_generation
 
@@ -173,6 +187,8 @@ class OperationView:
             raise TypeError("Expected an integer for received_at")
         if self.received_at < 0:
             raise ValueError("received_at must be >= 0")
+        if self.received_at > 18446744073709551615:
+            raise ValueError("received_at must be <= 18446744073709551615")
         received_at = self.received_at
 
         request_sha256 = self.request_sha256
@@ -229,6 +245,8 @@ class OperationView:
                 raise TypeError("Expected an integer for audit_seq")
             if audit_seq < 0:
                 raise ValueError("audit_seq must be >= 0")
+            if audit_seq > 18446744073709551615:
+                raise ValueError("audit_seq must be <= 18446744073709551615")
 
         completed_at = _parse_completed_at(d.pop("completed_at"))
 
@@ -237,6 +255,8 @@ class OperationView:
                 raise TypeError("Expected an integer for completed_at")
             if completed_at < 0:
                 raise ValueError("completed_at must be >= 0")
+            if completed_at > 18446744073709551615:
+                raise ValueError("completed_at must be <= 18446744073709551615")
 
         config_generation = _parse_config_generation(d.pop("config_generation"))
 
@@ -245,6 +265,8 @@ class OperationView:
                 raise TypeError("Expected an integer for config_generation")
             if config_generation < 0:
                 raise ValueError("config_generation must be >= 0")
+            if config_generation > 18446744073709551615:
+                raise ValueError("config_generation must be <= 18446744073709551615")
 
         idempotency_key = d.pop("idempotency_key")
         if not isinstance(idempotency_key, str):
@@ -263,6 +285,8 @@ class OperationView:
             raise TypeError("Expected an integer for received_at")
         if received_at < 0:
             raise ValueError("received_at must be >= 0")
+        if received_at > 18446744073709551615:
+            raise ValueError("received_at must be <= 18446744073709551615")
 
         request_sha256 = d.pop("request_sha256")
         if not isinstance(request_sha256, str):

@@ -56,10 +56,14 @@ class AuditChainSignedHead:
             raise TypeError("Expected an integer for seq")
         if self.seq < 0:
             raise ValueError("seq must be >= 0")
+        if self.seq > 18446744073709551615:
+            raise ValueError("seq must be <= 18446744073709551615")
         if not isinstance(self.wall, int) or isinstance(self.wall, bool):
             raise TypeError("Expected an integer for wall")
         if self.wall < 0:
             raise ValueError("wall must be >= 0")
+        if self.wall > 18446744073709551615:
+            raise ValueError("wall must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         hash_ = self.hash_
@@ -71,6 +75,8 @@ class AuditChainSignedHead:
             raise TypeError("Expected an integer for seq")
         if self.seq < 0:
             raise ValueError("seq must be >= 0")
+        if self.seq > 18446744073709551615:
+            raise ValueError("seq must be <= 18446744073709551615")
         seq = self.seq
 
         signature: None | str
@@ -80,6 +86,8 @@ class AuditChainSignedHead:
             raise TypeError("Expected an integer for wall")
         if self.wall < 0:
             raise ValueError("wall must be >= 0")
+        if self.wall > 18446744073709551615:
+            raise ValueError("wall must be <= 18446744073709551615")
         wall = self.wall
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -110,6 +118,8 @@ class AuditChainSignedHead:
             raise TypeError("Expected an integer for seq")
         if seq < 0:
             raise ValueError("seq must be >= 0")
+        if seq > 18446744073709551615:
+            raise ValueError("seq must be <= 18446744073709551615")
 
         signature = _parse_signature(d.pop("signature"))
 
@@ -118,6 +128,8 @@ class AuditChainSignedHead:
             raise TypeError("Expected an integer for wall")
         if wall < 0:
             raise ValueError("wall must be >= 0")
+        if wall > 18446744073709551615:
+            raise ValueError("wall must be <= 18446744073709551615")
 
         if cls is AuditChainSignedHead:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

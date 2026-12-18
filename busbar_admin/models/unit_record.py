@@ -396,10 +396,14 @@ class UnitRecord:
             raise TypeError("Expected an integer for arrived_at_ms")
         if self.arrived_at_ms < 0:
             raise ValueError("arrived_at_ms must be >= 0")
+        if self.arrived_at_ms > 18446744073709551615:
+            raise ValueError("arrived_at_ms must be <= 18446744073709551615")
         if not isinstance(self.attempts_total, int) or isinstance(self.attempts_total, bool):
             raise TypeError("Expected an integer for attempts_total")
         if self.attempts_total < 0:
             raise ValueError("attempts_total must be >= 0")
+        if self.attempts_total > 4294967295:
+            raise ValueError("attempts_total must be <= 4294967295")
         if self.status is not None:
             if not isinstance(self.status, int) or isinstance(self.status, bool):
                 raise TypeError("Expected an integer for status")
@@ -413,6 +417,8 @@ class UnitRecord:
             raise TypeError("Expected an integer for arrived_at_ms")
         if self.arrived_at_ms < 0:
             raise ValueError("arrived_at_ms must be >= 0")
+        if self.arrived_at_ms > 18446744073709551615:
+            raise ValueError("arrived_at_ms must be <= 18446744073709551615")
         arrived_at_ms = self.arrived_at_ms
 
         arrived_at_precision = self.arrived_at_precision
@@ -423,6 +429,8 @@ class UnitRecord:
             raise TypeError("Expected an integer for attempts_total")
         if self.attempts_total < 0:
             raise ValueError("attempts_total must be >= 0")
+        if self.attempts_total > 4294967295:
+            raise ValueError("attempts_total must be <= 4294967295")
         attempts_total = self.attempts_total
 
         attributes = self.attributes.to_dict()
@@ -591,6 +599,8 @@ class UnitRecord:
             raise TypeError("Expected an integer for arrived_at_ms")
         if arrived_at_ms < 0:
             raise ValueError("arrived_at_ms must be >= 0")
+        if arrived_at_ms > 18446744073709551615:
+            raise ValueError("arrived_at_ms must be <= 18446744073709551615")
 
         arrived_at_precision = d.pop("arrived_at_precision")
         if not isinstance(arrived_at_precision, str):
@@ -606,6 +616,8 @@ class UnitRecord:
             raise TypeError("Expected an integer for attempts_total")
         if attempts_total < 0:
             raise ValueError("attempts_total must be >= 0")
+        if attempts_total > 4294967295:
+            raise ValueError("attempts_total must be <= 4294967295")
 
         attributes = UnitRecordAttributes.from_dict(d.pop("attributes"))
 

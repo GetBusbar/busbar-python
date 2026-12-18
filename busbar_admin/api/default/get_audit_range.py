@@ -18,11 +18,19 @@ def _get_kwargs(
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-    if not isinstance(from_, Unset) and from_ is not None:
-        params["from"] = from_
-    if not isinstance(to, Unset) and to is not None:
-        params["to"] = to
-    if not isinstance(cursor, Unset) and cursor is not None:
+    if not isinstance(from_, int) or isinstance(from_, bool):
+        raise TypeError("query parameter from must be an integer")
+    if from_ < 0:
+        raise ValueError("query parameter from must be >= 0")
+    params["from"] = from_
+    if not isinstance(to, int) or isinstance(to, bool):
+        raise TypeError("query parameter to must be an integer")
+    if to < 0:
+        raise ValueError("query parameter to must be >= 0")
+    params["to"] = to
+    if not isinstance(cursor, Unset):
+        if not isinstance(cursor, str):
+            raise TypeError("query parameter cursor must be a string")
         params["cursor"] = cursor
 
     _kwargs: dict[str, Any] = {

@@ -137,11 +137,15 @@ class AuditSealRowView:
                 raise TypeError("Expected an integer for sealer")
             if self.sealer < 0:
                 raise ValueError("sealer must be >= 0")
+            if self.sealer > 18446744073709551615:
+                raise ValueError("sealer must be <= 18446744073709551615")
         if not isinstance(self.through, Unset) and self.through is not None:
             if not isinstance(self.through, int) or isinstance(self.through, bool):
                 raise TypeError("Expected an integer for through")
             if self.through < 0:
                 raise ValueError("through must be >= 0")
+            if self.through > 18446744073709551615:
+                raise ValueError("through must be <= 18446744073709551615")
 
     def to_dict(self) -> dict[str, Any]:
         outcome = self.outcome
@@ -159,6 +163,8 @@ class AuditSealRowView:
                 raise TypeError("Expected an integer for sealer")
             if self.sealer < 0:
                 raise ValueError("sealer must be >= 0")
+            if self.sealer > 18446744073709551615:
+                raise ValueError("sealer must be <= 18446744073709551615")
         sealer: int | None | Unset
         if isinstance(self.sealer, Unset):
             sealer = UNSET
@@ -178,6 +184,8 @@ class AuditSealRowView:
                 raise TypeError("Expected an integer for through")
             if self.through < 0:
                 raise ValueError("through must be >= 0")
+            if self.through > 18446744073709551615:
+                raise ValueError("through must be <= 18446744073709551615")
         through: int | None | Unset
         if isinstance(self.through, Unset):
             through = UNSET
@@ -218,6 +226,8 @@ class AuditSealRowView:
                 raise TypeError("Expected an integer for sealer")
             if sealer < 0:
                 raise ValueError("sealer must be >= 0")
+            if sealer > 18446744073709551615:
+                raise ValueError("sealer must be <= 18446744073709551615")
 
         stamp = _parse_stamp(d.pop("stamp", UNSET))
 
@@ -228,6 +238,8 @@ class AuditSealRowView:
                 raise TypeError("Expected an integer for through")
             if through < 0:
                 raise ValueError("through must be >= 0")
+            if through > 18446744073709551615:
+                raise ValueError("through must be <= 18446744073709551615")
 
         if cls is AuditSealRowView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'
