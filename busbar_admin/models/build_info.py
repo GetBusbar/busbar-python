@@ -130,6 +130,7 @@ class BuildInfo:
             raise TypeError("Expected a boolean for weighted_floor")
 
         executable_sha256 = _parse_executable_sha256(d.pop("executable_sha256", UNSET))
+
         if isinstance(executable_sha256, str) and re.fullmatch("^[0-9a-f]{64}$", executable_sha256) is None:
             raise ValueError("Invalid value for executable_sha256")
 
