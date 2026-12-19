@@ -5,6 +5,10 @@ from busbar_admin.models import (
     AuditChainRecordView,
     BuildInfo,
     ConfigInputHook,
+    ConfigInputHookDefinitionOnErrorType0Type1,
+    ConfigInputLimitType66,
+    ConfigInputLimitType66OnExhaust,
+    ConfigInputLimitType66Per,
     ConfigInputPlaneRoute,
     ConfigInputPlaneRoutes,
     CreatedKeyView,
@@ -17,8 +21,12 @@ from busbar_admin.models import (
     LedgerResidual,
     LedgerTotalsCell,
     LedgerTotalsRow,
+    MemberApproveReq,
     MetricSample,
+    PluginRollbackReq,
+    PutConfigSettingsBodyType2InstanceEditEditSet,
     RotatedKeyView,
+    TrustKeyReq,
     UnitCountView,
     UpdateKeyReq,
     UsageView,
@@ -29,6 +37,33 @@ from tests.wire_fixtures import key_metadata
 
 
 class PropertyParsing(unittest.TestCase):
+    def test_budget_downgrade_dependencies(self):
+        base = {"budget": 10, "per": "day"}
+        for fields in (
+            {"on_exhaust": "downgrade"},
+            {"on_exhaust": "downgrade", "pool": "main"},
+            {"on_exhaust": "downgrade", "downgrade_to": "backup"},
+            {"downgrade_to": "backup"},
+            {"on_exhaust": "block", "pool": "main", "downgrade_to": "backup"},
+        ):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                ConfigInputLimitType66.from_dict({**base, **fields})
+
+        with self.assertRaises(ValueError):
+            ConfigInputLimitType66(
+                budget=10, per=ConfigInputLimitType66Per.DAY, on_exhaust=ConfigInputLimitType66OnExhaust.DOWNGRADE
+            )
+
+        downgrade = {**base, "on_exhaust": "downgrade", "pool": "main", "downgrade_to": "backup"}
+        for payload in (base, {**base, "on_exhaust": "block", "pool": "main"}, downgrade):
+            with self.subTest(payload=payload):
+                self.assertEqual(ConfigInputLimitType66.from_dict(payload).to_dict(), payload)
+
+        limit = ConfigInputLimitType66.from_dict(downgrade)
+        limit.pool = UNSET
+        with self.assertRaises(ValueError):
+            limit.to_dict()
+
     def test_lists_reject_non_array_values(self):
         for model, payload, field in (
             (InfoView, INFO, "warnings"),
@@ -72,6 +107,39 @@ class PropertyParsing(unittest.TestCase):
             with self.subTest(field=field, value=value), self.assertRaises(TypeError):
                 KeyView.from_dict({**payload, field: value})
 
+    def test_request_identifier_patterns(self):
+        digest = "0a" * 32
+        malformed = ("x", "a" * 63, "a" * 65, "A" * 64, "g" * 64, digest + "\n")
+        blank = ("", " \t\n")
+        cases = (
+            (MemberApproveReq, {}, "fingerprint", digest, malformed),
+            (PluginRollbackReq, {"file": "plugin.tar"}, "expected_archive_sha256", digest, malformed),
+            (TrustKeyReq, {"key": "a/b"}, "expected_digest", " seen ", blank),
+            (ConfigInputHookDefinitionOnErrorType0Type1, {}, "hook", " fallback ", blank),
+        )
+        for model, base, field, valid, invalid_values in cases:
+            payload = {**base, field: valid}
+            self.assertEqual(model.from_dict(payload).to_dict(), payload)
+            for value in invalid_values:
+                with self.subTest(field=field, value=value):
+                    invalid = {**base, field: value}
+                    with self.assertRaisesRegex(ValueError, field):
+                        model.from_dict(invalid)
+                    with self.assertRaisesRegex(ValueError, field):
+                        model(**invalid)
+                    request = model(**payload)
+                    setattr(request, field, value)
+                    with self.assertRaisesRegex(ValueError, field):
+                        request.to_dict()
+
+        self.assertEqual(PluginRollbackReq.from_dict({"file": "plugin.tar"}).to_dict(), {"file": "plugin.tar"})
+        with self.assertRaises(TypeError):
+            PluginRollbackReq.from_dict({"file": "plugin.tar", "expected_archive_sha256": None})
+        trust = {"key": "a/b", "expected_digest": None}
+        self.assertEqual(TrustKeyReq.from_dict(trust).to_dict(), trust)
+        with self.assertRaises(KeyError):
+            TrustKeyReq.from_dict({"key": "a/b"})
+
     def test_optional_non_nullable_scalars_reject_wrong_types(self):
         kind = {
             "category": "plane",
@@ -99,6 +167,17 @@ class PropertyParsing(unittest.TestCase):
         self.assertEqual(CreateKeyReqLabels.from_dict({"a": "label"}).to_dict(), {"a": "label"})
         with self.assertRaises(TypeError):
             CreateKeyReqLabels.from_dict({"a": 1})
+
+    def test_instance_edit_set_property_limit(self):
+        values = {f"key{i}": i for i in range(256)}
+        edit_set = PutConfigSettingsBodyType2InstanceEditEditSet.from_dict(values)
+        self.assertEqual(edit_set.to_dict(), values)
+
+        with self.subTest(method="from_dict"), self.assertRaises(ValueError):
+            PutConfigSettingsBodyType2InstanceEditEditSet.from_dict({**values, "extra": None})
+        edit_set.additional_properties["extra"] = None
+        with self.subTest(method="to_dict"), self.assertRaises(ValueError):
+            edit_set.to_dict()
 
     def test_required_number_accepts_json_number_types(self):
         for value in (1, 1.5, Decimal("1.25")):

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, TypeVar
 
@@ -56,6 +57,8 @@ class ConfigTreeViewDigest:
         document = d.pop("document", UNSET)
         if not isinstance(document, Unset) and (not isinstance(document, str)):
             raise TypeError("Expected a string for document")
+        if isinstance(document, str) and re.fullmatch("^sha256:[0-9a-f]{64}$", document) is None:
+            raise ValueError("Invalid value for document")
 
         _sections = d.pop("sections", UNSET)
         sections: ConfigTreeViewDigestSections | Unset

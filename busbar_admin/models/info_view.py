@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
@@ -295,6 +296,8 @@ class InfoView:
         build = BuildInfo.from_dict(d.pop("build"))
 
         config_digest = _parse_config_digest(d.pop("config_digest"))
+        if isinstance(config_digest, str) and re.fullmatch("^[0-9a-f]{64}$", config_digest) is None:
+            raise ValueError("Invalid value for config_digest")
 
         config_generation = d.pop("config_generation")
         if not isinstance(config_generation, int) or isinstance(config_generation, bool):
@@ -307,6 +310,8 @@ class InfoView:
         crypto = InfoCrypto.from_dict(d.pop("crypto"))
 
         incarnation = _parse_incarnation(d.pop("incarnation"))
+        if isinstance(incarnation, str) and re.fullmatch("^[0-9a-f]{32}$", incarnation) is None:
+            raise ValueError("Invalid value for incarnation")
 
         readiness = InfoReadiness.from_dict(d.pop("readiness"))
 
@@ -330,10 +335,14 @@ class InfoView:
         warnings = [InfoWarning.from_dict(warnings_item_data) for warnings_item_data in _warnings]
 
         deployment_id = _parse_deployment_id(d.pop("deployment_id", UNSET))
+        if isinstance(deployment_id, str) and re.fullmatch("^dep_[0-9a-f]{32}$", deployment_id) is None:
+            raise ValueError("Invalid value for deployment_id")
 
         engine_identity = _parse_engine_identity(d.pop("engine_identity", UNSET))
 
         node_id = _parse_node_id(d.pop("node_id", UNSET))
+        if isinstance(node_id, str) and re.fullmatch("^node_[0-9a-f]{16}$", node_id) is None:
+            raise ValueError("Invalid value for node_id")
 
         if cls is InfoView:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

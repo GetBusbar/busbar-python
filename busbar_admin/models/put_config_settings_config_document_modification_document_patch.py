@@ -35,7 +35,7 @@ class PutConfigSettingsConfigDocumentModificationDocumentPatch:
     set_: PutConfigSettingsConfigDocumentModificationDocumentPatchSet | Unset = UNSET
 
     def __attrs_post_init__(self) -> None:
-        _check_set_remove_overlap(self.set_, self.remove)
+        _check_set_remove_overlap(self.set_, self.remove, json_pointers=True)
 
     def to_dict(self) -> dict[str, Any]:
         remove: list[str] | Unset = UNSET
@@ -46,7 +46,7 @@ class PutConfigSettingsConfigDocumentModificationDocumentPatch:
         if not isinstance(self.set_, Unset):
             set_ = self.set_.to_dict()
 
-        _check_set_remove_overlap(set_, remove)
+        _check_set_remove_overlap(set_, remove, json_pointers=True)
 
         field_dict: dict[str, Any] = {}
         if not isinstance(remove, Unset):
@@ -80,7 +80,7 @@ class PutConfigSettingsConfigDocumentModificationDocumentPatch:
         else:
             set_ = PutConfigSettingsConfigDocumentModificationDocumentPatchSet.from_dict(_set_)
 
-        _check_set_remove_overlap(set_, remove)
+        _check_set_remove_overlap(set_, remove, json_pointers=True)
         if d:
             raise ValueError("Unexpected fields for PutConfigSettingsConfigDocumentModificationDocumentPatch")
         if cls is PutConfigSettingsConfigDocumentModificationDocumentPatch:

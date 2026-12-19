@@ -1,3 +1,4 @@
+import re
 from http import HTTPStatus
 from typing import Any
 
@@ -11,7 +12,7 @@ from ...models.error import Error
 from ...models.put_config_settings_body_type_2 import PutConfigSettingsBodyType2
 from ...models.put_config_settings_config_document_modification import PutConfigSettingsConfigDocumentModification
 from ...models.put_config_settings_config_settings_replacement import PutConfigSettingsConfigSettingsReplacement
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody
+from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody, _idempotency_key
 
 
 def _build_kwargs(
@@ -21,6 +22,7 @@ def _build_kwargs(
     | PutConfigSettingsConfigSettingsReplacement,
     if_match: str | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
+    _base_headers: httpx2.Headers | None = None,
     _defer_json: bool = False,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
@@ -28,7 +30,18 @@ def _build_kwargs(
         headers["If-Match"] = if_match
 
     if not isinstance(idempotency_key, Unset):
-        headers["Idempotency-Key"] = idempotency_key
+        headers["Idempotency-Key"] = _idempotency_key(idempotency_key)
+
+    if isinstance(body, PutConfigSettingsBodyType2):
+        effective = httpx2.Headers(_base_headers)
+        effective.update(headers)
+        # Exact replay can reuse the original, now-stale ETag. Only the server checks freshness.
+        tags = effective.get_list("If-Match")
+        if len(tags) != 1 or not re.fullmatch(r'"[!#-~]+"', tags[0]):
+            raise ValueError("instance_edit requires exactly one strong If-Match ETag")
+        keys = effective.get_list("Idempotency-Key")
+        if len(keys) != 1 or not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", keys[0]):
+            raise ValueError("instance_edit requires exactly one valid Idempotency-Key")
 
     _kwargs: dict[str, Any] = {
         "method": "put",
@@ -53,11 +66,13 @@ def _get_kwargs(
     | PutConfigSettingsConfigSettingsReplacement,
     if_match: str | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
+    _base_headers: httpx2.Headers | None = None,
 ) -> dict[str, Any]:
     return _build_kwargs(
         body=body,
         if_match=if_match,
         idempotency_key=idempotency_key,
+        _base_headers=_base_headers,
     )
 
 
@@ -245,6 +260,7 @@ def sync_detailed(
         body=body,
         if_match=if_match,
         idempotency_key=idempotency_key,
+        _base_headers=client.get_httpx_client().headers if isinstance(body, PutConfigSettingsBodyType2) else None,
     )
 
     response = client._request(kwargs)
@@ -322,6 +338,7 @@ async def asyncio_detailed(
         body=body,
         if_match=if_match,
         idempotency_key=idempotency_key,
+        _base_headers=client.get_async_httpx_client().headers if isinstance(body, PutConfigSettingsBodyType2) else None,
         _defer_json=True,
     )
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
@@ -206,6 +207,8 @@ class UsageView:
             rate_card_version = UNSET
         else:
             rate_card_version = _parse_rate_card_version(d.pop("rate_card_version"))
+        if isinstance(rate_card_version, str) and re.fullmatch("^[0-9a-f]{40}$", rate_card_version) is None:
+            raise ValueError("Invalid value for rate_card_version")
 
         total = UsageBreakdown.from_dict(d.pop("total"))
 

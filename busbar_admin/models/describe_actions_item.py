@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Literal, TypeVar, cast
 
@@ -170,6 +171,8 @@ class DescribeActionsItem:
         target_revision = d.pop("target_revision")
         if not isinstance(target_revision, str):
             raise TypeError("Expected a string for target_revision")
+        if re.fullmatch("^[0-9a-f]{64}$", target_revision) is None:
+            raise ValueError("Invalid value for target_revision")
 
         verb = cast("Literal['put_config_settings']", d.pop("verb"))
         if verb != "put_config_settings":

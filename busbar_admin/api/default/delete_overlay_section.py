@@ -9,7 +9,7 @@ from ...client import AuthenticatedClient, Client
 from ...models.delete_overlay_section_section import DeleteOverlaySectionSection
 from ...models.error import Error
 from ...models.overlay_reset_view import OverlayResetView
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json
+from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _idempotency_key
 
 
 def _get_kwargs(
@@ -23,7 +23,7 @@ def _get_kwargs(
         headers["If-Match"] = if_match
 
     if not isinstance(idempotency_key, Unset):
-        headers["Idempotency-Key"] = idempotency_key
+        headers["Idempotency-Key"] = _idempotency_key(idempotency_key)
 
     if not isinstance(section, str):
         raise TypeError("path parameter section must be a string")

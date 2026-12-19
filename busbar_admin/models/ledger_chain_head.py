@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any, TypeVar
 
@@ -81,6 +82,8 @@ class LedgerChainHead:
         hash_ = d.pop("hash")
         if not isinstance(hash_, str):
             raise TypeError("Expected a string for hash")
+        if re.fullmatch("^[0-9a-f]{64}$", hash_) is None:
+            raise ValueError("Invalid value for hash")
 
         node = d.pop("node")
         if not isinstance(node, int) or isinstance(node, bool):

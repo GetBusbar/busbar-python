@@ -7,7 +7,17 @@ from pathlib import Path
 import httpx2
 
 from busbar_admin import AuthenticatedClient
-from busbar_admin.api.default import get_plugins, post_api_v1_admin_keys, post_keys, put_admin_auth
+from busbar_admin.api.default import (
+    delete_plugins_file,
+    get_config_tree,
+    get_kinds_kind_instances_id_views_view,
+    get_plugins,
+    get_plugins_file_schema,
+    get_usage,
+    post_api_v1_admin_keys,
+    post_keys,
+    put_admin_auth,
+)
 from busbar_admin.models import CreateKeyReq, Error, HookStatusView, HookView, KeyView, PutAuthBody
 
 from tests.wire_fixtures import error_body, hook_metadata, key_metadata
@@ -27,6 +37,27 @@ def hook_status():
 
 
 class SchemaContract(unittest.TestCase):
+    def test_query_string_patterns(self):
+        for endpoint, args, name, valid, invalid in (
+            (get_usage, (), "as_of", "aB09" * 10, ("1", "g" * 40, "a" * 40 + "\n")),
+            (get_config_tree, (), "section", "limits.request_body_max_bytes", (".a", "a..b", "a.")),
+            (delete_plugins_file, ("plugin",), "expected_archive_sha256", "af" * 32, ("a" * 63, "A" * 64)),
+            (get_plugins_file_schema, ("plugin",), "expected_archive_sha256", "af" * 32, ("a" * 63, "A" * 64)),
+        ):
+            with self.subTest(endpoint=endpoint.__name__):
+                self.assertEqual(endpoint._get_kwargs(*args, **{name: valid})["params"], {name: valid})
+                self.assertNotIn(name, endpoint._get_kwargs(*args)["params"])
+            for value in invalid:
+                with self.subTest(endpoint=endpoint.__name__, value=value), self.assertRaises(ValueError):
+                    endpoint._get_kwargs(*args, **{name: value})
+
+        build = get_kinds_kind_instances_id_views_view._get_kwargs
+        filters = ("field:", "other:a:b")
+        self.assertEqual(build("plane", "inst", "v", filter_=filters)["params"], {"filter": list(filters)})
+        for value in ("missing", ":value", ("field:ok", "missing")):
+            with self.subTest(filter_=value), self.assertRaises(ValueError):
+                build("plane", "inst", "v", filter_=value)
+
     def test_settings_union_branches_keep_typed_members_and_exact_values(self):
         for prefix, classes in [
             ("settings", ("SettingsReplacement", "SettingsModification")),

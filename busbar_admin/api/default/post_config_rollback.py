@@ -8,7 +8,7 @@ from ...client import AuthenticatedClient, Client
 from ...models.config_rollback_view import ConfigRollbackView
 from ...models.error import Error
 from ...models.rollback_req import RollbackReq
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody
+from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody, _idempotency_key
 
 
 def _build_kwargs(
@@ -23,7 +23,7 @@ def _build_kwargs(
         headers["If-Match"] = if_match
 
     if not isinstance(idempotency_key, Unset):
-        headers["Idempotency-Key"] = idempotency_key
+        headers["Idempotency-Key"] = _idempotency_key(idempotency_key)
 
     _kwargs: dict[str, Any] = {
         "method": "post",

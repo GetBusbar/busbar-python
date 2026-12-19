@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any, TypeVar
 
@@ -9,6 +10,15 @@ from attrs import field as _attrs_field
 from ..types import UNSET, Unset, to_standard_json
 
 T = TypeVar("T", bound="PluginRollbackReq")
+
+
+def _validate_expected_archive_sha256(value: Any) -> None:
+    if isinstance(value, Unset):
+        return
+    if not isinstance(value, str):
+        raise TypeError("Expected a string for expected_archive_sha256")
+    if re.fullmatch("^[0-9a-f]{64}$", value) is None:
+        raise ValueError("Invalid value for expected_archive_sha256")
 
 
 @_attrs_define(repr=False)
@@ -27,9 +37,13 @@ class PluginRollbackReq:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        _validate_expected_archive_sha256(self.expected_archive_sha256)
+
     def to_dict(self) -> dict[str, Any]:
         file = self.file
 
+        _validate_expected_archive_sha256(self.expected_archive_sha256)
         expected_archive_sha256 = self.expected_archive_sha256
 
         field_dict: dict[str, Any] = dict(self.additional_properties)

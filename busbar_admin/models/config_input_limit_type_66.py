@@ -47,8 +47,17 @@ class ConfigInputLimitType66:
             raise ValueError("budget must be >= 0")
         if self.budget > 18446744073709551615:
             raise ValueError("budget must be <= 18446744073709551615")
+        self._validate_downgrade()
+
+    def _validate_downgrade(self) -> None:
+        if self.on_exhaust == "downgrade":
+            if isinstance(self.pool, Unset) or isinstance(self.downgrade_to, Unset):
+                raise ValueError("on_exhaust='downgrade' requires pool and downgrade_to")
+        elif not isinstance(self.downgrade_to, Unset):
+            raise ValueError("downgrade_to requires on_exhaust='downgrade'")
 
     def to_dict(self) -> dict[str, Any]:
+        self._validate_downgrade()
         if not isinstance(self.budget, int) or isinstance(self.budget, bool):
             raise TypeError("Expected an integer for budget")
         if self.budget < 0:

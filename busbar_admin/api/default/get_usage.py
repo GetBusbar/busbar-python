@@ -1,3 +1,4 @@
+import re
 from http import HTTPStatus
 from typing import Any
 
@@ -24,6 +25,8 @@ def _get_kwargs(
     if not isinstance(as_of, Unset):
         if not isinstance(as_of, str):
             raise TypeError("query parameter as_of must be a string")
+        if re.fullmatch("^[0-9a-fA-F]{40}$", as_of) is None:
+            raise ValueError("query parameter as_of must match the declared pattern")
         params["as_of"] = as_of
 
     _kwargs: dict[str, Any] = {

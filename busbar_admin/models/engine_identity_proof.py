@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any, TypeVar
 
@@ -85,6 +86,8 @@ class EngineIdentityProof:
         identity = d.pop("identity")
         if not isinstance(identity, str):
             raise TypeError("Expected a string for identity")
+        if re.fullmatch("^[0-9a-f]{64}$", identity) is None:
+            raise ValueError("Invalid value for identity")
 
         observed_at_ms = d.pop("observed_at_ms")
         if not isinstance(observed_at_ms, int) or isinstance(observed_at_ms, bool):
@@ -97,10 +100,14 @@ class EngineIdentityProof:
         public_key = d.pop("public_key")
         if not isinstance(public_key, str):
             raise TypeError("Expected a string for public_key")
+        if re.fullmatch("^[0-9a-f]{64}$", public_key) is None:
+            raise ValueError("Invalid value for public_key")
 
         signature = d.pop("signature")
         if not isinstance(signature, str):
             raise TypeError("Expected a string for signature")
+        if re.fullmatch("^[0-9a-f]{128}$", signature) is None:
+            raise ValueError("Invalid value for signature")
 
         if cls is EngineIdentityProof:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

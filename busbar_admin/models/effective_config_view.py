@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
@@ -170,6 +171,8 @@ class EffectiveConfigView:
         auth = AuthView.from_dict(d.pop("auth"))
 
         config_digest = _parse_config_digest(d.pop("config_digest"))
+        if isinstance(config_digest, str) and re.fullmatch("^[0-9a-f]{64}$", config_digest) is None:
+            raise ValueError("Invalid value for config_digest")
 
         config_generation = d.pop("config_generation")
         if not isinstance(config_generation, int) or isinstance(config_generation, bool):

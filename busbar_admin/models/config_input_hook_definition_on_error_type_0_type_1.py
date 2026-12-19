@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any, TypeVar
 
@@ -8,6 +9,13 @@ from attrs import define as _attrs_define
 from ..types import to_standard_json
 
 T = TypeVar("T", bound="ConfigInputHookDefinitionOnErrorType0Type1")
+
+
+def _validate_hook(value: Any) -> None:
+    if not isinstance(value, str):
+        raise TypeError("Expected a string for hook")
+    if re.search("\\S", value) is None:
+        raise ValueError("Invalid value for hook")
 
 
 @_attrs_define(repr=False)
@@ -19,7 +27,11 @@ class ConfigInputHookDefinitionOnErrorType0Type1:
 
     hook: str
 
+    def __attrs_post_init__(self) -> None:
+        _validate_hook(self.hook)
+
     def to_dict(self) -> dict[str, Any]:
+        _validate_hook(self.hook)
         hook = self.hook
 
         field_dict: dict[str, Any] = {

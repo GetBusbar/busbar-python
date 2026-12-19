@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any, TypeVar
 
@@ -9,6 +10,13 @@ from attrs import field as _attrs_field
 from ..types import to_standard_json
 
 T = TypeVar("T", bound="MemberApproveReq")
+
+
+def _validate_fingerprint(value: Any) -> None:
+    if not isinstance(value, str):
+        raise TypeError("Expected a string for fingerprint")
+    if re.fullmatch("^[0-9a-f]{64}$", value) is None:
+        raise ValueError("Invalid value for fingerprint")
 
 
 @_attrs_define(repr=False)
@@ -23,7 +31,11 @@ class MemberApproveReq:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        _validate_fingerprint(self.fingerprint)
+
     def to_dict(self) -> dict[str, Any]:
+        _validate_fingerprint(self.fingerprint)
         fingerprint = self.fingerprint
 
         field_dict: dict[str, Any] = dict(self.additional_properties)

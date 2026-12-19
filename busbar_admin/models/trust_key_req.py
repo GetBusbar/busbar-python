@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any, TypeVar, cast
 
@@ -9,6 +10,15 @@ from attrs import field as _attrs_field
 from ..types import to_standard_json
 
 T = TypeVar("T", bound="TrustKeyReq")
+
+
+def _validate_expected_digest(value: Any) -> None:
+    if value is None:
+        return
+    if not isinstance(value, str):
+        raise TypeError("Expected a string for expected_digest")
+    if re.search("\\S", value) is None:
+        raise ValueError("Invalid value for expected_digest")
 
 
 def _parse_expected_digest(data: object) -> None | str:
@@ -39,7 +49,11 @@ class TrustKeyReq:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        _validate_expected_digest(self.expected_digest)
+
     def to_dict(self) -> dict[str, Any]:
+        _validate_expected_digest(self.expected_digest)
         expected_digest: None | str
         expected_digest = self.expected_digest
 

@@ -8,7 +8,7 @@ from ...client import AuthenticatedClient, Client
 from ...models.cache_flush_view import CacheFlushView
 from ...models.error import Error
 from ...models.flush_cache_req import FlushCacheReq
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody
+from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody, _idempotency_key
 
 
 def _build_kwargs(
@@ -19,7 +19,7 @@ def _build_kwargs(
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(idempotency_key, Unset):
-        headers["Idempotency-Key"] = idempotency_key
+        headers["Idempotency-Key"] = _idempotency_key(idempotency_key)
 
     _kwargs: dict[str, Any] = {
         "method": "post",

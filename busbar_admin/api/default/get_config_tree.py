@@ -1,3 +1,4 @@
+import re
 from http import HTTPStatus
 from typing import Any
 
@@ -35,6 +36,8 @@ def _get_kwargs(
     if not isinstance(section, Unset):
         if not isinstance(section, str):
             raise TypeError("query parameter section must be a string")
+        if re.fullmatch("^[^.]+(\\.[^.]+)*$", section) is None:
+            raise ValueError("query parameter section must match the declared pattern")
         params["section"] = section
 
     _kwargs: dict[str, Any] = {

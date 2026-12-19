@@ -143,6 +143,34 @@ def _propagate_ref_bounds(node: object, schemas: dict[str, dict]) -> None:
         _propagate_ref_bounds(value, schemas)
 
 
+def _annotate_response_patterns(spec: dict, schemas: dict[str, dict]) -> None:
+    """Follow response references without applying decode constraints to request-only models."""
+    refs = {f"#/components/schemas/{name}": schema for name, schema in schemas.items()}
+    seen: set[str] = set()
+
+    def visit(node: object) -> None:
+        if isinstance(node, list):
+            for item in node:
+                visit(item)
+        if not isinstance(node, dict):
+            return
+        ref = node.get("$ref")
+        if ref in refs and ref not in seen:
+            seen.add(ref)
+            visit(refs[ref])
+        for child in node.values():
+            visit(child)
+        for name, prop in node.get("properties", {}).items():
+            schema = refs.get(prop.get("$ref"), prop)
+            if schema.get("pattern") and not schema.get("x-busbar-amount"):
+                node.setdefault("x-busbar-response-patterns", {})[name] = schema["pattern"]
+
+    for path in spec.get("paths", {}).values():
+        for operation in path.values():
+            if isinstance(operation, dict):
+                visit(operation.get("responses"))
+
+
 def _patch_operations(spec: dict) -> None:
     paths = spec.get("paths")
     if not isinstance(paths, dict):
@@ -207,6 +235,7 @@ def main(source: Path, destination: Path) -> None:
         if isinstance(schemas.get("Amount"), dict):
             schemas["Amount"]["x-busbar-amount"] = True
         _propagate_ref_bounds(spec, schemas)
+        _annotate_response_patterns(spec, schemas)
     destination.write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
 
 
