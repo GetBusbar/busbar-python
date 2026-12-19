@@ -8,14 +8,7 @@ from ...client import AuthenticatedClient, Client
 from ...models.commit_upgrade_req import CommitUpgradeReq
 from ...models.commit_upgrade_view import CommitUpgradeView
 from ...models.error import Error
-from ...types import (
-    UNSET,
-    Response,
-    Unset,
-    _build_response_async,
-    _decode_json,
-    _DeferredJSONBody,
-)
+from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody
 
 
 def _build_kwargs(
