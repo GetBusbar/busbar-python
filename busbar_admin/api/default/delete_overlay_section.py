@@ -9,7 +9,14 @@ from ...client import AuthenticatedClient, Client
 from ...models.delete_overlay_section_section import DeleteOverlaySectionSection
 from ...models.error import Error
 from ...models.overlay_reset_view import OverlayResetView
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _idempotency_key
+from ...types import (
+    UNSET,
+    Response,
+    Unset,
+    _build_response_async,
+    _decode_json,
+    _idempotency_key,
+)
 
 
 def _get_kwargs(

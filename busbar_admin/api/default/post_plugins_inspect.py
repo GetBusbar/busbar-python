@@ -8,7 +8,15 @@ from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.inspect_plugin_req import InspectPluginReq
 from ...models.plugin_schema_view import PluginSchemaView
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody, _idempotency_key
+from ...types import (
+    UNSET,
+    Response,
+    Unset,
+    _build_response_async,
+    _decode_json,
+    _DeferredJSONBody,
+    _idempotency_key,
+)
 
 
 def _build_kwargs(

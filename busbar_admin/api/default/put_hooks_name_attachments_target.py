@@ -9,7 +9,15 @@ from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.hook_attach_request import HookAttachRequest
 from ...models.hook_view import HookView
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody, _idempotency_key
+from ...types import (
+    UNSET,
+    Response,
+    Unset,
+    _build_response_async,
+    _decode_json,
+    _DeferredJSONBody,
+    _idempotency_key,
+)
 
 
 def _build_kwargs(

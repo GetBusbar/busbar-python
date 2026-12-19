@@ -9,7 +9,15 @@ from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.member_approve_req import MemberApproveReq
 from ...models.member_approve_view import MemberApproveView
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody, _idempotency_key
+from ...types import (
+    UNSET,
+    Response,
+    Unset,
+    _build_response_async,
+    _decode_json,
+    _DeferredJSONBody,
+    _idempotency_key,
+)
 
 
 def _build_kwargs(

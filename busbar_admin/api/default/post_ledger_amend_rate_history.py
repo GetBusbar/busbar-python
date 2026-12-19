@@ -8,7 +8,14 @@ from ...client import AuthenticatedClient, Client
 from ...models.amend_rate_history_req import AmendRateHistoryReq
 from ...models.amend_rate_history_view import AmendRateHistoryView
 from ...models.error import Error
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody
+from ...types import (
+    UNSET,
+    Response,
+    Unset,
+    _build_response_async,
+    _decode_json,
+    _DeferredJSONBody,
+)
 
 
 def _build_kwargs(

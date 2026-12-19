@@ -8,7 +8,15 @@ from ...client import AuthenticatedClient, Client
 from ...models.admin_auth_put_view import AdminAuthPutView
 from ...models.error import Error
 from ...models.put_auth_body import PutAuthBody
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody, _idempotency_key
+from ...types import (
+    UNSET,
+    Response,
+    Unset,
+    _build_response_async,
+    _decode_json,
+    _DeferredJSONBody,
+    _idempotency_key,
+)
 
 
 def _build_kwargs(

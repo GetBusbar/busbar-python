@@ -12,7 +12,15 @@ from ...models.error import Error
 from ...models.put_config_settings_body_type_2 import PutConfigSettingsBodyType2
 from ...models.put_config_settings_config_document_modification import PutConfigSettingsConfigDocumentModification
 from ...models.put_config_settings_config_settings_replacement import PutConfigSettingsConfigSettingsReplacement
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody, _idempotency_key
+from ...types import (
+    UNSET,
+    Response,
+    Unset,
+    _build_response_async,
+    _decode_json,
+    _DeferredJSONBody,
+    _idempotency_key,
+)
 
 
 def _build_kwargs(
