@@ -40,7 +40,7 @@ def _has_unique_items(items: Sequence[Any]) -> bool:
     return True
 
 
-def _check_set_remove_overlap(set_value: Any, remove_value: Any) -> None:
+def _check_set_remove_overlap(set_value: Any, remove_value: Any, *, json_pointers: bool = False) -> None:
     if isinstance(set_value, Unset) or isinstance(remove_value, Unset) or set_value is None or remove_value is None:
         return
     if not isinstance(set_value, Mapping) and callable(getattr(set_value, "to_dict", None)):
@@ -57,6 +57,8 @@ def _check_set_remove_overlap(set_value: Any, remove_value: Any) -> None:
     if overlap:
         first = sorted(overlap)[0]
         raise ValueError(f"Overlapping key {first!r} cannot appear in both 'set' and 'remove'")
+    if not json_pointers:
+        return
     # RFC 6901 pointer paths (starting with '/') also overlap when one is an ancestor of another.
     pointer_sets = [k for k in set_keys if k.startswith("/")]
     pointer_removes = [k for k in remove_keys if k.startswith("/")]
@@ -102,6 +104,17 @@ def _decode_json(content: bytes) -> Any:
         raise ValueError("JSON document is nested too deeply") from exc
     except UnicodeDecodeError:
         raise ValueError("JSON document is not valid UTF-8") from None
+
+
+_IDEMPOTENCY_KEY_PATTERN = re.compile(r"[A-Za-z0-9._:-]{1,128}")
+
+
+def _idempotency_key(value: str) -> str:
+    if not isinstance(value, str):
+        raise TypeError("Idempotency-Key must be a string")
+    if _IDEMPOTENCY_KEY_PATTERN.fullmatch(value) is None:
+        raise ValueError(f"Idempotency-Key must match {_IDEMPOTENCY_KEY_PATTERN.pattern}")
+    return value
 
 
 _AMOUNT_PATTERN = re.compile(r"-?[0-9]+")

@@ -1080,7 +1080,7 @@ class Client:
                         ):
                             self._closing_async_clients.add(other)
                             to_close.append(other)
-            for displaced_client in to_close:
+            for index, displaced_client in enumerate(to_close):
                 try:
                     await self._close_displaced_async_client(displaced_client)
                 except Exception as close_err:
@@ -1088,6 +1088,10 @@ class Client:
                         _warn_displaced_close_failure(close_err)
                     elif primary.__cause__ is None and close_err is not primary:
                         primary.__cause__ = close_err
+                except BaseException:
+                    with self._async_client_lock:
+                        self._closing_async_clients.difference_update(to_close[index + 1 :])
+                    raise
 
     def _get_headers(self) -> dict[str, str]:
         headers = dict(self._headers)
@@ -1370,6 +1374,9 @@ class Client:
                                 release = self._claim_sync_transport_close(client, wrapper)
                                 if release is None:
                                     wrapper._entry_count = 0
+                                    break
+                                if release is _DEFERRED_TRANSPORT_CLOSE:
+                                    all_ok = False
                                     break
                                 closed = False
                                 try:
@@ -1736,6 +1743,9 @@ class Client:
                                 release = self._claim_async_transport_close(client, wrapper)
                                 if release is None:
                                     wrapper._entry_count = 0
+                                    break
+                                if release is _DEFERRED_TRANSPORT_CLOSE:
+                                    all_ok = False
                                     break
                                 closed = False
                                 try:
@@ -2109,7 +2119,7 @@ class AuthenticatedClient:
                         ):
                             self._closing_async_clients.add(other)
                             to_close.append(other)
-            for displaced_client in to_close:
+            for index, displaced_client in enumerate(to_close):
                 try:
                     await self._close_displaced_async_client(displaced_client)
                 except Exception as close_err:
@@ -2117,6 +2127,10 @@ class AuthenticatedClient:
                         _warn_displaced_close_failure(close_err)
                     elif primary.__cause__ is None and close_err is not primary:
                         primary.__cause__ = close_err
+                except BaseException:
+                    with self._async_client_lock:
+                        self._closing_async_clients.difference_update(to_close[index + 1 :])
+                    raise
 
     def _get_headers(self) -> dict[str, str]:
         for value in (self.token, self.prefix, self.auth_header_name):
@@ -2411,6 +2425,9 @@ class AuthenticatedClient:
                                 release = self._claim_sync_transport_close(client, wrapper)
                                 if release is None:
                                     wrapper._entry_count = 0
+                                    break
+                                if release is _DEFERRED_TRANSPORT_CLOSE:
+                                    all_ok = False
                                     break
                                 closed = False
                                 try:
@@ -2777,6 +2794,9 @@ class AuthenticatedClient:
                                 release = self._claim_async_transport_close(client, wrapper)
                                 if release is None:
                                     wrapper._entry_count = 0
+                                    break
+                                if release is _DEFERRED_TRANSPORT_CLOSE:
+                                    all_ok = False
                                     break
                                 closed = False
                                 try:

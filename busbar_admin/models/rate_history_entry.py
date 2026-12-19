@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
@@ -352,6 +353,8 @@ class RateHistoryEntry:
         entry_id = d.pop("entry_id")
         if not isinstance(entry_id, str):
             raise TypeError("Expected a string for entry_id")
+        if re.fullmatch("^[0-9a-f]{24}$", entry_id) is None:
+            raise ValueError("Invalid value for entry_id")
 
         _in_force = d.pop("in_force")
         if not isinstance(_in_force, list):
@@ -361,6 +364,8 @@ class RateHistoryEntry:
         key = d.pop("key")
         if not isinstance(key, str):
             raise TypeError("Expected a string for key")
+        if re.fullmatch("^[0-9a-f]{40}$", key) is None:
+            raise ValueError("Invalid value for key")
 
         rate_card = RateHistoryRateCard.from_dict(d.pop("rate_card"))
 
@@ -378,6 +383,8 @@ class RateHistoryEntry:
         writer_node = d.pop("writer_node")
         if not isinstance(writer_node, str):
             raise TypeError("Expected a string for writer_node")
+        if re.fullmatch("^[0-9a-f]{16}$", writer_node) is None:
+            raise ValueError("Invalid value for writer_node")
 
         written_as = d.pop("written_as")
         if not isinstance(written_as, str):

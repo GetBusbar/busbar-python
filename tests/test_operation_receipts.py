@@ -9,6 +9,13 @@ from tests.wire_fixtures import error_body
 
 
 class OperationReceipts(unittest.TestCase):
+    def test_operation_lookup_key_length_before_encoding(self):
+        kwargs = get_operations_key._get_kwargs("é" * 128)
+        self.assertEqual(kwargs["url"], "/api/v1/admin/operations/" + "%C3%A9" * 128)
+        for key in ("", "k" * 129):
+            with self.subTest(length=len(key)), self.assertRaises(ValueError):
+                get_operations_key._get_kwargs(key)
+
     def test_operation_lookup_preserves_typed_outcomes(self):
         for state, status in (("in_flight", None), ("rejected", 409), ("applied", 200)):
             with self.subTest(state=state):

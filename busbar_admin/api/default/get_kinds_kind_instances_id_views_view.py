@@ -1,3 +1,4 @@
+import re
 from collections.abc import Sequence
 from http import HTTPStatus
 from typing import Any
@@ -44,16 +45,15 @@ def _get_kwargs(
         if step_s < 0:
             raise ValueError("query parameter step_s must be >= 0")
         params["step_s"] = step_s
-    if isinstance(filter_, str):
-        params["filter"] = filter_
-    elif not isinstance(filter_, Unset) and filter_ is not None:
-        if (
-            isinstance(filter_, (bytes, bytearray))
-            or not isinstance(filter_, Sequence)
-            or not all(isinstance(item, str) for item in filter_)
-        ):
+    if not isinstance(filter_, Unset) and filter_ is not None:
+        if isinstance(filter_, (bytes, bytearray)) or not isinstance(filter_, Sequence):
             raise TypeError("filter_ must be a string or sequence of strings")
-        params["filter"] = list(filter_)
+        filters = [filter_] if isinstance(filter_, str) else list(filter_)
+        if not all(isinstance(item, str) for item in filters):
+            raise TypeError("filter_ must be a string or sequence of strings")
+        if not all(re.fullmatch("^[^:]+:.*$", item) for item in filters):
+            raise ValueError("query parameter filter must match the declared pattern")
+        params["filter"] = filter_ if isinstance(filter_, str) else filters
     if not isinstance(cursor, Unset):
         if not isinstance(cursor, str):
             raise TypeError("query parameter cursor must be a string")

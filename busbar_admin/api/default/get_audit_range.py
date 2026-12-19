@@ -31,6 +31,8 @@ def _get_kwargs(
     if not isinstance(cursor, Unset):
         if not isinstance(cursor, str):
             raise TypeError("query parameter cursor must be a string")
+        if len(cursor) > 256:
+            raise ValueError("query parameter cursor must be at most 256 characters")
         params["cursor"] = cursor
 
     _kwargs: dict[str, Any] = {

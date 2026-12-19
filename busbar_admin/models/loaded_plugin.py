@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any, TypeVar, cast
 
@@ -96,6 +97,9 @@ class LoadedPlugin:
             raise TypeError("Expected a string for version")
 
         archive_sha256 = _parse_archive_sha256(d.pop("archive_sha256", UNSET))
+
+        if isinstance(archive_sha256, str) and re.fullmatch("^[0-9a-f]{64}$", archive_sha256) is None:
+            raise ValueError("Invalid value for archive_sha256")
 
         if cls is LoadedPlugin:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

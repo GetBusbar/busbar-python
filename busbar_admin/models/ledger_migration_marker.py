@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any, TypeVar
 
@@ -161,6 +162,8 @@ class LedgerMigrationMarker:
         body_hash = d.pop("body_hash")
         if not isinstance(body_hash, str):
             raise TypeError("Expected a string for body_hash")
+        if re.fullmatch("^[0-9a-f]{64}$", body_hash) is None:
+            raise ValueError("Invalid value for body_hash")
 
         cells_read = d.pop("cells_read")
         if not isinstance(cells_read, int) or isinstance(cells_read, bool):

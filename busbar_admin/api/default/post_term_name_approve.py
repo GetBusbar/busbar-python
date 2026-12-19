@@ -9,7 +9,15 @@ from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.member_approve_req import MemberApproveReq
 from ...models.member_approve_view import MemberApproveView
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody
+from ...types import (
+    UNSET,
+    Response,
+    Unset,
+    _build_response_async,
+    _decode_json,
+    _DeferredJSONBody,
+    _idempotency_key,
+)
 
 
 def _build_kwargs(
@@ -22,7 +30,7 @@ def _build_kwargs(
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(idempotency_key, Unset):
-        headers["Idempotency-Key"] = idempotency_key
+        headers["Idempotency-Key"] = _idempotency_key(idempotency_key)
 
     if not isinstance(term, str):
         raise TypeError("path parameter term must be a string")

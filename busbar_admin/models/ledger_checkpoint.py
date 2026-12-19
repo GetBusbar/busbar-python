@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, TypeVar
 
@@ -172,6 +173,8 @@ class LedgerCheckpoint:
         body_hash = d.pop("body_hash")
         if not isinstance(body_hash, str):
             raise TypeError("Expected a string for body_hash")
+        if re.fullmatch("^[0-9a-f]{64}$", body_hash) is None:
+            raise ValueError("Invalid value for body_hash")
 
         body_hash_verifies = d.pop("body_hash_verifies")
         if not isinstance(body_hash_verifies, bool):

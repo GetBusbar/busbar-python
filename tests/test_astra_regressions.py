@@ -48,6 +48,7 @@ from busbar_admin.models import (
     PatchHooksNameSettingsBodyType1Edit,
     PatchHooksNameSettingsBodyType1EditSet,
     PatchHooksNameSettingsBodyType1Settings,
+    PutConfigSettingsBodyType2InstanceEditEdit,
     PutConfigSettingsConfigDocumentModificationDocumentPatch,
     PutConfigSettingsConfigDocumentModificationDocumentPatchSet,
     SettingsModificationEdit,
@@ -352,6 +353,13 @@ class EndpointAndModelContractRegressions(unittest.TestCase):
             with self.subTest(value=bad), self.assertRaises(ValueError):
                 to_standard_json({"x": bad})
 
+    def test_audit_range_cursor_max_length(self):
+        cursor = "é" * 256
+        params = get_audit_range._get_kwargs(from_=0, to=1, cursor=cursor)["params"]
+        self.assertEqual(params["cursor"], cursor)
+        with self.assertRaisesRegex(ValueError, "cursor.*256"):
+            get_audit_range._get_kwargs(from_=0, to=1, cursor=cursor + "x")
+
     def test_l1_get_records_attributes_query_mapping(self):
         kwargs = get_records._get_kwargs(unit="tokens", attributes={"model": "gpt-4", "region": "us-east"})
         self.assertEqual(
@@ -600,6 +608,14 @@ class AstraRoundTwoRegressions(unittest.TestCase):
                 set_=PutConfigSettingsConfigDocumentModificationDocumentPatchSet.from_dict({"/limits/x": 1}),
                 remove=["/limits"],
             )
+
+    def test_settings_edits_treat_slash_prefixed_keys_as_literal(self):
+        payload = {"set": {"/a/b": 1}, "remove": ["/a"]}
+        for model in (PatchHooksNameSettingsBodyType1Edit, PutConfigSettingsBodyType2InstanceEditEdit):
+            with self.subTest(model=model.__name__):
+                self.assertEqual(model.from_dict(payload).to_dict(), payload)
+                with self.assertRaises(ValueError):
+                    model.from_dict({"set": {"/a": 1}, "remove": ["/a"]})
 
     def test_l1_uint64_format_bounds_derived(self):
         max_u64 = 18446744073709551615

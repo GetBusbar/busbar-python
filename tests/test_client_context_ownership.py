@@ -40,6 +40,24 @@ class UnhashableTransport(CloseSensitiveTransport):
     pass
 
 
+class ExitTrackingStreamTransport(CloseSensitiveTransport):
+    def __init__(self):
+        super().__init__()
+        self.exits = []
+
+    def respond(self, request):
+        return httpx2.Response(
+            200, headers={"content-type": "text/event-stream"}, stream=httpx2.ByteStream(b"data: ok\n\n")
+        )
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        self.exits.append(exc_val)
+        self.close()
+
+    async def __aexit__(self, *args):
+        self.__exit__(*args)
+
+
 class ClientContextOwnership(unittest.TestCase):
     def test_query_omits_unset_instance(self):
         def handle(request):
@@ -447,6 +465,28 @@ class ClientContextOwnership(unittest.TestCase):
                 self.assertEqual(next(events), "data: second\n\n")
                 stream_cm.__exit__(None, None, None)
                 self.assertTrue(transport.closed)
+
+    def test_failed_sync_reentry_defers_shared_exit_until_displaced_stream_closes(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                primary = ExitTrackingStreamTransport()
+                mount = CloseSensitiveTransport()
+                sdk = make_client(cls, transport=primary, mounts={"https://mount.test": mount})
+                entry_error = ValueError("mount enter failed")
+                with sdk:
+                    stream = get_audit_stream.stream_sync(client=sdk)
+                    events = stream.__enter__()
+                try:
+                    with patch.object(mount, "__enter__", side_effect=entry_error):
+                        with self.assertRaises(ValueError) as raised:
+                            with sdk:
+                                self.fail("context should fail to enter")
+                    self.assertIs(raised.exception, entry_error)
+                    self.assertFalse(primary.closed)
+                    self.assertEqual(next(events), "data: ok\n\n")
+                finally:
+                    stream.__exit__(None, None, None)
+                self.assertEqual(primary.exits, [None, entry_error])
 
     def test_lazy_get_client_refuses_closed_or_closing_sync_transport(self):
         for cls in (Client, AuthenticatedClient):
@@ -856,6 +896,25 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
                         self.assertEqual(close_primary.await_count, 2 if cancel_primary else 1)
                         self.assertEqual(close_first_mount.await_count, 1 if cancel_primary else 2)
                         close_later_mount.assert_awaited_once()
+
+    async def test_cancelled_request_cleanup_leaves_queued_clients_retryable(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                transport = CloseSensitiveTransport()
+                client = make_client(cls, transport=transport)
+                async with client:
+                    stream = client._async_stream_request({"method": "GET", "url": "/"})
+                    await stream.__aenter__()
+                async with client:
+                    queued = client.get_async_httpx_client()
+                self.assertIn(queued, client._displaced_async_clients)
+
+                with patch.object(transport, "__aexit__", side_effect=asyncio.CancelledError):
+                    with self.assertRaises(asyncio.CancelledError):
+                        await stream.__aexit__(None, None, None)
+
+                await client.aclose_displaced_clients()
+                self.assertNotIn(queued, client._displaced_async_clients)
 
     async def test_async_context_exit_preserves_first_error_and_retries_unfinished_transports(self):
         for cls in (Client, AuthenticatedClient):
@@ -1717,6 +1776,28 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(await anext(events), "data: second\n\n")
                 await stream_cm.__aexit__(None, None, None)
                 self.assertTrue(transport.closed)
+
+    async def test_failed_async_reentry_defers_shared_exit_until_displaced_stream_closes(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                primary = ExitTrackingStreamTransport()
+                mount = CloseSensitiveTransport()
+                sdk = make_client(cls, transport=primary, mounts={"https://mount.test": mount})
+                entry_error = ValueError("mount enter failed")
+                async with sdk:
+                    stream = get_audit_stream.stream_asyncio(client=sdk)
+                    events = await stream.__aenter__()
+                try:
+                    with patch.object(mount, "__aenter__", side_effect=entry_error):
+                        with self.assertRaises(ValueError) as raised:
+                            async with sdk:
+                                self.fail("context should fail to enter")
+                    self.assertIs(raised.exception, entry_error)
+                    self.assertFalse(primary.closed)
+                    self.assertEqual(await anext(events), "data: ok\n\n")
+                finally:
+                    await stream.__aexit__(None, None, None)
+                self.assertEqual(primary.exits, [None, entry_error])
 
     async def test_lazy_get_client_refuses_closed_or_closing_async_transport(self):
         for cls in (Client, AuthenticatedClient):

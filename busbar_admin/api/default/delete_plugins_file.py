@@ -1,3 +1,4 @@
+import re
 from http import HTTPStatus
 from typing import Any, cast
 from urllib.parse import quote
@@ -7,7 +8,7 @@ import httpx2
 from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json
+from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _idempotency_key
 
 
 def _get_kwargs(
@@ -18,12 +19,14 @@ def _get_kwargs(
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(idempotency_key, Unset):
-        headers["Idempotency-Key"] = idempotency_key
+        headers["Idempotency-Key"] = _idempotency_key(idempotency_key)
 
     params: dict[str, Any] = {}
     if not isinstance(expected_archive_sha256, Unset):
         if not isinstance(expected_archive_sha256, str):
             raise TypeError("query parameter expected_archive_sha256 must be a string")
+        if re.fullmatch("^[0-9a-f]{64}$", expected_archive_sha256) is None:
+            raise ValueError("query parameter expected_archive_sha256 must match the declared pattern")
         params["expected_archive_sha256"] = expected_archive_sha256
 
     if not isinstance(file, str):

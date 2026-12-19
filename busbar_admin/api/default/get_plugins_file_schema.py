@@ -1,3 +1,4 @@
+import re
 from http import HTTPStatus
 from typing import Any
 from urllib.parse import quote
@@ -29,6 +30,8 @@ def _get_kwargs(
     if not isinstance(expected_archive_sha256, Unset):
         if not isinstance(expected_archive_sha256, str):
             raise TypeError("query parameter expected_archive_sha256 must be a string")
+        if re.fullmatch("^[0-9a-f]{64}$", expected_archive_sha256) is None:
+            raise ValueError("query parameter expected_archive_sha256 must match the declared pattern")
         params["expected_archive_sha256"] = expected_archive_sha256
 
     if not isinstance(file, str):

@@ -1,9 +1,23 @@
 {% from "_sse_paths.jinja" import SSE_STREAM_PATHS %}
-{% from "_query_bounds.jinja" import QUERY_INT_BOUNDS %}
+{% from "_query_bounds.jinja" import QUERY_INT_BOUNDS, QUERY_STRING_MAX_LENGTHS, QUERY_STRING_PATTERNS %}
+{% set query_patterns = QUERY_STRING_PATTERNS.get(endpoint.path, {}) %}
 {% set sse = endpoint.path in SSE_STREAM_PATHS %}
 {% set has_json_body = (endpoint.bodies | selectattr("body_type", "equalto", "json") | list | length) > 0 %}
 {% set json_accept = endpoint.path in ["/metrics", "/metrics/hooks"] %}
+{# String header properties lose their schema bounds. Only these operations declare
+   the 1..128 character Idempotency-Key pattern in openapi.json. #}
+{% set constrained_key = (endpoint.name | string) in [
+    "delete_groups_name", "delete_hooks_name", "delete_hooks_name_attachments_target",
+    "delete_keys_id", "delete_overlay_section", "delete_plugins_file",
+    "patch_groups_name", "patch_hooks_name_settings", "patch_keys_id",
+    "post_auth_cache_flush", "post_chain_break", "post_config_apply", "post_config_reload",
+    "post_config_rollback", "post_config_validate", "post_groups", "post_hooks", "post_keys_id_revoke",
+    "post_plugins", "post_plugins_inspect", "post_plugins_kind_name_reopen", "post_plugins_reload",
+    "post_plugins_rollback", "post_restart", "post_term_name_approve", "post_trust_approve", "post_trust_revoke",
+    "put_admin_auth", "put_config_settings", "put_groups_name", "put_hooks_name", "put_hooks_name_attachments_target",
+] %}
 {% set has_attributes = endpoint.path == "/api/v1/admin/records" %}
+{% set put_settings = endpoint.path == "/api/v1/admin/config/settings" and endpoint.method == "put" %}
 {% set repeatable_view_filter = endpoint.path == "/api/v1/admin/kinds/{kind}/instances/{id}/views/{view}" %}
 {# A bodyless success parses to None, so an unparseable error body must raise instead of
    returning the same None from sync/asyncio, whatever raise_on_unexpected_status says. #}
@@ -15,6 +29,9 @@
 {% set body_ns.parsed_success = true %}
 {% endif %}
 {% endfor %}
+{% if query_patterns or put_settings %}
+import re
+{% endif %}
 {% if has_attributes or repeatable_view_filter %}
 from collections.abc import {{ "Mapping" if has_attributes else "" }}{{ ", " if has_attributes and repeatable_view_filter else "" }}{{ "Sequence" if repeatable_view_filter else "" }}
 {% endif %}
@@ -30,6 +47,9 @@ from urllib.parse import quote
 import httpx2
 
 from ...client import AuthenticatedClient, Client
+{% if constrained_key %}
+from ...types import _idempotency_key
+{% endif %}
 from ...types import Response, UNSET, Unset, _JSON_NUMBER_TYPES, _build_response_async, _decode_json{% if has_json_body %}, _DeferredJSONBody{% endif +%}
 from ... import errors
 
@@ -85,6 +105,9 @@ else:
 {% if has_json_body %}
 def _build_kwargs(
     {{ endpoint_arguments(endpoint, include_client=False) | indent(4) }}
+    {% if put_settings %}
+    _base_headers: httpx2.Headers | None = None,
+    {% endif %}
     _defer_json: bool = False,
 ) -> dict[str, Any]:
 {% else %}
@@ -92,7 +115,23 @@ def _get_kwargs(
     {{ endpoint_arguments(endpoint, include_client=False) | indent(4) }}
 ) -> dict[str, Any]:
 {% endif %}
-    {{ header_params(endpoint) | indent(4) }}
+{% set headers = header_params(endpoint) %}
+{% if constrained_key %}
+{% set headers = headers | replace('headers["Idempotency-Key"] = idempotency_key', 'headers["Idempotency-Key"] = _idempotency_key(idempotency_key)') %}
+{% endif %}
+    {{ headers | indent(4) }}
+{% if put_settings %}
+    if isinstance(body, PutConfigSettingsBodyType2):
+        effective = httpx2.Headers(_base_headers)
+        effective.update(headers)
+        # Exact replay can reuse the original, now-stale ETag. Only the server checks freshness.
+        tags = effective.get_list("If-Match")
+        if len(tags) != 1 or not re.fullmatch(r'"[!#-~]+"', tags[0]):
+            raise ValueError("instance_edit requires exactly one strong If-Match ETag")
+        keys = effective.get_list("Idempotency-Key")
+        if len(keys) != 1 or not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", keys[0]):
+            raise ValueError("instance_edit requires exactly one valid Idempotency-Key")
+{% endif %}
 {% if json_accept %}
     {% if not endpoint.header_parameters %}
     headers: dict[str, Any] = {}
@@ -108,17 +147,17 @@ def _get_kwargs(
 {% elif endpoint.query_parameters %}
     params: dict[str, Any] = {}
     {% for property in endpoint.query_parameters %}
+    {% set q_pattern = query_patterns.get(property.name) %}
     {% if repeatable_view_filter and (property.python_name | string) == "filter_" %}
-    if isinstance(filter_, str):
-        params["filter"] = filter_
-    elif not isinstance(filter_, Unset) and filter_ is not None:
-        if (
-            isinstance(filter_, (bytes, bytearray))
-            or not isinstance(filter_, Sequence)
-            or not all(isinstance(item, str) for item in filter_)
-        ):
+    if not isinstance(filter_, Unset) and filter_ is not None:
+        if isinstance(filter_, (bytes, bytearray)) or not isinstance(filter_, Sequence):
             raise TypeError("filter_ must be a string or sequence of strings")
-        params["filter"] = list(filter_)
+        filters = [filter_] if isinstance(filter_, str) else list(filter_)
+        if not all(isinstance(item, str) for item in filters):
+            raise TypeError("filter_ must be a string or sequence of strings")
+        if not all(re.fullmatch({{ q_pattern | tojson }}, item) for item in filters):
+            raise ValueError("query parameter filter must match the declared pattern")
+        params["filter"] = filter_ if isinstance(filter_, str) else filters
     {% else %}
     {% set q_bounds = QUERY_INT_BOUNDS.get(endpoint.path, {}).get(property.name) %}
     {% set q_kind = property.get_instance_type_string() | as_unembedded_code %}
@@ -176,11 +215,24 @@ def _get_kwargs(
     {% if property.required %}
     if not isinstance({{ destination }}, str):
         raise TypeError("query parameter {{ property.name | in_double_quote_literal }} must be a string")
+    {% if q_pattern %}
+    if re.fullmatch({{ q_pattern | tojson }}, {{ destination }}) is None:
+        raise ValueError("query parameter {{ property.name | in_double_quote_literal }} must match the declared pattern")
+    {% endif %}
     params["{{ property.name | in_double_quote_literal }}"] = {{ destination }}
     {% else %}
     if not isinstance({{ destination }}, Unset):
         if not isinstance({{ destination }}, str):
             raise TypeError("query parameter {{ property.name | in_double_quote_literal }} must be a string")
+        {% set max_length = QUERY_STRING_MAX_LENGTHS.get(endpoint.path, {}).get(property.name) %}
+        {% if max_length is not none %}
+        if len({{ destination }}) > {{ max_length }}:
+            raise ValueError("query parameter {{ property.name | in_double_quote_literal }} must be at most {{ max_length }} characters")
+        {% endif %}
+        {% if q_pattern %}
+        if re.fullmatch({{ q_pattern | tojson }}, {{ destination }}) is None:
+            raise ValueError("query parameter {{ property.name | in_double_quote_literal }} must match the declared pattern")
+        {% endif %}
         params["{{ property.name | in_double_quote_literal }}"] = {{ destination }}
     {% endif %}
     {% else %}
@@ -213,6 +265,10 @@ def _get_kwargs(
     if {{ parameter.python_name }} == "":
         raise ValueError("path parameter {{ parameter.name | in_double_quote_literal }} must not be empty")
     _path_{{ parameter.python_name }} = str.__str__({{ parameter.python_name }})
+    {% if endpoint.path == "/api/v1/admin/operations/{key}" and parameter.name == "key" %}
+    if len(_path_key) > 128:
+        raise ValueError("path parameter key must be at most 128 characters")
+    {% endif %}
     {% endif %}
 {% endfor %}
 
@@ -275,9 +331,15 @@ def _get_kwargs(
 
 def _get_kwargs(
     {{ endpoint_arguments(endpoint, include_client=False) | indent(4) }}
+    {% if put_settings %}
+    _base_headers: httpx2.Headers | None = None,
+    {% endif %}
 ) -> dict[str, Any]:
     return _build_kwargs(
         {{ endpoint_kwargs(endpoint, include_client=False) }}
+        {% if put_settings %}
+        _base_headers=_base_headers,
+        {% endif %}
     )
 {% endif %}
 
@@ -419,6 +481,9 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         {{ endpoint_kwargs(endpoint, include_client=False) }}
+        {% if put_settings %}
+        _base_headers=client.get_httpx_client().headers if isinstance(body, PutConfigSettingsBodyType2) else None,
+        {% endif %}
     )
 
     response = client._request(kwargs)
@@ -444,6 +509,9 @@ async def asyncio_detailed(
     {% if has_json_body %}
     kwargs = _build_kwargs(
         {{ endpoint_kwargs(endpoint, include_client=False) }}
+        {% if put_settings %}
+        _base_headers=client.get_async_httpx_client().headers if isinstance(body, PutConfigSettingsBodyType2) else None,
+        {% endif %}
         _defer_json=True,
     )
     {% else %}

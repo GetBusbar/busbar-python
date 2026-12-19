@@ -30,8 +30,11 @@ from busbar_admin.models import (
     ConfigDocumentMutationView,
     ConfigSettingsView,
     CreateKeyReq,
+    EngineIdentityProof,
     HookView,
     InfoView,
+    LedgerChainHead,
+    PutConfigSettingsBodyType2,
     PutConfigSettingsConfigSettingsReplacement,
     RestartReq,
     UsageView,
@@ -80,16 +83,42 @@ MALFORMED_ERROR_BODIES = (
 )
 
 
-def sdk_with_handler(handler, *, raise_on_unexpected_status=False):
+def sdk_with_handler(handler, *, raise_on_unexpected_status=False, headers=None):
     return AuthenticatedClient(
         base_url="https://example.test",
         token="dummy",
+        headers=headers or {},
         httpx_args={"transport": httpx2.MockTransport(handler)},
         raise_on_unexpected_status=raise_on_unexpected_status,
     )
 
 
 class WireCompatibility(unittest.IsolatedAsyncioTestCase):
+    def test_response_string_patterns(self):
+        proof = {"identity": "a" * 64, "public_key": "b" * 64, "signature": "c" * 128, "observed_at_ms": 1}
+        head = {"hash": "d" * 64, "node": 1, "node_seq": 2}
+        for model, payload, field, invalid in (
+            (EngineIdentityProof, proof, "signature", "a"),
+            (EngineIdentityProof, proof, "public_key", "A" * 64),
+            (EngineIdentityProof, proof, "identity", "a" * 64 + "\n"),
+            (LedgerChainHead, head, "hash", "g" * 64),
+            (InfoView, {**INFO, "node_id": "node_" + "a" * 16}, "node_id", "a" * 16),
+            (UsageView, {**USAGE, "rate_card_version": "f" * 40}, "rate_card_version", ""),
+        ):
+            with self.subTest(model=model.__name__, field=field):
+                self.assertEqual(model.from_dict(payload).to_dict(), payload)
+                with self.assertRaisesRegex(ValueError, field):
+                    model.from_dict({**payload, field: invalid})
+
+    def test_malformed_identity_proof_preserves_raw_response(self):
+        proof = {"identity": "a" * 64, "public_key": "b" * 64, "signature": "c", "observed_at_ms": 1}
+        body = json.dumps({**INFO, "engine_identity": proof}).encode()
+        with sdk_with_handler(lambda request: httpx2.Response(200, content=body)) as client:
+            with self.assertRaisesRegex(ValueError, "engine_identity") as caught:
+                get_info.sync_detailed(client=client)
+        self.assertEqual(caught.exception.status_code, 200)
+        self.assertEqual(caught.exception.content, body)
+
     def test_legacy_fields_are_unset_and_absent_on_round_trip(self):
         cases = (
             (InfoView, INFO, ("deployment_id", "engine_identity", "node_id")),
@@ -331,6 +360,41 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
                 get_config_tree.sync_detailed(client=client)
         self.assertEqual(raw_exc.exception.status_code, 200)
         self.assertEqual(raw_exc.exception.content, nested)
+
+    async def test_put_config_settings_instance_edit_requires_effective_headers(self):
+        body = PutConfigSettingsBodyType2.from_dict({
+            "instance_edit": {"kind": "hook", "id": "audit", "target_revision": "r1", "edit": {"remove": ["level"]}}
+        })
+        etag = '"dep_0123456789abcdef0123456789abcdef.3"'
+        sent = []
+
+        def handle(request):
+            sent.append((request.headers.get_list("If-Match"), request.headers.get_list("Idempotency-Key")))
+            return httpx2.Response(200, json={"applied": True, "config_version": 4, "settings": {}})
+
+        for args, header in (
+            ({}, "If-Match"),
+            ({"idempotency_key": "edit-1"}, "If-Match"),
+            ({"if_match": etag}, "Idempotency-Key"),
+            ({"if_match": f"W/{etag}", "idempotency_key": "edit-1"}, "If-Match"),
+            ({"if_match": "*", "idempotency_key": "edit-1"}, "If-Match"),
+            ({"if_match": f"{etag}, {etag}", "idempotency_key": "edit-1"}, "If-Match"),
+            ({"if_match": etag, "idempotency_key": "bad key"}, "Idempotency-Key"),
+        ):
+            with self.subTest(args=args):
+                with sdk_with_handler(handle) as client, self.assertRaisesRegex(ValueError, header):
+                    put_config_settings.sync(client=client, body=body, **args)
+                async with sdk_with_handler(handle) as client:
+                    with self.assertRaisesRegex(ValueError, header):
+                        await put_config_settings.asyncio(client=client, body=body, **args)
+        self.assertEqual(sent, [])
+
+        defaults = {"if-match": etag, "idempotency-key": "edit-1"}
+        with sdk_with_handler(handle, headers=defaults) as client:
+            put_config_settings.sync(client=client, body=body)
+        async with sdk_with_handler(handle, headers={**defaults, "idempotency-key": "other"}) as client:
+            await put_config_settings.asyncio(client=client, body=body, idempotency_key="edit-1")
+        self.assertEqual(sent, [([etag], ["edit-1"])] * 2)
 
     def test_put_config_settings_one_of_rejects_ambiguous_payload(self):
         req_body = PutConfigSettingsConfigSettingsReplacement()

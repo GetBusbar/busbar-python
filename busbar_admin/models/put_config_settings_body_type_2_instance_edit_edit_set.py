@@ -18,6 +18,8 @@ class PutConfigSettingsBodyType2InstanceEditEditSet:
     def to_dict(self) -> dict[str, Any]:
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
+        if len(field_dict) > 256:
+            raise ValueError("PutConfigSettingsBodyType2InstanceEditEditSet must contain at most 256 properties")
 
         return field_dict
 
@@ -29,6 +31,8 @@ class PutConfigSettingsBodyType2InstanceEditEditSet:
         if not isinstance(src_dict, Mapping):
             raise TypeError("PutConfigSettingsBodyType2InstanceEditEditSet.from_dict requires a mapping")
         d = dict(src_dict)
+        if len(d) > 256:
+            raise ValueError("PutConfigSettingsBodyType2InstanceEditEditSet must contain at most 256 properties")
         put_config_settings_body_type_2_instance_edit_edit_set = cls()
 
         put_config_settings_body_type_2_instance_edit_edit_set.additional_properties = d

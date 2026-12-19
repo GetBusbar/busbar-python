@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
@@ -165,6 +166,8 @@ class KindsPageItemsItem:
         kind = d.pop("kind")
         if not isinstance(kind, str):
             raise TypeError("Expected a string for kind")
+        if re.fullmatch("^[a-z][a-z0-9_]{0,31}$", kind) is None:
+            raise ValueError("Invalid value for kind")
 
         record_attributes = KindsPageItemsItemRecordAttributes.from_dict(d.pop("record_attributes"))
 

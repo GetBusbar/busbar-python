@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
@@ -282,6 +283,9 @@ class PluginSchemaView:
         trust = PluginTrustView.from_dict(d.pop("trust"))
 
         archive_sha256 = _parse_archive_sha256(d.pop("archive_sha256", UNSET))
+
+        if isinstance(archive_sha256, str) and re.fullmatch("^[0-9a-f]{64}$", archive_sha256) is None:
+            raise ValueError("Invalid value for archive_sha256")
 
         configuration = _parse_configuration(d.pop("configuration", UNSET))
 

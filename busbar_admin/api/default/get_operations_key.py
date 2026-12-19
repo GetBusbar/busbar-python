@@ -28,6 +28,8 @@ def _get_kwargs(
     if key == "":
         raise ValueError("path parameter key must not be empty")
     _path_key = str.__str__(key)
+    if len(_path_key) > 128:
+        raise ValueError("path parameter key must be at most 128 characters")
 
     _kwargs: dict[str, Any] = {
         "method": "get",

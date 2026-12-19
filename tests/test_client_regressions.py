@@ -17,6 +17,7 @@ from busbar_admin.api.default import (
     get_api_v1_admin_info,
     get_config_versions_v,
     post_auth_cache_flush,
+    post_keys_id_rotate,
 )
 from busbar_admin.errors import UnexpectedStatus
 from busbar_admin.models.rotated_key_view import RotatedKeyView
@@ -190,6 +191,25 @@ class ClientRegressions(unittest.TestCase):
             for value in (True, "1", None):
                 with self.subTest(value=value), self.assertRaisesRegex(TypeError, "path parameter v must be an integer"):
                     get_config_versions_v.sync(client=client, v=value)
+
+    def test_constrained_idempotency_keys_are_validated_without_echo(self):
+        for key in ("", "a" * 129, "private key", "private/key", "private\n", "privaté"):
+            with self.subTest(key=key):
+                with self.assertRaisesRegex(ValueError, "Idempotency-Key") as raised:
+                    delete_groups_name._get_kwargs("group", idempotency_key=key)
+                if key:
+                    self.assertNotIn(key, str(raised.exception))
+        with self.assertRaisesRegex(TypeError, "Idempotency-Key"):
+            post_auth_cache_flush._get_kwargs(idempotency_key=b"private")
+
+        self.assertNotIn("Idempotency-Key", delete_groups_name._get_kwargs("group")["headers"])
+        for key in ("a", "Az09._:-" * 16):
+            kwargs = post_auth_cache_flush._get_kwargs(idempotency_key=key)
+            self.assertEqual(kwargs["headers"]["Idempotency-Key"], key)
+
+        # Key rotation declares a plain string without the replay key constraints.
+        kwargs = post_keys_id_rotate._get_kwargs("key", idempotency_key="legacy key")
+        self.assertEqual(kwargs["headers"]["Idempotency-Key"], "legacy key")
 
     def test_bodyless_cache_flush_omits_content_type(self):
         def handle(request):

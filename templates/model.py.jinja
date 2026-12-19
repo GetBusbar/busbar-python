@@ -2,10 +2,26 @@ from __future__ import annotations
 
 {% set dynamic_grants = model.class_info.name | string in ["CreateKeyReq", "UpdateKeyReq"] %}
 {% set has_code_pattern = (model.class_info.name | string) in ["Error", "InfoReadinessReason"] %}
+{% set response_patterns = model.data.model_extra.get("x-busbar-response-patterns", {}) if (model.data and model.data.model_extra) else {} %}
+{% set request_field_spec = {
+    "MemberApproveReq": ("fingerprint", "^[0-9a-f]{64}$", "fullmatch"),
+    "PluginRollbackReq": ("expected_archive_sha256", "^[0-9a-f]{64}$", "fullmatch"),
+    "TrustKeyReq": ("expected_digest", "\\S", "search"),
+    "ConfigInputHookDefinitionOnErrorType0Type1": ("hook", "\\S", "search"),
+}.get(model.class_info.name | string) %}
+{% set request_field = request_field_spec[0] if request_field_spec else none %}
 {% set forbidden_fields = (model.data.model_extra.get("x-busbar-forbidden-fields") if (model.data and model.data.model_extra) else none) or [] %}
 {% set disjoint_set_remove = true if (model.data and model.data.model_extra and model.data.model_extra.get("x-busbar-disjoint-set-remove")) else false %}
+{% set props = model.data.properties if model.data and model.data.properties else {} %}
+{% set budget_downgrade = "budget" in props and "on_exhaust" in props and "pool" in props and "downgrade_to" in props %}
+{% set document_patch = (model.class_info.name | string) in [
+    "PutConfigSettingsConfigDocumentModificationDocumentPatch",
+    "PutConfigSettingsConfigDocumentModificationProvidersPatch",
+] %}
+{% set overlap_options = ", json_pointers=True" if document_patch else "" %}
 {% set prop_name_spec = model.data.model_extra.get("propertyNames") if (model.data and model.data.model_extra) else None %}
 {% set prop_name_pattern = prop_name_spec.get("pattern") if prop_name_spec is mapping else None %}
+{% set max_properties = model.data.maxProperties if model.data else none %}
 {% set amount_ns = namespace(has_amount=false, has_unique_items=false) %}
 {% for property in model.required_properties + model.optional_properties %}
 {% set prop_schema = model.data.properties.get(property.name) if model.data.properties else None %}
@@ -16,7 +32,7 @@ from __future__ import annotations
 {% set amount_ns.has_unique_items = true %}
 {% endif %}
 {% endfor %}
-{% if dynamic_grants or prop_name_pattern or has_code_pattern %}
+{% if dynamic_grants or prop_name_pattern or has_code_pattern or response_patterns or request_field %}
 import re
 {% endif %}
 from collections.abc import Mapping
@@ -92,6 +108,22 @@ def _validate_catalog_code(value: Any) -> None:
         raise ValueError("code must match ^BUSBAR-[0-9]{4}$")
 
 {% endif %}
+{% for property in model.required_properties + model.optional_properties if property.name == request_field %}
+def _validate_{{ request_field }}(value: Any) -> None:
+    {% if not property.required %}
+    if isinstance(value, Unset):
+        return
+    {% endif %}
+    {% if property.template == "union_property.py.jinja" and PythonCode("None") in property.get_type_strings_in_union(json=True) %}
+    if value is None:
+        return
+    {% endif %}
+    if not isinstance(value, str):
+        raise TypeError("Expected a string for {{ request_field }}")
+    if re.{{ request_field_spec[2] }}({{ request_field_spec[1] | tojson }}, value) is None:
+        raise ValueError("Invalid value for {{ request_field }}")
+
+{% endfor %}
 {% if prop_name_pattern %}
 _PROPERTY_NAME_PATTERN = re.compile({{ prop_name_pattern | tojson }})
 
@@ -273,7 +305,7 @@ class {{ class_name }}:
     {% if model.additional_properties %}
     additional_properties: dict[str, {{ numeric_types(additional_property_type) }}] = _attrs_field(init=False, factory=dict)
     {% endif %}
-{% if bounded_ns.has_bounds or amount_ns.has_amount or bounded_ns.has_list_bounds or has_code_pattern or forbidden_fields or disjoint_set_remove %}
+{% if bounded_ns.has_bounds or amount_ns.has_amount or bounded_ns.has_list_bounds or has_code_pattern or request_field or forbidden_fields or disjoint_set_remove or budget_downgrade %}
 
     def __attrs_post_init__(self) -> None:
         {% for property in model.required_properties + model.optional_properties %}
@@ -311,8 +343,21 @@ class {{ class_name }}:
         {% if has_code_pattern %}
         _validate_catalog_code(self.code)
         {% endif %}
+        {% if request_field %}
+        _validate_{{ request_field }}(self.{{ request_field }})
+        {% endif %}
         {% if disjoint_set_remove %}
-        _check_set_remove_overlap(self.set_, self.remove)
+        _check_set_remove_overlap(self.set_, self.remove{{ overlap_options }})
+        {% endif %}
+        {% if budget_downgrade %}
+        self._validate_downgrade()
+
+    def _validate_downgrade(self) -> None:
+        if self.on_exhaust == "downgrade":
+            if isinstance(self.pool, Unset) or isinstance(self.downgrade_to, Unset):
+                raise ValueError("on_exhaust='downgrade' requires pool and downgrade_to")
+        elif not isinstance(self.downgrade_to, Unset):
+            raise ValueError("downgrade_to requires on_exhaust='downgrade'")
         {% endif %}
 {% endif %}
 
@@ -364,6 +409,9 @@ if not isinstance(self.{{ property.python_name }}, Unset):
 {% if has_code_pattern and (property.python_name | string) == "code" %}
 _validate_catalog_code(self.code)
 {% endif %}
+{% if property.name == request_field %}
+_validate_{{ request_field }}(self.{{ request_field }})
+{% endif %}
 {% if (property.python_name | string) in legacy_omittable %}
 if isinstance(self.{{ property.python_name }}, Unset):
     {{ property.python_name }} = UNSET
@@ -375,7 +423,7 @@ else:
 
 {% endfor %}
 {% if disjoint_set_remove %}
-_check_set_remove_overlap(set_, remove)
+_check_set_remove_overlap(set_, remove{{ overlap_options }})
 {% endif %}
 {% if model.additional_properties and forbidden_fields %}
 for _forbidden in {{ forbidden_fields | tojson }}:
@@ -421,11 +469,18 @@ if not isinstance({{ property.python_name }}, Unset):
     field_dict["{{ property.name | in_double_quote_literal }}"] = {{ property.python_name }}
 {% endif %}
 {% endfor %}
+{% if max_properties is integer %}
+if len(field_dict) > {{ max_properties }}:
+    raise ValueError("{{ class_name }} must contain at most {{ max_properties }} properties")
+{% endif %}
 
 return field_dict
 {% endmacro %}
 
     def to_dict(self) -> dict[str, Any]:
+        {% if budget_downgrade %}
+        self._validate_downgrade()
+        {% endif %}
         {{ _to_dict() | indent(8) }}
 
     def to_standard_json(self) -> dict[str, Any]:
@@ -461,6 +516,10 @@ if {% if optional %}not isinstance({{ value }}, Unset) and ({% elif legacy %}{{ 
             raise TypeError("{{ class_name }}.from_dict requires a mapping")
 {% if (model.required_properties or model.optional_properties or model.additional_properties or model.data.additionalProperties == False) %}
         d = dict(src_dict)
+{% if max_properties is integer %}
+        if len(d) > {{ max_properties }}:
+            raise ValueError("{{ class_name }} must contain at most {{ max_properties }} properties")
+{% endif %}
 {% for field_name in forbidden_fields %}
         if "{{ field_name | in_double_quote_literal }}" in d:
             raise ValueError("{{ class_name }} cannot include '{{ field_name | in_double_quote_literal }}'")
@@ -521,11 +580,14 @@ if {% if optional %}not isinstance({{ value }}, Unset) and ({% elif legacy %}{{ 
     {% endif %}
     {% if has_code_pattern and (property.python_name | string) == "code" %}
         _validate_catalog_code({{ property.python_name }})
+    {% elif property.name in response_patterns %}
+        if {% if is_optional or is_nullable %}isinstance({{ property.python_name }}, str) and {% endif %}re.fullmatch({{ response_patterns[property.name] | tojson }}, {{ property.python_name }}) is None:
+            raise ValueError("Invalid value for {{ property.name | in_double_quote_literal }}")
     {% endif %}
 
 {% endfor %}
 {% if disjoint_set_remove %}
-        _check_set_remove_overlap(set_, remove)
+        _check_set_remove_overlap(set_, remove{{ overlap_options }})
 {% endif %}
 {% endif %}
 {% if model.data.additionalProperties == False %}

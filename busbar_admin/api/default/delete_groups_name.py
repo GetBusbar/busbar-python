@@ -7,7 +7,7 @@ import httpx2
 from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json
+from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _idempotency_key
 
 
 def _get_kwargs(
@@ -21,7 +21,7 @@ def _get_kwargs(
         headers["If-Match"] = if_match
 
     if not isinstance(idempotency_key, Unset):
-        headers["Idempotency-Key"] = idempotency_key
+        headers["Idempotency-Key"] = _idempotency_key(idempotency_key)
 
     if not isinstance(name, str):
         raise TypeError("path parameter name must be a string")
