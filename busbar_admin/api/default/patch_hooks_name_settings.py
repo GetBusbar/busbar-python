@@ -10,7 +10,15 @@ from ...models.error import Error
 from ...models.hook_view import HookView
 from ...models.patch_hooks_name_settings_body_type_0 import PatchHooksNameSettingsBodyType0
 from ...models.patch_hooks_name_settings_body_type_1 import PatchHooksNameSettingsBodyType1
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody, _idempotency_key
+from ...types import (
+    UNSET,
+    Response,
+    Unset,
+    _build_response_async,
+    _decode_json,
+    _DeferredJSONBody,
+    _idempotency_key,
+)
 
 
 def _build_kwargs(

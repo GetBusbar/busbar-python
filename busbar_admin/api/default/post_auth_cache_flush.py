@@ -8,7 +8,15 @@ from ...client import AuthenticatedClient, Client
 from ...models.cache_flush_view import CacheFlushView
 from ...models.error import Error
 from ...models.flush_cache_req import FlushCacheReq
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody, _idempotency_key
+from ...types import (
+    UNSET,
+    Response,
+    Unset,
+    _build_response_async,
+    _decode_json,
+    _DeferredJSONBody,
+    _idempotency_key,
+)
 
 
 def _build_kwargs(

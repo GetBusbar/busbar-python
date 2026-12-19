@@ -10,7 +10,15 @@ from ...models.error import Error
 from ...models.key_view import KeyView
 from ...models.mutation_applied_error import MutationAppliedError
 from ...models.update_key_req import UpdateKeyReq
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody, _idempotency_key
+from ...types import (
+    UNSET,
+    Response,
+    Unset,
+    _build_response_async,
+    _decode_json,
+    _DeferredJSONBody,
+    _idempotency_key,
+)
 
 
 def _build_kwargs(

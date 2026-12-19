@@ -8,7 +8,15 @@ from ...client import AuthenticatedClient, Client
 from ...models.config_apply_view import ConfigApplyView
 from ...models.error import Error
 from ...models.post_config_apply_body import PostConfigApplyBody
-from ...types import UNSET, Response, Unset, _build_response_async, _decode_json, _DeferredJSONBody, _idempotency_key
+from ...types import (
+    UNSET,
+    Response,
+    Unset,
+    _build_response_async,
+    _decode_json,
+    _DeferredJSONBody,
+    _idempotency_key,
+)
 
 
 def _build_kwargs(
