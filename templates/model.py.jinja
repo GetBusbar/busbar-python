@@ -3,12 +3,13 @@ from __future__ import annotations
 {% set dynamic_grants = model.class_info.name | string in ["CreateKeyReq", "UpdateKeyReq"] %}
 {% set has_code_pattern = (model.class_info.name | string) in ["Error", "InfoReadinessReason"] %}
 {% set response_patterns = model.data.model_extra.get("x-busbar-response-patterns", {}) if (model.data and model.data.model_extra) else {} %}
-{% set request_field = {
-    "MemberApproveReq": "fingerprint",
-    "PluginRollbackReq": "expected_archive_sha256",
-    "TrustKeyReq": "expected_digest",
-    "ConfigInputHookDefinitionOnErrorType0Type1": "hook",
+{% set request_field_spec = {
+    "MemberApproveReq": ("fingerprint", "^[0-9a-f]{64}$", "fullmatch"),
+    "PluginRollbackReq": ("expected_archive_sha256", "^[0-9a-f]{64}$", "fullmatch"),
+    "TrustKeyReq": ("expected_digest", "\\S", "search"),
+    "ConfigInputHookDefinitionOnErrorType0Type1": ("hook", "\\S", "search"),
 }.get(model.class_info.name | string) %}
+{% set request_field = request_field_spec[0] if request_field_spec else none %}
 {% set forbidden_fields = (model.data.model_extra.get("x-busbar-forbidden-fields") if (model.data and model.data.model_extra) else none) or [] %}
 {% set disjoint_set_remove = true if (model.data and model.data.model_extra and model.data.model_extra.get("x-busbar-disjoint-set-remove")) else false %}
 {% set props = model.data.properties if model.data and model.data.properties else {} %}
@@ -108,7 +109,6 @@ def _validate_catalog_code(value: Any) -> None:
 
 {% endif %}
 {% for property in model.required_properties + model.optional_properties if property.name == request_field %}
-{% set pattern = model.data.properties[property.name].pattern %}
 def _validate_{{ request_field }}(value: Any) -> None:
     {% if not property.required %}
     if isinstance(value, Unset):
@@ -120,8 +120,7 @@ def _validate_{{ request_field }}(value: Any) -> None:
     {% endif %}
     if not isinstance(value, str):
         raise TypeError("Expected a string for {{ request_field }}")
-    {% set pat = pattern | string %}
-    if re.{{ "fullmatch" if pat.startswith("^") and pat.endswith("$") else "search" }}({{ pat | tojson }}, value) is None:
+    if re.{{ request_field_spec[2] }}({{ request_field_spec[1] | tojson }}, value) is None:
         raise ValueError("Invalid value for {{ request_field }}")
 
 {% endfor %}
