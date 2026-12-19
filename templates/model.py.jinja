@@ -120,7 +120,8 @@ def _validate_{{ request_field }}(value: Any) -> None:
     {% endif %}
     if not isinstance(value, str):
         raise TypeError("Expected a string for {{ request_field }}")
-    if re.{{ "fullmatch" if pattern.startswith("^") and pattern.endswith("$") else "search" }}({{ pattern | tojson }}, value) is None:
+    {% set pat = pattern | string %}
+    if re.{{ "fullmatch" if pat.startswith("^") and pat.endswith("$") else "search" }}({{ pat | tojson }}, value) is None:
         raise ValueError("Invalid value for {{ request_field }}")
 
 {% endfor %}
