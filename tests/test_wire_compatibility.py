@@ -83,10 +83,11 @@ MALFORMED_ERROR_BODIES = (
 )
 
 
-def sdk_with_handler(handler, *, raise_on_unexpected_status=False):
+def sdk_with_handler(handler, *, raise_on_unexpected_status=False, headers=None):
     return AuthenticatedClient(
         base_url="https://example.test",
         token="dummy",
+        headers=headers or {},
         httpx_args={"transport": httpx2.MockTransport(handler)},
         raise_on_unexpected_status=raise_on_unexpected_status,
     )
@@ -389,9 +390,9 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sent, [])
 
         defaults = {"if-match": etag, "idempotency-key": "edit-1"}
-        with sdk_with_handler(handle).with_headers(defaults) as client:
+        with sdk_with_handler(handle, headers=defaults) as client:
             put_config_settings.sync(client=client, body=body)
-        async with sdk_with_handler(handle).with_headers({**defaults, "idempotency-key": "other"}) as client:
+        async with sdk_with_handler(handle, headers={**defaults, "idempotency-key": "other"}) as client:
             await put_config_settings.asyncio(client=client, body=body, idempotency_key="edit-1")
         self.assertEqual(sent, [([etag], ["edit-1"])] * 2)
 
