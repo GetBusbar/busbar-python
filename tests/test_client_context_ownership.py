@@ -2278,3 +2278,77 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual((await asyncio.wait_for(req_task, timeout=5)).status_code, 200)
                 self.assertTrue(transport.exited)
                 self.assertTrue(manual.is_closed)
+
+
+class FailedReplacementEntry(unittest.IsolatedAsyncioTestCase):
+    def test_close_racing_with_transfer_cannot_strand_an_exit(self):
+        from busbar_admin import client as module
+
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__), ThreadPoolExecutor(1) as pool:
+                shared = SharedContextTransport()
+                sdk = make_client(cls, transport=shared)
+                replacement = httpx2.Client(transport=shared)
+                transfer = module._transfer_exit
+
+                def close_before_transfer(*args):
+                    pool.submit(replacement.close).result(timeout=5)
+                    return transfer(*args)
+
+                with patch.object(module, "_transfer_exit", close_before_transfer):
+                    with sdk:
+                        sdk.set_httpx_client(replacement)
+                sdk.close_displaced_clients()
+                self.assertEqual(shared.exits, [None])
+                self.assertFalse(sdk._displaced_clients)
+
+    def test_manual_mount_failure_unwinds_only_outstanding_entries(self):
+        for cls in (Client, AuthenticatedClient):
+            for inherited in (False, True):
+                with self.subTest(client=cls.__name__, inherited=inherited):
+                    shared, mount = RetryExitTransport(), CloseSensitiveTransport()
+                    sdk = make_client(cls, transport=shared)
+                    manual = httpx2.Client(transport=shared, mounts={"https://m.test": mount})
+                    first, error = ValueError("first"), OSError("mount failed")
+                    if inherited:
+                        with self.assertRaises(ValueError), sdk:
+                            sdk.set_httpx_client(manual)
+                            raise first
+                    else:
+                        sdk.set_httpx_client(manual)
+                    with patch.object(mount, "__enter__", side_effect=error), self.assertRaises(OSError) as caught:
+                        with sdk:
+                            self.fail("entry must fail")
+                    self.assertIs(caught.exception, error)
+                    sdk.close_displaced_clients()
+                    self.assertEqual(shared.exits, [error, first] if inherited else [error])
+                    self.assertTrue(manual.is_closed)
+                    with self.assertRaisesRegex(RuntimeError, "set_httpx_client"):
+                        sdk.get_httpx_client()
+                    self.assertFalse(sdk._displaced_clients)
+
+    async def test_manual_async_mount_failure_unwinds_only_outstanding_entries(self):
+        for cls in (Client, AuthenticatedClient):
+            for inherited in (False, True):
+                with self.subTest(client=cls.__name__, inherited=inherited):
+                    shared, mount = RetryExitTransport(), CloseSensitiveTransport()
+                    sdk = make_client(cls, transport=shared)
+                    manual = httpx2.AsyncClient(transport=shared, mounts={"https://m.test": mount})
+                    first, error = ValueError("first"), OSError("mount failed")
+                    if inherited:
+                        with self.assertRaises(ValueError):
+                            async with sdk:
+                                sdk.set_async_httpx_client(manual)
+                                raise first
+                    else:
+                        sdk.set_async_httpx_client(manual)
+                    with patch.object(mount, "__aenter__", side_effect=error), self.assertRaises(OSError) as caught:
+                        async with sdk:
+                            self.fail("entry must fail")
+                    self.assertIs(caught.exception, error)
+                    await sdk.aclose_displaced_clients()
+                    self.assertEqual(shared.exits, [error, first] if inherited else [error])
+                    self.assertTrue(manual.is_closed)
+                    with self.assertRaisesRegex(RuntimeError, "set_async_httpx_client"):
+                        sdk.get_async_httpx_client()
+                    self.assertFalse(sdk._displaced_async_clients)
