@@ -2281,6 +2281,80 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
 
 
 class FailedReplacementEntry(unittest.IsolatedAsyncioTestCase):
+    def test_transport_lock_allows_same_thread_finalization(self):
+        from busbar_admin.client import _TRANSPORT_LOCK
+
+        with _TRANSPORT_LOCK:
+            self.assertTrue(_TRANSPORT_LOCK.acquire(blocking=False))
+            _TRANSPORT_LOCK.release()
+
+    def test_failed_primary_close_before_shared_mount_transfer(self):
+        from busbar_admin import client as module
+
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__), ThreadPoolExecutor(1) as pool:
+                shared, primary = SharedContextTransport(), CloseSensitiveTransport()
+                sdk = make_client(cls, transport=shared)
+                replacement = httpx2.Client(transport=primary, mounts={"https://m.test": shared})
+                transfer = module._transfer_exit
+
+                def fail_before_transfer(*args):
+                    with patch.object(primary, "close", side_effect=OSError("primary failed")):
+                        with self.assertRaisesRegex(OSError, "primary failed"):
+                            pool.submit(replacement.close).result(timeout=5)
+                    return transfer(*args)
+
+                with patch.object(module, "_transfer_exit", fail_before_transfer):
+                    with sdk:
+                        sdk.set_httpx_client(replacement)
+                sdk.close_displaced_clients()
+                self.assertEqual(shared.exits, [None])
+                self.assertFalse(sdk._displaced_clients)
+
+    async def test_interrupted_older_exit_does_not_close_completed_replacement_slot(self):
+        for cls in (Client, AuthenticatedClient):
+            for asynchronous in (False, True):
+                with self.subTest(client=cls.__name__, asynchronous=asynchronous):
+                    first, error = ValueError("first"), OSError("mount failed")
+                    interrupt = asyncio.CancelledError if asynchronous else KeyboardInterrupt
+
+                    class InterruptedTransport(SharedContextTransport):
+                        interrupted = False
+
+                        def __exit__(self, exc_type, exc_val, exc_tb):
+                            if exc_val is first and not self.interrupted:
+                                self.interrupted = True
+                                raise interrupt()
+                            super().__exit__(exc_type, exc_val, exc_tb)
+
+                    shared, mount = InterruptedTransport(), CloseSensitiveTransport()
+                    sdk = make_client(cls, transport=shared)
+                    factory = httpx2.AsyncClient if asynchronous else httpx2.Client
+                    manual = factory(transport=shared, mounts={"https://m.test": mount})
+                    with self.assertRaises(ValueError):
+                        if asynchronous:
+                            async with sdk:
+                                sdk.set_async_httpx_client(manual)
+                                raise first
+                        else:
+                            with sdk:
+                                sdk.set_httpx_client(manual)
+                                raise first
+                    enter = "__aenter__" if asynchronous else "__enter__"
+                    with patch.object(mount, enter, side_effect=error), self.assertRaises(interrupt):
+                        if asynchronous:
+                            await sdk.__aenter__()
+                        else:
+                            sdk.__enter__()
+                    self.assertEqual(shared.exits, [error])
+                    with patch.object(shared, "close", wraps=shared.close) as close:
+                        if asynchronous:
+                            await sdk.aclose_displaced_clients()
+                        else:
+                            sdk.close_displaced_clients()
+                        self.assertEqual(shared.exits, [error, first])
+                        close.assert_called_once()
+
     def test_close_racing_with_transfer_cannot_strand_an_exit(self):
         from busbar_admin import client as module
 
