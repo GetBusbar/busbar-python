@@ -131,6 +131,9 @@ def _get_kwargs(
         keys = effective.get_list("Idempotency-Key")
         if len(keys) != 1 or not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", keys[0]):
             raise ValueError("instance_edit requires exactly one valid Idempotency-Key")
+        # The client can be replaced before dispatch. Send exactly the values we validated.
+        headers["If-Match"] = tags[0]
+        headers["Idempotency-Key"] = keys[0]
 {% endif %}
 {% if json_accept %}
     {% if not endpoint.header_parameters %}

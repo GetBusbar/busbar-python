@@ -83,6 +83,7 @@ if TYPE_CHECKING:
 {%- endmacro %}
 
 {% from "helpers.jinja" import docstring %}
+{% from "property_templates/const_property.py.jinja" import validate as validate_const %}
 
 T = TypeVar("T", bound="{{ class_name }}")
 
@@ -277,8 +278,11 @@ if {{ value }} is not None:
 _validate_amount({{ value }}, "{{ name | in_double_quote_literal }}")
 {% endif %}
 {% endmacro %}
-{% set bounded_ns = namespace(has_bounds=false, has_list_bounds=false) %}
+{% set bounded_ns = namespace(has_bounds=false, has_list_bounds=false, has_optional_const=false) %}
 {% for property in model.required_properties + model.optional_properties %}
+{% if not property.required and property.template == "const_property.py.jinja" %}
+{% set bounded_ns.has_optional_const = true %}
+{% endif %}
 {% set prop_schema = model.data.properties.get(property.name) if model.data.properties else None %}
 {% if prop_schema and prop_schema.model_extra and prop_schema.model_extra.get("x-busbar-int-bounds") %}
 {% set bounded_ns.has_bounds = true %}
@@ -305,10 +309,13 @@ class {{ class_name }}:
     {% if model.additional_properties %}
     additional_properties: dict[str, {{ numeric_types(additional_property_type) }}] = _attrs_field(init=False, factory=dict)
     {% endif %}
-{% if bounded_ns.has_bounds or amount_ns.has_amount or bounded_ns.has_list_bounds or has_code_pattern or request_field or forbidden_fields or disjoint_set_remove or budget_downgrade %}
+{% if bounded_ns.has_bounds or amount_ns.has_amount or bounded_ns.has_list_bounds or bounded_ns.has_optional_const or has_code_pattern or request_field or forbidden_fields or disjoint_set_remove or budget_downgrade %}
 
     def __attrs_post_init__(self) -> None:
         {% for property in model.required_properties + model.optional_properties %}
+        {% if not property.required and property.template == "const_property.py.jinja" %}
+        {{ validate_const(property, "self." + property.python_name) | trim | indent(8) }}
+        {% endif %}
         {% set prop_schema = model.data.properties.get(property.name) if model.data.properties else None %}
         {% set bounds = prop_schema.model_extra.get("x-busbar-int-bounds") if (prop_schema and prop_schema.model_extra) else None %}
         {% set is_amount = prop_schema.model_extra.get("x-busbar-amount") if (prop_schema and prop_schema.model_extra) else false %}
@@ -409,7 +416,10 @@ if not isinstance(self.{{ property.python_name }}, Unset):
 {% if has_code_pattern and (property.python_name | string) == "code" %}
 _validate_catalog_code(self.code)
 {% endif %}
-{% if property.name == request_field %}
+{% if not property.required and property.template == "const_property.py.jinja" %}
+{{ validate_const(property, "self." + property.python_name) | trim }}
+{% endif %}
+{% if property.name == request_field and (property.required or not model.additional_properties) %}
 _validate_{{ request_field }}(self.{{ request_field }})
 {% endif %}
 {% if (property.python_name | string) in legacy_omittable %}
@@ -467,6 +477,9 @@ field_dict: dict[str, Any] = {
 {% if not property.required or (property.python_name | string) in legacy_omittable %}
 if not isinstance({{ property.python_name }}, Unset):
     field_dict["{{ property.name | in_double_quote_literal }}"] = {{ property.python_name }}
+{% if property.name == request_field and model.additional_properties %}
+_validate_{{ request_field }}(field_dict.get("{{ request_field }}", UNSET))
+{% endif %}
 {% endif %}
 {% endfor %}
 {% if max_properties is integer %}

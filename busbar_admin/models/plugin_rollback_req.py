@@ -43,13 +43,13 @@ class PluginRollbackReq:
     def to_dict(self) -> dict[str, Any]:
         file = self.file
 
-        _validate_expected_archive_sha256(self.expected_archive_sha256)
         expected_archive_sha256 = self.expected_archive_sha256
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
         field_dict["file"] = file
         if not isinstance(expected_archive_sha256, Unset):
             field_dict["expected_archive_sha256"] = expected_archive_sha256
+        _validate_expected_archive_sha256(field_dict.get("expected_archive_sha256", UNSET))
 
         return field_dict
 

@@ -79,6 +79,7 @@ The existing `sync` and `asyncio` calls read the whole stream into memory and re
 
 ## Client safety and customization
 
+- **Concurrent requests** can share a client once its context has finished entering. Starting a request during entry or entering a client with active requests raises `RuntimeError`. If you install a replacement that shares a custom transport, close the replacement when finished so the transport receives all outstanding context exits.
 - **Builder methods:** Client builder methods return independent configurations. They do not change the original client's transports.
 - **Representations:** Client and response representations leave out credentials and payloads. Model representations leave out fields, because API settings and extension properties can contain secrets. Explicit attributes and `to_dict()` still return the data you ask for.
 - **Unexpected-status exceptions:** These keep the raw response in `.content` but leave it out of their diagnostic text.

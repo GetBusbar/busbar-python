@@ -47,6 +47,8 @@ class ConfigInputLimitType66:
             raise ValueError("budget must be >= 0")
         if self.budget > 18446744073709551615:
             raise ValueError("budget must be <= 18446744073709551615")
+        if self.on_exhaustion != "finish" and not isinstance(self.on_exhaustion, Unset):
+            raise ValueError("on_exhaustion must match const 'finish'")
         self._validate_downgrade()
 
     def _validate_downgrade(self) -> None:
@@ -78,6 +80,8 @@ class ConfigInputLimitType66:
         if not isinstance(self.on_exhaust, Unset):
             on_exhaust = self.on_exhaust.value
 
+        if self.on_exhaustion != "finish" and not isinstance(self.on_exhaustion, Unset):
+            raise ValueError("on_exhaustion must match const 'finish'")
         on_exhaustion = self.on_exhaustion
 
         pool = self.pool

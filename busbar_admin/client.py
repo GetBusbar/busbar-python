@@ -266,6 +266,7 @@ class _TransportGuard:
         self.header_name = header_name
         self.managed = managed
         self._entry_count = 0
+        self._pending_exits: list[tuple[Any, Any, Any]] = []
 
     def check_request(self, request: httpx2.Request) -> None:
         if not self.managed:
@@ -318,14 +319,21 @@ class _SyncTransport(_TransportGuard, httpx2.BaseTransport):
         self._entry_count += 1
         return self
 
+    def _drain_exits(self) -> None:
+        while self._pending_exits:
+            self.transport.__exit__(*self._pending_exits[-1])
+            self._pending_exits.pop()
+
     def __exit__(self, *args):
         try:
+            self._drain_exits()
             return self.transport.__exit__(*args)
         finally:
             if self._entry_count > 0:
                 self._entry_count -= 1
 
     def close(self) -> None:
+        self._drain_exits()
         self.transport.close()
 
 
@@ -363,14 +371,21 @@ class _AsyncTransport(_TransportGuard, httpx2.AsyncBaseTransport):
         self._entry_count += 1
         return self
 
+    async def _drain_exits(self) -> None:
+        while self._pending_exits:
+            await self.transport.__aexit__(*self._pending_exits[-1])
+            self._pending_exits.pop()
+
     async def __aexit__(self, *args):
         try:
+            await self._drain_exits()
             return await self.transport.__aexit__(*args)
         finally:
             if self._entry_count > 0:
                 self._entry_count -= 1
 
     async def aclose(self) -> None:
+        await self._drain_exits()
         await self.transport.aclose()
 
 
@@ -429,6 +444,25 @@ def _underlying_transports(client) -> tuple[Any, ...]:
     return tuple(raw)
 
 
+def _check_request_during_entry(client, entering) -> None:
+    # A replacement can share the entering client's transport through any mount.
+    transports = _underlying_transports(entering)
+    if client is entering or any(_transport_excluded(t, transports) for t in _underlying_transports(client)):
+        raise RuntimeError("Cannot send a request while the client context is entering")
+
+
+def _transfer_exit(active, transport, args) -> None:
+    # The replacement must remain usable. Move this context slot (including its
+    # exception) to the guard that will eventually release the shared transport.
+    for target in (active._transport, *active._mounts.values()):
+        if isinstance(target, _TransportGuard) and target.transport is transport.transport:
+            if target is not transport:
+                target._pending_exits.extend(transport._pending_exits)
+                transport._pending_exits.clear()
+            target._pending_exits.append(args)
+            return
+
+
 def _transport_excluded(transport: Any, excluded: tuple[Any, ...]) -> bool:
     if not excluded:
         return False
@@ -447,12 +481,12 @@ class _TransportClose:
         self.attempted = skip_close
         self.completed = skip_close
 
-    def _claim(self):
+    def _claim(self, exit_args=None):
         if self.skip_close:
             return None
         if self.claim_close is None:
             return lambda closed=False: None
-        release = self.claim_close(self.transport)
+        release = self.claim_close(self.transport, exit_args)
         if release is None:
             self.skip_close = True
             self.attempted = True
@@ -498,7 +532,7 @@ class _TransportClose:
 
     def __exit__(self, *args) -> None:
         if not self.attempted:
-            release = self._claim()
+            release = self._claim(args)
             if release is None:
                 return
             self.attempted = True
@@ -512,7 +546,7 @@ class _TransportClose:
 
     async def __aexit__(self, *args) -> None:
         if not self.attempted:
-            release = self._claim()
+            release = self._claim(args)
             if release is None:
                 return
             self.attempted = True
@@ -917,9 +951,9 @@ class Client:
     _sync_client_lock: RLock = field(factory=RLock, init=False, repr=False, eq=False)
     _async_client_lock: RLock = field(factory=RLock, init=False, repr=False, eq=False)
     _context_client: httpx2.Client | None = field(default=None, init=False, repr=False, eq=False)
-    _context_client_owned: bool = field(default=False, init=False, repr=False, eq=False)
+    _sync_context_entering: bool = field(default=False, init=False, repr=False, eq=False)
     _async_context_client: httpx2.AsyncClient | None = field(default=None, init=False, repr=False, eq=False)
-    _async_context_client_owned: bool = field(default=False, init=False, repr=False, eq=False)
+    _async_context_entering: bool = field(default=False, init=False, repr=False, eq=False)
 
     def _request(self, request_kwargs: dict[str, Any]) -> httpx2.Response:
         with self._stream_request(request_kwargs, stream_success=False) as response:
@@ -935,6 +969,8 @@ class Client:
             with self._sync_client_lock:
                 client = self._client
                 if client is not None:
+                    if self._sync_context_entering:
+                        _check_request_during_entry(client, self._context_client)
                     self._active_sync_requests.setdefault(client, set()).add(request_token)
                     break
             self.get_httpx_client()
@@ -1019,6 +1055,8 @@ class Client:
             with self._async_client_lock:
                 client = self._async_client
                 if client is not None:
+                    if self._async_context_entering:
+                        _check_request_during_entry(client, self._async_context_client)
                     self._active_async_requests.setdefault(client, set()).add(request_token)
                     break
             self.get_async_httpx_client()
@@ -1222,7 +1260,7 @@ class Client:
         self._closing_clients.add(client)
         return True
 
-    def _claim_sync_transport_close(self, closing_client: httpx2.Client, transport: Any) -> Any:
+    def _claim_sync_transport_close(self, closing_client: httpx2.Client, transport: Any, exit_args=None) -> Any:
         raw = transport.transport if isinstance(transport, _TransportGuard) else transport
         tid = id(raw)
         with self._sync_client_lock:
@@ -1230,8 +1268,11 @@ class Client:
             if (
                 active is not None
                 and active is not closing_client
+                and not active.is_closed
                 and _transport_excluded(raw, _underlying_transports(active))
             ):
+                if exit_args is not None and _ClientShutdown._has_custom_exit(transport, asynchronous=False):
+                    _transfer_exit(active, transport, exit_args)
                 return None
             if any(
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
@@ -1258,7 +1299,7 @@ class Client:
         with self._sync_client_lock:
             shutdown = self._displaced_clients[client]
         try:
-            shutdown.close(claim_close=lambda t: self._claim_sync_transport_close(client, t))
+            shutdown.close(claim_close=lambda t, args: self._claim_sync_transport_close(client, t, args))
         finally:
             with self._sync_client_lock:
                 self._closing_clients.remove(client)
@@ -1341,9 +1382,11 @@ class Client:
                     raise RuntimeError("Cannot enter the client context twice")
                 client = self._client
                 if client is not None:
+                    if self._active_sync_requests.get(client):
+                        raise RuntimeError("Cannot enter a client context while requests are active")
                     self._context_client = client
                     owned = self._owns_client
-                    self._context_client_owned = owned
+                    self._sync_context_entering = True
                     break
             self.get_httpx_client()
         try:
@@ -1354,15 +1397,13 @@ class Client:
             interrupted = False
             try:
                 with self._sync_client_lock:
-                    # Unpublish first so no new request picks up this client; in-flight
-                    # requests defer the transport exits to the shutdown run by the last of them.
+                    # Unpublish before unwinding any partially entered transports.
                     if owned:
                         self._retire_transports(client)
                         if client is self._client:
                             self._client = None
                             self._owns_client = False
-                    in_flight = bool(self._active_sync_requests.get(client))
-                if owned and not in_flight:
+                if owned:
                     for wrapper in (
                         getattr(client, "_transport", None),
                         *(getattr(client, "_mounts", None) or {}).values(),
@@ -1371,10 +1412,12 @@ class Client:
                             all_ok = True
                             had_entries = wrapper._entry_count > 0
                             while wrapper._entry_count > 0:
-                                release = self._claim_sync_transport_close(client, wrapper)
+                                release = self._claim_sync_transport_close(
+                                    client, wrapper, (type(entry_exc), entry_exc, entry_exc.__traceback__)
+                                )
                                 if release is None:
-                                    wrapper._entry_count = 0
-                                    break
+                                    wrapper._entry_count -= 1
+                                    continue
                                 if release is _DEFERRED_TRANSPORT_CLOSE:
                                     all_ok = False
                                     break
@@ -1410,7 +1453,7 @@ class Client:
                 entry_exit_args = (type(entry_exc), entry_exc, entry_exc.__traceback__) if entered_counts else None
                 with self._sync_client_lock:
                     self._context_client = None
-                    self._context_client_owned = False
+                    self._sync_context_entering = False
                     if owned and interrupted:
                         if client not in self._displaced_clients:
                             self._displaced_clients[client] = _ClientShutdown(
@@ -1438,6 +1481,8 @@ class Client:
                     if entry_exc.__cause__ is None and close_err is not entry_exc:
                         entry_exc.__cause__ = close_err
             raise
+        with self._sync_client_lock:
+            self._sync_context_entering = False
         return self
 
     def __exit__(self, exc_type: Any, exc_val: BaseException | None, exc_tb: Any) -> None:
@@ -1446,7 +1491,8 @@ class Client:
             client = self._context_client
             if client is None:
                 raise RuntimeError("Cannot exit a client context that has not been entered")
-            exclude = _underlying_transports(self._client) if self._client is not client else ()
+            if self._sync_context_entering:
+                raise RuntimeError("Cannot exit a client context while it is entering")
             deferred = False
             if self._client is client:
                 self._manual_sync_client_closed = not self._owns_client
@@ -1456,11 +1502,9 @@ class Client:
                 deferred = True
                 self._schedule_displaced_sync_close(
                     client,
-                    exclude=exclude,
                     exit_args=(exc_type, exc_val, exc_tb),
                 )
                 self._context_client = None
-                self._context_client_owned = False
             else:
                 self._closing_clients.add(client)
         if deferred:
@@ -1476,13 +1520,12 @@ class Client:
                 if primary.__cause__ is None and close_err is not primary:
                     primary.__cause__ = close_err
             return
-        shutdown = _ClientShutdown(client, exclude=exclude)
+        shutdown = _ClientShutdown(client)
         primary = exc_val
         try:
             shutdown.close(
                 exit_args=(exc_type, exc_val, exc_tb),
-                exclude=exclude,
-                claim_close=lambda t: self._claim_sync_transport_close(client, t),
+                claim_close=lambda t, args: self._claim_sync_transport_close(client, t, args),
             )
         except BaseException as client_exc:
             if primary is None or (
@@ -1510,7 +1553,6 @@ class Client:
                     if not shutdown.completed:
                         self._displaced_clients[client] = shutdown
                     self._context_client = None
-                    self._context_client_owned = False
 
     def _ensure_async_transports_usable(self, transports: tuple[Any, ...]) -> None:
         if any(
@@ -1581,7 +1623,7 @@ class Client:
         if first_error is not None:
             raise first_error
 
-    def _claim_async_transport_close(self, closing_client: httpx2.AsyncClient, transport: Any) -> Any:
+    def _claim_async_transport_close(self, closing_client: httpx2.AsyncClient, transport: Any, exit_args=None) -> Any:
         raw = transport.transport if isinstance(transport, _TransportGuard) else transport
         tid = id(raw)
         with self._async_client_lock:
@@ -1589,8 +1631,11 @@ class Client:
             if (
                 active is not None
                 and active is not closing_client
+                and not active.is_closed
                 and _transport_excluded(raw, _underlying_transports(active))
             ):
+                if exit_args is not None and _ClientShutdown._has_custom_exit(transport, asynchronous=True):
+                    _transfer_exit(active, transport, exit_args)
                 return None
             if any(
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
@@ -1617,7 +1662,7 @@ class Client:
         with self._async_client_lock:
             shutdown = self._displaced_async_clients[client]
         try:
-            await shutdown.aclose(claim_close=lambda t: self._claim_async_transport_close(client, t))
+            await shutdown.aclose(claim_close=lambda t, args: self._claim_async_transport_close(client, t, args))
         finally:
             with self._async_client_lock:
                 self._closing_async_clients.remove(client)
@@ -1710,9 +1755,11 @@ class Client:
                     raise RuntimeError("Cannot enter the async client context twice")
                 client = self._async_client
                 if client is not None:
+                    if self._active_async_requests.get(client):
+                        raise RuntimeError("Cannot enter a client context while requests are active")
                     self._async_context_client = client
                     owned = self._owns_async_client
-                    self._async_context_client_owned = owned
+                    self._async_context_entering = True
                     break
             self.get_async_httpx_client()
         try:
@@ -1723,15 +1770,13 @@ class Client:
             interrupted = False
             try:
                 with self._async_client_lock:
-                    # Unpublish first so no new request picks up this client; in-flight
-                    # requests defer the transport exits to the shutdown run by the last of them.
+                    # Unpublish before unwinding any partially entered transports.
                     if owned:
                         self._retire_transports(client)
                         if client is self._async_client:
                             self._async_client = None
                             self._owns_async_client = False
-                    in_flight = bool(self._active_async_requests.get(client))
-                if owned and not in_flight:
+                if owned:
                     for wrapper in (
                         getattr(client, "_transport", None),
                         *(getattr(client, "_mounts", None) or {}).values(),
@@ -1740,10 +1785,12 @@ class Client:
                             all_ok = True
                             had_entries = wrapper._entry_count > 0
                             while wrapper._entry_count > 0:
-                                release = self._claim_async_transport_close(client, wrapper)
+                                release = self._claim_async_transport_close(
+                                    client, wrapper, (type(entry_exc), entry_exc, entry_exc.__traceback__)
+                                )
                                 if release is None:
-                                    wrapper._entry_count = 0
-                                    break
+                                    wrapper._entry_count -= 1
+                                    continue
                                 if release is _DEFERRED_TRANSPORT_CLOSE:
                                     all_ok = False
                                     break
@@ -1779,7 +1826,7 @@ class Client:
                 entry_exit_args = (type(entry_exc), entry_exc, entry_exc.__traceback__) if entered_counts else None
                 with self._async_client_lock:
                     self._async_context_client = None
-                    self._async_context_client_owned = False
+                    self._async_context_entering = False
                     if owned:
                         self._displaced_async_clients[client] = _ClientShutdown(
                             client,
@@ -1801,6 +1848,8 @@ class Client:
                     if entry_exc.__cause__ is None and close_err is not entry_exc:
                         entry_exc.__cause__ = close_err
             raise
+        with self._async_client_lock:
+            self._async_context_entering = False
         return self
 
     async def __aexit__(self, exc_type: Any, exc_val: BaseException | None, exc_tb: Any) -> None:
@@ -1809,7 +1858,8 @@ class Client:
             client = self._async_context_client
             if client is None:
                 raise RuntimeError("Cannot exit an async client context that has not been entered")
-            exclude = _underlying_transports(self._async_client) if self._async_client is not client else ()
+            if self._async_context_entering:
+                raise RuntimeError("Cannot exit a client context while it is entering")
             deferred = False
             if self._async_client is client:
                 self._manual_async_client_closed = not self._owns_async_client
@@ -1820,11 +1870,9 @@ class Client:
                 if client not in self._displaced_async_clients:
                     self._displaced_async_clients[client] = _ClientShutdown(
                         client,
-                        exclude=exclude,
                         exit_args=(exc_type, exc_val, exc_tb),
                     )
                 self._async_context_client = None
-                self._async_context_client_owned = False
             else:
                 self._closing_async_clients.add(client)
         if deferred:
@@ -1840,13 +1888,12 @@ class Client:
                 if primary.__cause__ is None and close_err is not primary:
                     primary.__cause__ = close_err
             return
-        shutdown = _ClientShutdown(client, exclude=exclude)
+        shutdown = _ClientShutdown(client)
         primary = exc_val
         try:
             await shutdown.aclose(
                 exit_args=(exc_type, exc_val, exc_tb),
-                exclude=exclude,
-                claim_close=lambda t: self._claim_async_transport_close(client, t),
+                claim_close=lambda t, args: self._claim_async_transport_close(client, t, args),
             )
         except BaseException as client_exc:
             if primary is None or (
@@ -1874,7 +1921,6 @@ class Client:
                     if not shutdown.completed:
                         self._displaced_async_clients[client] = shutdown
                     self._async_context_client = None
-                    self._async_context_client_owned = False
 
 
 @define
@@ -1952,9 +1998,9 @@ class AuthenticatedClient:
     _sync_client_lock: RLock = field(factory=RLock, init=False, repr=False, eq=False)
     _async_client_lock: RLock = field(factory=RLock, init=False, repr=False, eq=False)
     _context_client: httpx2.Client | None = field(default=None, init=False, repr=False, eq=False)
-    _context_client_owned: bool = field(default=False, init=False, repr=False, eq=False)
+    _sync_context_entering: bool = field(default=False, init=False, repr=False, eq=False)
     _async_context_client: httpx2.AsyncClient | None = field(default=None, init=False, repr=False, eq=False)
-    _async_context_client_owned: bool = field(default=False, init=False, repr=False, eq=False)
+    _async_context_entering: bool = field(default=False, init=False, repr=False, eq=False)
 
     token: str = field(repr=False)
     prefix: str = "Bearer"
@@ -1974,6 +2020,8 @@ class AuthenticatedClient:
             with self._sync_client_lock:
                 client = self._client
                 if client is not None:
+                    if self._sync_context_entering:
+                        _check_request_during_entry(client, self._context_client)
                     self._active_sync_requests.setdefault(client, set()).add(request_token)
                     break
             self.get_httpx_client()
@@ -2058,6 +2106,8 @@ class AuthenticatedClient:
             with self._async_client_lock:
                 client = self._async_client
                 if client is not None:
+                    if self._async_context_entering:
+                        _check_request_during_entry(client, self._async_context_client)
                     self._active_async_requests.setdefault(client, set()).add(request_token)
                     break
             self.get_async_httpx_client()
@@ -2273,7 +2323,7 @@ class AuthenticatedClient:
         self._closing_clients.add(client)
         return True
 
-    def _claim_sync_transport_close(self, closing_client: httpx2.Client, transport: Any) -> Any:
+    def _claim_sync_transport_close(self, closing_client: httpx2.Client, transport: Any, exit_args=None) -> Any:
         raw = transport.transport if isinstance(transport, _TransportGuard) else transport
         tid = id(raw)
         with self._sync_client_lock:
@@ -2281,8 +2331,11 @@ class AuthenticatedClient:
             if (
                 active is not None
                 and active is not closing_client
+                and not active.is_closed
                 and _transport_excluded(raw, _underlying_transports(active))
             ):
+                if exit_args is not None and _ClientShutdown._has_custom_exit(transport, asynchronous=False):
+                    _transfer_exit(active, transport, exit_args)
                 return None
             if any(
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
@@ -2309,7 +2362,7 @@ class AuthenticatedClient:
         with self._sync_client_lock:
             shutdown = self._displaced_clients[client]
         try:
-            shutdown.close(claim_close=lambda t: self._claim_sync_transport_close(client, t))
+            shutdown.close(claim_close=lambda t, args: self._claim_sync_transport_close(client, t, args))
         finally:
             with self._sync_client_lock:
                 self._closing_clients.remove(client)
@@ -2392,9 +2445,11 @@ class AuthenticatedClient:
                     raise RuntimeError("Cannot enter the client context twice")
                 client = self._client
                 if client is not None:
+                    if self._active_sync_requests.get(client):
+                        raise RuntimeError("Cannot enter a client context while requests are active")
                     self._context_client = client
                     owned = self._owns_client
-                    self._context_client_owned = owned
+                    self._sync_context_entering = True
                     break
             self.get_httpx_client()
         try:
@@ -2405,15 +2460,13 @@ class AuthenticatedClient:
             interrupted = False
             try:
                 with self._sync_client_lock:
-                    # Unpublish first so no new request picks up this client; in-flight
-                    # requests defer the transport exits to the shutdown run by the last of them.
+                    # Unpublish before unwinding any partially entered transports.
                     if owned:
                         self._retire_transports(client)
                         if client is self._client:
                             self._client = None
                             self._owns_client = False
-                    in_flight = bool(self._active_sync_requests.get(client))
-                if owned and not in_flight:
+                if owned:
                     for wrapper in (
                         getattr(client, "_transport", None),
                         *(getattr(client, "_mounts", None) or {}).values(),
@@ -2422,10 +2475,12 @@ class AuthenticatedClient:
                             all_ok = True
                             had_entries = wrapper._entry_count > 0
                             while wrapper._entry_count > 0:
-                                release = self._claim_sync_transport_close(client, wrapper)
+                                release = self._claim_sync_transport_close(
+                                    client, wrapper, (type(entry_exc), entry_exc, entry_exc.__traceback__)
+                                )
                                 if release is None:
-                                    wrapper._entry_count = 0
-                                    break
+                                    wrapper._entry_count -= 1
+                                    continue
                                 if release is _DEFERRED_TRANSPORT_CLOSE:
                                     all_ok = False
                                     break
@@ -2461,7 +2516,7 @@ class AuthenticatedClient:
                 entry_exit_args = (type(entry_exc), entry_exc, entry_exc.__traceback__) if entered_counts else None
                 with self._sync_client_lock:
                     self._context_client = None
-                    self._context_client_owned = False
+                    self._sync_context_entering = False
                     if owned and interrupted:
                         if client not in self._displaced_clients:
                             self._displaced_clients[client] = _ClientShutdown(
@@ -2489,6 +2544,8 @@ class AuthenticatedClient:
                     if entry_exc.__cause__ is None and close_err is not entry_exc:
                         entry_exc.__cause__ = close_err
             raise
+        with self._sync_client_lock:
+            self._sync_context_entering = False
         return self
 
     def __exit__(self, exc_type: Any, exc_val: BaseException | None, exc_tb: Any) -> None:
@@ -2497,7 +2554,8 @@ class AuthenticatedClient:
             client = self._context_client
             if client is None:
                 raise RuntimeError("Cannot exit a client context that has not been entered")
-            exclude = _underlying_transports(self._client) if self._client is not client else ()
+            if self._sync_context_entering:
+                raise RuntimeError("Cannot exit a client context while it is entering")
             deferred = False
             if self._client is client:
                 self._manual_sync_client_closed = not self._owns_client
@@ -2507,11 +2565,9 @@ class AuthenticatedClient:
                 deferred = True
                 self._schedule_displaced_sync_close(
                     client,
-                    exclude=exclude,
                     exit_args=(exc_type, exc_val, exc_tb),
                 )
                 self._context_client = None
-                self._context_client_owned = False
             else:
                 self._closing_clients.add(client)
         if deferred:
@@ -2527,13 +2583,12 @@ class AuthenticatedClient:
                 if primary.__cause__ is None and close_err is not primary:
                     primary.__cause__ = close_err
             return
-        shutdown = _ClientShutdown(client, exclude=exclude)
+        shutdown = _ClientShutdown(client)
         primary = exc_val
         try:
             shutdown.close(
                 exit_args=(exc_type, exc_val, exc_tb),
-                exclude=exclude,
-                claim_close=lambda t: self._claim_sync_transport_close(client, t),
+                claim_close=lambda t, args: self._claim_sync_transport_close(client, t, args),
             )
         except BaseException as client_exc:
             if primary is None or (
@@ -2561,7 +2616,6 @@ class AuthenticatedClient:
                     if not shutdown.completed:
                         self._displaced_clients[client] = shutdown
                     self._context_client = None
-                    self._context_client_owned = False
 
     def _ensure_async_transports_usable(self, transports: tuple[Any, ...]) -> None:
         if any(
@@ -2632,7 +2686,7 @@ class AuthenticatedClient:
         if first_error is not None:
             raise first_error
 
-    def _claim_async_transport_close(self, closing_client: httpx2.AsyncClient, transport: Any) -> Any:
+    def _claim_async_transport_close(self, closing_client: httpx2.AsyncClient, transport: Any, exit_args=None) -> Any:
         raw = transport.transport if isinstance(transport, _TransportGuard) else transport
         tid = id(raw)
         with self._async_client_lock:
@@ -2640,8 +2694,11 @@ class AuthenticatedClient:
             if (
                 active is not None
                 and active is not closing_client
+                and not active.is_closed
                 and _transport_excluded(raw, _underlying_transports(active))
             ):
+                if exit_args is not None and _ClientShutdown._has_custom_exit(transport, asynchronous=True):
+                    _transfer_exit(active, transport, exit_args)
                 return None
             if any(
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
@@ -2668,7 +2725,7 @@ class AuthenticatedClient:
         with self._async_client_lock:
             shutdown = self._displaced_async_clients[client]
         try:
-            await shutdown.aclose(claim_close=lambda t: self._claim_async_transport_close(client, t))
+            await shutdown.aclose(claim_close=lambda t, args: self._claim_async_transport_close(client, t, args))
         finally:
             with self._async_client_lock:
                 self._closing_async_clients.remove(client)
@@ -2761,9 +2818,11 @@ class AuthenticatedClient:
                     raise RuntimeError("Cannot enter the async client context twice")
                 client = self._async_client
                 if client is not None:
+                    if self._active_async_requests.get(client):
+                        raise RuntimeError("Cannot enter a client context while requests are active")
                     self._async_context_client = client
                     owned = self._owns_async_client
-                    self._async_context_client_owned = owned
+                    self._async_context_entering = True
                     break
             self.get_async_httpx_client()
         try:
@@ -2774,15 +2833,13 @@ class AuthenticatedClient:
             interrupted = False
             try:
                 with self._async_client_lock:
-                    # Unpublish first so no new request picks up this client; in-flight
-                    # requests defer the transport exits to the shutdown run by the last of them.
+                    # Unpublish before unwinding any partially entered transports.
                     if owned:
                         self._retire_transports(client)
                         if client is self._async_client:
                             self._async_client = None
                             self._owns_async_client = False
-                    in_flight = bool(self._active_async_requests.get(client))
-                if owned and not in_flight:
+                if owned:
                     for wrapper in (
                         getattr(client, "_transport", None),
                         *(getattr(client, "_mounts", None) or {}).values(),
@@ -2791,10 +2848,12 @@ class AuthenticatedClient:
                             all_ok = True
                             had_entries = wrapper._entry_count > 0
                             while wrapper._entry_count > 0:
-                                release = self._claim_async_transport_close(client, wrapper)
+                                release = self._claim_async_transport_close(
+                                    client, wrapper, (type(entry_exc), entry_exc, entry_exc.__traceback__)
+                                )
                                 if release is None:
-                                    wrapper._entry_count = 0
-                                    break
+                                    wrapper._entry_count -= 1
+                                    continue
                                 if release is _DEFERRED_TRANSPORT_CLOSE:
                                     all_ok = False
                                     break
@@ -2830,7 +2889,7 @@ class AuthenticatedClient:
                 entry_exit_args = (type(entry_exc), entry_exc, entry_exc.__traceback__) if entered_counts else None
                 with self._async_client_lock:
                     self._async_context_client = None
-                    self._async_context_client_owned = False
+                    self._async_context_entering = False
                     if owned:
                         self._displaced_async_clients[client] = _ClientShutdown(
                             client,
@@ -2852,6 +2911,8 @@ class AuthenticatedClient:
                     if entry_exc.__cause__ is None and close_err is not entry_exc:
                         entry_exc.__cause__ = close_err
             raise
+        with self._async_client_lock:
+            self._async_context_entering = False
         return self
 
     async def __aexit__(self, exc_type: Any, exc_val: BaseException | None, exc_tb: Any) -> None:
@@ -2860,7 +2921,8 @@ class AuthenticatedClient:
             client = self._async_context_client
             if client is None:
                 raise RuntimeError("Cannot exit an async client context that has not been entered")
-            exclude = _underlying_transports(self._async_client) if self._async_client is not client else ()
+            if self._async_context_entering:
+                raise RuntimeError("Cannot exit a client context while it is entering")
             deferred = False
             if self._async_client is client:
                 self._manual_async_client_closed = not self._owns_async_client
@@ -2871,11 +2933,9 @@ class AuthenticatedClient:
                 if client not in self._displaced_async_clients:
                     self._displaced_async_clients[client] = _ClientShutdown(
                         client,
-                        exclude=exclude,
                         exit_args=(exc_type, exc_val, exc_tb),
                     )
                 self._async_context_client = None
-                self._async_context_client_owned = False
             else:
                 self._closing_async_clients.add(client)
         if deferred:
@@ -2891,13 +2951,12 @@ class AuthenticatedClient:
                 if primary.__cause__ is None and close_err is not primary:
                     primary.__cause__ = close_err
             return
-        shutdown = _ClientShutdown(client, exclude=exclude)
+        shutdown = _ClientShutdown(client)
         primary = exc_val
         try:
             await shutdown.aclose(
                 exit_args=(exc_type, exc_val, exc_tb),
-                exclude=exclude,
-                claim_close=lambda t: self._claim_async_transport_close(client, t),
+                claim_close=lambda t, args: self._claim_async_transport_close(client, t, args),
             )
         except BaseException as client_exc:
             if primary is None or (
@@ -2925,4 +2984,3 @@ class AuthenticatedClient:
                     if not shutdown.completed:
                         self._displaced_async_clients[client] = shutdown
                     self._async_context_client = None
-                    self._async_context_client_owned = False
