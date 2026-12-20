@@ -2288,6 +2288,30 @@ class FailedReplacementEntry(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(_TRANSPORT_LOCK.acquire(blocking=False))
             _TRANSPORT_LOCK.release()
 
+    def test_failed_primary_exit_before_shared_mount_transfer(self):
+        from busbar_admin import client as module
+
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__), ThreadPoolExecutor(1) as pool:
+                shared, primary = SharedContextTransport(), SharedContextTransport()
+                sdk = make_client(cls, transport=shared)
+                replacement = httpx2.Client(transport=primary, mounts={"https://m.test": shared})
+                replacement.__enter__()
+                transfer = module._transfer_exit
+
+                def fail_before_transfer(*args):
+                    with patch.object(primary, "__exit__", side_effect=OSError("primary failed")):
+                        with self.assertRaisesRegex(OSError, "primary failed"):
+                            pool.submit(replacement.__exit__, None, None, None).result(timeout=5)
+                    return transfer(*args)
+
+                with patch.object(module, "_transfer_exit", fail_before_transfer):
+                    with sdk:
+                        sdk.set_httpx_client(replacement)
+                sdk.close_displaced_clients()
+                self.assertEqual(shared.exits, [None])
+                self.assertFalse(sdk._displaced_clients)
+
     def test_failed_primary_close_before_shared_mount_transfer(self):
         from busbar_admin import client as module
 
