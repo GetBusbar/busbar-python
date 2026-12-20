@@ -432,11 +432,9 @@ class _TransportGuard:
                 # The caller slot succeeded before an older deferred exit failed.
                 self._return_pending_exits()
             if slot is None:
-                if self.managed:
-                    # Partial SDK entry unwind counts failed slots separately.
-                    self._leave_entry()
-                else:
-                    self._retry_caller_exit(args)
+                # A direct HTTPX2 exit can also use guards created by another SDK.
+                # SDK shutdown and partial entry unwind pass an explicit slot.
+                self._retry_caller_exit(args)
             raise
 
     def _complete_entry(self, slot) -> None:
