@@ -2520,6 +2520,45 @@ class FailedReplacementEntry(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(shared.closed)
         self.assertNotIn("__aenter__" if asynchronous else "__enter__", vars(shared))
 
+    async def test_replacement_close_during_inherited_exit_handoff(self):
+        for cls in (Client, AuthenticatedClient):
+            for asynchronous in (False, True):
+                with self.subTest(client=cls.__name__, asynchronous=asynchronous), ThreadPoolExecutor(1) as pool:
+                    shared = CloseSensitiveTransport()
+                    sdk = make_client(cls, transport=shared)
+                    if asynchronous:
+                        replacement = httpx2.AsyncClient(transport=shared)
+                        claim_name = "_claim_async_transport_close"
+                    else:
+                        replacement = httpx2.Client(transport=shared)
+                        claim_name = "_claim_sync_transport_close"
+                    claim = getattr(sdk, claim_name)
+
+                    def close_after_claim(*args):
+                        release = claim(*args)
+                        if asynchronous:
+                            pool.submit(asyncio.run, replacement.aclose()).result(timeout=5)
+                        else:
+                            pool.submit(replacement.close).result(timeout=5)
+                        return release
+
+                    with patch.object(cls, claim_name, side_effect=close_after_claim), patch.object(
+                        shared, "close", wraps=shared.close
+                    ) as close:
+                        if asynchronous:
+                            async with sdk:
+                                original = sdk.get_async_httpx_client()
+                                sdk.set_async_httpx_client(replacement)
+                        else:
+                            with sdk:
+                                original = sdk.get_httpx_client()
+                                sdk.set_httpx_client(replacement)
+                        self.assertTrue(original.is_closed)
+                        self.assertTrue(replacement.is_closed)
+                        close.assert_called_once_with()
+                    self.assertTrue(shared.closed)
+                    self.assertNotIn("__aenter__" if asynchronous else "__enter__", vars(shared))
+
     def test_close_racing_with_transfer_cannot_strand_an_exit(self):
         from busbar_admin import client as module
 
