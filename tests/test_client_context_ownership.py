@@ -58,6 +58,28 @@ class ExitTrackingStreamTransport(CloseSensitiveTransport):
         self.__exit__(*args)
 
 
+class SharedContextTransport(CloseSensitiveTransport):
+    def __init__(self):
+        super().__init__()
+        self.entries = 0
+        self.exits = []
+
+    def __enter__(self):
+        self.entries += 1
+        return self
+
+    async def __aenter__(self):
+        return self.__enter__()
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        self.exits.append(exc_val)
+        if len(self.exits) == self.entries:
+            self.close()
+
+    async def __aexit__(self, *args):
+        self.__exit__(*args)
+
+
 class ClientContextOwnership(unittest.TestCase):
     def test_query_omits_unset_instance(self):
         def handle(request):
@@ -591,58 +613,48 @@ class ClientContextOwnership(unittest.TestCase):
                 gc.collect()
             self.assertFalse(sdk._active_sync_requests)
 
-    def test_failed_mount_entry_defers_primary_exit_until_in_flight_request_finishes(self):
-        mount_entering = threading.Event()
-        request_started = threading.Event()
-        release_request = threading.Event()
+    def test_requests_cannot_dispatch_during_sync_context_entry(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                entering = threading.Event()
+                release = threading.Event()
 
-        class LeasePrimary(httpx2.BaseTransport):
-            def __init__(self):
-                self.exits = 0
+                class BlockingFailingMount(httpx2.BaseTransport):
+                    def __enter__(self):
+                        entering.set()
+                        if not release.wait(5):
+                            raise AssertionError("mount was never released")
+                        raise ValueError("mount boom")
 
-            def handle_request(self, request):
-                request_started.set()
-                if not release_request.wait(5):
-                    raise RuntimeError("request was never released")
-                if self.exits:
-                    raise RuntimeError("primary transport exited under an in-flight request")
-                return httpx2.Response(200, content=b'{"ok":true}')
+                primary = SharedContextTransport()
+                sdk = make_client(cls, transport=primary, mounts={"https://m.test": BlockingFailingMount()})
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    pending = pool.submit(sdk.__enter__)
+                    try:
+                        self.assertTrue(entering.wait(5))
+                        with self.assertRaisesRegex(RuntimeError, "enter"):
+                            get_keys.sync_detailed(client=sdk)
+                        self.assertFalse(sdk._active_sync_requests)
+                    finally:
+                        release.set()
+                    with self.assertRaisesRegex(ValueError, "mount boom") as raised:
+                        pending.result(timeout=5)
+                self.assertEqual(primary.exits, [raised.exception])
 
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *args):
-                self.exits += 1
-
-        class BlockingFailingMount(httpx2.BaseTransport):
-            def __enter__(self):
-                mount_entering.set()
-                if not request_started.wait(5):
-                    raise RuntimeError("request never started")
-                raise ValueError("mount boom")
-
-        primary = LeasePrimary()
-        client = Client(
-            base_url="https://example.test",
-            httpx_args={"transport": primary, "mounts": {"https://m.test": BlockingFailingMount()}},
-        )
-
-        def enter():
-            with client:
-                pass
-
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            try:
-                entering = pool.submit(enter)
-                self.assertTrue(mount_entering.wait(5))
-                request = pool.submit(get_api_v1_admin_openapi_json.sync_detailed, client=client)
-                with self.assertRaisesRegex(ValueError, "mount boom"):
-                    entering.result(timeout=5)
-                self.assertEqual(primary.exits, 0)
-            finally:
-                release_request.set()
-            self.assertEqual(request.result(timeout=5).status_code, 200)
-        self.assertEqual(primary.exits, 1)
+    def test_sync_replacement_balances_shared_context_on_final_close(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                shared = SharedContextTransport()
+                sdk = make_client(cls, transport=shared, mounts={"https://alias.test": shared})
+                error = ValueError("body error")
+                with httpx2.Client(base_url="https://example.test", transport=shared) as replacement:
+                    with self.assertRaises(ValueError), sdk:
+                        sdk.set_httpx_client(replacement)
+                        raise error
+                    self.assertEqual(shared.exits, [])
+                    self.assertEqual(get_keys.sync_detailed(client=sdk).status_code, 204)
+                self.assertEqual(shared.entries, 3)
+                self.assertCountEqual(shared.exits, [None, error, error])
 
     def test_failed_mount_entry_preserves_transport_shared_with_mid_entry_replacement(self):
         class TrackedTransport(httpx2.BaseTransport):
@@ -1265,59 +1277,47 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(asyncio.CancelledError):
             await task
 
-    async def test_failed_mount_entry_defers_primary_exit_until_in_flight_request_finishes(self):
-        mount_entering = asyncio.Event()
-        request_started = asyncio.Event()
-        release_request = asyncio.Event()
+    async def test_requests_cannot_dispatch_during_async_context_entry(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                entering = asyncio.Event()
+                release = asyncio.Event()
 
-        class LeasePrimary(httpx2.AsyncBaseTransport):
-            def __init__(self):
-                self.exits = 0
+                class BlockingFailingMount(httpx2.AsyncBaseTransport):
+                    async def __aenter__(self):
+                        entering.set()
+                        await release.wait()
+                        raise OSError("mount entry failed")
 
-            async def handle_async_request(self, request):
-                request_started.set()
-                await release_request.wait()
-                if self.exits:
-                    raise RuntimeError("primary transport exited under an in-flight request")
-                return httpx2.Response(200, content=b'{"ok":true}')
+                primary = SharedContextTransport()
+                sdk = make_client(cls, transport=primary, mounts={"https://m.test": BlockingFailingMount()})
+                pending = asyncio.create_task(sdk.__aenter__())
+                try:
+                    await asyncio.wait_for(entering.wait(), timeout=5)
+                    with self.assertRaisesRegex(RuntimeError, "enter"):
+                        await get_keys.asyncio_detailed(client=sdk)
+                    self.assertFalse(sdk._active_async_requests)
+                finally:
+                    release.set()
+                    with self.assertRaisesRegex(OSError, "mount entry failed") as raised:
+                        await asyncio.wait_for(pending, timeout=5)
+                self.assertEqual(primary.exits, [raised.exception])
 
-            async def __aenter__(self):
-                return self
-
-            async def __aexit__(self, *args):
-                self.exits += 1
-
-        class BlockingFailingMount(httpx2.AsyncBaseTransport):
-            async def handle_async_request(self, request):
-                return httpx2.Response(200)
-
-            async def __aenter__(self):
-                mount_entering.set()
-                await request_started.wait()
-                raise OSError("mount entry failed")
-
-        primary = LeasePrimary()
-        client = Client(
-            base_url="https://example.test",
-            httpx_args={"transport": primary, "mounts": {"https://m.test": BlockingFailingMount()}},
-        )
-
-        async def enter():
-            async with client:
-                pass
-
-        entering = asyncio.create_task(enter())
-        await asyncio.wait_for(mount_entering.wait(), timeout=5)
-        request = asyncio.create_task(get_api_v1_admin_openapi_json.asyncio_detailed(client=client))
-        try:
-            with self.assertRaisesRegex(OSError, "mount entry failed"):
-                await asyncio.wait_for(entering, timeout=5)
-            self.assertEqual(primary.exits, 0)
-        finally:
-            release_request.set()
-        response = await asyncio.wait_for(request, timeout=5)
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(primary.exits, 1)
+    async def test_async_replacement_balances_shared_context_on_final_close(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                shared = SharedContextTransport()
+                sdk = make_client(cls, transport=shared, mounts={"https://alias.test": shared})
+                replacement = httpx2.AsyncClient(base_url="https://example.test", transport=shared)
+                try:
+                    async with sdk:
+                        sdk.set_async_httpx_client(replacement)
+                    self.assertEqual(shared.exits, [])
+                    self.assertEqual((await get_keys.asyncio_detailed(client=sdk)).status_code, 204)
+                finally:
+                    await replacement.aclose()
+                self.assertEqual(shared.entries, 2)
+                self.assertEqual(shared.exits, [None, None])
 
     def test_reentering_context_while_displaced_stream_is_open_does_not_close_shared_transport_sync(self):
         for cls in (Client, AuthenticatedClient):

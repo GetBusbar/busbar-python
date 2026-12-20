@@ -396,6 +396,46 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
             await put_config_settings.asyncio(client=client, body=body, idempotency_key="edit-1")
         self.assertEqual(sent, [([etag], ["edit-1"])] * 2)
 
+    async def test_instance_edit_keeps_validated_headers_across_client_replacement(self):
+        body = PutConfigSettingsBodyType2.from_dict({
+            "instance_edit": {"kind": "hook", "id": "audit", "target_revision": "r1", "edit": {"remove": ["level"]}}
+        })
+        defaults = {"If-Match": '"original"', "Idempotency-Key": "edit-1"}
+        sent = []
+
+        def handle(request):
+            sent.append((request.headers.get_list("If-Match"), request.headers.get_list("Idempotency-Key")))
+            return httpx2.Response(200, json={"applied": True, "config_version": 4, "settings": {}})
+
+        build = put_config_settings._build_kwargs
+        for asynchronous in (False, True):
+            with self.subTest(asynchronous=asynchronous):
+                client = sdk_with_handler(handle, headers=defaults)
+                factory = httpx2.AsyncClient if asynchronous else httpx2.Client
+                replacement = factory(
+                    base_url="https://example.test",
+                    headers={"If-Match": '"other"'} if asynchronous else {},
+                    transport=httpx2.MockTransport(handle),
+                )
+                sent.clear()
+
+                def swap_after_validation(**kwargs):
+                    result = build(**kwargs)
+                    if asynchronous:
+                        client.set_async_httpx_client(replacement)
+                    else:
+                        client.set_httpx_client(replacement)
+                    return result
+
+                with patch.object(put_config_settings, "_build_kwargs", swap_after_validation):
+                    if asynchronous:
+                        async with replacement, client:
+                            await put_config_settings.asyncio(client=client, body=body)
+                    else:
+                        with replacement, client:
+                            put_config_settings.sync(client=client, body=body)
+                self.assertEqual(sent, [(['"original"'], ["edit-1"])])
+
     def test_put_config_settings_one_of_rejects_ambiguous_payload(self):
         req_body = PutConfigSettingsConfigSettingsReplacement()
         settings_payload = {"applied": True, "config_version": 1, "settings": {}}

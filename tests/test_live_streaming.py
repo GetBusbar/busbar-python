@@ -699,6 +699,8 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
         for content_type in (
             "text/event-stream; charset=utf-8",
             'TEXT/EVENT-STREAM; charset="UTF-8"',
+            'text/event-stream; custom="a;b"',
+            r'text/event-stream; custom="a\";b"; charset="utf-8"',
             "text/event-stream;",
             "text/event-stream; charset=utf-8;",
         ):
@@ -728,6 +730,8 @@ class LiveStreaming(unittest.IsolatedAsyncioTestCase):
             {"content-type": "text/plain; charset=utf-8"},
             {"content-type": "text/event-stream; charset=latin-1"},
             {"content-type": "text/event-stream; malformed"},
+            {"content-type": 'text/event-stream; custom="a;b"; charset=latin-1'},
+            {"content-type": 'text/event-stream; custom="unfinished'},
         ):
             with self.subTest(bad_headers=bad_headers):
                 sync_stream = LiveSyncStream()
