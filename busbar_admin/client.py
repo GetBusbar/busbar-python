@@ -726,6 +726,18 @@ def _check_context_entry(client, configured, active_requests) -> None:
             raise RuntimeError("Cannot enter a client context while requests are active")
 
 
+def _handoff_inherited_exit(active, transport) -> bool:
+    # A base HTTPX2 exit only closes. Release its reservation atomically
+    # with checking the replacement, so _begin_close cannot skip the same
+    # close that the original is handing off.
+    with _TRANSPORT_LOCK:
+        if active.is_closed:
+            return False
+        if isinstance(transport, _TransportGuard):
+            transport._leave_entry()
+        return True
+
+
 def _transfer_exit(active, transport, args, slot, lock, displaced, closing, client) -> bool:
     with _TRANSPORT_LOCK:
         # The replacement must remain usable. Move this context slot (including its
@@ -780,10 +792,6 @@ class _TransportClose:
             return lambda closed=False: None
         release = self.claim_close(self.transport, exit_args, self)
         if release is None:
-            # An active replacement owns the eventual close. Balance this
-            # skipped exit without leaving an observer on its transport.
-            if exit_args is not None and isinstance(self.transport, _TransportGuard):
-                self.transport._leave_entry()
             self.skip_close = True
             self.attempted = True
             self.completed = True
@@ -1589,7 +1597,7 @@ class Client:
                         closing_client,
                     ):
                         return _DEFERRED_TRANSPORT_CLOSE
-                else:
+                elif exit_args is None or _handoff_inherited_exit(active, transport):
                     return None
             if any(
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
@@ -1740,7 +1748,6 @@ class Client:
                                     client, wrapper, (type(entry_exc), entry_exc, entry_exc.__traceback__)
                                 )
                                 if release is None:
-                                    wrapper._leave_entry()
                                     continue
                                 if release is _DEFERRED_TRANSPORT_CLOSE:
                                     all_ok = False
@@ -1984,7 +1991,7 @@ class Client:
                         closing_client,
                     ):
                         return _DEFERRED_TRANSPORT_CLOSE
-                else:
+                elif exit_args is None or _handoff_inherited_exit(active, transport):
                     return None
             if any(
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
@@ -2149,7 +2156,6 @@ class Client:
                                     client, wrapper, (type(entry_exc), entry_exc, entry_exc.__traceback__)
                                 )
                                 if release is None:
-                                    wrapper._leave_entry()
                                     continue
                                 if release is _DEFERRED_TRANSPORT_CLOSE:
                                     all_ok = False
@@ -2720,7 +2726,7 @@ class AuthenticatedClient:
                         closing_client,
                     ):
                         return _DEFERRED_TRANSPORT_CLOSE
-                else:
+                elif exit_args is None or _handoff_inherited_exit(active, transport):
                     return None
             if any(
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
@@ -2871,7 +2877,6 @@ class AuthenticatedClient:
                                     client, wrapper, (type(entry_exc), entry_exc, entry_exc.__traceback__)
                                 )
                                 if release is None:
-                                    wrapper._leave_entry()
                                     continue
                                 if release is _DEFERRED_TRANSPORT_CLOSE:
                                     all_ok = False
@@ -3115,7 +3120,7 @@ class AuthenticatedClient:
                         closing_client,
                     ):
                         return _DEFERRED_TRANSPORT_CLOSE
-                else:
+                elif exit_args is None or _handoff_inherited_exit(active, transport):
                     return None
             if any(
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
@@ -3280,7 +3285,6 @@ class AuthenticatedClient:
                                     client, wrapper, (type(entry_exc), entry_exc, entry_exc.__traceback__)
                                 )
                                 if release is None:
-                                    wrapper._leave_entry()
                                     continue
                                 if release is _DEFERRED_TRANSPORT_CLOSE:
                                     all_ok = False
