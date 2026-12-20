@@ -340,7 +340,7 @@ class _TransportGuard:
         self._entry_count = 0
         # An unobserved caller entry predates the first guarded entry. HTTPX2
         # calls transport.__enter__ directly, so subsequent raw entries can be
-        # timestamped while a custom context is outstanding.
+        # timestamped while a context is outstanding.
         enter = getattr(transport, self._enter_method, None)
         self._entry_order = enter.order if isinstance(enter, _EntryObserver) else 0
         self._observer = None
@@ -361,7 +361,7 @@ class _TransportGuard:
             self._retry_state = None
             self._stop_observing()
             # A replacement can close just before transfer. The original
-            # guard still owns the custom exit and will run it in place.
+            # guard still owns the exit and will run it in place.
             enter = getattr(self.transport, self._enter_method, None)
             if not self._pending_exits and isinstance(enter, _EntryObserver):
                 self._closed = True
@@ -372,13 +372,12 @@ class _TransportGuard:
         return enter.original() if isinstance(enter, _EntryObserver) else enter()
 
     def _reserve_entry(self) -> None:
-        if not self._entry_count and self._observer is None:
-            asynchronous = self._enter_method == "__aenter__"
-            if hasattr(self.transport, "__dict__") and _ClientShutdown._has_custom_exit(
-                self, asynchronous=asynchronous
-            ):
-                observer = _AsyncEntryObserver if asynchronous else _EntryObserver
-                self._observer = observer.acquire(self.transport, self._enter_method)
+        # HTTPX2's inherited exit closes the transport too. Protect it from
+        # a replacement's close even before the first mount has entered.
+        if self._entry_count or self._observer is not None or not hasattr(self.transport, "__dict__"):
+            return
+        observer = _AsyncEntryObserver if self._enter_method == "__aenter__" else _EntryObserver
+        self._observer = observer.acquire(self.transport, self._enter_method)
 
     @contextmanager
     def _track_entry(self):
@@ -781,6 +780,10 @@ class _TransportClose:
             return lambda closed=False: None
         release = self.claim_close(self.transport, exit_args, self)
         if release is None:
+            # An active replacement owns the eventual close. Balance this
+            # skipped exit without leaving an observer on its transport.
+            if exit_args is not None and isinstance(self.transport, _TransportGuard):
+                self.transport._leave_entry()
             self.skip_close = True
             self.attempted = True
             self.completed = True
