@@ -347,6 +347,13 @@ class _TransportGuard:
         self._observer = None
         self._retry_state: tuple[RLock, dict] | None = None
         self._pending_exits: list[_DeferredExit] = []
+        self._accepting_exits = True
+
+    def _stop_transfers(self) -> None:
+        # Linearize transfer against the start of drain. Never hold this lock
+        # across user transport callbacks or while acquiring a client lock.
+        with _TRANSPORT_LOCK:
+            self._accepting_exits = False
 
     def _enter_transport(self):
         enter = getattr(self.transport, self._enter_method)
@@ -413,6 +420,7 @@ class _TransportGuard:
 
     @contextmanager
     def _track_exit(self, args, slot):
+        self._stop_transfers()
         if slot is None:
             self._prepare_caller_exit()
         try:
@@ -521,6 +529,7 @@ class _SyncTransport(_TransportGuard, httpx2.BaseTransport):
             return result
 
     def close(self) -> None:
+        self._stop_transfers()
         self._retry_state = None
         self._stop_observing()
         try:
@@ -585,6 +594,7 @@ class _AsyncTransport(_TransportGuard, httpx2.AsyncBaseTransport):
             return result
 
     async def aclose(self) -> None:
+        self._stop_transfers()
         self._retry_state = None
         self._stop_observing()
         try:
@@ -670,23 +680,27 @@ def _check_context_entry(client, configured, active_requests) -> None:
             raise RuntimeError("Cannot enter a client context while requests are active")
 
 
-def _transfer_exit(active, transport, args, slot, lock, displaced, closing, client) -> None:
-    # The replacement must remain usable. Move this context slot (including its
-    # exception) to the guard that will eventually release the shared transport.
-    for target in (active._transport, *active._mounts.values()):
-        if isinstance(target, _TransportGuard) and target.transport is transport.transport:
-            if target is not transport:
-                target._pending_exits.extend(transport._pending_exits)
-                transport._pending_exits.clear()
-            # Keep the retry destination through the caller's own exit, even
-            # when the last inherited exit has already completed.
-            target._retry_state = (lock, displaced)
-            slot.deferred = True
-            target._pending_exits.append(
-                _DeferredExit(args, slot, transport._entry_order, lock, displaced, closing, client)
-            )
-            target._pending_exits.sort(key=lambda pending: pending.order)
-            return
+def _transfer_exit(active, transport, args, slot, lock, displaced, closing, client) -> bool:
+    with _TRANSPORT_LOCK:
+        # The replacement must remain usable. Move this context slot (including its
+        # exception) to the guard that will eventually release the shared transport.
+        for target in (active._transport, *active._mounts.values()):
+            if isinstance(target, _TransportGuard) and target.transport is transport.transport:
+                if not target._accepting_exits:
+                    return False
+                if target is not transport:
+                    target._pending_exits.extend(transport._pending_exits)
+                    transport._pending_exits.clear()
+                # Keep the retry destination through the caller's own exit, even
+                # when the last inherited exit has already completed.
+                target._retry_state = (lock, displaced)
+                slot.deferred = True
+                target._pending_exits.append(
+                    _DeferredExit(args, slot, transport._entry_order, lock, displaced, closing, client)
+                )
+                target._pending_exits.sort(key=lambda pending: pending.order)
+                return True
+    return False
 
 
 def _transport_excluded(transport: Any, excluded: tuple[Any, ...]) -> bool:
@@ -1514,19 +1528,19 @@ class Client:
                 if exit_args is not None and _ClientShutdown._has_custom_exit(transport, asynchronous=False):
                     # Partial entry unwind has no slot yet. Its scheduled shutdown
                     # will transfer the exit once it has a retryable slot.
-                    if slot is not None:
-                        _transfer_exit(
-                            active,
-                            transport,
-                            exit_args,
-                            slot,
-                            self._sync_client_lock,
-                            self._displaced_clients,
-                            self._closing_clients,
-                            closing_client,
-                        )
-                    return _DEFERRED_TRANSPORT_CLOSE
-                return None
+                    if slot is None or _transfer_exit(
+                        active,
+                        transport,
+                        exit_args,
+                        slot,
+                        self._sync_client_lock,
+                        self._displaced_clients,
+                        self._closing_clients,
+                        closing_client,
+                    ):
+                        return _DEFERRED_TRANSPORT_CLOSE
+                else:
+                    return None
             if any(
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
                 for other, tokens in self._active_sync_requests.copy().items()
@@ -1556,6 +1570,8 @@ class Client:
         finally:
             with self._sync_client_lock:
                 self._closing_clients.remove(client)
+                if shutdown.from_exit:
+                    shutdown._sync_exit_completion()
                 if shutdown.completed:
                     del self._displaced_clients[client]
 
@@ -1641,21 +1657,26 @@ class Client:
                     self._sync_context_entering = True
                     break
             self.get_httpx_client()
+        # HTTPX2 rejects an already opened caller context before entering
+        # any transports. Only unwind a context this call actually started.
+        unopened = getattr(getattr(client, "_state", None), "name", None) == "UNOPENED"
         try:
             client.__enter__()
         except BaseException as entry_exc:
+            unwind = owned or (unopened and getattr(getattr(client, "_state", None), "name", None) == "OPENED")
             exited: list[Any] = []
             failed_counts: dict[int, int] = {}
             interrupted = False
             try:
                 with self._sync_client_lock:
                     # Unpublish before unwinding any partially entered transports.
-                    if owned:
+                    if unwind:
                         self._retire_transports(client)
                         if client is self._client:
                             self._client = None
                             self._owns_client = False
-                if owned:
+                            self._manual_sync_client_closed = not owned
+                if unwind:
                     for wrapper in (
                         getattr(client, "_transport", None),
                         *(getattr(client, "_mounts", None) or {}).values(),
@@ -1668,18 +1689,23 @@ class Client:
                                     client, wrapper, (type(entry_exc), entry_exc, entry_exc.__traceback__)
                                 )
                                 if release is None:
-                                    wrapper._entry_count -= 1
+                                    wrapper._leave_entry()
                                     continue
                                 if release is _DEFERRED_TRANSPORT_CLOSE:
                                     all_ok = False
                                     break
                                 closed = False
+                                slot = _TransportClose(wrapper)
                                 try:
-                                    wrapper.__exit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
+                                    wrapper._exit((type(entry_exc), entry_exc, entry_exc.__traceback__), slot)
                                     closed = True
                                 except BaseException as exit_err:
-                                    all_ok = False
-                                    failed_counts[id(wrapper)] = failed_counts.get(id(wrapper), 0) + 1
+                                    # An older deferred exit can raise after this slot succeeded.
+                                    closed = slot.completed
+                                    if not closed:
+                                        wrapper._leave_entry()
+                                        all_ok = False
+                                        failed_counts[id(wrapper)] = failed_counts.get(id(wrapper), 0) + 1
                                     if not isinstance(exit_err, (Exception, GeneratorExit)) and isinstance(
                                         entry_exc, (Exception, GeneratorExit)
                                     ):
@@ -1693,7 +1719,7 @@ class Client:
                                 exited.append(wrapper.transport)
             finally:
                 entered_counts: dict[int, int] = {}
-                if owned:
+                if unwind:
                     for wrapper in (
                         getattr(client, "_transport", None),
                         *(getattr(client, "_mounts", None) or {}).values(),
@@ -1706,7 +1732,7 @@ class Client:
                 with self._sync_client_lock:
                     self._context_client = None
                     self._sync_context_entering = False
-                    if owned and interrupted:
+                    if unwind and interrupted:
                         if client not in self._displaced_clients:
                             self._displaced_clients[client] = _ClientShutdown(
                                 client,
@@ -1716,7 +1742,7 @@ class Client:
                             )
                         close = False
                     else:
-                        close = owned and self._schedule_displaced_sync_close(
+                        close = unwind and self._schedule_displaced_sync_close(
                             client,
                             exclude=tuple(exited),
                             exit_args=entry_exit_args,
@@ -1802,6 +1828,8 @@ class Client:
             finally:
                 with self._sync_client_lock:
                     self._closing_clients.discard(client)
+                    if shutdown.from_exit:
+                        shutdown._sync_exit_completion()
                     if not shutdown.completed:
                         self._displaced_clients[client] = shutdown
                     self._context_client = None
@@ -1891,19 +1919,19 @@ class Client:
                 if exit_args is not None and _ClientShutdown._has_custom_exit(transport, asynchronous=True):
                     # Partial entry unwind has no slot yet. Its scheduled shutdown
                     # will transfer the exit once it has a retryable slot.
-                    if slot is not None:
-                        _transfer_exit(
-                            active,
-                            transport,
-                            exit_args,
-                            slot,
-                            self._async_client_lock,
-                            self._displaced_async_clients,
-                            self._closing_async_clients,
-                            closing_client,
-                        )
-                    return _DEFERRED_TRANSPORT_CLOSE
-                return None
+                    if slot is None or _transfer_exit(
+                        active,
+                        transport,
+                        exit_args,
+                        slot,
+                        self._async_client_lock,
+                        self._displaced_async_clients,
+                        self._closing_async_clients,
+                        closing_client,
+                    ):
+                        return _DEFERRED_TRANSPORT_CLOSE
+                else:
+                    return None
             if any(
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
                 for other, tokens in self._active_async_requests.copy().items()
@@ -1935,6 +1963,8 @@ class Client:
         finally:
             with self._async_client_lock:
                 self._closing_async_clients.remove(client)
+                if shutdown.from_exit:
+                    shutdown._sync_exit_completion()
                 if shutdown.completed:
                     del self._displaced_async_clients[client]
 
@@ -1993,6 +2023,8 @@ class Client:
         def release() -> None:
             with self._async_client_lock:
                 self._closing_async_clients.remove(client)
+                if shutdown.from_exit:
+                    shutdown._sync_exit_completion()
                 if shutdown.completed:
                     del self._displaced_async_clients[client]
 
@@ -2030,21 +2062,26 @@ class Client:
                     self._async_context_entering = True
                     break
             self.get_async_httpx_client()
+        # HTTPX2 rejects an already opened caller context before entering
+        # any transports. Only unwind a context this call actually started.
+        unopened = getattr(getattr(client, "_state", None), "name", None) == "UNOPENED"
         try:
             await client.__aenter__()
         except BaseException as entry_exc:
+            unwind = owned or (unopened and getattr(getattr(client, "_state", None), "name", None) == "OPENED")
             exited: list[Any] = []
             failed_counts: dict[int, int] = {}
             interrupted = False
             try:
                 with self._async_client_lock:
                     # Unpublish before unwinding any partially entered transports.
-                    if owned:
+                    if unwind:
                         self._retire_transports(client)
                         if client is self._async_client:
                             self._async_client = None
                             self._owns_async_client = False
-                if owned:
+                            self._manual_async_client_closed = not owned
+                if unwind:
                     for wrapper in (
                         getattr(client, "_transport", None),
                         *(getattr(client, "_mounts", None) or {}).values(),
@@ -2057,18 +2094,23 @@ class Client:
                                     client, wrapper, (type(entry_exc), entry_exc, entry_exc.__traceback__)
                                 )
                                 if release is None:
-                                    wrapper._entry_count -= 1
+                                    wrapper._leave_entry()
                                     continue
                                 if release is _DEFERRED_TRANSPORT_CLOSE:
                                     all_ok = False
                                     break
                                 closed = False
+                                slot = _TransportClose(wrapper)
                                 try:
-                                    await wrapper.__aexit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
+                                    await wrapper._exit((type(entry_exc), entry_exc, entry_exc.__traceback__), slot)
                                     closed = True
                                 except BaseException as exit_err:
-                                    all_ok = False
-                                    failed_counts[id(wrapper)] = failed_counts.get(id(wrapper), 0) + 1
+                                    # An older deferred exit can raise after this slot succeeded.
+                                    closed = slot.completed
+                                    if not closed:
+                                        wrapper._leave_entry()
+                                        all_ok = False
+                                        failed_counts[id(wrapper)] = failed_counts.get(id(wrapper), 0) + 1
                                     if not isinstance(exit_err, (Exception, GeneratorExit)) and isinstance(
                                         entry_exc, (Exception, GeneratorExit)
                                     ):
@@ -2082,7 +2124,7 @@ class Client:
                                 exited.append(wrapper.transport)
             finally:
                 entered_counts: dict[int, int] = {}
-                if owned:
+                if unwind:
                     for wrapper in (
                         getattr(client, "_transport", None),
                         *(getattr(client, "_mounts", None) or {}).values(),
@@ -2095,14 +2137,14 @@ class Client:
                 with self._async_client_lock:
                     self._async_context_client = None
                     self._async_context_entering = False
-                    if owned:
+                    if unwind:
                         self._displaced_async_clients[client] = _ClientShutdown(
                             client,
                             exclude=tuple(exited),
                             exit_args=entry_exit_args,
                             entered_counts=entered_counts or None,
                         )
-                    close = owned and not interrupted and not self._active_async_requests.get(client)
+                    close = unwind and not interrupted and not self._active_async_requests.get(client)
                     if close:
                         self._closing_async_clients.add(client)
             if close:
@@ -2186,6 +2228,8 @@ class Client:
             finally:
                 with self._async_client_lock:
                     self._closing_async_clients.discard(client)
+                    if shutdown.from_exit:
+                        shutdown._sync_exit_completion()
                     if not shutdown.completed:
                         self._displaced_async_clients[client] = shutdown
                     self._async_context_client = None
@@ -2607,19 +2651,19 @@ class AuthenticatedClient:
                 if exit_args is not None and _ClientShutdown._has_custom_exit(transport, asynchronous=False):
                     # Partial entry unwind has no slot yet. Its scheduled shutdown
                     # will transfer the exit once it has a retryable slot.
-                    if slot is not None:
-                        _transfer_exit(
-                            active,
-                            transport,
-                            exit_args,
-                            slot,
-                            self._sync_client_lock,
-                            self._displaced_clients,
-                            self._closing_clients,
-                            closing_client,
-                        )
-                    return _DEFERRED_TRANSPORT_CLOSE
-                return None
+                    if slot is None or _transfer_exit(
+                        active,
+                        transport,
+                        exit_args,
+                        slot,
+                        self._sync_client_lock,
+                        self._displaced_clients,
+                        self._closing_clients,
+                        closing_client,
+                    ):
+                        return _DEFERRED_TRANSPORT_CLOSE
+                else:
+                    return None
             if any(
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
                 for other, tokens in self._active_sync_requests.copy().items()
@@ -2649,6 +2693,8 @@ class AuthenticatedClient:
         finally:
             with self._sync_client_lock:
                 self._closing_clients.remove(client)
+                if shutdown.from_exit:
+                    shutdown._sync_exit_completion()
                 if shutdown.completed:
                     del self._displaced_clients[client]
 
@@ -2734,21 +2780,26 @@ class AuthenticatedClient:
                     self._sync_context_entering = True
                     break
             self.get_httpx_client()
+        # HTTPX2 rejects an already opened caller context before entering
+        # any transports. Only unwind a context this call actually started.
+        unopened = getattr(getattr(client, "_state", None), "name", None) == "UNOPENED"
         try:
             client.__enter__()
         except BaseException as entry_exc:
+            unwind = owned or (unopened and getattr(getattr(client, "_state", None), "name", None) == "OPENED")
             exited: list[Any] = []
             failed_counts: dict[int, int] = {}
             interrupted = False
             try:
                 with self._sync_client_lock:
                     # Unpublish before unwinding any partially entered transports.
-                    if owned:
+                    if unwind:
                         self._retire_transports(client)
                         if client is self._client:
                             self._client = None
                             self._owns_client = False
-                if owned:
+                            self._manual_sync_client_closed = not owned
+                if unwind:
                     for wrapper in (
                         getattr(client, "_transport", None),
                         *(getattr(client, "_mounts", None) or {}).values(),
@@ -2761,18 +2812,23 @@ class AuthenticatedClient:
                                     client, wrapper, (type(entry_exc), entry_exc, entry_exc.__traceback__)
                                 )
                                 if release is None:
-                                    wrapper._entry_count -= 1
+                                    wrapper._leave_entry()
                                     continue
                                 if release is _DEFERRED_TRANSPORT_CLOSE:
                                     all_ok = False
                                     break
                                 closed = False
+                                slot = _TransportClose(wrapper)
                                 try:
-                                    wrapper.__exit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
+                                    wrapper._exit((type(entry_exc), entry_exc, entry_exc.__traceback__), slot)
                                     closed = True
                                 except BaseException as exit_err:
-                                    all_ok = False
-                                    failed_counts[id(wrapper)] = failed_counts.get(id(wrapper), 0) + 1
+                                    # An older deferred exit can raise after this slot succeeded.
+                                    closed = slot.completed
+                                    if not closed:
+                                        wrapper._leave_entry()
+                                        all_ok = False
+                                        failed_counts[id(wrapper)] = failed_counts.get(id(wrapper), 0) + 1
                                     if not isinstance(exit_err, (Exception, GeneratorExit)) and isinstance(
                                         entry_exc, (Exception, GeneratorExit)
                                     ):
@@ -2786,7 +2842,7 @@ class AuthenticatedClient:
                                 exited.append(wrapper.transport)
             finally:
                 entered_counts: dict[int, int] = {}
-                if owned:
+                if unwind:
                     for wrapper in (
                         getattr(client, "_transport", None),
                         *(getattr(client, "_mounts", None) or {}).values(),
@@ -2799,7 +2855,7 @@ class AuthenticatedClient:
                 with self._sync_client_lock:
                     self._context_client = None
                     self._sync_context_entering = False
-                    if owned and interrupted:
+                    if unwind and interrupted:
                         if client not in self._displaced_clients:
                             self._displaced_clients[client] = _ClientShutdown(
                                 client,
@@ -2809,7 +2865,7 @@ class AuthenticatedClient:
                             )
                         close = False
                     else:
-                        close = owned and self._schedule_displaced_sync_close(
+                        close = unwind and self._schedule_displaced_sync_close(
                             client,
                             exclude=tuple(exited),
                             exit_args=entry_exit_args,
@@ -2895,6 +2951,8 @@ class AuthenticatedClient:
             finally:
                 with self._sync_client_lock:
                     self._closing_clients.discard(client)
+                    if shutdown.from_exit:
+                        shutdown._sync_exit_completion()
                     if not shutdown.completed:
                         self._displaced_clients[client] = shutdown
                     self._context_client = None
@@ -2984,19 +3042,19 @@ class AuthenticatedClient:
                 if exit_args is not None and _ClientShutdown._has_custom_exit(transport, asynchronous=True):
                     # Partial entry unwind has no slot yet. Its scheduled shutdown
                     # will transfer the exit once it has a retryable slot.
-                    if slot is not None:
-                        _transfer_exit(
-                            active,
-                            transport,
-                            exit_args,
-                            slot,
-                            self._async_client_lock,
-                            self._displaced_async_clients,
-                            self._closing_async_clients,
-                            closing_client,
-                        )
-                    return _DEFERRED_TRANSPORT_CLOSE
-                return None
+                    if slot is None or _transfer_exit(
+                        active,
+                        transport,
+                        exit_args,
+                        slot,
+                        self._async_client_lock,
+                        self._displaced_async_clients,
+                        self._closing_async_clients,
+                        closing_client,
+                    ):
+                        return _DEFERRED_TRANSPORT_CLOSE
+                else:
+                    return None
             if any(
                 other is not closing_client and tokens and _transport_excluded(raw, _underlying_transports(other))
                 for other, tokens in self._active_async_requests.copy().items()
@@ -3028,6 +3086,8 @@ class AuthenticatedClient:
         finally:
             with self._async_client_lock:
                 self._closing_async_clients.remove(client)
+                if shutdown.from_exit:
+                    shutdown._sync_exit_completion()
                 if shutdown.completed:
                     del self._displaced_async_clients[client]
 
@@ -3086,6 +3146,8 @@ class AuthenticatedClient:
         def release() -> None:
             with self._async_client_lock:
                 self._closing_async_clients.remove(client)
+                if shutdown.from_exit:
+                    shutdown._sync_exit_completion()
                 if shutdown.completed:
                     del self._displaced_async_clients[client]
 
@@ -3123,21 +3185,26 @@ class AuthenticatedClient:
                     self._async_context_entering = True
                     break
             self.get_async_httpx_client()
+        # HTTPX2 rejects an already opened caller context before entering
+        # any transports. Only unwind a context this call actually started.
+        unopened = getattr(getattr(client, "_state", None), "name", None) == "UNOPENED"
         try:
             await client.__aenter__()
         except BaseException as entry_exc:
+            unwind = owned or (unopened and getattr(getattr(client, "_state", None), "name", None) == "OPENED")
             exited: list[Any] = []
             failed_counts: dict[int, int] = {}
             interrupted = False
             try:
                 with self._async_client_lock:
                     # Unpublish before unwinding any partially entered transports.
-                    if owned:
+                    if unwind:
                         self._retire_transports(client)
                         if client is self._async_client:
                             self._async_client = None
                             self._owns_async_client = False
-                if owned:
+                            self._manual_async_client_closed = not owned
+                if unwind:
                     for wrapper in (
                         getattr(client, "_transport", None),
                         *(getattr(client, "_mounts", None) or {}).values(),
@@ -3150,18 +3217,23 @@ class AuthenticatedClient:
                                     client, wrapper, (type(entry_exc), entry_exc, entry_exc.__traceback__)
                                 )
                                 if release is None:
-                                    wrapper._entry_count -= 1
+                                    wrapper._leave_entry()
                                     continue
                                 if release is _DEFERRED_TRANSPORT_CLOSE:
                                     all_ok = False
                                     break
                                 closed = False
+                                slot = _TransportClose(wrapper)
                                 try:
-                                    await wrapper.__aexit__(type(entry_exc), entry_exc, entry_exc.__traceback__)
+                                    await wrapper._exit((type(entry_exc), entry_exc, entry_exc.__traceback__), slot)
                                     closed = True
                                 except BaseException as exit_err:
-                                    all_ok = False
-                                    failed_counts[id(wrapper)] = failed_counts.get(id(wrapper), 0) + 1
+                                    # An older deferred exit can raise after this slot succeeded.
+                                    closed = slot.completed
+                                    if not closed:
+                                        wrapper._leave_entry()
+                                        all_ok = False
+                                        failed_counts[id(wrapper)] = failed_counts.get(id(wrapper), 0) + 1
                                     if not isinstance(exit_err, (Exception, GeneratorExit)) and isinstance(
                                         entry_exc, (Exception, GeneratorExit)
                                     ):
@@ -3175,7 +3247,7 @@ class AuthenticatedClient:
                                 exited.append(wrapper.transport)
             finally:
                 entered_counts: dict[int, int] = {}
-                if owned:
+                if unwind:
                     for wrapper in (
                         getattr(client, "_transport", None),
                         *(getattr(client, "_mounts", None) or {}).values(),
@@ -3188,14 +3260,14 @@ class AuthenticatedClient:
                 with self._async_client_lock:
                     self._async_context_client = None
                     self._async_context_entering = False
-                    if owned:
+                    if unwind:
                         self._displaced_async_clients[client] = _ClientShutdown(
                             client,
                             exclude=tuple(exited),
                             exit_args=entry_exit_args,
                             entered_counts=entered_counts or None,
                         )
-                    close = owned and not interrupted and not self._active_async_requests.get(client)
+                    close = unwind and not interrupted and not self._active_async_requests.get(client)
                     if close:
                         self._closing_async_clients.add(client)
             if close:
@@ -3279,6 +3351,8 @@ class AuthenticatedClient:
             finally:
                 with self._async_client_lock:
                     self._closing_async_clients.discard(client)
+                    if shutdown.from_exit:
+                        shutdown._sync_exit_completion()
                     if not shutdown.completed:
                         self._displaced_async_clients[client] = shutdown
                     self._async_context_client = None
