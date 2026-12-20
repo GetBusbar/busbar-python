@@ -403,6 +403,9 @@ class _TransportGuard:
         exclude = []
         retry_state = None
         for guard in guards:
+            # HTTPX2 will not visit later mounts. Stop transfers before
+            # deciding whether this guard has any inherited exits to retry.
+            guard._stop_transfers()
             if guard._retry_state is not None and guard._entry_count:
                 retry_state = guard._retry_state
                 remaining[id(guard)] = guard._entry_count
