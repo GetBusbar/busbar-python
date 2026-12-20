@@ -355,6 +355,18 @@ class _TransportGuard:
         with _TRANSPORT_LOCK:
             self._accepting_exits = False
 
+    def _begin_close(self) -> bool:
+        with _TRANSPORT_LOCK:
+            self._stop_transfers()
+            self._retry_state = None
+            self._stop_observing()
+            # A replacement can close just before transfer. The original
+            # guard still owns the custom exit and will run it in place.
+            enter = getattr(self.transport, self._enter_method, None)
+            if not self._pending_exits and isinstance(enter, _EntryObserver):
+                self._closed = True
+            return not self._closed
+
     def _enter_transport(self):
         enter = getattr(self.transport, self._enter_method)
         return enter.original() if isinstance(enter, _EntryObserver) else enter()
@@ -532,12 +544,7 @@ class _SyncTransport(_TransportGuard, httpx2.BaseTransport):
             return result
 
     def close(self) -> None:
-        self._stop_transfers()
-        self._retry_state = None
-        self._stop_observing()
-        # HTTPX2 can visit the same guard again through a mount. Inherited
-        # context exits own cleanup of the shared transport, including close.
-        if self._closed:
+        if not self._begin_close():
             return
         try:
             if self._pending_exits:
@@ -604,12 +611,7 @@ class _AsyncTransport(_TransportGuard, httpx2.AsyncBaseTransport):
             return result
 
     async def aclose(self) -> None:
-        self._stop_transfers()
-        self._retry_state = None
-        self._stop_observing()
-        # HTTPX2 can visit the same guard again through a mount. Inherited
-        # context exits own cleanup of the shared transport, including close.
-        if self._closed:
+        if not self._begin_close():
             return
         try:
             if self._pending_exits:
