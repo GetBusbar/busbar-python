@@ -8,7 +8,6 @@ from collections.abc import AsyncGenerator, Generator
 from contextlib import asynccontextmanager, contextmanager
 from datetime import timedelta
 from itertools import count
-from threading import Lock
 from time import perf_counter
 from typing import Any, TypeVar
 from weakref import ReferenceType, ref
@@ -458,6 +457,8 @@ class _TransportGuard:
         mounts = owner._mounts.values() if owner is not None else ()
         for guard in (self, *mounts):
             if isinstance(guard, _TransportGuard):
+                # HTTPX2 will never visit later mounts after a failed close.
+                guard._stop_transfers()
                 guard._return_pending_exits()
 
     def check_request(self, request: httpx2.Request) -> None:
@@ -605,7 +606,8 @@ class _AsyncTransport(_TransportGuard, httpx2.AsyncBaseTransport):
             raise
 
 
-_TRANSPORT_LOCK = Lock()
+# Finalizing an abandoned stream can re-enter transport cleanup on this thread.
+_TRANSPORT_LOCK = RLock()
 _PENDING_CLOSES: set[asyncio.Task] = set()
 
 
@@ -1709,6 +1711,9 @@ class Client:
                                     if not isinstance(exit_err, (Exception, GeneratorExit)) and isinstance(
                                         entry_exc, (Exception, GeneratorExit)
                                     ):
+                                        # The older exit may interrupt after our last slot completed.
+                                        if all_ok and not wrapper._entry_count:
+                                            exited.append(wrapper.transport)
                                         interrupted = True
                                         raise
                                     if entry_exc.__cause__ is None and exit_err is not entry_exc:
@@ -2114,6 +2119,9 @@ class Client:
                                     if not isinstance(exit_err, (Exception, GeneratorExit)) and isinstance(
                                         entry_exc, (Exception, GeneratorExit)
                                     ):
+                                        # The older exit may interrupt after our last slot completed.
+                                        if all_ok and not wrapper._entry_count:
+                                            exited.append(wrapper.transport)
                                         interrupted = True
                                         raise
                                     if entry_exc.__cause__ is None and exit_err is not entry_exc:
@@ -2832,6 +2840,9 @@ class AuthenticatedClient:
                                     if not isinstance(exit_err, (Exception, GeneratorExit)) and isinstance(
                                         entry_exc, (Exception, GeneratorExit)
                                     ):
+                                        # The older exit may interrupt after our last slot completed.
+                                        if all_ok and not wrapper._entry_count:
+                                            exited.append(wrapper.transport)
                                         interrupted = True
                                         raise
                                     if entry_exc.__cause__ is None and exit_err is not entry_exc:
@@ -3237,6 +3248,9 @@ class AuthenticatedClient:
                                     if not isinstance(exit_err, (Exception, GeneratorExit)) and isinstance(
                                         entry_exc, (Exception, GeneratorExit)
                                     ):
+                                        # The older exit may interrupt after our last slot completed.
+                                        if all_ok and not wrapper._entry_count:
+                                            exited.append(wrapper.transport)
                                         interrupted = True
                                         raise
                                     if entry_exc.__cause__ is None and exit_err is not entry_exc:
