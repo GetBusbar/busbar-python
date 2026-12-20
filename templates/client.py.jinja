@@ -372,14 +372,23 @@ class _TransportGuard:
         enter = getattr(self.transport, self._enter_method)
         return enter.original() if isinstance(enter, _EntryObserver) else enter()
 
-    def _record_entry(self) -> None:
-        # HTTPX2 enters a client once. Aliases share its exception and unwind together.
+    @contextmanager
+    def _track_entry(self):
+        # A replacement can close from inside the transport's entry callback.
+        # Reserve the exit before calling it, but count only successful entries.
         if not self._entry_count:
-            self._entry_order = next(_ENTRY_ORDER)
             asynchronous = self._enter_method == "__aenter__"
             if hasattr(self.transport, "__dict__") and _ClientShutdown._has_custom_exit(self, asynchronous=asynchronous):
                 observer = _AsyncEntryObserver if asynchronous else _EntryObserver
                 self._observer = observer.acquire(self.transport, self._enter_method)
+        try:
+            yield
+        except BaseException:
+            if not self._entry_count:
+                self._stop_observing()
+            raise
+        if not self._entry_count:
+            self._entry_order = next(_ENTRY_ORDER)
         self._entry_count += 1
 
     def _stop_observing(self) -> None:
@@ -521,8 +530,8 @@ class _SyncTransport(_TransportGuard, httpx2.BaseTransport):
         return response
 
     def __enter__(self):
-        self._enter_transport()
-        self._record_entry()
+        with self._track_entry():
+            self._enter_transport()
         return self
 
     def _drain_exits(self, order: int = 0) -> None:
@@ -588,8 +597,8 @@ class _AsyncTransport(_TransportGuard, httpx2.AsyncBaseTransport):
         return response
 
     async def __aenter__(self):
-        await self._enter_transport()
-        self._record_entry()
+        with self._track_entry():
+            await self._enter_transport()
         return self
 
     async def _drain_exits(self, order: int = 0) -> None:
