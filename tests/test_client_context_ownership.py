@@ -80,6 +80,13 @@ class SharedContextTransport(CloseSensitiveTransport):
         self.__exit__(*args)
 
 
+class SingleCloseTransport(SharedContextTransport):
+    def close(self):
+        if self.closed:
+            raise AssertionError("transport closed twice")
+        super().close()
+
+
 class RetryExitTransport(SharedContextTransport):
     def __init__(self, fail_on=(2,)):
         super().__init__()
@@ -869,6 +876,16 @@ class ClientContextOwnership(unittest.TestCase):
                 with self.assertRaises(LookupError), sdk:
                     raise newer
                 self.assertEqual(shared.exits, [newer, newer, original])
+
+    def test_sync_replacement_closes_inherited_transport_once(self):
+        shared = SingleCloseTransport()
+        sdk = make_client(Client, transport=shared)
+        replacement = httpx2.Client(transport=shared, mounts={"https://alias.test": shared})
+        with sdk:
+            sdk.set_httpx_client(replacement)
+        replacement.close()
+        self.assertEqual(shared.exits, [None])
+        self.assertTrue(shared.closed)
 
     def test_sync_replacement_balances_shared_context_on_final_close(self):
         for cls in (Client, AuthenticatedClient):
@@ -1754,6 +1771,16 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
                     async with sdk:
                         raise newer
                 self.assertEqual(shared.exits, [newer, newer, original])
+
+    async def test_async_replacement_closes_inherited_transport_once(self):
+        shared = SingleCloseTransport()
+        sdk = make_client(Client, transport=shared)
+        replacement = httpx2.AsyncClient(transport=shared, mounts={"https://alias.test": shared})
+        async with sdk:
+            sdk.set_async_httpx_client(replacement)
+        await replacement.aclose()
+        self.assertEqual(shared.exits, [None])
+        self.assertTrue(shared.closed)
 
     async def test_async_replacement_balances_shared_context_on_final_close(self):
         for cls in (Client, AuthenticatedClient):
