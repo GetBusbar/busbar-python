@@ -371,17 +371,18 @@ class _TransportGuard:
         enter = getattr(self.transport, self._enter_method)
         return enter.original() if isinstance(enter, _EntryObserver) else enter()
 
-    @contextmanager
-    def _track_entry(self):
-        # A replacement can close from inside the transport's entry callback.
-        # Reserve the exit before calling it, but count only successful entries.
-        if not self._entry_count:
+    def _reserve_entry(self) -> None:
+        if not self._entry_count and self._observer is None:
             asynchronous = self._enter_method == "__aenter__"
             if hasattr(self.transport, "__dict__") and _ClientShutdown._has_custom_exit(
                 self, asynchronous=asynchronous
             ):
                 observer = _AsyncEntryObserver if asynchronous else _EntryObserver
                 self._observer = observer.acquire(self.transport, self._enter_method)
+
+    @contextmanager
+    def _track_entry(self):
+        self._reserve_entry()
         try:
             yield
         except BaseException:
@@ -656,6 +657,23 @@ def _wrap_transports(client, wrapper_type, *, managed=False, header_name=None):
         mounts = _require_private_attribute(client, "_mounts")
         client._transport = wrap(primary)
         client._mounts = {pattern: wrap(transport) for pattern, transport in mounts.items()}
+
+
+@contextmanager
+def _reserve_mount_entries(client):
+    # A primary entry callback can close a replacement sharing a later mount.
+    # Reserve its exit now, but only count entries that HTTPX2 completes.
+    mounts = tuple((getattr(client, "_mounts", None) or {}).values())
+    try:
+        for guard in mounts:
+            if isinstance(guard, _TransportGuard):
+                guard._reserve_entry()
+        yield
+    finally:
+        # Entry may fail before HTTPX2 reaches every mount.
+        for guard in mounts:
+            if isinstance(guard, _TransportGuard) and not guard._entry_count:
+                guard._stop_observing()
 
 
 def _configured_transports(args):
@@ -1690,7 +1708,8 @@ class Client:
         # any transports. Only unwind a context this call actually started.
         unopened = getattr(getattr(client, "_state", None), "name", None) == "UNOPENED"
         try:
-            client.__enter__()
+            with _reserve_mount_entries(client):
+                client.__enter__()
         except BaseException as entry_exc:
             unwind = owned or (unopened and getattr(getattr(client, "_state", None), "name", None) == "OPENED")
             exited: list[Any] = []
@@ -2098,7 +2117,8 @@ class Client:
         # any transports. Only unwind a context this call actually started.
         unopened = getattr(getattr(client, "_state", None), "name", None) == "UNOPENED"
         try:
-            await client.__aenter__()
+            with _reserve_mount_entries(client):
+                await client.__aenter__()
         except BaseException as entry_exc:
             unwind = owned or (unopened and getattr(getattr(client, "_state", None), "name", None) == "OPENED")
             exited: list[Any] = []
@@ -2819,7 +2839,8 @@ class AuthenticatedClient:
         # any transports. Only unwind a context this call actually started.
         unopened = getattr(getattr(client, "_state", None), "name", None) == "UNOPENED"
         try:
-            client.__enter__()
+            with _reserve_mount_entries(client):
+                client.__enter__()
         except BaseException as entry_exc:
             unwind = owned or (unopened and getattr(getattr(client, "_state", None), "name", None) == "OPENED")
             exited: list[Any] = []
@@ -3227,7 +3248,8 @@ class AuthenticatedClient:
         # any transports. Only unwind a context this call actually started.
         unopened = getattr(getattr(client, "_state", None), "name", None) == "UNOPENED"
         try:
-            await client.__aenter__()
+            with _reserve_mount_entries(client):
+                await client.__aenter__()
         except BaseException as entry_exc:
             unwind = owned or (unopened and getattr(getattr(client, "_state", None), "name", None) == "OPENED")
             exited: list[Any] = []
