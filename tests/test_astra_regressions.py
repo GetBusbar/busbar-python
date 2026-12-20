@@ -113,28 +113,21 @@ class AstraLifecycleRegressions(unittest.TestCase):
     def test_m2_cannot_reinstall_retired_sync_client_or_transport_after_failed_entry(self):
         for cls in (Client, AuthenticatedClient):
             with self.subTest(client=cls.__name__):
-                mount_entering = threading.Event()
-                request_started = threading.Event()
-                release_request = threading.Event()
+                # Interrupt cleanup to leave the failed client pending without
+                # dispatching a request through a half-entered client.
+                class UnwindInterrupted(BaseException):
+                    pass
 
                 class LeasePrimary(httpx2.BaseTransport):
-                    def handle_request(self, request):
-                        request_started.set()
-                        if not release_request.wait(5):
-                            raise RuntimeError("request was never released")
-                        return httpx2.Response(200, content=b"{}")
-
-                    def __enter__(self):
-                        return self
+                    attempts = 0
 
                     def __exit__(self, *args):
-                        pass
+                        self.attempts += 1
+                        if self.attempts == 1:
+                            raise UnwindInterrupted
 
                 class FailingMount(httpx2.BaseTransport):
                     def __enter__(self):
-                        mount_entering.set()
-                        if not request_started.wait(5):
-                            raise RuntimeError("request never started")
                         raise ValueError("mount boom")
 
                 kwargs = {"token": "token"} if cls is AuthenticatedClient else {}
@@ -146,24 +139,22 @@ class AstraLifecycleRegressions(unittest.TestCase):
                 )
                 original = sdk.get_httpx_client()
 
-                with ThreadPoolExecutor(max_workers=2) as pool:
-                    entering = pool.submit(sdk.__enter__)
-                    self.assertTrue(mount_entering.wait(5))
-                    req = pool.submit(sdk._request, {"method": "GET", "url": "/"})
-                    try:
-                        with self.assertRaisesRegex(ValueError, "mount boom"):
-                            entering.result(timeout=5)
-                        self.assertIn(original, sdk._displaced_clients)
-                        with self.assertRaisesRegex(RuntimeError, "closed or closing"):
-                            sdk.set_httpx_client(original)
-                        fresh_with_retired = httpx2.Client(transport=primary)
-                        self.addCleanup(fresh_with_retired.close)
-                        with self.assertRaisesRegex(RuntimeError, "transport retired"):
-                            sdk.set_httpx_client(fresh_with_retired)
-                        self.assertIn(original, sdk._displaced_clients)
-                    finally:
-                        release_request.set()
-                    self.assertEqual(req.result(timeout=5).status_code, 200)
+                with self.assertRaises(UnwindInterrupted) as raised:
+                    with sdk:
+                        self.fail("mount entry must fail")
+                self.assertIsInstance(raised.exception.__context__, ValueError)
+                shutdown = sdk._displaced_clients[original]
+                self.assertFalse(shutdown.client_close_attempted)
+                with self.assertRaisesRegex(RuntimeError, "closed or closing"):
+                    sdk.set_httpx_client(original)
+                fresh_with_retired = httpx2.Client(transport=primary)
+                self.addCleanup(fresh_with_retired.close)
+                with self.assertRaisesRegex(RuntimeError, "transport retired"):
+                    sdk.set_httpx_client(fresh_with_retired)
+                self.assertIs(sdk._displaced_clients[original], shutdown)
+                sdk.close_displaced_clients()
+                self.assertEqual(primary.attempts, 2)
+                self.assertNotIn(original, sdk._displaced_clients)
 
 
 class AsyncAstraLifecycleRegressions(unittest.IsolatedAsyncioTestCase):
@@ -217,32 +208,16 @@ class AsyncAstraLifecycleRegressions(unittest.IsolatedAsyncioTestCase):
     async def test_m2_cannot_reinstall_pending_failed_entry_async_client_or_retired_transport(self):
         for cls in (Client, AuthenticatedClient):
             with self.subTest(client=cls.__name__):
-                mount_entering = asyncio.Event()
-                request_started = asyncio.Event()
-                release_request = asyncio.Event()
-
                 class LeaseAsyncPrimary(httpx2.AsyncBaseTransport):
-                    def __init__(self):
-                        self.exited = False
-
-                    async def handle_async_request(self, request):
-                        request_started.set()
-                        await release_request.wait()
-                        return httpx2.Response(200, content=b"{}")
-
-                    async def __aenter__(self):
-                        return self
+                    attempts = 0
 
                     async def __aexit__(self, *args):
-                        self.exited = True
+                        self.attempts += 1
+                        if self.attempts == 1:
+                            raise asyncio.CancelledError
 
                 class FailingAsyncMount(httpx2.AsyncBaseTransport):
-                    async def handle_async_request(self, request):
-                        return httpx2.Response(200)
-
                     async def __aenter__(self):
-                        mount_entering.set()
-                        await request_started.wait()
                         raise ValueError("async mount boom")
 
                 kwargs = {"token": "token"} if cls is AuthenticatedClient else {}
@@ -254,32 +229,22 @@ class AsyncAstraLifecycleRegressions(unittest.IsolatedAsyncioTestCase):
                 )
                 original = sdk.get_async_httpx_client()
 
-                async def enter():
+                with self.assertRaises(asyncio.CancelledError) as raised:
                     async with sdk:
-                        pass
-
-                enter_task = asyncio.create_task(enter())
-                await asyncio.wait_for(mount_entering.wait(), timeout=5)
-                req_task = asyncio.create_task(sdk._async_request({"method": "GET", "url": "/"}))
-                try:
-                    with self.assertRaisesRegex(ValueError, "async mount boom"):
-                        await asyncio.wait_for(enter_task, timeout=5)
-                    shutdown = sdk._displaced_async_clients.get(original)
-                    self.assertIsNotNone(shutdown)
-                    self.assertFalse(shutdown.client_close_attempted)
-
-                    with self.assertRaisesRegex(RuntimeError, "closed or closing"):
-                        sdk.set_async_httpx_client(original)
-                    self.assertIs(sdk._displaced_async_clients.get(original), shutdown)
-
-                    fresh_with_retired = httpx2.AsyncClient(transport=primary)
-                    self.addAsyncCleanup(fresh_with_retired.aclose)
-                    with self.assertRaisesRegex(RuntimeError, "transport retired"):
-                        sdk.set_async_httpx_client(fresh_with_retired)
-                finally:
-                    release_request.set()
-                self.assertEqual((await asyncio.wait_for(req_task, timeout=5)).status_code, 200)
-                self.assertTrue(primary.exited)
+                        self.fail("mount entry must fail")
+                self.assertIsInstance(raised.exception.__context__, ValueError)
+                shutdown = sdk._displaced_async_clients[original]
+                self.assertFalse(shutdown.client_close_attempted)
+                with self.assertRaisesRegex(RuntimeError, "closed or closing"):
+                    sdk.set_async_httpx_client(original)
+                self.assertIs(sdk._displaced_async_clients[original], shutdown)
+                fresh_with_retired = httpx2.AsyncClient(transport=primary)
+                self.addAsyncCleanup(fresh_with_retired.aclose)
+                with self.assertRaisesRegex(RuntimeError, "transport retired"):
+                    sdk.set_async_httpx_client(fresh_with_retired)
+                await sdk.aclose_displaced_clients()
+                self.assertEqual(primary.attempts, 2)
+                self.assertNotIn(original, sdk._displaced_async_clients)
 
     async def test_l6_async_endpoint_offloads_large_responses_only(self):
         source = {"deployment_id": "d1", "node_id": "n1", "process_boot_nonce": "b1"}
@@ -731,25 +696,23 @@ class AstraRoundTwoRegressions(unittest.TestCase):
         sdk = AuthenticatedClient(base_url="https://example.test", token="admin")
         first = httpx2.Client(base_url="https://example.test", transport=transport)
         second = httpx2.Client(base_url="https://example.test", transport=transport)
-        sdk.set_httpx_client(first)
+        # Enter before dispatch, then displace the requester so only the live
+        # request prevents the context owner from closing the shared transport.
+        replacement = httpx2.Client(transport=httpx2.MockTransport(lambda request: httpx2.Response(204)))
+        self.addCleanup(replacement.close)
+        self.addCleanup(first.close)
+        sdk.set_httpx_client(second)
         with ThreadPoolExecutor(max_workers=1) as pool:
-            req_fut = pool.submit(lambda: sdk._request({"method": "GET", "url": "/"}))
-            self.assertTrue(started.wait(timeout=5))
-            # Displace first (retains active request on SharedTransport) via second, then exit second while first is active.
-            sdk._sync_client_lock.acquire()
             try:
-                sdk._displaced_clients[first] = sdk._displaced_clients.get(first) or __import__("busbar_admin.client", fromlist=["_ClientShutdown"])._ClientShutdown(first, exclude=(transport,))
-                sdk._client = None
-                sdk._owns_client = False
+                with sdk:
+                    sdk.set_httpx_client(first)
+                    req_fut = pool.submit(lambda: sdk._request({"method": "GET", "url": "/"}))
+                    self.assertTrue(started.wait(timeout=5))
+                    sdk.set_httpx_client(replacement)
+                self.assertEqual(closes, [])
+                self.assertIn(second, sdk._displaced_clients)
             finally:
-                sdk._sync_client_lock.release()
-            sdk.set_httpx_client(second)
-            with sdk:
-                pass
-            # second exited while first still has active request -> must remain pending, NOT closed yet!
-            self.assertEqual(closes, [])
-            self.assertIn(second, sdk._displaced_clients)
-            release.set()
+                release.set()
             self.assertEqual(req_fut.result().status_code, 200)
         self.assertEqual(len(closes), 1)
         self.assertNotIn(second, sdk._displaced_clients)
@@ -793,21 +756,20 @@ class AstraRoundTwoAsyncRegressions(unittest.IsolatedAsyncioTestCase):
         sdk = AuthenticatedClient(base_url="https://example.test", token="admin")
         first = httpx2.AsyncClient(base_url="https://example.test", transport=transport)
         second = httpx2.AsyncClient(base_url="https://example.test", transport=transport)
-        sdk.set_async_httpx_client(first)
-        req_task = asyncio.create_task(sdk._async_request({"method": "GET", "url": "/"}))
-        await asyncio.wait_for(started.wait(), timeout=5)
-        from busbar_admin.client import _ClientShutdown
-
-        with sdk._async_client_lock:
-            sdk._displaced_async_clients[first] = _ClientShutdown(first, exclude=(transport,))
-            sdk._async_client = None
-            sdk._owns_async_client = False
+        replacement = httpx2.AsyncClient(transport=httpx2.MockTransport(lambda request: httpx2.Response(204)))
+        self.addAsyncCleanup(replacement.aclose)
+        self.addAsyncCleanup(first.aclose)
         sdk.set_async_httpx_client(second)
-        async with sdk:
-            pass
-        self.assertEqual(closes, [])
-        self.assertIn(second, sdk._displaced_async_clients)
-        release.set()
+        try:
+            async with sdk:
+                sdk.set_async_httpx_client(first)
+                req_task = asyncio.create_task(sdk._async_request({"method": "GET", "url": "/"}))
+                await asyncio.wait_for(started.wait(), timeout=5)
+                sdk.set_async_httpx_client(replacement)
+            self.assertEqual(closes, [])
+            self.assertIn(second, sdk._displaced_async_clients)
+        finally:
+            release.set()
         self.assertEqual((await asyncio.wait_for(req_task, timeout=5)).status_code, 200)
         self.assertEqual(len(closes), 1)
         self.assertNotIn(second, sdk._displaced_async_clients)

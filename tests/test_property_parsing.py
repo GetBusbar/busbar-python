@@ -31,12 +31,44 @@ from busbar_admin.models import (
     UpdateKeyReq,
     UsageView,
 )
-from busbar_admin.types import UNSET, _decode_json
+from busbar_admin.types import UNSET, _decode_json, _has_unique_items
 from tests.test_wire_compatibility import INFO, USAGE
 from tests.wire_fixtures import key_metadata
 
 
 class PropertyParsing(unittest.TestCase):
+    def test_rollback_digest_in_additional_properties_is_validated_on_output(self):
+        req = PluginRollbackReq(file="plugin.tar")
+        key = "expected_archive_sha256"
+        req[key] = "invalid"
+        with self.assertRaisesRegex(ValueError, key):
+            req.to_dict()
+        req.additional_properties[key] = None
+        with self.assertRaisesRegex(TypeError, key):
+            req.to_standard_json()
+        req[key] = "ab" * 32
+        self.assertEqual(req.to_dict()[key], "ab" * 32)
+        req.expected_archive_sha256 = "cd" * 32
+        self.assertEqual(req.to_dict()[key], "cd" * 32)
+
+    def test_budget_exhaustion_constant_checked_on_input_and_output(self):
+        for invalid in ("continue", None, 1):
+            with self.subTest(value=invalid, phase="construct"), self.assertRaisesRegex(ValueError, "on_exhaustion"):
+                ConfigInputLimitType66(budget=10, per=ConfigInputLimitType66Per.DAY, on_exhaustion=invalid)
+            limit = ConfigInputLimitType66(budget=10, per=ConfigInputLimitType66Per.DAY, on_exhaustion="finish")
+            self.assertEqual(limit.to_dict()["on_exhaustion"], "finish")
+            limit.on_exhaustion = invalid
+            with self.subTest(value=invalid, phase="serialize"), self.assertRaisesRegex(ValueError, "on_exhaustion"):
+                limit.to_dict()
+
+    def test_unique_items_compare_json_numbers_without_rounding_or_coercing_booleans(self):
+        for left, right in ((1, Decimal("1")), (1, 1.0), (0.1, Decimal("0.10")), (0, Decimal("-0"))):
+            with self.subTest(left=left, right=right):
+                self.assertFalse(_has_unique_items([left, right]))
+                self.assertFalse(_has_unique_items([{"values": [left]}, {"values": [right]}]))
+        self.assertTrue(_has_unique_items([True, 1, "1", False, Decimal("0")]))
+        self.assertTrue(_has_unique_items([2**53, Decimal("9007199254740993")]))
+
     def test_budget_downgrade_dependencies(self):
         base = {"budget": 10, "per": "day"}
         for fields in (

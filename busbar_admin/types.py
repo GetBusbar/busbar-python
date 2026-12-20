@@ -25,8 +25,9 @@ def _unique_item_key(value: Any) -> Any:
         return _unique_item_key(value.to_dict())
     if isinstance(value, bool):
         return ("bool", value)
-    if isinstance(value, int):
-        return ("int", value)
+    if isinstance(value, _JSON_NUMBER_TYPES):
+        # Compare the decimal spelling emitted for floats, preserving exact integers and Decimals.
+        return ("number", Decimal(str(value)) if isinstance(value, float) else value)
     return (type(value), value)
 
 
@@ -128,27 +129,32 @@ def _validate_amount(value: Any, name: str) -> str:
     return value
 
 
+_HTTP_TOKEN = r"[!#$%&'*+.^_`~|0-9A-Za-z-]+"
+_SSE_PARAMETER = re.compile(
+    rf';[ \t]*(?:({_HTTP_TOKEN})[ \t]*=[ \t]*({_HTTP_TOKEN}|"(?:[^"\\\r\n]|\\[^\r\n])*")[ \t]*)?(?=;|$)'
+)
+
+
 def _validate_sse_content_type(response: Any) -> None:
     content_type = response.headers.get("content-type")
     if not isinstance(content_type, str) or not content_type.strip():
         raise ValueError("Expected text/event-stream Content-Type header on SSE 200 response")
-    parts = content_type.split(";")
-    media_type = parts[0].strip().lower()
+    media_type = content_type.partition(";")[0].strip().lower()
     if media_type != "text/event-stream":
         raise ValueError(f"Expected text/event-stream Content-Type, got {media_type!r}")
-    for param in parts[1:]:
-        param = param.strip()
-        if not param:
-            continue
-        if "=" not in param:
-            raise ValueError(f"Malformed Content-Type parameter for text/event-stream: {param!r}")
-        name, value = param.split("=", 1)
-        name = name.strip().lower()
-        value = value.strip()
-        if not name or not value:
-            raise ValueError(f"Malformed Content-Type parameter for text/event-stream: {param!r}")
-        if name == "charset" and value.strip('"').lower() not in ("utf-8", "utf8"):
-            raise ValueError(f"Unsupported SSE charset: {value!r}")
+    # Consume complete quoted strings, including escaped quotes and embedded semicolons.
+    pos = content_type.find(";")
+    while 0 <= pos < len(content_type):
+        match = _SSE_PARAMETER.match(content_type, pos)
+        if match is None:
+            raise ValueError("Malformed Content-Type parameter for text/event-stream")
+        pos = match.end()
+        name, value = match.groups()
+        if name and name.lower() == "charset":
+            if value.startswith('"'):
+                value = re.sub(r"\\(.)", r"\1", value[1:-1])
+            if value.lower() not in ("utf-8", "utf8"):
+                raise ValueError(f"Unsupported SSE charset: {value!r}")
 
 
 def to_standard_json(value: Any) -> Any:

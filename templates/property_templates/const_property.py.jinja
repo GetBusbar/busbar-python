@@ -1,8 +1,12 @@
-{% macro construct(property, source) %}
+{% macro validate(property, value) %}
 {% set const_code = property.value.python_code | as_unembedded_code | string %}
-{{ property.python_name }} = cast("{{ property.get_type_string() | as_unembedded_code | in_double_quote_literal }}", {{ source }})
-if {{ property.python_name }} {% if const_code in ["True", "False"] %}is not{% else %}!={% endif %} {{ const_code }}{% if not property.required %} and not isinstance({{ property.python_name }}, Unset){% endif %}:
+if {{ value }} {% if const_code in ["True", "False"] %}is not{% else %}!={% endif %} {{ const_code }}{% if not property.required %} and not isinstance({{ value }}, Unset){% endif %}:
     raise ValueError("{{ property.name | in_double_quote_literal }} must match const {{ property.value.python_code | in_double_quote_literal }}")
+{%- endmacro %}
+
+{% macro construct(property, source) %}
+{{ property.python_name }} = cast("{{ property.get_type_string() | as_unembedded_code | in_double_quote_literal }}", {{ source }})
+{{ validate(property, property.python_name) | trim }}
 {%- endmacro %}
 
 {% macro multipart(property, source, name) %}
