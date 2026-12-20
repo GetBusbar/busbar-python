@@ -2459,7 +2459,7 @@ class FailedReplacementEntry(unittest.IsolatedAsyncioTestCase):
 
         for cls in (Client, AuthenticatedClient):
             with self.subTest(client=cls.__name__), ThreadPoolExecutor(1) as pool:
-                shared = SharedContextTransport()
+                shared = SingleCloseTransport()
                 sdk = make_client(cls, transport=shared)
                 replacement = httpx2.Client(transport=shared)
                 transfer = module._transfer_exit
@@ -2473,7 +2473,21 @@ class FailedReplacementEntry(unittest.IsolatedAsyncioTestCase):
                         sdk.set_httpx_client(replacement)
                 sdk.close_displaced_clients()
                 self.assertEqual(shared.exits, [None])
+                self.assertTrue(shared.closed)
                 self.assertFalse(sdk._displaced_clients)
+
+    async def test_async_close_before_transfer_leaves_cleanup_to_context_exit(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                shared = SingleCloseTransport()
+                sdk = make_client(cls, transport=shared)
+                replacement = httpx2.AsyncClient(transport=shared)
+                async with sdk:
+                    sdk.set_async_httpx_client(replacement)
+                    await replacement.aclose()
+                self.assertEqual(shared.exits, [None])
+                self.assertTrue(shared.closed)
+                self.assertFalse(sdk._displaced_async_clients)
 
     def test_manual_mount_failure_unwinds_only_outstanding_entries(self):
         for cls in (Client, AuthenticatedClient):
