@@ -696,25 +696,23 @@ class AstraRoundTwoRegressions(unittest.TestCase):
         sdk = AuthenticatedClient(base_url="https://example.test", token="admin")
         first = httpx2.Client(base_url="https://example.test", transport=transport)
         second = httpx2.Client(base_url="https://example.test", transport=transport)
-        sdk.set_httpx_client(first)
+        # Enter before dispatch, then displace the requester so only the live
+        # request prevents the context owner from closing the shared transport.
+        replacement = httpx2.Client(transport=httpx2.MockTransport(lambda request: httpx2.Response(204)))
+        self.addCleanup(replacement.close)
+        self.addCleanup(first.close)
+        sdk.set_httpx_client(second)
         with ThreadPoolExecutor(max_workers=1) as pool:
-            req_fut = pool.submit(lambda: sdk._request({"method": "GET", "url": "/"}))
-            self.assertTrue(started.wait(timeout=5))
-            # Displace first (retains active request on SharedTransport) via second, then exit second while first is active.
-            sdk._sync_client_lock.acquire()
             try:
-                sdk._displaced_clients[first] = sdk._displaced_clients.get(first) or __import__("busbar_admin.client", fromlist=["_ClientShutdown"])._ClientShutdown(first, exclude=(transport,))
-                sdk._client = None
-                sdk._owns_client = False
+                with sdk:
+                    sdk.set_httpx_client(first)
+                    req_fut = pool.submit(lambda: sdk._request({"method": "GET", "url": "/"}))
+                    self.assertTrue(started.wait(timeout=5))
+                    sdk.set_httpx_client(replacement)
+                self.assertEqual(closes, [])
+                self.assertIn(second, sdk._displaced_clients)
             finally:
-                sdk._sync_client_lock.release()
-            sdk.set_httpx_client(second)
-            with sdk:
-                pass
-            # second exited while first still has active request -> must remain pending, NOT closed yet!
-            self.assertEqual(closes, [])
-            self.assertIn(second, sdk._displaced_clients)
-            release.set()
+                release.set()
             self.assertEqual(req_fut.result().status_code, 200)
         self.assertEqual(len(closes), 1)
         self.assertNotIn(second, sdk._displaced_clients)
@@ -758,21 +756,20 @@ class AstraRoundTwoAsyncRegressions(unittest.IsolatedAsyncioTestCase):
         sdk = AuthenticatedClient(base_url="https://example.test", token="admin")
         first = httpx2.AsyncClient(base_url="https://example.test", transport=transport)
         second = httpx2.AsyncClient(base_url="https://example.test", transport=transport)
-        sdk.set_async_httpx_client(first)
-        req_task = asyncio.create_task(sdk._async_request({"method": "GET", "url": "/"}))
-        await asyncio.wait_for(started.wait(), timeout=5)
-        from busbar_admin.client import _ClientShutdown
-
-        with sdk._async_client_lock:
-            sdk._displaced_async_clients[first] = _ClientShutdown(first, exclude=(transport,))
-            sdk._async_client = None
-            sdk._owns_async_client = False
+        replacement = httpx2.AsyncClient(transport=httpx2.MockTransport(lambda request: httpx2.Response(204)))
+        self.addAsyncCleanup(replacement.aclose)
+        self.addAsyncCleanup(first.aclose)
         sdk.set_async_httpx_client(second)
-        async with sdk:
-            pass
-        self.assertEqual(closes, [])
-        self.assertIn(second, sdk._displaced_async_clients)
-        release.set()
+        try:
+            async with sdk:
+                sdk.set_async_httpx_client(first)
+                req_task = asyncio.create_task(sdk._async_request({"method": "GET", "url": "/"}))
+                await asyncio.wait_for(started.wait(), timeout=5)
+                sdk.set_async_httpx_client(replacement)
+            self.assertEqual(closes, [])
+            self.assertIn(second, sdk._displaced_async_clients)
+        finally:
+            release.set()
         self.assertEqual((await asyncio.wait_for(req_task, timeout=5)).status_code, 200)
         self.assertEqual(len(closes), 1)
         self.assertNotIn(second, sdk._displaced_async_clients)

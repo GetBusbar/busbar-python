@@ -260,6 +260,15 @@ def _validate_credential_headers(headers: dict[str, str]) -> None:
             raise ValueError("Credential headers must be printable ASCII without surrounding whitespace")
 
 
+@define
+class _DeferredExit:
+    args: tuple[Any, Any, Any]
+    slot: "_TransportClose"
+    owner: httpx2.Client | httpx2.AsyncClient
+    depth: int
+    on_complete: Callable[[], None]
+
+
 class _TransportGuard:
     def __init__(self, transport, base_url: httpx2.URL, header_name: str | None, *, managed: bool):
         self.transport = transport
@@ -267,7 +276,21 @@ class _TransportGuard:
         self.header_name = header_name
         self.managed = managed
         self._entry_count = 0
-        self._pending_exits: list[tuple[Any, Any, Any]] = []
+        self._pending_exits: list[_DeferredExit] = []
+
+    def _finish_exit(self) -> None:
+        pending = self._pending_exits.pop()
+        pending.slot.completed = True
+        pending.on_complete()
+
+    def _return_unfinished_exits(self) -> None:
+        # HTTPX2 has already closed the replacement. Return failed and unvisited
+        # slots to their original shutdowns for close_displaced_clients().
+        owner = self._pending_exits[-1].owner
+        for guard in (self, *owner._mounts.values()):
+            if isinstance(guard, _TransportGuard):
+                while guard._pending_exits:
+                    guard._pending_exits.pop().slot.deferred = False
 
     def check_request(self, request: httpx2.Request) -> None:
         if not self.managed:
@@ -320,18 +343,30 @@ class _SyncTransport(_TransportGuard, httpx2.BaseTransport):
         self._entry_count += 1
         return self
 
-    def _drain_exits(self) -> None:
-        while self._pending_exits:
-            self.transport.__exit__(*self._pending_exits[-1])
-            self._pending_exits.pop()
+    def _drain_exits(self, depth: int = 0) -> None:
+        try:
+            while self._pending_exits and self._pending_exits[-1].depth >= depth:
+                self.transport.__exit__(*self._pending_exits[-1].args)
+                self._finish_exit()
+        except BaseException:
+            self._return_unfinished_exits()
+            raise
 
     def __exit__(self, *args):
+        return self._exit(args)
+
+    def _exit(self, args, slot=None):
+        # Entries made after the transfer (including aliases) sit above it.
         try:
-            self._drain_exits()
-            return self.transport.__exit__(*args)
+            self._drain_exits(self._entry_count)
+            result = self.transport.__exit__(*args)
+            if slot is not None:
+                slot.completed = True
         finally:
-            if self._entry_count > 0:
+            if self._entry_count > 0 and (slot is None or slot.completed):
                 self._entry_count -= 1
+        self._drain_exits(self._entry_count)
+        return result
 
     def close(self) -> None:
         self._drain_exits()
@@ -372,18 +407,30 @@ class _AsyncTransport(_TransportGuard, httpx2.AsyncBaseTransport):
         self._entry_count += 1
         return self
 
-    async def _drain_exits(self) -> None:
-        while self._pending_exits:
-            await self.transport.__aexit__(*self._pending_exits[-1])
-            self._pending_exits.pop()
+    async def _drain_exits(self, depth: int = 0) -> None:
+        try:
+            while self._pending_exits and self._pending_exits[-1].depth >= depth:
+                await self.transport.__aexit__(*self._pending_exits[-1].args)
+                self._finish_exit()
+        except BaseException:
+            self._return_unfinished_exits()
+            raise
 
     async def __aexit__(self, *args):
+        return await self._exit(args)
+
+    async def _exit(self, args, slot=None):
+        # Entries made after the transfer (including aliases) sit above it.
         try:
-            await self._drain_exits()
-            return await self.transport.__aexit__(*args)
+            await self._drain_exits(self._entry_count)
+            result = await self.transport.__aexit__(*args)
+            if slot is not None:
+                slot.completed = True
         finally:
-            if self._entry_count > 0:
+            if self._entry_count > 0 and (slot is None or slot.completed):
                 self._entry_count -= 1
+        await self._drain_exits(self._entry_count)
+        return result
 
     async def aclose(self) -> None:
         await self._drain_exits()
@@ -452,15 +499,39 @@ def _check_request_during_entry(client, entering) -> None:
         raise RuntimeError("Cannot send a request while the client context is entering")
 
 
-def _transfer_exit(active, transport, args) -> None:
+def _check_context_entry(client, configured, active_requests) -> None:
+    if not active_requests:
+        return
+    # Check configured transports before lazy publication, then the actual
+    # dispatch table under the same lock used to register requests.
+    transports = _underlying_transports(client) if client is not None else _configured_transports(configured)
+    for other, tokens in active_requests.copy().items():
+        if tokens and (other is client or any(_transport_excluded(t, transports) for t in _underlying_transports(other))):
+            raise RuntimeError("Cannot enter a client context while requests are active")
+
+
+def _finish_deferred_shutdown(lock, displaced, closing, client) -> None:
+    with lock:
+        shutdown = displaced.get(client)
+        if shutdown is not None and client not in closing:
+            shutdown._sync_exit_completion()
+            if shutdown.completed:
+                del displaced[client]
+
+
+def _transfer_exit(active, transport, args, slot, on_complete) -> None:
     # The replacement must remain usable. Move this context slot (including its
     # exception) to the guard that will eventually release the shared transport.
     for target in (active._transport, *active._mounts.values()):
         if isinstance(target, _TransportGuard) and target.transport is transport.transport:
             if target is not transport:
-                target._pending_exits.extend(transport._pending_exits)
+                for pending in transport._pending_exits:
+                    pending.owner = active
+                    pending.depth = target._entry_count
+                    target._pending_exits.append(pending)
                 transport._pending_exits.clear()
-            target._pending_exits.append(args)
+            slot.deferred = True
+            target._pending_exits.append(_DeferredExit(args, slot, active, target._entry_count, on_complete))
             return
 
 
@@ -481,13 +552,14 @@ class _TransportClose:
         self.claim_close = claim_close
         self.attempted = skip_close
         self.completed = skip_close
+        self.deferred = False
 
     def _claim(self, exit_args=None):
-        if self.skip_close:
+        if self.skip_close or self.deferred or self.completed:
             return None
         if self.claim_close is None:
             return lambda closed=False: None
-        release = self.claim_close(self.transport, exit_args)
+        release = self.claim_close(self.transport, exit_args, self)
         if release is None:
             self.skip_close = True
             self.attempted = True
@@ -539,7 +611,10 @@ class _TransportClose:
             self.attempted = True
             closed = False
             try:
-                self.transport.__exit__(*args)
+                if isinstance(self.transport, _SyncTransport):
+                    self.transport._exit(args, self)
+                else:
+                    self.transport.__exit__(*args)
                 self.completed = True
                 closed = True
             finally:
@@ -553,7 +628,10 @@ class _TransportClose:
             self.attempted = True
             closed = False
             try:
-                await self.transport.__aexit__(*args)
+                if isinstance(self.transport, _AsyncTransport):
+                    await self.transport._exit(args, self)
+                else:
+                    await self.transport.__aexit__(*args)
                 self.completed = True
                 closed = True
             finally:
@@ -1319,7 +1397,7 @@ class Client:
         return True
 
     def _claim_sync_transport_close(
-        self, closing_client: httpx2.Client, transport: Any, exit_args=None
+        self, closing_client: httpx2.Client, transport: Any, exit_args=None, slot=None
     ) -> Any:
         raw = transport.transport if isinstance(transport, _TransportGuard) else transport
         tid = id(raw)
@@ -1332,7 +1410,16 @@ class Client:
                 and _transport_excluded(raw, _underlying_transports(active))
             ):
                 if exit_args is not None and _ClientShutdown._has_custom_exit(transport, asynchronous=False):
-                    _transfer_exit(active, transport, exit_args)
+                    # Partial entry unwind has no slot yet. Its scheduled shutdown
+                    # will transfer the exit once it has a retryable slot.
+                    if slot is not None:
+                        _transfer_exit(
+                            active, transport, exit_args, slot,
+                            lambda: _finish_deferred_shutdown(
+                                self._sync_client_lock, self._displaced_clients, self._closing_clients, closing_client
+                            ),
+                        )
+                    return _DEFERRED_TRANSPORT_CLOSE
                 return None
             if any(
                 other is not closing_client
@@ -1363,7 +1450,7 @@ class Client:
         with self._sync_client_lock:
             shutdown = self._displaced_clients[client]
         try:
-            shutdown.close(claim_close=lambda t, args: self._claim_sync_transport_close(client, t, args))
+            shutdown.close(claim_close=lambda t, args, slot: self._claim_sync_transport_close(client, t, args, slot))
         finally:
             with self._sync_client_lock:
                 self._closing_clients.remove(client)
@@ -1445,9 +1532,8 @@ class Client:
                 if self._context_client is not None:
                     raise RuntimeError("Cannot enter the client context twice")
                 client = self._client
+                _check_context_entry(client, self._httpx_args, self._active_sync_requests)
                 if client is not None:
-                    if self._active_sync_requests.get(client):
-                        raise RuntimeError("Cannot enter a client context while requests are active")
                     self._context_client = client
                     owned = self._owns_client
                     self._sync_context_entering = True
@@ -1576,7 +1662,7 @@ class Client:
         try:
             shutdown.close(
                 exit_args=(exc_type, exc_val, exc_tb),
-                claim_close=lambda t, args: self._claim_sync_transport_close(client, t, args),
+                claim_close=lambda t, args, slot: self._claim_sync_transport_close(client, t, args, slot),
             )
         except BaseException as client_exc:
             if primary is None or (not isinstance(client_exc, (Exception, GeneratorExit)) and isinstance(primary, (Exception, GeneratorExit))):
@@ -1674,7 +1760,7 @@ class Client:
             raise first_error
 
     def _claim_async_transport_close(
-        self, closing_client: httpx2.AsyncClient, transport: Any, exit_args=None
+        self, closing_client: httpx2.AsyncClient, transport: Any, exit_args=None, slot=None
     ) -> Any:
         raw = transport.transport if isinstance(transport, _TransportGuard) else transport
         tid = id(raw)
@@ -1687,7 +1773,16 @@ class Client:
                 and _transport_excluded(raw, _underlying_transports(active))
             ):
                 if exit_args is not None and _ClientShutdown._has_custom_exit(transport, asynchronous=True):
-                    _transfer_exit(active, transport, exit_args)
+                    # Partial entry unwind has no slot yet. Its scheduled shutdown
+                    # will transfer the exit once it has a retryable slot.
+                    if slot is not None:
+                        _transfer_exit(
+                            active, transport, exit_args, slot,
+                            lambda: _finish_deferred_shutdown(
+                                self._async_client_lock, self._displaced_async_clients, self._closing_async_clients, closing_client
+                            ),
+                        )
+                    return _DEFERRED_TRANSPORT_CLOSE
                 return None
             if any(
                 other is not closing_client
@@ -1718,7 +1813,7 @@ class Client:
         with self._async_client_lock:
             shutdown = self._displaced_async_clients[client]
         try:
-            await shutdown.aclose(claim_close=lambda t, args: self._claim_async_transport_close(client, t, args))
+            await shutdown.aclose(claim_close=lambda t, args, slot: self._claim_async_transport_close(client, t, args, slot))
         finally:
             with self._async_client_lock:
                 self._closing_async_clients.remove(client)
@@ -1810,9 +1905,8 @@ class Client:
                 if self._async_context_client is not None:
                     raise RuntimeError("Cannot enter the async client context twice")
                 client = self._async_client
+                _check_context_entry(client, self._httpx_args, self._active_async_requests)
                 if client is not None:
-                    if self._active_async_requests.get(client):
-                        raise RuntimeError("Cannot enter a client context while requests are active")
                     self._async_context_client = client
                     owned = self._owns_async_client
                     self._async_context_entering = True
@@ -1936,7 +2030,7 @@ class Client:
         try:
             await shutdown.aclose(
                 exit_args=(exc_type, exc_val, exc_tb),
-                claim_close=lambda t, args: self._claim_async_transport_close(client, t, args),
+                claim_close=lambda t, args, slot: self._claim_async_transport_close(client, t, args, slot),
             )
         except BaseException as client_exc:
             if primary is None or (not isinstance(client_exc, (Exception, GeneratorExit)) and isinstance(primary, (Exception, GeneratorExit))):

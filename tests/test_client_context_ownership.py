@@ -675,8 +675,9 @@ class ClientContextOwnership(unittest.TestCase):
         for cls in (Client, AuthenticatedClient):
             with self.subTest(client=cls.__name__):
                 shared = RetryExitTransport()
-                sdk = make_client(cls, transport=shared, mounts={"https://alias.test": shared})
-                replacement = httpx2.Client(transport=shared)
+                later = SharedContextTransport()
+                sdk = make_client(cls, transport=shared, mounts={"https://alias.test": shared, "https://m.test": later})
+                replacement = httpx2.Client(transport=shared, mounts={"https://m.test": later})
                 error = ValueError("original")
                 with self.assertRaises(ValueError), sdk:
                     sdk.set_httpx_client(replacement)
@@ -686,10 +687,12 @@ class ClientContextOwnership(unittest.TestCase):
                 with self.assertRaisesRegex(OSError, "temporary exit failure"):
                     replacement.close()
                 self.assertTrue(replacement.is_closed)
+                self.assertEqual(later.exits, [])
                 sdk.close_displaced_clients()
                 sdk.close_displaced_clients()
                 self.assertEqual(shared.attempts, [error, error, error])
                 self.assertEqual(shared.exits, [error, error])
+                self.assertEqual(later.exits, [error])
 
     def test_sync_replacement_exits_new_context_before_inherited_exit(self):
         for cls in (Client, AuthenticatedClient):
@@ -981,8 +984,11 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
                 async with client:
                     stream = client._async_stream_request({"method": "GET", "url": "/"})
                     await stream.__aenter__()
-                async with client:
-                    queued = client.get_async_httpx_client()
+                # Queue a second owner without entering the active stream's transport.
+                queued = client.get_async_httpx_client()
+                replacement = httpx2.AsyncClient(transport=CloseSensitiveTransport())
+                self.addAsyncCleanup(replacement.aclose)
+                client.set_async_httpx_client(replacement)
                 self.assertIn(queued, client._displaced_async_clients)
 
                 with patch.object(transport, "__aexit__", side_effect=asyncio.CancelledError):
@@ -1390,8 +1396,9 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
         for cls in (Client, AuthenticatedClient):
             with self.subTest(client=cls.__name__):
                 shared = RetryExitTransport()
-                sdk = make_client(cls, transport=shared, mounts={"https://alias.test": shared})
-                replacement = httpx2.AsyncClient(transport=shared)
+                later = SharedContextTransport()
+                sdk = make_client(cls, transport=shared, mounts={"https://alias.test": shared, "https://m.test": later})
+                replacement = httpx2.AsyncClient(transport=shared, mounts={"https://m.test": later})
                 error = ValueError("original")
                 with self.assertRaises(ValueError):
                     async with sdk:
@@ -1402,10 +1409,12 @@ class AsyncClientContextOwnership(unittest.IsolatedAsyncioTestCase):
                 with self.assertRaisesRegex(OSError, "temporary exit failure"):
                     await replacement.aclose()
                 self.assertTrue(replacement.is_closed)
+                self.assertEqual(later.exits, [])
                 await sdk.aclose_displaced_clients()
                 await sdk.aclose_displaced_clients()
                 self.assertEqual(shared.attempts, [error, error, error])
                 self.assertEqual(shared.exits, [error, error])
+                self.assertEqual(later.exits, [error])
 
     async def test_async_replacement_exits_new_context_before_inherited_exit(self):
         for cls in (Client, AuthenticatedClient):
