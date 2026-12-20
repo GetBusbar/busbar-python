@@ -4,7 +4,7 @@ import math
 import ssl
 import warnings
 from _thread import RLock
-from collections.abc import AsyncGenerator, Callable, Generator
+from collections.abc import AsyncGenerator, Generator
 from contextlib import asynccontextmanager, contextmanager
 from datetime import timedelta
 from itertools import count
@@ -264,15 +264,74 @@ def _validate_credential_headers(headers: dict[str, str]) -> None:
 _ENTRY_ORDER = count(1)
 
 
+class _EntryObserver:
+    """Observe HTTPX2 entering a shared transport before its client is attached."""
+
+    def __init__(self, transport, name):
+        self.original = getattr(transport, name)
+        self.override = vars(transport).get(name)
+        self.order = 0
+        self.users = 0
+
+    @classmethod
+    def acquire(cls, transport, name):
+        # HTTPX2 invokes the instance method explicitly. Scope the observer
+        # to this transport, and restore any instance override on last exit.
+        with _TRANSPORT_LOCK:
+            observer = getattr(transport, name)
+            if not isinstance(observer, cls):
+                observer = cls(transport, name)
+                vars(transport)[name] = observer
+            observer.users += 1
+            return observer
+
+    def release(self, transport, name):
+        with _TRANSPORT_LOCK:
+            self.users -= 1
+            attrs = vars(transport)
+            if not self.users and attrs.get(name) is self:
+                if self.override is None:
+                    del attrs[name]
+                else:
+                    attrs[name] = self.override
+
+    def __call__(self):
+        result = self.original()
+        self.order = next(_ENTRY_ORDER)
+        return result
+
+
+class _AsyncEntryObserver(_EntryObserver):
+    async def __call__(self):
+        result = await self.original()
+        self.order = next(_ENTRY_ORDER)
+        return result
+
+
 @define
 class _DeferredExit:
     args: tuple[Any, Any, Any]
     slot: "_TransportClose"
     order: int
-    on_complete: Callable[[], None]
+    lock: RLock
+    displaced: dict
+    closing: set
+    client: httpx2.Client | httpx2.AsyncClient
+
+    def complete(self) -> None:
+        self.slot.transport._leave_entry()
+        self.slot.completed = True
+        with self.lock:
+            shutdown = self.displaced.get(self.client)
+            if shutdown is not None and self.client not in self.closing:
+                shutdown._sync_exit_completion()
+                if shutdown.completed:
+                    del self.displaced[self.client]
 
 
 class _TransportGuard:
+    _enter_method = "__enter__"
+
     def __init__(self, transport, client, header_name: str | None, *, managed: bool):
         self.transport = transport
         self.origin = _origin(client.base_url)
@@ -280,45 +339,118 @@ class _TransportGuard:
         self.header_name = header_name
         self.managed = managed
         self._entry_count = 0
-        self._entry_order = 0
+        # An unobserved caller entry predates the first guarded entry. HTTPX2
+        # calls transport.__enter__ directly, so subsequent raw entries can be
+        # timestamped while a custom context is outstanding.
+        enter = getattr(transport, self._enter_method, None)
+        self._entry_order = enter.order if isinstance(enter, _EntryObserver) else 0
+        self._observer = None
+        self._retry_state: tuple[RLock, dict] | None = None
         self._pending_exits: list[_DeferredExit] = []
+
+    def _enter_transport(self):
+        enter = getattr(self.transport, self._enter_method)
+        return enter.original() if isinstance(enter, _EntryObserver) else enter()
 
     def _record_entry(self) -> None:
         # HTTPX2 enters a client once. Aliases share its exception and unwind together.
         if not self._entry_count:
             self._entry_order = next(_ENTRY_ORDER)
+            asynchronous = self._enter_method == "__aenter__"
+            if hasattr(self.transport, "__dict__") and _ClientShutdown._has_custom_exit(
+                self, asynchronous=asynchronous
+            ):
+                observer = _AsyncEntryObserver if asynchronous else _EntryObserver
+                self._observer = observer.acquire(self.transport, self._enter_method)
         self._entry_count += 1
 
+    def _stop_observing(self) -> None:
+        if self._observer is not None:
+            self._observer.release(self.transport, self._enter_method)
+            self._observer = None
+
     def _leave_entry(self) -> None:
-        if not self._entry_count and self._pending_exits:
-            # A client entered before wrapping never called _record_entry.
-            # Its aliases must all exit before the oldest inherited context.
-            owner = self._owner()
-            if owner is not None:
-                self._entry_count = sum(guard is self for guard in (owner._transport, *owner._mounts.values()))
         if self._entry_count:
             self._entry_count -= 1
+        if not self._entry_count:
+            self._stop_observing()
+            self._retry_state = None
 
-    def _finish_exit(self) -> None:
-        pending = self._pending_exits.pop()
-        pending.slot.completed = True
-        pending.on_complete()
+    def _prepare_caller_exit(self) -> None:
+        # For a context entered before wrapping we only learn its slot counts
+        # when HTTPX2 starts exiting the primary transport.
+        owner = self._owner()
+        if owner is not None and owner.is_closed and owner._transport is self and not self._entry_count:
+            for guard in (self, *owner._mounts.values()):
+                if isinstance(guard, _TransportGuard):
+                    guard._entry_count += 1
+
+    def _retry_caller_exit(self, args) -> None:
+        owner = self._owner()
+        if owner is None or not owner.is_closed:
+            return
+        # HTTPX2 stops at the first error. Retry the remaining shared slots
+        # with their inherited stacks intact, without taking ownership of
+        # unrelated caller transports or repeating completed aliases.
+        guards = [g for g in (owner._transport, *owner._mounts.values()) if isinstance(g, _TransportGuard)]
+        remaining = {}
+        exclude = []
+        retry_state = None
+        for guard in guards:
+            if guard._retry_state is not None and guard._entry_count:
+                retry_state = guard._retry_state
+                remaining[id(guard)] = guard._entry_count
+            else:
+                guard._stop_observing()
+                exclude.append(guard.transport)
+        if retry_state is None:
+            return
+        lock, displaced = retry_state
+        with lock:
+            shutdown = _ClientShutdown(owner, exit_args=args, entered_counts=remaining, exclude=tuple(exclude))
+            shutdown.client_close_attempted = True
+            displaced[owner] = shutdown
+
+    @contextmanager
+    def _track_exit(self, args, slot):
+        if slot is None:
+            self._prepare_caller_exit()
+        try:
+            yield
+        except BaseException:
+            if not self._entry_count:
+                # The caller slot succeeded before an older deferred exit failed.
+                self._return_pending_exits()
+            if slot is None:
+                if self.managed:
+                    # Partial SDK entry unwind counts failed slots separately.
+                    self._leave_entry()
+                else:
+                    self._retry_caller_exit(args)
+            raise
+
+    def _complete_entry(self, slot) -> None:
+        if slot is not None:
+            slot.completed = True
+        self._leave_entry()
+
+    def _return_pending_exits(self) -> None:
+        self._retry_state = None
+        newer = None
+        while self._pending_exits:
+            slot = self._pending_exits.pop().slot
+            slot.retry_after = newer
+            slot.retry_order = len(self._pending_exits)
+            slot.deferred = False
+            newer = slot
 
     def _return_unfinished_exits(self) -> None:
-        # HTTPX2 has already closed the replacement. Return failed and unvisited
-        # slots to their original shutdowns for close_displaced_clients().
+        # Plain close has no caller context to retry.
         owner = self._owner()
         mounts = owner._mounts.values() if owner is not None else ()
         for guard in (self, *mounts):
-            if not isinstance(guard, _TransportGuard):
-                continue
-            newer = None
-            while guard._pending_exits:
-                slot = guard._pending_exits.pop().slot
-                slot.retry_after = newer
-                slot.retry_order = len(guard._pending_exits)
-                slot.deferred = False
-                newer = slot
+            if isinstance(guard, _TransportGuard):
+                guard._return_pending_exits()
 
     def check_request(self, request: httpx2.Request) -> None:
         if not self.managed:
@@ -367,39 +499,32 @@ class _SyncTransport(_TransportGuard, httpx2.BaseTransport):
         return response
 
     def __enter__(self):
-        self.transport.__enter__()
+        self._enter_transport()
         self._record_entry()
         return self
 
     def _drain_exits(self, order: int = 0) -> None:
-        try:
-            while self._pending_exits and self._pending_exits[-1].order >= order:
-                self.transport.__exit__(*self._pending_exits[-1].args)
-                self._finish_exit()
-        except BaseException:
-            self._return_unfinished_exits()
-            raise
+        while self._pending_exits and self._pending_exits[-1].order >= order:
+            self.transport.__exit__(*self._pending_exits[-1].args)
+            self._pending_exits.pop().complete()
 
     def __exit__(self, *args):
         return self._exit(args)
 
     def _exit(self, args, slot=None):
-        # Entries made after the transfer (including aliases) sit above it.
-        try:
+        with self._track_exit(args, slot):
             self._drain_exits(self._entry_order)
             result = self.transport.__exit__(*args)
-            if slot is not None:
-                slot.completed = True
-        finally:
-            if slot is None or slot.completed:
-                self._leave_entry()
-        if not self._entry_count:
-            self._drain_exits()
-        return result
+            self._complete_entry(slot)
+            if not self._entry_count:
+                self._drain_exits()
+            return result
 
     def close(self) -> None:
-        self._drain_exits()
+        self._retry_state = None
+        self._stop_observing()
         try:
+            self._drain_exits()
             self.transport.close()
         except BaseException:
             self._return_unfinished_exits()
@@ -407,6 +532,8 @@ class _SyncTransport(_TransportGuard, httpx2.BaseTransport):
 
 
 class _AsyncTransport(_TransportGuard, httpx2.AsyncBaseTransport):
+    _enter_method = "__aenter__"
+
     async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
         self.check_request(request)
         started = perf_counter()
@@ -436,39 +563,32 @@ class _AsyncTransport(_TransportGuard, httpx2.AsyncBaseTransport):
         return response
 
     async def __aenter__(self):
-        await self.transport.__aenter__()
+        await self._enter_transport()
         self._record_entry()
         return self
 
     async def _drain_exits(self, order: int = 0) -> None:
-        try:
-            while self._pending_exits and self._pending_exits[-1].order >= order:
-                await self.transport.__aexit__(*self._pending_exits[-1].args)
-                self._finish_exit()
-        except BaseException:
-            self._return_unfinished_exits()
-            raise
+        while self._pending_exits and self._pending_exits[-1].order >= order:
+            await self.transport.__aexit__(*self._pending_exits[-1].args)
+            self._pending_exits.pop().complete()
 
     async def __aexit__(self, *args):
         return await self._exit(args)
 
     async def _exit(self, args, slot=None):
-        # Entries made after the transfer (including aliases) sit above it.
-        try:
+        with self._track_exit(args, slot):
             await self._drain_exits(self._entry_order)
             result = await self.transport.__aexit__(*args)
-            if slot is not None:
-                slot.completed = True
-        finally:
-            if slot is None or slot.completed:
-                self._leave_entry()
-        if not self._entry_count:
-            await self._drain_exits()
-        return result
+            self._complete_entry(slot)
+            if not self._entry_count:
+                await self._drain_exits()
+            return result
 
     async def aclose(self) -> None:
-        await self._drain_exits()
+        self._retry_state = None
+        self._stop_observing()
         try:
+            await self._drain_exits()
             await self.transport.aclose()
         except BaseException:
             self._return_unfinished_exits()
@@ -550,16 +670,7 @@ def _check_context_entry(client, configured, active_requests) -> None:
             raise RuntimeError("Cannot enter a client context while requests are active")
 
 
-def _finish_deferred_shutdown(lock, displaced, closing, client) -> None:
-    with lock:
-        shutdown = displaced.get(client)
-        if shutdown is not None and client not in closing:
-            shutdown._sync_exit_completion()
-            if shutdown.completed:
-                del displaced[client]
-
-
-def _transfer_exit(active, transport, args, slot, on_complete) -> None:
+def _transfer_exit(active, transport, args, slot, lock, displaced, closing, client) -> None:
     # The replacement must remain usable. Move this context slot (including its
     # exception) to the guard that will eventually release the shared transport.
     for target in (active._transport, *active._mounts.values()):
@@ -567,13 +678,13 @@ def _transfer_exit(active, transport, args, slot, on_complete) -> None:
             if target is not transport:
                 target._pending_exits.extend(transport._pending_exits)
                 transport._pending_exits.clear()
-            # A caller may have entered the replacement before we wrapped it.
-            # Its own exit separates the newly displaced context from inherited
-            # exits, unless the guard observes a later entry itself.
-            if not target._entry_order:
-                target._entry_order = transport._entry_order
+            # Keep the retry destination through the caller's own exit, even
+            # when the last inherited exit has already completed.
+            target._retry_state = (lock, displaced)
             slot.deferred = True
-            target._pending_exits.append(_DeferredExit(args, slot, transport._entry_order, on_complete))
+            target._pending_exits.append(
+                _DeferredExit(args, slot, transport._entry_order, lock, displaced, closing, client)
+            )
             target._pending_exits.sort(key=lambda pending: pending.order)
             return
 
@@ -1409,9 +1520,10 @@ class Client:
                             transport,
                             exit_args,
                             slot,
-                            lambda: _finish_deferred_shutdown(
-                                self._sync_client_lock, self._displaced_clients, self._closing_clients, closing_client
-                            ),
+                            self._sync_client_lock,
+                            self._displaced_clients,
+                            self._closing_clients,
+                            closing_client,
                         )
                     return _DEFERRED_TRANSPORT_CLOSE
                 return None
@@ -1785,12 +1897,10 @@ class Client:
                             transport,
                             exit_args,
                             slot,
-                            lambda: _finish_deferred_shutdown(
-                                self._async_client_lock,
-                                self._displaced_async_clients,
-                                self._closing_async_clients,
-                                closing_client,
-                            ),
+                            self._async_client_lock,
+                            self._displaced_async_clients,
+                            self._closing_async_clients,
+                            closing_client,
                         )
                     return _DEFERRED_TRANSPORT_CLOSE
                 return None
@@ -2503,9 +2613,10 @@ class AuthenticatedClient:
                             transport,
                             exit_args,
                             slot,
-                            lambda: _finish_deferred_shutdown(
-                                self._sync_client_lock, self._displaced_clients, self._closing_clients, closing_client
-                            ),
+                            self._sync_client_lock,
+                            self._displaced_clients,
+                            self._closing_clients,
+                            closing_client,
                         )
                     return _DEFERRED_TRANSPORT_CLOSE
                 return None
@@ -2879,12 +2990,10 @@ class AuthenticatedClient:
                             transport,
                             exit_args,
                             slot,
-                            lambda: _finish_deferred_shutdown(
-                                self._async_client_lock,
-                                self._displaced_async_clients,
-                                self._closing_async_clients,
-                                closing_client,
-                            ),
+                            self._async_client_lock,
+                            self._displaced_async_clients,
+                            self._closing_async_clients,
+                            closing_client,
                         )
                     return _DEFERRED_TRANSPORT_CLOSE
                 return None
