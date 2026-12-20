@@ -347,6 +347,7 @@ class _TransportGuard:
         self._retry_state: tuple[RLock, dict] | None = None
         self._pending_exits: list[_DeferredExit] = []
         self._accepting_exits = True
+        self._closed = False
 
     def _stop_transfers(self) -> None:
         # Linearize transfer against the start of drain. Never hold this lock
@@ -534,9 +535,16 @@ class _SyncTransport(_TransportGuard, httpx2.BaseTransport):
         self._stop_transfers()
         self._retry_state = None
         self._stop_observing()
+        # HTTPX2 can visit the same guard again through a mount. Inherited
+        # context exits own cleanup of the shared transport, including close.
+        if self._closed:
+            return
         try:
-            self._drain_exits()
-            self.transport.close()
+            if self._pending_exits:
+                self._drain_exits()
+            else:
+                self.transport.close()
+            self._closed = True
         except BaseException:
             self._return_unfinished_exits()
             raise
@@ -599,9 +607,16 @@ class _AsyncTransport(_TransportGuard, httpx2.AsyncBaseTransport):
         self._stop_transfers()
         self._retry_state = None
         self._stop_observing()
+        # HTTPX2 can visit the same guard again through a mount. Inherited
+        # context exits own cleanup of the shared transport, including close.
+        if self._closed:
+            return
         try:
-            await self._drain_exits()
-            await self.transport.aclose()
+            if self._pending_exits:
+                await self._drain_exits()
+            else:
+                await self.transport.aclose()
+            self._closed = True
         except BaseException:
             self._return_unfinished_exits()
             raise
