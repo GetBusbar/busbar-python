@@ -2454,6 +2454,35 @@ class FailedReplacementEntry(unittest.IsolatedAsyncioTestCase):
                         self.assertEqual(shared.exits, [error, first])
                         close.assert_called_once()
 
+    async def test_replacement_close_during_transport_entry_leaves_one_exit(self):
+        for cls in (Client, AuthenticatedClient):
+            for asynchronous in (False, True):
+                with self.subTest(client=cls.__name__, asynchronous=asynchronous):
+                    class ReplaceOnEntry(SingleCloseTransport):
+                        def __enter__(self):
+                            sdk.set_httpx_client(replacement)
+                            replacement.close()
+                            return super().__enter__()
+
+                        async def __aenter__(self):
+                            sdk.set_async_httpx_client(replacement)
+                            await replacement.aclose()
+                            return super().__enter__()
+
+                    shared = ReplaceOnEntry()
+                    sdk = make_client(cls, transport=shared)
+                    if asynchronous:
+                        replacement = httpx2.AsyncClient(transport=shared)
+                        async with sdk:
+                            self.assertFalse(shared.closed)
+                    else:
+                        replacement = httpx2.Client(transport=shared)
+                        with sdk:
+                            self.assertFalse(shared.closed)
+                    self.assertEqual(shared.exits, [None])
+                    self.assertTrue(shared.closed)
+                    self.assertNotIn("__aenter__" if asynchronous else "__enter__", vars(shared))
+
     def test_close_racing_with_transfer_cannot_strand_an_exit(self):
         from busbar_admin import client as module
 
