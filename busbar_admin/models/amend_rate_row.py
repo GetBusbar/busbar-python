@@ -7,7 +7,7 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import _JSON_NUMBER_TYPES, to_standard_json
+from ..types import _validate_nonnegative_number, to_standard_json
 
 T = TypeVar("T", bound="AmendRateRow")
 
@@ -30,11 +30,15 @@ class AmendRateRow:
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
+    def __attrs_post_init__(self) -> None:
+        _validate_nonnegative_number(self.micro_per_unit, "micro_per_unit")
+
     def to_dict(self) -> dict[str, Any]:
         class_ = self.class_
 
         lane = self.lane
 
+        _validate_nonnegative_number(self.micro_per_unit, "micro_per_unit")
         micro_per_unit = self.micro_per_unit
 
         field_dict: dict[str, Any] = dict(self.additional_properties)
@@ -61,8 +65,7 @@ class AmendRateRow:
             raise TypeError("Expected a string for lane")
 
         micro_per_unit = d.pop("micro_per_unit")
-        if not isinstance(micro_per_unit, _JSON_NUMBER_TYPES) or isinstance(micro_per_unit, bool):
-            raise TypeError("Expected a number for micro_per_unit")
+        _validate_nonnegative_number(micro_per_unit, "micro_per_unit")
 
         if cls is AmendRateRow:
             # Positional, in field-declaration order (the loops of the class body above): attrs'

@@ -26,6 +26,7 @@ from busbar_admin.api.default import (
 )
 from busbar_admin.models import (
     AmendRateHistoryReq,
+    AmendRateRow,
     ConfigInputChildDefault,
     ConfigInputGroup,
     ConfigInputHook,
@@ -590,6 +591,33 @@ class AstraRoundTwoRegressions(unittest.TestCase):
             AmendRateHistoryReq(effective_from=0, effective_until=max_u64 + 1, reason="fix")
         with self.assertRaisesRegex(ValueError, "18446744073709551615"):
             AmendRateHistoryReq.from_dict({"effective_from": 0, "effective_until": max_u64 + 1, "reason": "fix"})
+
+    def test_amend_rate_row_requires_finite_nonnegative_rate(self):
+        def wire(rate):
+            return {"class": "input", "lane": "p/m", "micro_per_unit": rate}
+
+        def assert_rejected(error, rate):
+            with self.subTest(rate=rate, path="constructor"), self.assertRaises(error):
+                AmendRateRow(class_="input", lane="p/m", micro_per_unit=rate)
+            with self.subTest(rate=rate, path="from_dict"), self.assertRaises(error):
+                AmendRateRow.from_dict(wire(rate))
+            row = AmendRateRow(class_="input", lane="p/m", micro_per_unit=1)
+            row.micro_per_unit = rate
+            with self.subTest(rate=rate, path="to_dict"), self.assertRaises(error):
+                row.to_dict()
+
+        for rate in (
+            -1, -0.5, Decimal("-1"), float("nan"), float("inf"), float("-inf"),
+            Decimal("NaN"), Decimal("sNaN"), Decimal("Infinity"), Decimal("-Infinity"),
+        ):
+            assert_rejected(ValueError, rate)
+        for rate in (True, "1", None):
+            assert_rejected(TypeError, rate)
+        for rate in (0, 1.5, 10**400, Decimal("0"), Decimal("9007199254740992.000001")):
+            with self.subTest(accepted=rate):
+                row = AmendRateRow(class_="input", lane="p/m", micro_per_unit=rate)
+                self.assertIs(row.to_dict()["micro_per_unit"], rate)
+                self.assertIs(AmendRateRow.from_dict(wire(rate)).to_dict()["micro_per_unit"], rate)
 
     def test_l2_query_parameter_type_and_range_validation(self):
         with self.assertRaises(TypeError):

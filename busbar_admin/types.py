@@ -129,6 +129,20 @@ def _validate_amount(value: Any, name: str) -> str:
     return value
 
 
+def _validate_nonnegative_number(value: Any, name: str) -> Decimal | float | int:
+    if not isinstance(value, _JSON_NUMBER_TYPES) or isinstance(value, bool):
+        raise TypeError(f"Expected a number for {name}")
+    # Check finiteness first: NaN Decimals cannot be ordered. Integers are always finite,
+    # and math.isfinite overflows on large ones.
+    if (isinstance(value, Decimal) and not value.is_finite()) or (
+        isinstance(value, float) and not math.isfinite(value)
+    ):
+        raise ValueError(f"{name} must be finite")
+    if value < 0:
+        raise ValueError(f"{name} must be >= 0")
+    return value
+
+
 _HTTP_TOKEN = r"[!#$%&'*+.^_`~|0-9A-Za-z-]+"
 _SSE_PARAMETER = re.compile(
     rf';[ \t]*(?:({_HTTP_TOKEN})[ \t]*=[ \t]*({_HTTP_TOKEN}|"(?:[^"\\\r\n]|\\[^\r\n])*")[ \t]*)?(?=;|$)'
