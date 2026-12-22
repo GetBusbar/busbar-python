@@ -1368,7 +1368,7 @@ class Client:
                         ):
                             self._closing_clients.add(other)
                             to_close.append(other)
-            for displaced_client in to_close:
+            for index, displaced_client in enumerate(to_close):
                 try:
                     self._close_displaced_client(displaced_client)
                 except Exception as close_err:
@@ -1376,6 +1376,10 @@ class Client:
                         _warn_displaced_close_failure(close_err)
                     elif primary.__cause__ is None and close_err is not primary:
                         primary.__cause__ = close_err
+                except BaseException:
+                    with self._sync_client_lock:
+                        self._closing_clients.difference_update(to_close[index + 1 :])
+                    raise
 
     async def _async_request(self, request_kwargs: dict[str, Any]) -> httpx2.Response:
         async with self._async_stream_request(request_kwargs, stream_success=False) as response:

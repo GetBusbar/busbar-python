@@ -22,11 +22,14 @@ from __future__ import annotations
 {% set prop_name_spec = model.data.model_extra.get("propertyNames") if (model.data and model.data.model_extra) else None %}
 {% set prop_name_pattern = prop_name_spec.get("pattern") if prop_name_spec is mapping else None %}
 {% set max_properties = model.data.maxProperties if model.data else none %}
-{% set amount_ns = namespace(has_amount=false, has_unique_items=false) %}
+{% set amount_ns = namespace(has_amount=false, has_nonnegative=false, has_unique_items=false) %}
 {% for property in model.required_properties + model.optional_properties %}
 {% set prop_schema = model.data.properties.get(property.name) if model.data.properties else None %}
 {% if prop_schema and prop_schema.model_extra and prop_schema.model_extra.get("x-busbar-amount") %}
 {% set amount_ns.has_amount = true %}
+{% endif %}
+{% if prop_schema and prop_schema.model_extra and prop_schema.model_extra.get("x-busbar-nonnegative-number") %}
+{% set amount_ns.has_nonnegative = true %}
 {% endif %}
 {% if prop_schema and prop_schema.uniqueItems %}
 {% set amount_ns.has_unique_items = true %}
@@ -46,7 +49,7 @@ import json
 from .. import types
 {% endif %}
 
-from ..types import UNSET, Unset, _JSON_NUMBER_TYPES, to_standard_json{% if amount_ns.has_amount %}, _validate_amount{% endif %}{% if amount_ns.has_unique_items %}, _has_unique_items{% endif %}{% if disjoint_set_remove %}, _check_set_remove_overlap{% endif %}
+from ..types import UNSET, Unset, _JSON_NUMBER_TYPES, to_standard_json{% if amount_ns.has_amount %}, _validate_amount{% endif %}{% if amount_ns.has_nonnegative %}, _validate_nonnegative_number{% endif %}{% if amount_ns.has_unique_items %}, _has_unique_items{% endif %}{% if disjoint_set_remove %}, _check_set_remove_overlap{% endif %}
 
 {% for relative in model.relative_imports | sort %}
 {{ relative }}
@@ -264,18 +267,18 @@ if not _has_unique_items({{ value }}):
 {%- endfor -%}
 {%- endif -%}
 {%- endmacro %}
-{% macro amount_check(value, name, is_nullable=false, is_optional=false) %}
+{% macro checked_value(value, name, validator, is_nullable=false, is_optional=false) %}
 {% if is_optional and is_nullable %}
 if not isinstance({{ value }}, Unset) and {{ value }} is not None:
-    _validate_amount({{ value }}, "{{ name | in_double_quote_literal }}")
+    {{ validator }}({{ value }}, "{{ name | in_double_quote_literal }}")
 {% elif is_optional %}
 if not isinstance({{ value }}, Unset):
-    _validate_amount({{ value }}, "{{ name | in_double_quote_literal }}")
+    {{ validator }}({{ value }}, "{{ name | in_double_quote_literal }}")
 {% elif is_nullable %}
 if {{ value }} is not None:
-    _validate_amount({{ value }}, "{{ name | in_double_quote_literal }}")
+    {{ validator }}({{ value }}, "{{ name | in_double_quote_literal }}")
 {% else %}
-_validate_amount({{ value }}, "{{ name | in_double_quote_literal }}")
+{{ validator }}({{ value }}, "{{ name | in_double_quote_literal }}")
 {% endif %}
 {% endmacro %}
 {% set bounded_ns = namespace(has_bounds=false, has_list_bounds=false, has_optional_const=false) %}
@@ -309,7 +312,7 @@ class {{ class_name }}:
     {% if model.additional_properties %}
     additional_properties: dict[str, {{ numeric_types(additional_property_type) }}] = _attrs_field(init=False, factory=dict)
     {% endif %}
-{% if bounded_ns.has_bounds or amount_ns.has_amount or bounded_ns.has_list_bounds or bounded_ns.has_optional_const or has_code_pattern or request_field or forbidden_fields or disjoint_set_remove or budget_downgrade %}
+{% if bounded_ns.has_bounds or amount_ns.has_amount or amount_ns.has_nonnegative or bounded_ns.has_list_bounds or bounded_ns.has_optional_const or has_code_pattern or request_field or forbidden_fields or disjoint_set_remove or budget_downgrade %}
 
     def __attrs_post_init__(self) -> None:
         {% for property in model.required_properties + model.optional_properties %}
@@ -319,6 +322,7 @@ class {{ class_name }}:
         {% set prop_schema = model.data.properties.get(property.name) if model.data.properties else None %}
         {% set bounds = prop_schema.model_extra.get("x-busbar-int-bounds") if (prop_schema and prop_schema.model_extra) else None %}
         {% set is_amount = prop_schema.model_extra.get("x-busbar-amount") if (prop_schema and prop_schema.model_extra) else false %}
+        {% set is_nonnegative = prop_schema.model_extra.get("x-busbar-nonnegative-number") if (prop_schema and prop_schema.model_extra) else false %}
         {% set is_optional = (not property.required) or ((property.python_name | string) in legacy_omittable) %}
         {% set is_nullable = (property.template == "union_property.py.jinja") and (PythonCode("None") in property.get_type_strings_in_union(json=True)) %}
         {% if bounds %}
@@ -332,7 +336,10 @@ class {{ class_name }}:
         {{ int_bounds_check("self." + property.python_name, bounds, property.name, is_nullable, is_optional, u_ns.other, u_ns.bool_ok) | trim | indent(8) }}
         {% endif %}
         {% if is_amount %}
-        {{ amount_check("self." + property.python_name, property.name, is_nullable, is_optional) | trim | indent(8) }}
+        {{ checked_value("self." + property.python_name, property.name, "_validate_amount", is_nullable, is_optional) | trim | indent(8) }}
+        {% endif %}
+        {% if is_nonnegative %}
+        {{ checked_value("self." + property.python_name, property.name, "_validate_nonnegative_number", is_nullable, is_optional) | trim | indent(8) }}
         {% endif %}
         {% if property.template == "list_property.py.jinja" and prop_schema and (prop_schema.minItems is not none or prop_schema.maxItems is not none or prop_schema.uniqueItems) %}
         {{ list_bounds_check("self." + property.python_name, property.name, prop_schema.minItems, prop_schema.maxItems, true if prop_schema.uniqueItems else false, is_optional) | trim | indent(8) }}
@@ -394,6 +401,7 @@ if not isinstance({{source}}, Unset):
 {% set prop_schema = model.data.properties.get(property.name) if model.data.properties else None %}
 {% set bounds = prop_schema.model_extra.get("x-busbar-int-bounds") if (prop_schema and prop_schema.model_extra) else None %}
 {% set is_amount = prop_schema.model_extra.get("x-busbar-amount") if (prop_schema and prop_schema.model_extra) else false %}
+{% set is_nonnegative = prop_schema.model_extra.get("x-busbar-nonnegative-number") if (prop_schema and prop_schema.model_extra) else false %}
 {% set is_optional = (not property.required) or ((property.python_name | string) in legacy_omittable) %}
 {% set is_nullable = (property.template == "union_property.py.jinja") and (PythonCode("None") in property.get_type_strings_in_union(json=True)) %}
 {% if bounds %}
@@ -407,7 +415,10 @@ if not isinstance({{source}}, Unset):
 {{ int_bounds_check("self." + property.python_name, bounds, property.name, is_nullable, is_optional, u_ns.other, u_ns.bool_ok) | trim }}
 {% endif %}
 {% if is_amount %}
-{{ amount_check("self." + property.python_name, property.name, is_nullable, is_optional) | trim }}
+{{ checked_value("self." + property.python_name, property.name, "_validate_amount", is_nullable, is_optional) | trim }}
+{% endif %}
+{% if is_nonnegative %}
+{{ checked_value("self." + property.python_name, property.name, "_validate_nonnegative_number", is_nullable, is_optional) | trim }}
 {% endif %}
 {% if property.name in forbidden_fields %}
 if not isinstance(self.{{ property.python_name }}, Unset):
@@ -572,10 +583,11 @@ if {% if optional %}not isinstance({{ value }}, Unset) and ({% elif legacy %}{{ 
     {% endif %}
     {% set bounds = prop_schema.model_extra.get("x-busbar-int-bounds") if (prop_schema and prop_schema.model_extra) else None %}
     {% set is_amount = prop_schema.model_extra.get("x-busbar-amount") if (prop_schema and prop_schema.model_extra) else false %}
+    {% set is_nonnegative = prop_schema.model_extra.get("x-busbar-nonnegative-number") if (prop_schema and prop_schema.model_extra) else false %}
     {% set is_optional = (not property.required) or ((property.python_name | string) in legacy_omittable) %}
     {% set is_nullable = (property.template == "union_property.py.jinja") and (PythonCode("None") in property.get_type_strings_in_union(json=True)) %}
     {% set kind = property.get_instance_type_string() | as_unembedded_code %}
-    {% if not prop_template.construct and kind in scalar_types and not bounds %}
+    {% if not prop_template.construct and kind in scalar_types and not bounds and not is_nonnegative %}
         {{ validate_scalar(property.python_name, kind, property.name, not property.required, (property.python_name | string) in legacy_omittable) | trim | indent(8) }}
     {% endif %}
     {% if bounds %}
@@ -589,7 +601,10 @@ if {% if optional %}not isinstance({{ value }}, Unset) and ({% elif legacy %}{{ 
         {{ int_bounds_check(property.python_name, bounds, property.name, is_nullable, is_optional, u_ns.other, u_ns.bool_ok) | trim | indent(8) }}
     {% endif %}
     {% if is_amount %}
-        {{ amount_check(property.python_name, property.name, is_nullable, is_optional) | trim | indent(8) }}
+        {{ checked_value(property.python_name, property.name, "_validate_amount", is_nullable, is_optional) | trim | indent(8) }}
+    {% endif %}
+    {% if is_nonnegative %}
+        {{ checked_value(property.python_name, property.name, "_validate_nonnegative_number", is_nullable, is_optional) | trim | indent(8) }}
     {% endif %}
     {% if has_code_pattern and (property.python_name | string) == "code" %}
         _validate_catalog_code({{ property.python_name }})

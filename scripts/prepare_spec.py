@@ -234,6 +234,10 @@ def main(source: Path, destination: Path) -> None:
     if isinstance(schemas, dict):
         if isinstance(schemas.get("Amount"), dict):
             schemas["Amount"]["x-busbar-amount"] = True
+        # The engine documents this constraint only in prose, so the schema has no bound to extract.
+        rate = schemas.get("AmendRateRow", {}).get("properties", {}).get("micro_per_unit")
+        if isinstance(rate, dict):
+            rate["x-busbar-nonnegative-number"] = True
         _propagate_ref_bounds(spec, schemas)
         _annotate_response_patterns(spec, schemas)
     destination.write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
