@@ -194,6 +194,29 @@ class ClientContextOwnership(unittest.TestCase):
                     close_mount.assert_called_once()
                     close_client.assert_called_once()
 
+    def test_interrupted_request_cleanup_leaves_queued_clients_retryable(self):
+        for cls in (Client, AuthenticatedClient):
+            with self.subTest(client=cls.__name__):
+                transport = CloseSensitiveTransport()
+                client = make_client(cls, transport=transport)
+                with client:
+                    stream = client._stream_request({"method": "GET", "url": "/"})
+                    stream.__enter__()
+                # Queue a second owner without entering the active stream's transport.
+                queued = client.get_httpx_client()
+                replacement = httpx2.Client(transport=CloseSensitiveTransport())
+                self.addCleanup(replacement.close)
+                client.set_httpx_client(replacement)
+                self.assertIn(queued, client._displaced_clients)
+
+                with patch.object(transport, "__exit__", side_effect=KeyboardInterrupt):
+                    with self.assertRaises(KeyboardInterrupt):
+                        stream.__exit__(None, None, None)
+
+                client.close_displaced_clients()
+                self.assertNotIn(queued, client._displaced_clients)
+                self.assertNotIn(queued, client._closing_clients)
+
     def test_sync_context_exit_preserves_first_error_and_retries_unfinished_transports(self):
         for cls in (Client, AuthenticatedClient):
             with self.subTest(client=cls.__name__):
