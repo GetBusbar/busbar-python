@@ -258,11 +258,14 @@ class PropertyParsing(unittest.TestCase):
         ):
             with self.subTest(model=model):
                 grants = {"allowed_pools": ["*"], "allowed_llm": ["p1"], "allowed_other": None}
-                parsed = model.from_dict({**payload, **grants})
-                self.assertEqual(parsed.additional_properties, grants)
-                self.assertEqual({key: parsed.to_dict()[key] for key in grants}, grants)
-                with self.assertRaises(TypeError):
-                    model.from_dict({**payload, "allowed_llm": [1]})
+                extras = {"region": "eu", "tier": 2, "flag": True, "meta": {"nested": [1, "a"]}, "empty": None}
+                parsed = model.from_dict({**payload, **grants, **extras})
+                self.assertEqual(parsed.additional_properties, {**grants, **extras})
+                self.assertEqual({key: parsed.to_dict()[key] for key in (*grants, *extras)}, {**grants, **extras})
+                self.assertEqual(parsed["region"], "eu")
+                for invalid in ([1], "eu", {"p1": True}):
+                    with self.subTest(invalid=invalid), self.assertRaises((TypeError, ValueError)):
+                        model.from_dict({**payload, "allowed_llm": invalid})
 
     def test_required_boolean_rejects_string(self):
         payload = {

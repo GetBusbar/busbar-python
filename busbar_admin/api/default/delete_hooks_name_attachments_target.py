@@ -15,9 +15,13 @@ def _get_kwargs(
     name: str,
     target: str,
     *,
+    if_match: str | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+    if not isinstance(if_match, Unset):
+        headers["If-Match"] = if_match
+
     if not isinstance(idempotency_key, Unset):
         headers["Idempotency-Key"] = _idempotency_key(idempotency_key)
 
@@ -152,6 +156,7 @@ def sync_detailed(
     target: str,
     *,
     client: AuthenticatedClient,
+    if_match: str | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | HookView]:
     """Detach a hook from one attach point
@@ -166,6 +171,7 @@ def sync_detailed(
     Args:
         name (str):
         target (str):
+        if_match (str | Unset):
         idempotency_key (str | Unset):
 
     Raises:
@@ -180,6 +186,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         name=name,
         target=target,
+        if_match=if_match,
         idempotency_key=idempotency_key,
     )
 
@@ -193,6 +200,7 @@ def sync(
     target: str,
     *,
     client: AuthenticatedClient,
+    if_match: str | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> Error | HookView | None:
     """Detach a hook from one attach point
@@ -207,6 +215,7 @@ def sync(
     Args:
         name (str):
         target (str):
+        if_match (str | Unset):
         idempotency_key (str | Unset):
 
     Raises:
@@ -222,6 +231,7 @@ def sync(
         name=name,
         target=target,
         client=client,
+        if_match=if_match,
         idempotency_key=idempotency_key,
     ).parsed
 
@@ -231,6 +241,7 @@ async def asyncio_detailed(
     target: str,
     *,
     client: AuthenticatedClient,
+    if_match: str | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | HookView]:
     """Detach a hook from one attach point
@@ -245,6 +256,7 @@ async def asyncio_detailed(
     Args:
         name (str):
         target (str):
+        if_match (str | Unset):
         idempotency_key (str | Unset):
 
     Raises:
@@ -259,6 +271,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         name=name,
         target=target,
+        if_match=if_match,
         idempotency_key=idempotency_key,
     )
 
@@ -272,6 +285,7 @@ async def asyncio(
     target: str,
     *,
     client: AuthenticatedClient,
+    if_match: str | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> Error | HookView | None:
     """Detach a hook from one attach point
@@ -286,6 +300,7 @@ async def asyncio(
     Args:
         name (str):
         target (str):
+        if_match (str | Unset):
         idempotency_key (str | Unset):
 
     Raises:
@@ -302,6 +317,7 @@ async def asyncio(
             name=name,
             target=target,
             client=client,
+            if_match=if_match,
             idempotency_key=idempotency_key,
         )
     ).parsed

@@ -242,7 +242,7 @@ class CreatedKeyView:
 
     issued: list[CreatedKeyViewIssuedItem] | Unset = UNSET
 
-    additional_properties: dict[str, list[str] | None] = _attrs_field(init=False, factory=dict)
+    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
         if not isinstance(self.created_at, int) or isinstance(self.created_at, bool):
@@ -547,11 +547,14 @@ class CreatedKeyView:
                 issued=issued,
             )
 
-        additional_properties = {}
+        additional_properties: dict[str, Any] = {}
         for prop_name, prop_dict in d.items():
-            additional_property = _parse_additional_property(prop_dict)
+            if isinstance(prop_name, str) and prop_name.startswith("allowed_"):
+                additional_property = _parse_additional_property(prop_dict)
 
-            additional_properties[prop_name] = additional_property
+                additional_properties[prop_name] = additional_property
+            else:
+                additional_properties[prop_name] = prop_dict
 
         created_key_view.additional_properties = additional_properties
         return created_key_view
@@ -560,10 +563,10 @@ class CreatedKeyView:
     def additional_keys(self) -> list[str]:
         return list(self.additional_properties.keys())
 
-    def __getitem__(self, key: str) -> list[str] | None:
+    def __getitem__(self, key: str) -> Any:
         return self.additional_properties[key]
 
-    def __setitem__(self, key: str, value: list[str] | None) -> None:
+    def __setitem__(self, key: str, value: Any) -> None:
         self.additional_properties[key] = value
 
     def __delitem__(self, key: str) -> None:

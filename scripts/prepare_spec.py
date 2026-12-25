@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 from sys import argv
@@ -206,6 +207,33 @@ def _patch_operations(spec: dict) -> None:
                         "schema": {"type": "string"},
                     }
                 )
+
+    # S6: The pinned engine enforces If-Match on hook attachment writes and documents its
+    # 400/409 responses, but its schema omits the header parameter. Reuse the hook's own
+    # definition; a schema that already declares the parameter is left unchanged.
+    hook_path = "/api/v1/admin/hooks/{name}"
+    attachment_path = f"{hook_path}/attachments/{{target}}"
+    for method in ("put", "delete"):
+        op = paths.get(attachment_path, {}).get(method)
+        if not isinstance(op, dict):
+            continue
+        params = op.setdefault("parameters", [])
+        if not isinstance(params, list) or any(
+            isinstance(p, dict) and p.get("in") == "header" and p.get("name") == "If-Match" for p in params
+        ):
+            continue
+        hook_params = paths.get(hook_path, {}).get(method, {}).get("parameters", [])
+        standard = next(
+            (p for p in hook_params if isinstance(p, dict) and p.get("in") == "header" and p.get("name") == "If-Match"),
+            None,
+        )
+        if standard is None:
+            raise ValueError(f"missing If-Match definition on {method.upper()} {hook_path}")
+        first_header = next(
+            (i for i, p in enumerate(params) if isinstance(p, dict) and p.get("in") == "header"),
+            len(params),
+        )
+        params.insert(first_header, copy.deepcopy(standard))
 
     # L3: Declare repeatable view filter as an exploded query array.
     view_op = paths.get("/api/v1/admin/kinds/{kind}/instances/{id}/views/{view}", {}).get("get")

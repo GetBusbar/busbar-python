@@ -7,7 +7,7 @@
 | **Kind** | SDK (Admin API client) |
 | **PyPI package** | `busbar-admin` |
 | **Import** | `busbar_admin` |
-| **SDK version** | `0.5.0` |
+| **SDK version** | `0.5.0` (unreleased) |
 | **Busbar** | Engine 1.6.0 (revision `9e99db22`) |
 | **Python** | `>=3.10, <4` |
 | **License** | `Apache-2.0` |
@@ -31,12 +31,18 @@
 
 ## Versioning
 
-The SDK version is **`0.5.0`**. It is versioned separately from the Engine OpenAPI `info.version`. Each SDK release targets one published `/api/v1/admin` schema. This release targets Busbar 1.6.0 (engine revision `9e99db22`).
+The SDK version in this branch is **`0.5.0` (unreleased)**. It is versioned separately from the Engine OpenAPI `info.version`. Each SDK release targets one published `/api/v1/admin` schema. This unreleased version targets Busbar 1.6.0 (engine revision `9e99db22`).
 
 ## Install
 
+> **Unreleased (`0.5.0`):** PyPI currently serves `0.4.0`. Until `0.5.0` is published, `pip install busbar-admin` installs `0.4.0`; to use the `0.5.0` client documented here, install from this repository instead.
+
 ```bash
-pip install busbar-admin
+# Install the unreleased 0.5.0 client from this repository:
+pip install "git+https://github.com/GetBusbar/busbar-python.git"
+
+# Once 0.5.0 is published on PyPI:
+pip install "busbar-admin>=0.5.0"
 ```
 
 ## Usage
