@@ -25,10 +25,14 @@ def _build_kwargs(
     target: str,
     *,
     body: HookAttachRequest,
+    if_match: str | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
     _defer_json: bool = False,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+    if not isinstance(if_match, Unset):
+        headers["If-Match"] = if_match
+
     if not isinstance(idempotency_key, Unset):
         headers["Idempotency-Key"] = _idempotency_key(idempotency_key)
 
@@ -67,12 +71,14 @@ def _get_kwargs(
     target: str,
     *,
     body: HookAttachRequest,
+    if_match: str | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     return _build_kwargs(
         name=name,
         target=target,
         body=body,
+        if_match=if_match,
         idempotency_key=idempotency_key,
     )
 
@@ -186,6 +192,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
     body: HookAttachRequest,
+    if_match: str | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | HookView]:
     """Attach a hook at one attach point
@@ -200,6 +207,7 @@ def sync_detailed(
     Args:
         name (str):
         target (str):
+        if_match (str | Unset):
         idempotency_key (str | Unset):
         body (HookAttachRequest): The `PUT /hooks/{name}/attachments/{target}` body.
 
@@ -216,6 +224,7 @@ def sync_detailed(
         name=name,
         target=target,
         body=body,
+        if_match=if_match,
         idempotency_key=idempotency_key,
     )
 
@@ -230,6 +239,7 @@ def sync(
     *,
     client: AuthenticatedClient,
     body: HookAttachRequest,
+    if_match: str | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> Error | HookView | None:
     """Attach a hook at one attach point
@@ -244,6 +254,7 @@ def sync(
     Args:
         name (str):
         target (str):
+        if_match (str | Unset):
         idempotency_key (str | Unset):
         body (HookAttachRequest): The `PUT /hooks/{name}/attachments/{target}` body.
 
@@ -261,6 +272,7 @@ def sync(
         target=target,
         client=client,
         body=body,
+        if_match=if_match,
         idempotency_key=idempotency_key,
     ).parsed
 
@@ -271,6 +283,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
     body: HookAttachRequest,
+    if_match: str | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | HookView]:
     """Attach a hook at one attach point
@@ -285,6 +298,7 @@ async def asyncio_detailed(
     Args:
         name (str):
         target (str):
+        if_match (str | Unset):
         idempotency_key (str | Unset):
         body (HookAttachRequest): The `PUT /hooks/{name}/attachments/{target}` body.
 
@@ -301,6 +315,7 @@ async def asyncio_detailed(
         name=name,
         target=target,
         body=body,
+        if_match=if_match,
         idempotency_key=idempotency_key,
         _defer_json=True,
     )
@@ -316,6 +331,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
     body: HookAttachRequest,
+    if_match: str | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> Error | HookView | None:
     """Attach a hook at one attach point
@@ -330,6 +346,7 @@ async def asyncio(
     Args:
         name (str):
         target (str):
+        if_match (str | Unset):
         idempotency_key (str | Unset):
         body (HookAttachRequest): The `PUT /hooks/{name}/attachments/{target}` body.
 
@@ -348,6 +365,7 @@ async def asyncio(
             target=target,
             client=client,
             body=body,
+            if_match=if_match,
             idempotency_key=idempotency_key,
         )
     ).parsed

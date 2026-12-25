@@ -9,6 +9,7 @@ import httpx2
 
 from busbar_admin import AuthenticatedClient
 from busbar_admin.api.default import (
+    delete_hooks_name_attachments_target,
     get_api_v1_admin_info,
     get_config_tree,
     get_hooks_name_schema,
@@ -21,6 +22,7 @@ from busbar_admin.api.default import (
     post_ledger_amend_rate_history,
     post_plugins_inspect,
     put_config_settings,
+    put_hooks_name_attachments_target,
 )
 from busbar_admin.errors import UnexpectedStatus
 from busbar_admin.models import (
@@ -31,6 +33,7 @@ from busbar_admin.models import (
     ConfigSettingsView,
     CreateKeyReq,
     EngineIdentityProof,
+    HookAttachRequest,
     HookView,
     InfoView,
     LedgerChainHead,
@@ -317,9 +320,9 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(error.content, content)
 
     async def test_2xx_decode_failure_preserves_status_and_content_on_key_mint_and_rotate(self):
-        # Extra scalar field violates CreatedKeyView / RotatedKeyView grant schema after commit.
-        mint_body = json.dumps({**key_metadata(), "token": "one-time-mint", "group_provisioned": False, "region": "eu"}).encode()
-        rotate_body = json.dumps({**key_metadata(), "token": "one-time-rotate", "region": "eu"}).encode()
+        # Malformed allowed_* grant field violates CreatedKeyView / RotatedKeyView grant schema after commit.
+        mint_body = json.dumps({**key_metadata(), "token": "one-time-mint", "group_provisioned": False, "allowed_pools": "eu"}).encode()
+        rotate_body = json.dumps({**key_metadata(), "token": "one-time-rotate", "allowed_pools": "eu"}).encode()
 
         for endpoint, status, raw_body, kwargs in (
             (post_keys, 201, mint_body, {"body": CreateKeyReq(name="k")}),
@@ -456,3 +459,67 @@ class WireCompatibility(unittest.IsolatedAsyncioTestCase):
             with self.assertRaisesRegex(ValueError, "Ambiguous value") as exc:
                 put_config_settings.sync_detailed(client=client, body=req_body)
         self.assertEqual(exc.exception.status_code, 200)
+
+    async def test_hook_attachment_endpoints_send_if_match_header(self):
+        etag = '"hook-etag-1"'
+        seen: list[tuple[str, str, list[str], list[str]]] = []
+
+        def handle(request):
+            seen.append((
+                request.method,
+                request.url.path,
+                request.headers.get_list("If-Match"),
+                request.headers.get_list("Idempotency-Key"),
+            ))
+            return httpx2.Response(200, json=hook_metadata())
+
+        attach_body = HookAttachRequest(position="last")
+        with sdk_with_handler(handle) as client:
+            put_res = put_hooks_name_attachments_target.sync(
+                "audit",
+                "llm.default",
+                client=client,
+                body=attach_body,
+                if_match=etag,
+                idempotency_key="attach-1",
+            )
+            del_res = delete_hooks_name_attachments_target.sync(
+                "audit",
+                "llm.default",
+                client=client,
+                if_match=etag,
+                idempotency_key="detach-1",
+            )
+            put_unconditional = put_hooks_name_attachments_target.sync(
+                "audit",
+                "llm.default",
+                client=client,
+                body=attach_body,
+            )
+        async with sdk_with_handler(handle) as client:
+            async_put = await put_hooks_name_attachments_target.asyncio(
+                "audit",
+                "llm.default",
+                client=client,
+                body=attach_body,
+                if_match=etag,
+            )
+            async_del = await delete_hooks_name_attachments_target.asyncio(
+                "audit",
+                "llm.default",
+                client=client,
+                if_match=etag,
+            )
+
+        for result in (put_res, del_res, put_unconditional, async_put, async_del):
+            self.assertIsInstance(result, HookView)
+        self.assertEqual(
+            seen,
+            [
+                ("PUT", "/api/v1/admin/hooks/audit/attachments/llm.default", [etag], ["attach-1"]),
+                ("DELETE", "/api/v1/admin/hooks/audit/attachments/llm.default", [etag], ["detach-1"]),
+                ("PUT", "/api/v1/admin/hooks/audit/attachments/llm.default", [], []),
+                ("PUT", "/api/v1/admin/hooks/audit/attachments/llm.default", [etag], []),
+                ("DELETE", "/api/v1/admin/hooks/audit/attachments/llm.default", [etag], []),
+            ],
+        )

@@ -43,3 +43,4 @@ class ReleaseMetadata(unittest.TestCase):
         revision = (ROOT / ".busbar-engine-rev").read_text().strip()
         readme = (ROOT / "README.md").read_text()
         self.assertIn(f"Engine {spec['info']['version']} (revision `{revision[:8]}`)", readme)
+        self.assertIn("unreleased", readme.lower())

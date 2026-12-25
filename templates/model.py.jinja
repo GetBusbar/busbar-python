@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 {% set dynamic_grants = model.class_info.name | string in ["CreateKeyReq", "UpdateKeyReq"] %}
+{% set key_view_grants = model.class_info.name | string in ["CreatedKeyView", "KeyView", "RotatedKeyView"] %}
 {% set has_code_pattern = (model.class_info.name | string) in ["Error", "InfoReadinessReason"] %}
 {% set response_patterns = model.data.model_extra.get("x-busbar-response-patterns", {}) if (model.data and model.data.model_extra) else {} %}
 {% set request_field_spec = {
@@ -65,6 +66,8 @@ if TYPE_CHECKING:
 
 {% if dynamic_grants %}
 {% set additional_property_type = "list[str] | None" %}
+{% elif key_view_grants %}
+{% set additional_property_type = "Any" %}
 {% elif model.additional_properties %}
 {% set additional_property_type = 'Any' if model.additional_properties == True else model.additional_properties.get_type_string() | as_unembedded_code %}
 {% endif %}
@@ -672,6 +675,16 @@ if {% if optional %}not isinstance({{ value }}, Unset) and ({% elif legacy %}{{ 
         for prop_name, prop in d.items():
             _validate_grant(prop_name, prop)
         {{ module_name }}.additional_properties = d
+    {% elif key_view_grants and prop_template and prop_template.construct %}
+        additional_properties: dict[str, Any] = {}
+        for prop_name, prop_dict in d.items():
+            if isinstance(prop_name, str) and prop_name.startswith("allowed_"):
+                {{ numeric_types(prop_template.construct(model.additional_properties, "prop_dict")) | indent(16) }}
+                additional_properties[prop_name] = {{ model.additional_properties.python_name }}
+            else:
+                additional_properties[prop_name] = prop_dict
+
+        {{ module_name }}.additional_properties = additional_properties
     {% elif prop_template and prop_template.construct %}
         additional_properties = {}
         for prop_name, prop_dict in d.items():
